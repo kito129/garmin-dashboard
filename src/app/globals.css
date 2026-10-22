@@ -164,3 +164,9 @@
     @apply font-sans;
   }
 }
+/* Dashboard grid: drop target in the club amber instead of the library's default red. */
+.react-grid-item.react-grid-placeholder {
+  background: var(--brand);
+  opacity: 0.18;
+  border-radius: var(--radius);
+}

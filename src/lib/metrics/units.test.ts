@@ -3,6 +3,7 @@ import {
   formatDate,
   formatDistance,
   formatDuration,
+  formatHM,
   formatHours,
   formatPace,
   formatSpeed,
@@ -56,7 +57,9 @@ describe("dates", () => {
     expect(formatDate("2026-10-22 18:11:54", true)).toBe("Thu, 22 Oct 2026, 18:11");
   });
 
-  it("formats total hours", () => {
+  it("formats total hours and hour-minute durations", () => {
     expect(formatHours(5400)).toBe("1.5 h");
+    expect(formatHM(22320)).toBe("6h 12m");
+    expect(formatHM(3540)).toBe("0h 59m");
   });
 });

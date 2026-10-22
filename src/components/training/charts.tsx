@@ -51,7 +51,18 @@ export function VolumeChart({
   return <DailyChart dates={periods} series={series} format={VOLUME_METRICS[metric].format} min={0} height={height} />;
 }
 
-export function FitnessCharts({ activities, from, compact = false }: { activities: ActivityListItem[]; from: string; compact?: boolean }) {
+export function FitnessCharts({
+  activities,
+  from,
+  compact = false,
+  height,
+}: {
+  activities: ActivityListItem[];
+  from: string;
+  // Compact draws fitness and fatigue only (no form chart).
+  compact?: boolean;
+  height?: number;
+}) {
   const palette = useChartPalette();
   const days = useMemo(() => trainingLoadSeries(activities, today()).filter((d) => d.date >= from), [activities, from]);
   if (!days.length) return <p className="text-muted-foreground text-sm">No training load recorded yet.</p>;
@@ -61,7 +72,7 @@ export function FitnessCharts({ activities, from, compact = false }: { activitie
     <div className="flex flex-col gap-2">
       <DailyChart
         dates={dates}
-        height={compact ? 180 : 240}
+        height={height ?? (compact ? 180 : 240)}
         min={0}
         format={(v) => String(Math.round(v))}
         series={[

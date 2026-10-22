@@ -14,6 +14,13 @@ export function formatDuration(seconds: number | null | undefined): string {
   return h ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
 }
 
+// Sleep-style durations: 22320 -> "6h 12m"
+export function formatHM(seconds: number | null | undefined): string {
+  if (!valid(seconds)) return DASH;
+  const minutes = Math.round(seconds / 60);
+  return `${Math.floor(minutes / 60)}h ${pad(minutes % 60)}m`;
+}
+
 // Hours with one decimal for totals: 12.5 h
 export function formatHours(seconds: number | null | undefined): string {
   return valid(seconds) ? `${(seconds / 3600).toFixed(1)} h` : DASH;
