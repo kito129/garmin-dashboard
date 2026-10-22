@@ -95,6 +95,12 @@
   --sport-strength: #008300;
   --sport-mindbody: #6250d6;
   --sport-other: #898781;
+  /* Compare slots and metric colors for HTML (non-canvas) marks; mirror lib/chart-theme.ts */
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --metric-hr: #e34948;
+  --metric-power: #6250d6;
 }
 
 .dark {
@@ -137,6 +143,11 @@
   --sport-strength: #008300;
   --sport-mindbody: #9085e9;
   --sport-other: #898781;
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --metric-hr: #e66767;
+  --metric-power: #9085e9;
 }
 
 @layer base {

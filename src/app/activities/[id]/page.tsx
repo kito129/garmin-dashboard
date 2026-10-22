@@ -1,11 +1,12 @@
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, GitCompareArrows } from "lucide-react";
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
 import { SportLabel } from "@/components/sport";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CHART_PALETTES } from "@/lib/chart-theme";
+import { findSimilar, MAX_COMPARE } from "@/lib/metrics/compare";
 import { hasRoute } from "@/lib/metrics/sport";
 import { computeSplits } from "@/lib/metrics/splits";
 import {
@@ -18,6 +19,7 @@ import {
   formatSportSpeed,
 } from "@/lib/metrics/units";
 import { hrZonesFromSummary, zonesFromFit } from "@/lib/metrics/zones";
+import { listActivities } from "@/lib/queries/activities";
 import { type ActivityDetail, type Fields, getActivityDetail } from "@/lib/queries/activity-detail";
 import { ActivityCharts } from "./activity-charts";
 import { LapsTable, SplitsTable, type Stat, StatTiles, ZonesCard } from "./sections";
@@ -116,12 +118,13 @@ export default async function ActivityPage({ params }: PageProps<"/activities/[i
 
   const { activity: a, raw, streams, laps, timeInZone } = detail;
   const sport = a.sport;
-  const palette = CHART_PALETTES.light;
   const zones = zonesFromFit(timeInZone);
   const hrZones = zones.hr ?? hrZonesFromSummary(raw);
   const splitEvery = sport === "cycling" ? 5000 : 1000;
   const splits = streams && hasRoute(sport) ? computeSplits(streams, splitEvery) : [];
   const bestEfforts = sport === "running" ? BEST_EFFORTS.filter(([key]) => n(raw, key)) : [];
+  const similar = findSimilar(a, listActivities());
+  const compareIds = [a.id, ...similar.slice(0, MAX_COMPARE - 1).map((s) => s.id)];
 
   return (
     <>
@@ -135,6 +138,14 @@ export default async function ActivityPage({ params }: PageProps<"/activities/[i
           </span>
         }
       >
+        {similar.length > 0 && (
+          <Button size="sm" asChild>
+            <Link href={`/compare?ids=${compareIds.join(",")}`}>
+              <GitCompareArrows />
+              Compare with similar ({similar.length})
+            </Link>
+          </Button>
+        )}
         <Button variant="outline" size="sm" asChild>
           <a href={`https://connect.garmin.com/modern/activity/${a.id}`} target="_blank" rel="noreferrer">
             <ExternalLink />
@@ -163,8 +174,8 @@ export default async function ActivityPage({ params }: PageProps<"/activities/[i
         )}
 
         <div className="grid gap-4 lg:grid-cols-2">
-          {hrZones && <ZonesCard title="Heart rate zones" zones={hrZones} unit="bpm" color={palette.metric.hr} />}
-          {zones.power && <ZonesCard title="Power zones" zones={zones.power} unit="W" color={palette.metric.power} />}
+          {hrZones && <ZonesCard title="Heart rate zones" zones={hrZones} unit="bpm" color="var(--metric-hr)" />}
+          {zones.power && <ZonesCard title="Power zones" zones={zones.power} unit="W" color="var(--metric-power)" />}
           {bestEfforts.length > 0 && (
             <Card>
               <CardHeader>

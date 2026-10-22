@@ -34,6 +34,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { getJson } from "@/lib/api";
+import { MAX_COMPARE } from "@/lib/metrics/compare";
 import { SPORT_LABELS, SPORTS, type Sport } from "@/lib/metrics/sport";
 import {
   formatDate,
@@ -46,7 +47,6 @@ import {
 } from "@/lib/metrics/units";
 import type { ActivityListItem } from "@/lib/queries/activities";
 
-const MAX_COMPARE = 4;
 
 const RANGES = {
   all: { label: "All time", days: null },
