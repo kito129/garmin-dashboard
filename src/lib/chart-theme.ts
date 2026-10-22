@@ -4,6 +4,8 @@ import type { Sport } from "./metrics/sport";
 // Sport colors must match the --sport-* tokens in globals.css (validated categorical palette:
 // adjacent pairs pass CVD and normal-vision checks in both modes).
 export type ChartPalette = {
+  // Card background: the color of the 2px gap between stacked segments.
+  surface: string;
   text: string;
   textSecondary: string;
   muted: string;
@@ -16,10 +18,15 @@ export type ChartPalette = {
   metric: { hr: string; speed: string; power: string; cadence: string; alt: string; temp: string; dynamics: string };
   // Categorical slots for comparing activities (selection order).
   series: string[];
+  // Sleep stages are nominal: the first four categorical slots, validated as adjacent pairs.
+  sleep: { deep: string; light: string; rem: string; awake: string };
+  // Stress levels are ordinal: one blue ramp, rest -> high (anchor flips in dark mode).
+  stress: [string, string, string, string];
 };
 
 export const CHART_PALETTES: Record<"light" | "dark", ChartPalette> = {
   light: {
+    surface: "#ffffff",
     text: "#0b0b0b",
     textSecondary: "#52514e",
     muted: "#898781",
@@ -47,8 +54,11 @@ export const CHART_PALETTES: Record<"light" | "dark", ChartPalette> = {
       dynamics: "#1baf7a",
     },
     series: ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"],
+    sleep: { deep: "#2a78d6", light: "#eb6834", rem: "#1baf7a", awake: "#eda100" },
+    stress: ["#86b6ef", "#3987e5", "#1c5cab", "#0d366b"],
   },
   dark: {
+    surface: "#171717",
     text: "#f0efec",
     textSecondary: "#c3c2b7",
     muted: "#898781",
@@ -76,5 +86,7 @@ export const CHART_PALETTES: Record<"light" | "dark", ChartPalette> = {
       dynamics: "#199e70",
     },
     series: ["#3987e5", "#d95926", "#199e70", "#c98500"],
+    sleep: { deep: "#3987e5", light: "#d95926", rem: "#199e70", awake: "#c98500" },
+    stress: ["#184f95", "#2a78d6", "#5598e7", "#9ec5f4"],
   },
 };
