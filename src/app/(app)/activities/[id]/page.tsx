@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { findSimilar, MAX_COMPARE } from "@/lib/metrics/compare";
 import { hasRoute } from "@/lib/metrics/sport";
-import { computeSplits } from "@/lib/metrics/splits";
 import {
   formatDate,
   formatDistance,
@@ -24,7 +23,7 @@ import { getNote, getPadel } from "@/lib/queries/annotations";
 import { type ActivityDetail, type Fields, getActivityDetail } from "@/lib/queries/activity-detail";
 import { ActivityCharts } from "./activity-charts";
 import { NotesCard, PadelScoreCard } from "./annotations";
-import { LapsTable, SplitsTable, type Stat, StatTiles, ZonesCard } from "./sections";
+import { LapsTable, type Stat, StatTiles, ZonesCard } from "./sections";
 
 const n = (raw: Fields, key: string) => (typeof raw[key] === "number" ? (raw[key] as number) : null);
 
@@ -122,8 +121,6 @@ export default async function ActivityPage({ params }: PageProps<"/activities/[i
   const sport = a.sport;
   const zones = zonesFromFit(timeInZone);
   const hrZones = zones.hr ?? hrZonesFromSummary(raw);
-  const splitEvery = sport === "cycling" ? 5000 : 1000;
-  const splits = streams && hasRoute(sport) ? computeSplits(streams, splitEvery) : [];
   const bestEfforts = sport === "running" ? BEST_EFFORTS.filter(([key]) => n(raw, key)) : [];
   const similar = findSimilar(a, listActivities());
   const compareIds = [a.id, ...similar.slice(0, MAX_COMPARE - 1).map((s) => s.id)];
@@ -169,7 +166,7 @@ export default async function ActivityPage({ params }: PageProps<"/activities/[i
         )}
 
         {streams ? (
-          <ActivityCharts streams={streams} sport={sport} />
+          <ActivityCharts streams={streams} sport={sport} distanceM={a.distanceM} />
         ) : (
           <Card>
             <CardContent className="text-muted-foreground py-6 text-sm">
@@ -207,7 +204,6 @@ export default async function ActivityPage({ params }: PageProps<"/activities/[i
           )}
         </div>
 
-        {splits.length > 1 && <SplitsTable splits={splits} sport={sport} every={splitEvery} />}
         {laps.length > 1 && <LapsTable laps={laps} sport={sport} />}
       </div>
     </>

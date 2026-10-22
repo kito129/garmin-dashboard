@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { Streams } from "@/lib/fit/parse";
 import { hasRoute, type Sport } from "@/lib/metrics/sport";
+import { SplitsCard } from "./splits-card";
 import { StreamsChart, type XMode } from "./streams-chart";
 
 // MapLibre needs the browser.
@@ -16,7 +17,15 @@ const RouteMap = dynamic(() => import("./route-map"), {
   loading: () => <Skeleton className="h-[360px] w-full" />,
 });
 
-export function ActivityCharts({ streams, sport }: { streams: Streams; sport: Sport }) {
+export function ActivityCharts({
+  streams,
+  sport,
+  distanceM,
+}: {
+  streams: Streams;
+  sport: Sport;
+  distanceM: number | null;
+}) {
   const palette = useChartPalette();
   const [hover, setHover] = useState<number | null>(null);
   const canUseDistance = Boolean(streams.dist) && hasRoute(sport);
@@ -62,6 +71,7 @@ export function ActivityCharts({ streams, sport }: { streams: Streams; sport: Sp
           <StreamsChart streams={streams} sport={sport} mode={mode} onHover={hasGps ? setHover : undefined} />
         </CardContent>
       </Card>
+      {hasRoute(sport) && <SplitsCard streams={streams} sport={sport} distanceM={distanceM} />}
     </>
   );
 }

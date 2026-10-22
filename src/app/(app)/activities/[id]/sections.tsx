@@ -67,50 +67,63 @@ export function ZonesCard({ title, zones, unit, color }: { title: string; zones:
   );
 }
 
-export function SplitsTable({ splits, sport, every }: { splits: Split[]; sport: Sport; every: number }) {
+export function SplitsTable({
+  splits,
+  sport,
+  every,
+  bare = false,
+}: {
+  splits: Split[];
+  sport: Sport;
+  every: number;
+  // Just the table, for a card that brings its own header.
+  bare?: boolean;
+}) {
   const hasPower = splits.some((s) => s.avgPower !== null);
   const hasCadence = splits.some((s) => s.avgCadence !== null);
   const fastest = Math.max(...splits.filter((s) => !s.partial).map((s) => s.avgSpeedMps ?? 0));
 
+  const table = (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>#</TableHead>
+          <TableHead className="text-right">Distance</TableHead>
+          <TableHead className="text-right">Time</TableHead>
+          <TableHead className="text-right">{sport === "cycling" ? "Speed" : "Pace"}</TableHead>
+          <TableHead className="text-right">Avg HR</TableHead>
+          {hasPower && <TableHead className="text-right">Power</TableHead>}
+          {hasCadence && <TableHead className="text-right">Cadence</TableHead>}
+          <TableHead className="text-right">Elev. +/−</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody className="tabular-nums">
+        {splits.map((s) => (
+          <TableRow key={s.index}>
+            <TableCell>{s.index}</TableCell>
+            <TableCell className="text-right">{formatDistance(s.partial ? s.distanceM : every)}</TableCell>
+            <TableCell className="text-right">{formatDuration(s.durationS)}</TableCell>
+            <TableCell className={`text-right ${s.avgSpeedMps === fastest ? "font-semibold" : ""}`}>
+              {formatSportSpeed(sport, s.avgSpeedMps)}
+            </TableCell>
+            <TableCell className="text-right">{formatNumber(s.avgHr, 0)}</TableCell>
+            {hasPower && <TableCell className="text-right">{formatNumber(s.avgPower, 0, " W")}</TableCell>}
+            {hasCadence && <TableCell className="text-right">{formatNumber(s.avgCadence, 0)}</TableCell>}
+            <TableCell className="text-right">
+              +{Math.round(s.elevGainM)} / −{Math.round(s.elevLossM)}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+  if (bare) return <div className="overflow-x-auto">{table}</div>;
   return (
     <Card>
       <CardHeader>
         <CardTitle>Splits ({formatDistance(every)})</CardTitle>
       </CardHeader>
-      <CardContent className="overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>#</TableHead>
-              <TableHead className="text-right">Distance</TableHead>
-              <TableHead className="text-right">Time</TableHead>
-              <TableHead className="text-right">{sport === "cycling" ? "Speed" : "Pace"}</TableHead>
-              <TableHead className="text-right">Avg HR</TableHead>
-              {hasPower && <TableHead className="text-right">Power</TableHead>}
-              {hasCadence && <TableHead className="text-right">Cadence</TableHead>}
-              <TableHead className="text-right">Elev. +/−</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody className="tabular-nums">
-            {splits.map((s) => (
-              <TableRow key={s.index}>
-                <TableCell>{s.index}</TableCell>
-                <TableCell className="text-right">{formatDistance(s.partial ? s.distanceM : every)}</TableCell>
-                <TableCell className="text-right">{formatDuration(s.durationS)}</TableCell>
-                <TableCell className={`text-right ${s.avgSpeedMps === fastest ? "font-semibold" : ""}`}>
-                  {formatSportSpeed(sport, s.avgSpeedMps)}
-                </TableCell>
-                <TableCell className="text-right">{formatNumber(s.avgHr, 0)}</TableCell>
-                {hasPower && <TableCell className="text-right">{formatNumber(s.avgPower, 0, " W")}</TableCell>}
-                {hasCadence && <TableCell className="text-right">{formatNumber(s.avgCadence, 0)}</TableCell>}
-                <TableCell className="text-right">
-                  +{Math.round(s.elevGainM)} / −{Math.round(s.elevLossM)}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </CardContent>
+      <CardContent className="overflow-x-auto">{table}</CardContent>
     </Card>
   );
 }
