@@ -386,7 +386,7 @@ export function ActivitiesExplorer() {
             );
           })}
           {sports.length > 0 && (
-            <Button size="sm" variant="link" onClick={() => setSports([])}>
+            <Button size="sm" variant="ghost" onClick={() => setSports([])}>
               Clear
             </Button>
           )}

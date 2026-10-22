@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "smoke": "tsx --env-file=.env scripts/smoke.ts",
     "db:generate": "drizzle-kit generate",
-    "sync": "tsx --env-file=.env scripts/sync.ts"
+    "sync": "tsx --env-file=.env scripts/sync.ts",
+    "check": "npm run typecheck && npm run lint && npm test"
   },
   "dependencies": {
     "@garmin/fitsdk": "^21.218.0",

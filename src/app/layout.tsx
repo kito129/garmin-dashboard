@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AppSidebar } from "@/components/app-sidebar";
+import { APP_NAME, APP_SHORT_NAME } from "@/components/brand";
 import { Providers } from "@/components/providers";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/sonner";
@@ -17,8 +18,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Training Log", template: "%s · Training Log" },
-  description: "Personal Garmin training and health dashboard",
+  title: { default: APP_NAME, template: `%s · ${APP_SHORT_NAME}` },
+  description: "Risotto Racing Club training and health dashboard, powered by Garmin Connect data",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

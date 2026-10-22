@@ -1,9 +1,10 @@
 "use client";
 
-import { Activity, GitCompareArrows, HeartPulse, LayoutDashboard, Moon, Settings, Sun, TrendingUp, Watch } from "lucide-react";
+import { Activity, GitCompareArrows, HeartPulse, LayoutDashboard, Moon, Settings, Sun, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
+import { APP_NAME, BrandMark } from "@/components/brand";
 import { SyncStatusButton } from "@/components/sync-status";
 import {
   Sidebar,
@@ -51,12 +52,10 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
               <Link href="/">
-                <div className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-lg">
-                  <Watch className="size-4" />
-                </div>
+                <BrandMark />
                 <div className="grid flex-1 text-left leading-tight">
-                  <span className="font-semibold">Training Log</span>
-                  <span className="text-muted-foreground text-xs">Garmin Connect</span>
+                  <span className="truncate font-semibold">{APP_NAME}</span>
+                  <span className="text-muted-foreground text-xs">Training &amp; health</span>
                 </div>
               </Link>
             </SidebarMenuButton>
