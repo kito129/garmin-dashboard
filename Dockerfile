@@ -13,6 +13,13 @@ RUN apt-get update \
 COPY package.json package-lock.json ./
 RUN npm ci
 
+# Development: `docker compose -f docker-compose.dev.yml up` mounts the sources and runs
+# `next dev`, so edits on the host reload in the browser. Not used by the production image.
+FROM deps AS dev
+ENV HOSTNAME=0.0.0.0 PORT=3000
+EXPOSE 3000
+CMD ["sh", "-c", "npm install --no-audit --no-fund && npm run dev"]
+
 FROM base AS build
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .

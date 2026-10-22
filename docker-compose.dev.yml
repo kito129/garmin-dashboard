@@ -1,0 +1,27 @@
+# Live-reload development in Docker:
+#   docker compose -f docker-compose.dev.yml up --build
+# Sources are mounted from the host, so saving a file reloads the page at http://localhost:3001.
+# Data comes from the local ./data folder (the same one `npm run dev` uses), not the production
+# volume, so the production container on :3000 can keep running alongside.
+services:
+  rrc-dev:
+    build:
+      context: .
+      target: dev
+    image: risotto-racing-coach:dev
+    container_name: risotto-racing-coach-dev
+    ports:
+      - "3001:3000"
+    env_file: .env
+    environment:
+      TZ: Europe/Rome
+    volumes:
+      - .:/app
+      # Linux builds of node_modules (better-sqlite3 is native) and of .next stay in the
+      # container instead of mixing with the macOS ones on the host.
+      - rrc-dev-node-modules:/app/node_modules
+      - rrc-dev-next:/app/.next
+
+volumes:
+  rrc-dev-node-modules:
+  rrc-dev-next:

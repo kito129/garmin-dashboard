@@ -54,6 +54,19 @@ npm run sync                # first sync from the terminal (the app can do it to
 npm run dev                 # http://localhost:3000
 ```
 
+### Develop inside Docker (live reload)
+
+```bash
+docker compose -f docker-compose.dev.yml up --build
+```
+
+This runs `next dev` in a container with the sources mounted from your machine. Saving a file
+reloads the page at `http://localhost:3001`. It uses the local `./data` folder, so it shares data
+with `npm run dev`, not with the production container, which can keep running on `:3000`.
+`node_modules` and `.next` stay inside the container, because `better-sqlite3` is a native module
+and the macOS build would not run on Linux. After changing `package.json`, restart the container;
+it runs `npm install` on start.
+
 ## Configuration
 
 All settings are environment variables, read from `.env`:
