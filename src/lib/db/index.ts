@@ -5,7 +5,9 @@ import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import * as schema from "./schema";
 
-export const dataDir = () => path.resolve(process.env.DATA_DIR ?? "data");
+// Runtime location of the SQLite file and FIT archive; excluded from build tracing so personal data
+// never ends up in the standalone output or the Docker image.
+export const dataDir = () => path.resolve(/*turbopackIgnore: true*/ process.env.DATA_DIR ?? "data");
 
 export function createDb(file: string) {
   if (file !== ":memory:") fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -22,7 +24,7 @@ export type Db = ReturnType<typeof createDb>;
 const globalState = globalThis as typeof globalThis & { __garminDb?: Db };
 
 export function getDb(): Db {
-  return (globalState.__garminDb ??= createDb(path.join(dataDir(), "garmin.db")));
+  return (globalState.__garminDb ??= createDb(path.join(/*turbopackIgnore: true*/ dataDir(), "garmin.db")));
 }
 
 export { schema };

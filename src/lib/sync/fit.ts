@@ -10,11 +10,11 @@ export type FitStatus = "done" | "missing" | "error";
 type Download = (activityId: number) => Promise<Uint8Array>;
 type FitOptions = { download?: Download; fitDir?: string; force?: boolean };
 
-const fitDirOf = (options: FitOptions) => options.fitDir ?? path.join(dataDir(), "fit");
+const fitDirOf = (options: FitOptions) => options.fitDir ?? path.join(/*turbopackIgnore: true*/ dataDir(), "fit");
 
 // The raw .fit is kept on disk so a better parser can re-read history without re-downloading.
 async function loadFit(activityId: number, options: FitOptions): Promise<Uint8Array | null> {
-  const file = path.join(fitDirOf(options), `${activityId}.fit`);
+  const file = path.join(/*turbopackIgnore: true*/ fitDirOf(options), `${activityId}.fit`);
   if (!options.force) {
     const cached = await fs.readFile(file).catch(() => null);
     if (cached) return new Uint8Array(cached);
