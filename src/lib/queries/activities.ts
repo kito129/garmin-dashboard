@@ -1,6 +1,6 @@
-import { desc, getTableColumns, sql } from "drizzle-orm";
+import { desc, eq, getTableColumns, sql } from "drizzle-orm";
 import { getDb, type Db } from "../db";
-import { activities } from "../db/schema";
+import { activities, activityNotes, padelMatches } from "../db/schema";
 import type { Sport } from "../metrics/sport";
 
 function omit<T extends object, K extends keyof T>(source: T, keys: K[]): Omit<T, K> {
@@ -22,8 +22,15 @@ export function listActivities(db: Db = getDb()) {
       best5k: sql<number | null>`json_extract(${activities.raw}, '$.fastestSplit_5000')`,
       best10k: sql<number | null>`json_extract(${activities.raw}, '$.fastestSplit_10000')`,
       bestHalf: sql<number | null>`json_extract(${activities.raw}, '$.fastestSplit_21098')`,
+      // Your annotations (local only).
+      note: activityNotes.text,
+      padelSets: padelMatches.sets,
+      padelPartner: padelMatches.partner,
+      padelOpponents: padelMatches.opponents,
     })
     .from(activities)
+    .leftJoin(activityNotes, eq(activityNotes.activityId, activities.id))
+    .leftJoin(padelMatches, eq(padelMatches.activityId, activities.id))
     .orderBy(desc(activities.startUtc))
     .all()
     .map((row) => ({ ...row, sport: row.sport as Sport }));

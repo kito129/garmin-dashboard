@@ -58,6 +58,28 @@ export const activityFit = sqliteTable("activity_fit", {
   parsedAt: integer("parsed_at").notNull(),
 });
 
+// Your own annotations. They live only in this database (Garmin is read-only) and are kept when
+// the activity is re-synced, because sync upserts activities instead of deleting them.
+export const activityNotes = sqliteTable("activity_notes", {
+  activityId: integer("activity_id")
+    .primaryKey()
+    .references(() => activities.id, { onDelete: "cascade" }),
+  text: text("text").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+});
+
+export type PadelSet = { us: number; them: number; superTiebreak?: boolean };
+
+export const padelMatches = sqliteTable("padel_matches", {
+  activityId: integer("activity_id")
+    .primaryKey()
+    .references(() => activities.id, { onDelete: "cascade" }),
+  sets: text("sets", { mode: "json" }).$type<PadelSet[]>().notNull(),
+  partner: text("partner"),
+  opponents: text("opponents"),
+  updatedAt: integer("updated_at").notNull(),
+});
+
 // One row per day and kind of health data (daily summary, sleep, HRV, weight), as Garmin returns
 // it. Charts read the fields they need with json_extract, so new metrics need no migration.
 export const healthDays = sqliteTable(

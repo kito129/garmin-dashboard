@@ -15,6 +15,13 @@
       "when": 1792703929567,
       "tag": "0001_health_days",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1792706443560,
+      "tag": "0002_notes_and_padel",
+      "breakpoints": true
     }
   ]
 }

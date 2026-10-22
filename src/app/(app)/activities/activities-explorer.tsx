@@ -11,7 +11,7 @@ import {
   type VisibilityState,
   useReactTable,
 } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, Columns3, GitCompareArrows, Search, Star } from "lucide-react";
+import { ArrowDown, ArrowUp, Columns3, GitCompareArrows, NotebookPen, Search, Star } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -35,6 +35,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { getJson } from "@/lib/api";
 import { MAX_COMPARE } from "@/lib/metrics/compare";
+import { resultLabel } from "@/lib/metrics/padel";
 import { SPORT_LABELS, SPORTS, type Sport } from "@/lib/metrics/sport";
 import {
   formatDate,
@@ -70,6 +71,20 @@ function rangeStart(range: Range): string | null {
 const orUndefined = (value: number | null) => value ?? undefined;
 
 const num = (text: string) => <span className="tabular-nums">{text}</span>;
+
+// Win/loss is spelled out (W/L) and the score printed, so color is never the only cue.
+function PadelResult({ sets }: { sets: NonNullable<ActivityListItem["padelSets"]> }) {
+  const { label, text } = resultLabel(sets);
+  return (
+    <span
+      className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold tabular-nums ${
+        label === "W" ? "bg-brand text-brand-ink" : "bg-muted text-foreground"
+      }`}
+    >
+      {label} {text}
+    </span>
+  );
+}
 
 const columns: ColumnDef<ActivityListItem>[] = [
   {
@@ -116,6 +131,15 @@ const columns: ColumnDef<ActivityListItem>[] = [
             </Link>
             {a.locationName && <div className="text-muted-foreground truncate text-xs">{a.locationName}</div>}
           </div>
+          {a.padelSets && <PadelResult sets={a.padelSets} />}
+          {a.note && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <NotebookPen className="text-muted-foreground size-3.5 shrink-0" aria-label="Has a note" />
+              </TooltipTrigger>
+              <TooltipContent className="max-w-xs whitespace-pre-line">{a.note.slice(0, 280)}</TooltipContent>
+            </Tooltip>
+          )}
           {a.favorite && <Star className="size-3.5 shrink-0 fill-current text-amber-500" aria-label="Favorite" />}
         </div>
       );
@@ -272,7 +296,11 @@ export function ActivitiesExplorer() {
       (a) =>
         (!sports.length || sports.includes(a.sport)) &&
         (!from || a.startLocal >= from) &&
-        (!needle || `${a.name ?? ""} ${a.locationName ?? ""} ${a.typeKey}`.toLowerCase().includes(needle)),
+        (!needle ||
+          [a.name, a.locationName, a.typeKey, a.note, a.padelPartner, a.padelOpponents]
+            .join(" ")
+            .toLowerCase()
+            .includes(needle)),
     );
   }, [data, sports, range, search]);
 
@@ -322,7 +350,7 @@ export function ActivitiesExplorer() {
           <div className="relative w-full sm:w-64">
             <Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
             <Input
-              placeholder="Search name or place"
+              placeholder="Search name, place or notes"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               className="pl-8"

@@ -20,8 +20,10 @@ import {
 } from "@/lib/metrics/units";
 import { hrZonesFromSummary, zonesFromFit } from "@/lib/metrics/zones";
 import { listActivities } from "@/lib/queries/activities";
+import { getNote, getPadel } from "@/lib/queries/annotations";
 import { type ActivityDetail, type Fields, getActivityDetail } from "@/lib/queries/activity-detail";
 import { ActivityCharts } from "./activity-charts";
+import { NotesCard, PadelScoreCard } from "./annotations";
 import { LapsTable, SplitsTable, type Stat, StatTiles, ZonesCard } from "./sections";
 
 const n = (raw: Fields, key: string) => (typeof raw[key] === "number" ? (raw[key] as number) : null);
@@ -156,6 +158,11 @@ export default async function ActivityPage({ params }: PageProps<"/activities/[i
 
       <div className="flex flex-col gap-4 p-4">
         <StatTiles stats={buildStats(detail)} />
+
+        <div className={`grid gap-4 ${sport === "racket" ? "lg:grid-cols-2" : ""}`}>
+          {sport === "racket" && <PadelScoreCard activityId={a.id} initial={getPadel(a.id)} />}
+          <NotesCard activityId={a.id} initial={getNote(a.id)} />
+        </div>
 
         {typeof raw.description === "string" && raw.description && (
           <p className="text-muted-foreground border-l-2 pl-3 text-sm whitespace-pre-line">{raw.description}</p>
