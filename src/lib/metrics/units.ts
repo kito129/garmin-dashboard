@@ -20,7 +20,7 @@ export function formatHours(seconds: number | null | undefined): string {
 }
 
 export function formatDistance(meters: number | null | undefined, unit = true): string {
-  if (!valid(meters)) return DASH;
+  if (!valid(meters) || meters <= 0) return DASH;
   if (meters < 1000) return `${Math.round(meters)}${unit ? " m" : ""}`;
   const km = meters / 1000;
   return `${km.toFixed(km >= 100 ? 0 : 2)}${unit ? " km" : ""}`;
@@ -41,8 +41,12 @@ export function formatSpeed(mps: number | null | undefined): string {
   return valid(mps) ? `${(mps * 3.6).toFixed(1)} km/h` : DASH;
 }
 
+const NO_SPEED = new Set<string>(["racket", "strength", "mindbody"]);
+
 // The speed figure athletes read for each sport: pace on foot, km/h on a bike, /100m in the pool.
+// Court, gym and mat sessions have no meaningful speed.
 export function formatSportSpeed(sport: Sport | string, mps: number | null | undefined): string {
+  if (NO_SPEED.has(sport)) return DASH;
   if (sport === "running" || sport === "hiking") return formatPace(mps);
   if (sport === "swimming") return formatPace(mps, 100);
   return formatSpeed(mps);

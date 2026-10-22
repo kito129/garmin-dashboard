@@ -1,4 +1,6 @@
-export const SPORTS = ["running", "cycling", "swimming", "hiking", "racket", "strength", "mindbody", "other"] as const;
+// Order matters: it is the stacking/legend order and maps onto the validated color slots
+// (--sport-* in globals.css), most frequent sports first.
+export const SPORTS = ["running", "cycling", "hiking", "racket", "swimming", "strength", "mindbody", "other"] as const;
 export type Sport = (typeof SPORTS)[number];
 
 export const SPORT_LABELS: Record<Sport, string> = {

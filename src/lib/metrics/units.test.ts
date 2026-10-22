@@ -25,6 +25,7 @@ describe("formatDistance", () => {
     expect(formatDistance(7463.93)).toBe("7.46 km");
     expect(formatDistance(123_456)).toBe("123 km");
     expect(formatDistance(7463.93, false)).toBe("7.46");
+    expect(formatDistance(0)).toBe("–");
   });
 });
 
@@ -45,6 +46,7 @@ describe("pace and speed", () => {
     expect(formatSportSpeed("running", 2.981)).toBe("5:35 /km");
     expect(formatSportSpeed("cycling", 6.084)).toBe("21.9 km/h");
     expect(formatSportSpeed("swimming", 1)).toBe("1:40 /100m");
+    expect(formatSportSpeed("racket", 0.17)).toBe("–");
   });
 });
 

@@ -29,12 +29,13 @@ const NAV = [
 
 function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
-  const dark = resolvedTheme === "dark";
+  // The theme is unknown during server rendering, so both labels render and CSS picks one.
   return (
-    <SidebarMenuButton onClick={() => setTheme(dark ? "light" : "dark")} tooltip="Toggle theme">
+    <SidebarMenuButton onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")} tooltip="Toggle theme">
       <Sun className="hidden dark:block" />
       <Moon className="dark:hidden" />
-      <span>{dark ? "Light mode" : "Dark mode"}</span>
+      <span className="hidden dark:inline">Light mode</span>
+      <span className="dark:hidden">Dark mode</span>
     </SidebarMenuButton>
   );
 }
