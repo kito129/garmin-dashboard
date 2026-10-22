@@ -6,6 +6,7 @@ import { getDb } from "../src/lib/db";
 import { activities } from "../src/lib/db/schema";
 import { syncActivities } from "../src/lib/sync/activities";
 import { syncPendingFits } from "../src/lib/sync/fit";
+import { syncHealth } from "../src/lib/sync/health";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(`--${name}`);
@@ -20,6 +21,10 @@ async function main() {
     `  fetched ${result.fetched}, new ${result.created}, skipped ${result.skipped}` +
       (result.since ? ` (since ${result.since})` : " (full history)"),
   );
+
+  console.log("Syncing health data…");
+  const health = await syncHealth(db, { full: flag("full") });
+  console.log(`  ${Object.entries(health).map(([kind, n]) => `${kind} ${n}`).join(", ")} days`);
 
   if (flag("reparse")) db.update(activities).set({ fitStatus: "pending" }).run();
 

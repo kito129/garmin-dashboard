@@ -1,4 +1,4 @@
-import { blob, index, integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { blob, index, integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import type { ActivitySummary } from "../garmin/types";
 
 // Typed columns exist for what the UI filters, sorts and compares on; `raw` keeps the full
@@ -57,6 +57,19 @@ export const activityFit = sqliteTable("activity_fit", {
   lengths: text("lengths", { mode: "json" }), // pool swims
   parsedAt: integer("parsed_at").notNull(),
 });
+
+// One row per day and kind of health data (daily summary, sleep, HRV, weight), as Garmin returns
+// it. Charts read the fields they need with json_extract, so new metrics need no migration.
+export const healthDays = sqliteTable(
+  "health_days",
+  {
+    kind: text("kind", { enum: ["summary", "sleep", "hrv", "weight"] }).notNull(),
+    date: text("date").notNull(), // YYYY-MM-DD, the user's calendar day
+    raw: text("raw", { mode: "json" }).notNull(),
+    syncedAt: integer("synced_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.kind, t.date] })],
+);
 
 export const syncState = sqliteTable("sync_state", {
   key: text("key").primaryKey(),

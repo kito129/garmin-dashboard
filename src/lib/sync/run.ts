@@ -3,6 +3,7 @@ import { getDb, type Db } from "../db";
 import { activities } from "../db/schema";
 import { syncActivities, type ActivitySyncResult } from "./activities";
 import { syncPendingFits, type FitSyncResult } from "./fit";
+import { syncHealth, type HealthSyncResult } from "./health";
 import { getState, setState } from "./state";
 
 export type SyncReport = {
@@ -10,6 +11,7 @@ export type SyncReport = {
   startedAt: number;
   finishedAt?: number;
   activities?: ActivitySyncResult;
+  health?: HealthSyncResult;
   fits?: FitSyncResult;
   progress?: { done: number; total: number };
   error?: string;
@@ -31,6 +33,8 @@ const globalState = globalThis as typeof globalThis & { __garminSync?: SyncRepor
 async function run(db: Db, report: SyncReport) {
   try {
     report.activities = await syncActivities(db, { full: report.full });
+    // Health before FIT files: it is a handful of requests, FIT downloads can take minutes.
+    report.health = await syncHealth(db, { full: report.full });
     report.fits = await syncPendingFits(db, {
       onProgress: (done, total) => (report.progress = { done, total }),
     });
