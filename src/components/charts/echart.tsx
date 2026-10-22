@@ -1,0 +1,93 @@
+"use client";
+
+import { BarChart, HeatmapChart, LineChart, ScatterChart } from "echarts/charts";
+import {
+  AxisPointerComponent,
+  CalendarComponent,
+  DataZoomComponent,
+  GridComponent,
+  LegendComponent,
+  MarkAreaComponent,
+  MarkLineComponent,
+  TooltipComponent,
+  VisualMapComponent,
+} from "echarts/components";
+import * as echarts from "echarts/core";
+import { CanvasRenderer } from "echarts/renderers";
+import ReactEChartsCore from "echarts-for-react/lib/core";
+import { useTheme } from "next-themes";
+import { CHART_PALETTES, type ChartPalette } from "@/lib/chart-theme";
+
+echarts.use([
+  LineChart,
+  BarChart,
+  ScatterChart,
+  HeatmapChart,
+  GridComponent,
+  TooltipComponent,
+  AxisPointerComponent,
+  DataZoomComponent,
+  LegendComponent,
+  MarkLineComponent,
+  MarkAreaComponent,
+  CalendarComponent,
+  VisualMapComponent,
+  CanvasRenderer,
+]);
+
+export type EChartsOption = echarts.EChartsCoreOption;
+type EventHandlers = Record<string, (params: unknown, chart: echarts.ECharts) => void>;
+
+export function useChartPalette(): ChartPalette {
+  const { resolvedTheme } = useTheme();
+  return CHART_PALETTES[resolvedTheme === "dark" ? "dark" : "light"];
+}
+
+// Shared chrome so every chart has the same recessive axes, hairline grid and tooltip.
+export function baseOption(p: ChartPalette): EChartsOption {
+  return {
+    backgroundColor: "transparent",
+    animation: false,
+    textStyle: { fontFamily: "var(--font-sans), system-ui, sans-serif", color: p.textSecondary },
+    tooltip: {
+      backgroundColor: p.tooltipBg,
+      borderColor: p.tooltipBorder,
+      textStyle: { color: p.text, fontSize: 12 },
+      extraCssText: "box-shadow: 0 4px 16px rgba(0,0,0,0.12); border-radius: 8px;",
+    },
+  };
+}
+
+export function axisStyle(p: ChartPalette) {
+  return {
+    axisLine: { lineStyle: { color: p.axis } },
+    axisTick: { show: false },
+    axisLabel: { color: p.muted, fontSize: 11 },
+    splitLine: { lineStyle: { color: p.grid, width: 1, type: "solid" as const } },
+  };
+}
+
+export function EChart({
+  option,
+  height,
+  onEvents,
+  className,
+}: {
+  option: EChartsOption;
+  height: number;
+  onEvents?: EventHandlers;
+  className?: string;
+}) {
+  return (
+    <ReactEChartsCore
+      echarts={echarts}
+      option={option}
+      notMerge
+      lazyUpdate
+      onEvents={onEvents}
+      style={{ height, width: "100%" }}
+      className={className}
+      opts={{ renderer: "canvas" }}
+    />
+  );
+}

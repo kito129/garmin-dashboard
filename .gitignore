@@ -233,3 +233,6 @@ npm-debug.log*
 
 # Local data (SQLite cache, downloaded FIT files)
 /data/
+
+# Copied from node_modules by scripts/copy-maplibre-worker.mjs
+/public/maplibre/
