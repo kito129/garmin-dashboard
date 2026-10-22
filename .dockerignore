@@ -1,0 +1,11 @@
+# Never send secrets or personal data into the build context.
+.env
+.env.*
+data/
+# Rebuilt inside the image
+node_modules/
+.next/
+public/maplibre/
+coverage/
+.git/
+*.tsbuildinfo

@@ -1,36 +1,139 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<p align="center"><img src="public/brand/rrc-logo.jpg" alt="Risotto Racing Club" width="360"></p>
 
-## Getting Started
+# Risotto Racing Coach
 
-First, run the development server:
+A self-hosted dashboard for your Garmin training and health data. It runs on your own machine or
+server, syncs from the **Garmin Connect Personal API**, and keeps everything in a local SQLite
+database, so pages load instantly and Garmin is only asked for what changed.
+
+- **Dashboard**: a widget grid you can rearrange, resize, add to and remove from. The layout is
+  saved on the server, so it is the same on every device.
+- **Activities**: every activity in one sortable, filterable table. Filter by sport, date or text,
+  pick the columns, see totals, and tick activities to compare them.
+- **Activity detail**: route map, stacked charts for pace or speed, heart rate, power, cadence and
+  elevation (by distance or moving time), splits, laps, HR and power zones, running dynamics and
+  best efforts.
+- **Compare**: up to 3 activities side by side, with deltas, overlaid data, routes, zones and
+  split-by-split pace. "Compare with similar" finds earlier runs or rides of the same route.
+- **Trends**: weekly or monthly volume by sport, fitness, fatigue and form (CTL, ATL, TSB), a
+  training calendar, and running best-effort progression.
+- **Health**: sleep stages and score, HRV against your baseline, resting and intraday heart rate,
+  stress, Body Battery, steps, intensity minutes, respiration, SpO₂ and weight.
+
+## What you need
+
+1. A **Garmin Connect Personal API key**. On Garmin Connect (web), open your account settings, go
+   to the **Personal API Key** page, create a key and choose how long it lasts (30 days to 1 year).
+   Garmin shows the key **only once**. Garmin emails you about a week before it expires.
+2. Either **Docker** (recommended for a server or NAS), or **Node.js 24+** to run it directly.
+
+## Run it with Docker
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env        # then set GARMIN_API_KEY and DASHBOARD_PASSWORD
+docker compose up -d --build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open `http://<your-server>:3000`. The first sync starts about 10 seconds after boot. It reads
+your whole history (activities, FIT files and health data), which takes a few minutes for a year
+of data. After that it re-syncs every 30 minutes, and **Sync now** in the sidebar works any time.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Data lives in the `rrc-data` Docker volume. To keep it in a folder instead, change the volume in
+`docker-compose.yml` to `./data:/data`; the folder must be writable by uid 1000.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+To update, run `git pull && docker compose up -d --build`. The database is migrated automatically
+on start.
 
-## Learn More
+## Run it locally (development)
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm install
+cp .env.example .env        # set GARMIN_API_KEY
+npm run smoke               # optional: checks the key against the real API
+npm run sync                # first sync from the terminal (the app can do it too)
+npm run dev                 # http://localhost:3000
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Configuration
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+All settings are environment variables, read from `.env`:
 
-## Deploy on Vercel
+| Variable                | Required | Purpose                                                                              |
+| ----------------------- | -------- | ------------------------------------------------------------------------------------ |
+| `GARMIN_API_KEY`        | yes      | Garmin Connect Personal API key.                                                     |
+| `DASHBOARD_PASSWORD`    | no       | Asks for a password before showing anything. Set it whenever the app is on a network. |
+| `AUTH_SECRET`           | no       | Change it to sign every browser out without changing the password.                  |
+| `SYNC_INTERVAL_MINUTES` | no       | Background sync interval, default `30`. `0` turns automatic sync off.                |
+| `DATA_DIR`              | no       | Folder for the database and FIT files, default `./data` (`/data` in Docker).         |
+| `TZ`                    | no       | Time zone for "today" in health data. The compose file sets `Europe/Rome`.          |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Commands
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Command                   | What it does                                                                          |
+| ------------------------- | ------------------------------------------------------------------------------------- |
+| `npm run dev`             | Development server.                                                                   |
+| `npm run build` / `start` | Production build and server (Docker uses the standalone output).                     |
+| `npm run sync`            | Sync from the terminal. `--full` re-reads everything, `--reparse` re-parses stored FIT files, `--fit-limit=N` caps downloads. |
+| `npm run smoke`           | End-to-end check of the Garmin API: token, profile, activities, one FIT file.        |
+| `npm run check`           | Typecheck, lint and tests. Run it before committing.                                 |
+| `npm run gen:api`         | Regenerate the TypeScript types from `openapi/garmin-personal.json`.                 |
+| `npm run db:generate`     | Create a migration after changing `src/lib/db/schema.ts`.                            |
+
+## How it works
+
+```text
+Garmin Personal API ──► sync (src/lib/sync) ──► SQLite + FIT files (DATA_DIR)
+                                                     │
+                       Next.js server components & route handlers ──► browser
+```
+
+- **One Next.js app, no separate backend.** The API key never reaches the browser. Route handlers
+  and server components read the local database.
+- **Auth with Garmin.** The key is exchanged for a 24-hour access token. The token is cached in the
+  database and renewed before it expires, because Garmin rate-limits the token endpoint.
+- **What gets synced**:
+  - Activities: the first sync reads the full history, later syncs the last 30 days, so renamed
+    activities are picked up.
+  - The original **FIT file** of each activity, kept on disk. It is the only source of
+    second-by-second data (GPS, heart rate, power, running dynamics, laps).
+  - Daily health data: summaries, sleep, HRV and weight.
+- **Only one sync runs at a time.** A lease in the database guarantees it, even across processes.
+- **Not available from Garmin's API**: VO₂ max, training status, readiness and race predictions.
+  Fitness and fatigue are computed here from Garmin's per-activity training load.
+- Imported activities whose archive contains a GPX instead of a FIT file have no detailed data.
+
+### Project layout
+
+| Path                     | Contents                                                          |
+| ------------------------ | ----------------------------------------------------------------- |
+| `src/app/(app)/`         | Pages: dashboard, activities, compare, trends, health, settings.   |
+| `src/app/api/`           | Route handlers: sync, activities, health, settings, status, login. |
+| `src/lib/garmin/`        | Typed API client (from the OpenAPI spec) and token handling.      |
+| `src/lib/sync/`          | Activity, FIT and health sync, scheduler and lock.                |
+| `src/lib/fit/`           | FIT decoding into compact, column-oriented streams.               |
+| `src/lib/metrics/`       | Pure calculations: units, splits, zones, load, comparisons. Tested. |
+| `src/components/charts/` | ECharts wrappers shared by every chart.                          |
+| `drizzle/`               | Database migrations.                                              |
+
+Charts follow a fixed palette whose colors were validated for color-vision deficiencies. Sports
+keep the same color everywhere, and color never carries meaning alone: there is always a label,
+an icon or a legend.
+
+## Privacy and security
+
+- Your data stays on your server. Nothing is sent anywhere except requests to Garmin.
+- Map tiles come from OpenFreeMap: the browser downloads the map around your routes, but the
+  routes themselves are not sent.
+- `.env`, the database and FIT files are excluded from git and from the Docker image.
+- With `DASHBOARD_PASSWORD` set, every page and API route requires a sign-in. Sessions use an
+  HttpOnly cookie. Use HTTPS (for example behind a reverse proxy) when exposing the app beyond
+  your home network.
+
+## Troubleshooting
+
+| Symptom                                       | Fix                                                                                                         |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Banner "Garmin rejected the API key" (401/403) | The key expired or was revoked. Create a new one (see **What you need**), update `.env`, then restart.      |
+| "Token request failed with 429"               | Garmin is rate-limiting token requests. The app waits and retries by itself; don't restart it in a loop.    |
+| An activity shows "No detailed recording"     | It was imported without a FIT file (for example a GPX), or its file is still downloading.                   |
+| Health "today" looks shifted by a day         | Set `TZ` to your time zone.                                                                                  |

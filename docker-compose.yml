@@ -1,0 +1,21 @@
+services:
+  rrc:
+    build: .
+    image: risotto-racing-coach
+    container_name: risotto-racing-coach
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    # GARMIN_API_KEY (required), DASHBOARD_PASSWORD (recommended once it is reachable from the
+    # network), optional AUTH_SECRET and SYNC_INTERVAL_MINUTES. See .env.example.
+    env_file: .env
+    environment:
+      # "Today" for health data and charts follows this zone.
+      TZ: Europe/Rome
+    volumes:
+      # SQLite database and the archive of FIT files. To reuse a local ./data folder instead,
+      # replace with "./data:/data" (it must be writable by uid 1000).
+      - rrc-data:/data
+
+volumes:
+  rrc-data:
