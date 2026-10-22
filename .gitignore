@@ -14,8 +14,6 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
 parts/
 sdist/
 var/
@@ -220,8 +218,6 @@ __marimo__/
 .streamlit/secrets.toml
 
 # Next.js / Node
-# The Python template above ignores lib/, but src/lib holds our source code
-!/src/lib/
 /node_modules
 /.next/
 /out/
