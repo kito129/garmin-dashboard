@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { count, max, min } from "drizzle-orm";
+import { authEnabled } from "@/lib/auth";
 import { dataDir, getDb } from "@/lib/db";
 import { healthDays } from "@/lib/db/schema";
 import { GarminApiError, garmin, getTokenInfo, unwrap } from "@/lib/garmin/client";
@@ -48,6 +49,7 @@ export async function GET() {
     garmin: await garminStatus(),
     sync: getSyncStatus(db),
     syncIntervalMinutes: Number(process.env.SYNC_INTERVAL_MINUTES ?? 30),
+    authEnabled: authEnabled(),
     health,
     storage: {
       dataDir: dir,

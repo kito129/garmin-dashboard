@@ -33,6 +33,7 @@ type Status = {
     | { configured: true; ok: false; status: number | null; error: string };
   sync: SyncStatus;
   syncIntervalMinutes: number;
+  authEnabled: boolean;
   health: { kind: string; days: number; from: string; to: string }[];
   storage: { dataDir: string; dbBytes: number; fit: { files: number; bytes: number } };
 };
@@ -240,6 +241,18 @@ export function SettingsView() {
               <Row label="Database">{mb(storage.dbBytes)}</Row>
               <Row label="FIT archive">
                 {storage.fit.files} files · {mb(storage.fit.bytes)}
+              </Row>
+              <Row label="Access">
+                {data.authEnabled ? (
+                  <form action="/api/logout" method="post" className="inline">
+                    Password protected (DASHBOARD_PASSWORD) ·{" "}
+                    <button type="submit" className="underline">
+                      Sign out
+                    </button>
+                  </form>
+                ) : (
+                  <span className="text-muted-foreground">Open to anyone who can reach this server (set DASHBOARD_PASSWORD to protect it)</span>
+                )}
               </Row>
             </dl>
           </CardContent>
