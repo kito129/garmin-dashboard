@@ -55,7 +55,7 @@ export function AppSidebar() {
                 <BrandMark />
                 <div className="grid flex-1 text-left leading-tight">
                   <span className="truncate font-semibold">{APP_NAME}</span>
-                  <span className="text-muted-foreground text-xs">Training &amp; health</span>
+                  <span className="text-muted-foreground text-xs">Training &amp; AI Coach</span>
                 </div>
               </Link>
             </SidebarMenuButton>
