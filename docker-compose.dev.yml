@@ -3,6 +3,9 @@
 # Sources are mounted from the host, so saving a file reloads the page at http://localhost:3001.
 # Data comes from the local ./data folder (the same one `npm run dev` uses), not the production
 # volume, so the production container on :3000 can keep running alongside.
+# Its own Compose project, so commands on the production stack never touch this one.
+name: risotto-racing-coach-dev
+
 services:
   rrc-dev:
     build:

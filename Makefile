@@ -1,0 +1,78 @@
+# Risotto Racing Coach: common commands. Run `make` to list them.
+
+COMPOSE     := docker compose
+DEV_COMPOSE := docker compose -f docker-compose.dev.yml
+IMAGE       := risotto-racing-coach
+SERVICE     := rrc
+STAMP       := $(shell date +%Y%m%d-%H%M%S)
+
+.DEFAULT_GOAL := help
+.PHONY: help install dev check test lint typecheck build start sync sync-full smoke gen-api db-generate \
+        image up down restart logs ps shell backup dev-up dev-down dev-logs dev-shell clean
+
+help: ## Show this list
+	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  \033[1m%-12s\033[0m %s\n", $$1, $$2} /^## / {printf "\n%s\n", substr($$0, 4)}' $(MAKEFILE_LIST)
+
+## Local development (Node on this machine)
+install: ## Install dependencies
+	npm install
+dev: ## Dev server with live reload on http://localhost:3000
+	npm run dev
+check: ## Typecheck, lint and tests (run before committing)
+	npm run check
+test: ## Unit tests
+	npm test
+lint: ## ESLint
+	npm run lint
+typecheck: ## TypeScript
+	npm run typecheck
+build: ## Production build
+	npm run build
+start: build ## Production server from the local build
+	npm start
+sync: ## Sync new data from Garmin into ./data
+	npm run sync
+sync-full: ## Re-read the whole history from Garmin
+	npm run sync -- --full
+smoke: ## Check the Garmin API key end to end
+	npm run smoke
+gen-api: ## Regenerate API types from openapi/garmin-personal.json
+	npm run gen:api
+db-generate: ## Create a migration after changing src/lib/db/schema.ts
+	npm run db:generate
+
+## Docker: production stack (http://localhost:3000)
+image: ## Build the production image
+	docker build -t $(IMAGE) .
+up: ## Build and start in the background
+	$(COMPOSE) up -d --build
+down: ## Stop and remove the container (data volume is kept)
+	$(COMPOSE) down
+restart: ## Recreate the container, e.g. after editing .env
+	$(COMPOSE) up -d --force-recreate
+logs: ## Follow the logs
+	$(COMPOSE) logs -f --tail=100
+ps: ## Container status and health
+	$(COMPOSE) ps
+shell: ## Shell inside the running container
+	$(COMPOSE) exec $(SERVICE) sh
+backup: ## Copy the database (activities, notes, scores, layout) to ./backups
+	@mkdir -p backups
+	$(COMPOSE) exec -T $(SERVICE) node -e "require('better-sqlite3')('/data/garmin.db').backup('/tmp/garmin-backup.db').then(() => console.log('snapshot taken'))"
+	$(COMPOSE) cp $(SERVICE):/tmp/garmin-backup.db backups/garmin-$(STAMP).db
+	$(COMPOSE) exec -T $(SERVICE) rm -f /tmp/garmin-backup.db
+	@echo "Saved backups/garmin-$(STAMP).db (FIT files are re-downloaded from Garmin when needed)"
+
+## Docker: development with live reload (http://localhost:3001)
+dev-up: ## Start the dev container (sources mounted, ./data)
+	$(DEV_COMPOSE) up -d --build
+dev-down: ## Stop the dev container
+	$(DEV_COMPOSE) down
+dev-logs: ## Follow the dev logs
+	$(DEV_COMPOSE) logs -f --tail=100
+dev-shell: ## Shell inside the dev container
+	$(DEV_COMPOSE) exec rrc-dev sh
+
+## Housekeeping
+clean: ## Remove local build output (.next); data is untouched
+	rm -rf .next

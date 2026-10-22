@@ -232,3 +232,6 @@ npm-debug.log*
 
 # Copied from node_modules by scripts/copy-maplibre-worker.mjs
 /public/maplibre/
+
+# Database backups made with `make backup`
+/backups/

@@ -27,6 +27,19 @@ database, so pages load instantly and Garmin is only asked for what changed.
    Garmin shows the key **only once**. Garmin emails you about a week before it expires.
 2. Either **Docker** (recommended for a server or NAS), or **Node.js 24+** to run it directly.
 
+## Shortcuts
+
+`make` lists every command. The most used:
+
+| Command                    | What it does                                                        |
+| -------------------------- | ------------------------------------------------------------------- |
+| `make up` / `make down`    | Build and start, or stop, the production container (`:3000`).      |
+| `make restart`             | Recreate it, for example after editing `.env`.                      |
+| `make logs` / `make ps`    | Follow the logs, or show status and health.                         |
+| `make backup`              | Snapshot the database (activities, notes, scores, layout) to `./backups`. |
+| `make dev-up` / `dev-down` | Development container with live reload (`:3001`).                   |
+| `make dev` / `make check`  | Local dev server, or typecheck + lint + tests.                      |
+
 ## Run it with Docker
 
 ```bash
