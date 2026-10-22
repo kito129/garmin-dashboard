@@ -100,11 +100,11 @@ export const formatXFor = (mode: XMode) =>
   mode === "distance" ? (v: number) => `${v.toFixed(v < 10 ? 2 : 1)} km` : (v: number) => formatDuration(v * 60);
 
 const NICE = [1, 2, 2.5, 5];
-const PACE_STEPS = [5, 10, 15, 20, 30, 60, 120, 300];
+const PACE_STEPS = [5, 10, 15, 20, 30, 60, 120, 300, 600, 900, 1800];
 
 function niceStep(span: number, ticks: number, pace: boolean): number {
   const raw = span / ticks;
-  if (pace) return PACE_STEPS.find((s) => s >= raw) ?? 600;
+  if (pace) return PACE_STEPS.find((s) => s >= raw) ?? 3600;
   const magnitude = 10 ** Math.floor(Math.log10(raw));
   return (NICE.find((m) => m * magnitude >= raw) ?? 10) * magnitude;
 }
@@ -114,11 +114,14 @@ function niceStep(span: number, ticks: number, pace: boolean): number {
 // clean step so tick labels are round numbers.
 export function robustRange(values: Series, pace = false) {
   const sorted = values.filter((v): v is number => v !== null).sort((a, b) => a - b);
-  if (sorted.length < 10) return undefined;
+  if (!sorted.length) return undefined;
+  // With few points the percentiles are simply the min and max.
   const lo = sorted[Math.floor(sorted.length * 0.02)];
   const hi = sorted[Math.ceil(sorted.length * 0.98) - 1];
   const interval = niceStep(Math.max(hi - lo, 1), 3, pace);
-  return { min: Math.floor(lo / interval) * interval, max: Math.ceil(hi / interval) * interval, interval };
+  const min = Math.floor(lo / interval) * interval;
+  const max = Math.ceil(hi / interval) * interval;
+  return max > min ? { min, max, interval } : { min: min - interval, max: max + interval, interval };
 }
 
 export type PanelSeries = { name: string; color: string; xs: number[]; values: Series };

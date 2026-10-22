@@ -1,9 +1,12 @@
 import { format } from "date-fns";
 import { min } from "drizzle-orm";
+import { addDays } from "../dates";
 import { garmin, unwrap } from "../garmin/client";
 import type { Db } from "../db";
 import { activities, healthDays } from "../db/schema";
 import { getState, setState } from "./state";
+
+export { addDays };
 
 export const HEALTH_KINDS = ["summary", "sleep", "hrv", "weight"] as const;
 export type HealthKind = (typeof HEALTH_KINDS)[number];
@@ -51,12 +54,6 @@ export const garminHealthFetchers: Record<HealthKind, HealthFetcher> = {
     },
   },
 };
-
-export function addDays(date: string, days: number): string {
-  const d = new Date(`${date}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
 
 // Inclusive [start, end] windows of at most `maxDays` days.
 export function dateChunks(start: string, end: string, maxDays: number): [string, string][] {
