@@ -7,6 +7,7 @@ import { activities } from "../src/lib/db/schema";
 import { syncActivities } from "../src/lib/sync/activities";
 import { syncPendingFits } from "../src/lib/sync/fit";
 import { syncHealth } from "../src/lib/sync/health";
+import { getSyncStatus } from "../src/lib/sync/run";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(`--${name}`);
@@ -14,6 +15,10 @@ const fitLimit = Number(args.find((a) => a.startsWith("--fit-limit="))?.split("=
 
 async function main() {
   const db = getDb();
+  if (getSyncStatus(db).running) {
+    console.error("The server is syncing right now; try again when it has finished.");
+    process.exit(1);
+  }
 
   console.log("Syncing activities…");
   const result = await syncActivities(db, { full: flag("full") });

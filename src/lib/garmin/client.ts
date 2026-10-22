@@ -1,4 +1,6 @@
 import createClient from "openapi-fetch";
+import { getDb } from "../db";
+import { getState, setState } from "../sync/state";
 import type { paths } from "./schema";
 
 export const GARMIN_BASE_URL = "https://personal.connectapi.garmin.com";
@@ -29,6 +31,28 @@ const globalState = globalThis as typeof globalThis & {
   __garminTokenRequest?: Promise<TokenState>;
 };
 
+// The token is also kept in the database: every process, worker and restart reuses it instead
+// of asking Garmin again (the token endpoint is rate limited, 429).
+const TOKEN_KEY = "garmin_token";
+const BACKOFF_KEY = "garmin_token_backoff_until";
+
+function readStored<T>(key: string): T | null {
+  try {
+    const raw = getState(getDb(), key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStored(key: string, value: unknown) {
+  try {
+    setState(getDb(), key, JSON.stringify(value));
+  } catch {
+    // Without the database the token simply lives in memory.
+  }
+}
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const nowS = () => Math.floor(Date.now() / 1000);
 
@@ -52,23 +76,45 @@ function parseToken(jwt: string): TokenState {
   }
 }
 
+const DEFAULT_TOKEN_BACKOFF_S = 15 * 60;
+
 async function requestToken(): Promise<TokenState> {
+  const backoffUntil = readStored<number>(BACKOFF_KEY) ?? 0;
+  if (backoffUntil > nowS()) {
+    const minutes = Math.ceil((backoffUntil - nowS()) / 60);
+    throw new GarminApiError(`Token request failed with 429 (Garmin rate limit; retrying in about ${minutes} min)`, 429);
+  }
+
   const res = await fetch(TOKEN_URL, {
     method: "POST",
     headers: { Authorization: `ApiKey ${getApiKey()}` },
     cache: "no-store",
   });
+  if (res.status === 429) {
+    const retryAfter = Number(res.headers.get("retry-after"));
+    const wait = retryAfter > 0 ? retryAfter : DEFAULT_TOKEN_BACKOFF_S;
+    writeStored(BACKOFF_KEY, nowS() + wait);
+    throw new GarminApiError(`Token request failed with 429 (Garmin rate limit; retrying in about ${Math.ceil(wait / 60)} min)`, 429);
+  }
   if (!res.ok) {
     const hint =
       res.status === 401 || res.status === 403 ? " (the API key is invalid, revoked or expired)" : "";
     throw new GarminApiError(`Token request failed with ${res.status}${hint}`, res.status);
   }
-  return parseToken((await res.text()).trim());
+  const state = parseToken((await res.text()).trim());
+  writeStored(TOKEN_KEY, state);
+  return state;
 }
 
+const fresh = (state: TokenState | null | undefined): state is TokenState =>
+  Boolean(state && state.exp - nowS() > REFRESH_MARGIN_S);
+
 export async function getAccessToken(force = false): Promise<string> {
-  const cached = globalState.__garminToken;
-  if (!force && cached && cached.exp - nowS() > REFRESH_MARGIN_S) return cached.token;
+  if (!force) {
+    if (fresh(globalState.__garminToken)) return globalState.__garminToken.token;
+    const stored = readStored<TokenState>(TOKEN_KEY);
+    if (fresh(stored)) return (globalState.__garminToken = stored).token;
+  }
 
   // Concurrent callers share one in-flight token request.
   globalState.__garminTokenRequest ??= requestToken()
