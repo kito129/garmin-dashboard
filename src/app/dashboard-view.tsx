@@ -3,13 +3,15 @@
 import "react-grid-layout/css/styles.css";
 import "react-resizable/css/styles.css";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRight, GripVertical, Plus, RotateCcw, Settings2, X } from "lucide-react";
+import { ArrowUpRight, CircleAlert, GripVertical, Plus, RotateCcw, Settings2, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import ReactGridLayout, { type Layout, useContainerWidth } from "react-grid-layout";
 import { toast } from "sonner";
 import { WIDGETS } from "@/components/dashboard/registry";
 import { PageHeader } from "@/components/page-header";
+import { SYNC_QUERY_KEY } from "@/components/sync-status";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -22,6 +24,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { getJson, sendJson } from "@/lib/api";
+import type { SyncStatus } from "@/lib/sync/run";
 import {
   DEFAULT_LAYOUT,
   DEFAULT_SIZE,
@@ -113,6 +116,25 @@ function AddWidgetMenu({ items, onAdd }: { items: DashboardItem[]; onAdd: (type:
   );
 }
 
+// Shown when the last sync failed because Garmin rejected the API key (expired or revoked).
+function KeyProblem() {
+  const { data } = useQuery({ queryKey: SYNC_QUERY_KEY, queryFn: () => getJson<SyncStatus>("/api/sync") });
+  if (!data?.last?.error || !/Token request failed with (401|403)/.test(data.last.error)) return null;
+  return (
+    <Alert variant="destructive" className="mb-4">
+      <CircleAlert />
+      <AlertTitle>Garmin rejected the API key</AlertTitle>
+      <AlertDescription>
+        It has probably expired or been revoked, so new data is not syncing.{" "}
+        <Link href="/settings" className="underline">
+          See how to create a new key
+        </Link>
+        .
+      </AlertDescription>
+    </Alert>
+  );
+}
+
 export function DashboardView() {
   const queryClient = useQueryClient();
   const isMobile = useIsMobile();
@@ -178,6 +200,7 @@ export function DashboardView() {
       </PageHeader>
 
       <div className="p-4" ref={containerRef}>
+        <KeyProblem />
         {isLoading ? (
           <Skeleton className="h-96 w-full" />
         ) : isMobile ? (
