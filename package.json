@@ -10,7 +10,8 @@
     "gen:api": "openapi-typescript openapi/garmin-personal.json -o src/lib/garmin/schema.d.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "smoke": "tsx --env-file=.env scripts/smoke.ts"
+    "smoke": "tsx --env-file=.env scripts/smoke.ts",
+    "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
     "@garmin/fitsdk": "^21.218.0",
