@@ -93,6 +93,23 @@ export const healthDays = sqliteTable(
   (t) => [primaryKey({ columns: [t.kind, t.date] })],
 );
 
+// Texts written by the AI coach (activity feedback, weekly reviews), kept until regenerated.
+// inputHash fingerprints what the model was given, so the UI can flag feedback that is out of
+// date after, say, a note was edited.
+export const aiInsights = sqliteTable(
+  "ai_insights",
+  {
+    scope: text("scope", { enum: ["activity", "week", "plan"] }).notNull(),
+    ref: text("ref").notNull(), // activity id, or "plan:<id>:<weekStart>"
+    content: text("content").notNull(),
+    model: text("model").notNull(),
+    promptVersion: integer("prompt_version").notNull(),
+    inputHash: text("input_hash").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.scope, t.ref] })],
+);
+
 export const syncState = sqliteTable("sync_state", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
@@ -104,4 +121,5 @@ export const settings = sqliteTable("settings", {
 });
 
 export type ActivityRow = typeof activities.$inferSelect;
+export type AiInsight = typeof aiInsights.$inferSelect;
 export type NewActivityRow = typeof activities.$inferInsert;
