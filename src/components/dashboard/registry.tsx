@@ -13,6 +13,7 @@ import {
   WeekWidget,
   type WidgetProps,
 } from "./widgets";
+import { NextWorkoutWidget, PlanWeekWidget } from "./plan-widgets";
 
 export type WidgetDefinition = {
   title: string;
@@ -32,4 +33,6 @@ export const WIDGETS: Record<WidgetType, WidgetDefinition> = {
   sleep: { title: "Sleep", description: "Sleep stages, last 14 nights", href: "/health", component: SleepWidget },
   calendar: { title: "Training calendar", description: "Daily training load, last 6 months", href: "/trends", component: CalendarWidget },
   restingHr: { title: "Resting heart rate", description: "Last 90 days", href: "/health", component: RestingHrWidget },
+  nextWorkout: { title: "Next workout", description: "The next sessions of your active plan", href: "/plan", component: NextWorkoutWidget },
+  planWeek: { title: "This week's plan", description: "Planned vs done, key sessions and load this week", href: "/plan", component: PlanWeekWidget },
 };

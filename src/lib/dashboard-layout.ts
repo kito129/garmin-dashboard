@@ -12,6 +12,8 @@ export const WIDGET_TYPES = [
   "sleep",
   "calendar",
   "restingHr",
+  "nextWorkout",
+  "planWeek",
 ] as const;
 export type WidgetType = (typeof WIDGET_TYPES)[number];
 
@@ -28,6 +30,8 @@ export const MIN_SIZE: Record<WidgetType, { w: number; h: number }> = {
   sleep: { w: 4, h: 4 },
   calendar: { w: 6, h: 4 },
   restingHr: { w: 4, h: 4 },
+  nextWorkout: { w: 3, h: 3 },
+  planWeek: { w: 4, h: 3 },
 };
 
 export const DEFAULT_SIZE: Record<WidgetType, { w: number; h: number }> = {
@@ -41,6 +45,8 @@ export const DEFAULT_SIZE: Record<WidgetType, { w: number; h: number }> = {
   sleep: { w: 6, h: 5 },
   calendar: { w: 8, h: 4 },
   restingHr: { w: 4, h: 4 },
+  nextWorkout: { w: 4, h: 4 },
+  planWeek: { w: 6, h: 4 },
 };
 
 const item = (type: WidgetType, x: number, y: number, w = DEFAULT_SIZE[type].w, h = DEFAULT_SIZE[type].h): DashboardItem => ({

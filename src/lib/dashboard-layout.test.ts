@@ -44,4 +44,12 @@ describe("nextId", () => {
     expect(nextId([], "hrv")).toBe("hrv");
     expect(nextId([{ i: "hrv", type: "hrv", x: 0, y: 0, w: 4, h: 4 }], "hrv")).toBe("hrv-2");
   });
+
+  it("keeps the training plan widgets", () => {
+    const layout = sanitizeLayout([
+      { i: "nextWorkout", type: "nextWorkout", x: 0, y: 0, w: 4, h: 4 },
+      { i: "planWeek", type: "planWeek", x: 4, y: 0, w: 6, h: 4 },
+    ]);
+    expect(layout?.map((item) => item.type)).toEqual(["nextWorkout", "planWeek"]);
+  });
 });
