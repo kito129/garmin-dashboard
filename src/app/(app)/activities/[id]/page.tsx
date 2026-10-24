@@ -6,6 +6,8 @@ import { PageHeader } from "@/components/page-header";
 import { SportLabel } from "@/components/sport";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { aiConfig } from "@/lib/ai/config";
+import { activityInsightState } from "@/lib/ai/feedback";
 import { findSimilar, MAX_COMPARE } from "@/lib/metrics/compare";
 import { hasRoute } from "@/lib/metrics/sport";
 import {
@@ -23,6 +25,7 @@ import { getNote, getPadel } from "@/lib/queries/annotations";
 import { type ActivityDetail, type Fields, getActivityDetail } from "@/lib/queries/activity-detail";
 import { ActivityCharts } from "./activity-charts";
 import { NotesCard, PadelScoreCard } from "./annotations";
+import { CoachCard } from "./coach-card";
 import { LapsTable, type Stat, StatTiles, ZonesCard } from "./sections";
 
 const n = (raw: Fields, key: string) => (typeof raw[key] === "number" ? (raw[key] as number) : null);
@@ -122,7 +125,9 @@ export default async function ActivityPage({ params }: PageProps<"/activities/[i
   const zones = zonesFromFit(timeInZone);
   const hrZones = zones.hr ?? hrZonesFromSummary(raw);
   const bestEfforts = sport === "running" ? BEST_EFFORTS.filter(([key]) => n(raw, key)) : [];
-  const similar = findSimilar(a, listActivities());
+  const all = listActivities();
+  const similar = findSimilar(a, all);
+  const insight = activityInsightState(detail, { all, language: aiConfig().language });
   const compareIds = [a.id, ...similar.slice(0, MAX_COMPARE - 1).map((s) => s.id)];
 
   return (
@@ -155,6 +160,8 @@ export default async function ActivityPage({ params }: PageProps<"/activities/[i
 
       <div className="flex flex-col gap-4 p-4">
         <StatTiles stats={buildStats(detail)} />
+
+        <CoachCard activityId={a.id} initial={insight} />
 
         <div className={`grid gap-4 ${sport === "racket" ? "lg:grid-cols-2" : ""}`}>
           {sport === "racket" && <PadelScoreCard activityId={a.id} initial={getPadel(a.id)} />}
