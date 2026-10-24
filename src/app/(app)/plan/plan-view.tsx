@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/page-header";
 import { GenerationBanner } from "@/components/plan/generation-banner";
 import { GoalDialog } from "@/components/plan/goal-dialog";
 import { GoalsList } from "@/components/plan/goals-list";
+import { PendingProposals } from "@/components/plan/proposal-card";
 import { WeekView } from "@/components/plan/week-view";
 import { FitnessCard } from "@/components/training/fitness-card";
 import { Badge } from "@/components/ui/badge";
@@ -211,6 +212,7 @@ export function PlanView({ selectedId }: { selectedId: number | null }) {
 
       <div className="flex flex-col gap-4 p-4">
         <GenerationBanner plan={plan} />
+        <PendingProposals planId={plan.id} />
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList>
             <TabsTrigger value="week">Week</TabsTrigger>

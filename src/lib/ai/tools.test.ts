@@ -4,6 +4,8 @@ import { createDb, type Db } from "../db";
 import { healthDays } from "../db/schema";
 import type { ActivitySummary } from "../garmin/types";
 import { saveNote } from "../queries/annotations";
+import { activatePlan, createPlan, createWorkout } from "../queries/plans";
+import { getProposal } from "../queries/proposals";
 import { toActivityRow, upsertActivities } from "../sync/activities";
 import { toolLabel } from "./tool-labels";
 import { coachTools } from "./tools";
@@ -90,5 +92,23 @@ describe("coach tools", () => {
     expect(toolLabel("findActivities", "done", { total: 1 })).toBe("Looked up 1 activity");
     expect(toolLabel("getHealth", "done", { days: 14 })).toBe("Checked 14 days of health data");
     expect(toolLabel("somethingNew", "done")).toBe("Used somethingNew");
+  });
+
+  it("reads the active plan's week and turns suggestions into proposals, never changes", async () => {
+    const db = seed();
+    const tools = coachTools({ db, today: "2026-10-28", threadId: "t1" });
+    expect(await call(tools.getPlanWeek, {})).toMatchObject({ error: expect.stringMatching(/no active training plan/) });
+
+    const plan = createPlan({ name: "Base", startDate: "2026-10-26", endDate: "2026-12-20" }, db);
+    activatePlan(plan.id, db);
+    const w = createWorkout(plan.id, { date: "2026-10-30", sport: "running", kind: "intervals", title: "Intervals", durationS: 3000, intensity: "high", fixed: false, status: "planned" }, db);
+    const week = await call(tools.getPlanWeek, {});
+    expect(week).toMatchObject({ plan: "Base", weekStart: "2026-10-26", workouts: [{ id: w.id, title: "Intervals", min: 50, state: "upcoming" }] });
+
+    expect(await call(tools.proposePlanChanges, { summary: "x", changes: [{ op: "skip", workoutId: 999 }] })).toMatchObject({ error: expect.stringMatching(/999/) });
+    const proposed = await call(tools.proposePlanChanges, { summary: "Rest after poor sleep", changes: [{ op: "move", workoutId: w.id, toDate: "2026-10-31" }] });
+    expect(proposed).toMatchObject({ changes: ["Move Fri 30 Oct: Intervals (50 min) → Sat 31 Oct"] });
+    const p = getProposal((proposed as { proposalId: number }).proposalId, db);
+    expect(p).toMatchObject({ status: "pending", origin: "chat", threadId: "t1" });
   });
 });

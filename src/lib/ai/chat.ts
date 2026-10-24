@@ -14,6 +14,7 @@ import { getDb, type Db } from "../db";
 import { listActivities } from "../queries/activities";
 import { saveMessages, type Thread } from "../queries/coach";
 import { currentFitness } from "../queries/fitness";
+import { getActivePlan, getGoal } from "../queries/plans";
 import { summarizeActivity } from "./context/activity";
 import { streamErrorText } from "./feedback";
 import { sanitizeHistory, trimForModel } from "./history";
@@ -57,11 +58,14 @@ export async function streamCoachReply(
 
   const { messages, earlierQuestions } = trimForModel(history, { budgetChars: numCtx * HISTORY_SHARE * CHARS_PER_TOKEN });
   const attached = thread.context.activityId ? listActivities(db).find((a) => a.id === thread.context.activityId) : null;
+  const activePlan = getActivePlan(db);
+  const goal = activePlan?.goalId ? getGoal(activePlan.goalId, db) : null;
   const instructions = coachInstructions({
     today,
     profile: athleteProfile(currentFitness(today, db)),
     attached: attached ? summarizeActivity(attached) : null,
     earlierQuestions,
+    plan: activePlan ? `"${activePlan.name}", ${activePlan.startDate} to ${activePlan.endDate}${goal ? `, toward ${goal.name} on ${goal.eventDate}` : ""}` : null,
   });
 
   const result = streamText({

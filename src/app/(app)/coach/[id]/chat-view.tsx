@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Markdown } from "@/components/markdown";
 import { PageHeader } from "@/components/page-header";
+import { ProposalCard } from "@/components/plan/proposal-card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useAiStatus } from "@/hooks/use-data";
@@ -61,7 +62,12 @@ function Message({ message }: { message: UIMessage }) {
               {part.text}
             </Markdown>
           ) : toolNameOf(part) ? (
-            <ToolChip key={i} part={part} />
+            <div key={i} className="flex flex-col gap-2">
+              <ToolChip part={part} />
+              {toolNameOf(part) === "proposePlanChanges" && typeof (part as ToolPart).output?.proposalId === "number" && (
+                <ProposalCard id={(part as ToolPart).output!.proposalId as number} compact />
+              )}
+            </div>
           ) : null,
         )}
       </div>

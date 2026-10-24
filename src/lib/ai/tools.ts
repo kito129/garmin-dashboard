@@ -9,6 +9,12 @@ import { listActivities, SEARCH_SORTS, searchActivities } from "../queries/activ
 import { getActivityDetail } from "../queries/activity-detail";
 import { currentFitness } from "../queries/fitness";
 import { type HealthDay, healthRange } from "../queries/health";
+import { planWeek } from "../queries/planning";
+import { getActivePlan, getGoal } from "../queries/plans";
+import { createProposal, describeChanges, unknownWorkouts } from "../queries/proposals";
+import { proposalChanges } from "../training/proposals";
+import type { PlanSkeleton } from "../training/skeleton";
+import { describeSteps } from "../training/workout";
 import { buildActivityContext, summarizeActivity } from "./context/activity";
 import { athleteProfile } from "./profile";
 
@@ -59,7 +65,9 @@ function weeklyHealth(days: HealthDay[]) {
   }));
 }
 
-export function coachTools({ db, today }: ToolContext) {
+const NO_PLAN = { error: "The athlete has no active training plan. They can create one on the Plan page." };
+
+export function coachTools({ db, today, threadId }: ToolContext) {
   return {
     findActivities: tool({
       description:
@@ -154,6 +162,56 @@ export function coachTools({ db, today }: ToolContext) {
           restingHr: s.restingHr && { avg7: round(s.restingHr.avg7), avg28: round(s.restingHr.avg28) },
           daysSinceLastRun: s.daysSinceLastRun,
         };
+      },
+    }),
+
+    getPlanWeek: tool({
+      description:
+        "One week (Monday to Sunday, default this week) of the athlete's active training plan: each planned workout with its id, date, type, minutes, structure and whether it was done, unplanned activities, and the week's compliance. Use the ids to propose changes.",
+      inputSchema: z.object({ weekStart: DATE.optional().describe("any date in the week") }),
+      execute: async ({ weekStart }) => {
+        const plan = getActivePlan(db);
+        if (!plan) return NO_PLAN;
+        const week = planWeek(plan.id, weekStart ?? today, today, db);
+        const skeletonWeek = (plan.skeleton as PlanSkeleton | null)?.weeks.find((w) => w.weekStart === week.weekStart);
+        const goal = plan.goalId ? getGoal(plan.goalId, db) : null;
+        return {
+          plan: plan.name,
+          goal: goal ? `${goal.name} on ${goal.eventDate}` : undefined,
+          week: skeletonWeek ? `${skeletonWeek.index} of ${(plan.skeleton as PlanSkeleton).weeks.length}, ${skeletonWeek.phase}${skeletonWeek.cutback ? " (easier)" : ""}` : undefined,
+          weekStart: week.weekStart,
+          workouts: week.days.flatMap((d) =>
+            d.workouts.map((w) => ({
+              id: w.id,
+              date: w.date,
+              title: w.title,
+              sport: w.sport,
+              kind: w.kind,
+              min: w.durationS ? Math.round(w.durationS / 60) : undefined,
+              structure: w.steps?.length ? describeSteps(w.steps) : undefined,
+              fixed: w.fixed || undefined,
+              state: w.state,
+              doneAs: w.match ? `${w.match.activity.name ?? w.match.activity.typeKey}, ${Math.round((w.match.activity.seconds ?? 0) / 60)} min on ${w.match.activity.date}` : undefined,
+            })),
+          ),
+          unplanned: week.days.flatMap((d) => d.unplanned.map((a) => `${a.date}: ${a.name ?? a.typeKey} ${Math.round((a.seconds ?? 0) / 60)} min`)),
+          compliancePct: week.summary.compliance !== null ? Math.round(week.summary.compliance * 100) : undefined,
+          keySessions: `${week.summary.keySessions.done}/${week.summary.keySessions.total}`,
+        };
+      },
+    }),
+
+    proposePlanChanges: tool({
+      description:
+        "Suggest changes to the athlete's active plan: move, update, skip, add or swap workouts (by id from getPlanWeek). Nothing changes until the athlete applies the proposal in the app, so tell them it is waiting for them. Never change fixed commitments or past workouts.",
+      inputSchema: z.object({ summary: z.string().trim().min(1).max(300).describe("why, in one or two sentences"), changes: proposalChanges }),
+      execute: async ({ summary, changes }) => {
+        const plan = getActivePlan(db);
+        if (!plan) return NO_PLAN;
+        const unknown = unknownWorkouts(plan.id, changes, db);
+        if (unknown.length) return { error: `These workout ids are not in the plan: ${unknown.join(", ")}. Call getPlanWeek for the right ids.` };
+        const proposal = createProposal({ planId: plan.id, origin: "chat", summary, changes, threadId: threadId ?? null }, db);
+        return { proposalId: proposal.id, summary, changes: describeChanges(changes, db), status: "waiting for the athlete to apply or dismiss it" };
       },
     }),
   } satisfies ToolSet;
