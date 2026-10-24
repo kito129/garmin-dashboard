@@ -55,3 +55,31 @@ export const workoutInput = z.object({
 });
 export const workoutPatch = workoutInput.partial();
 export type WorkoutInput = z.infer<typeof workoutInput>;
+
+// --- Plan builder (wizard) answers ---------------------------------------------------------------
+
+export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
+
+export const fixedSession = z.object({
+  day: z.number().int().min(0).max(6), // 0 = Monday
+  sport: z.enum(SPORTS),
+  kind: z.string().trim().min(1).max(20),
+  title: z.string().trim().min(1).max(60),
+  minutes: z.number().int().min(10).max(300),
+  intensity: z.enum(["low", "moderate", "high"]),
+});
+
+export const planInputs = z.object({
+  // Most minutes you can train each day, Monday to Sunday; 0 means not available.
+  availability: z.array(z.number().int().min(0).max(600)).length(7),
+  longDay: z.number().int().min(0).max(6),
+  // Other sports to keep in the plan, with how many sessions a week.
+  support: z.array(z.object({ sport: z.enum(SPORTS), sessionsPerWeek: z.number().int().min(1).max(7) })).max(5),
+  strength: z.number().int().min(0).max(3), // sessions a week
+  mobility: z.number().int().min(0).max(5),
+  fixed: z.array(fixedSession).max(10), // commitments the plan works around, e.g. padel
+  constraints: z.string().trim().max(400).default(""),
+});
+
+export type FixedSession = z.infer<typeof fixedSession>;
+export type PlanInputs = z.infer<typeof planInputs>;
