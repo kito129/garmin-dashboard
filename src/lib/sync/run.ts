@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { count, desc, eq } from "drizzle-orm";
+import { count, desc } from "drizzle-orm";
 import { getDb, type Db } from "../db";
-import { activities, syncState } from "../db/schema";
+import { activities } from "../db/schema";
+import { acquireLease, readLease, releaseLease } from "../jobs/lease";
 import { syncActivities, type ActivitySyncResult } from "./activities";
 import { syncPendingFits, type FitSyncResult } from "./fit";
 import { syncHealth, type HealthSyncResult } from "./health";
@@ -32,33 +33,9 @@ const LAST_SYNC_KEY = "last_sync";
 const LOCK_KEY = "sync_lock";
 const LEASE_MS = 10 * 60_000;
 
-type Lock = { owner: string; until: number; report: SyncReport };
-
-function readLock(db: Db): Lock | null {
-  const raw = getState(db, LOCK_KEY);
-  if (!raw) return null;
-  const lock = JSON.parse(raw) as Lock;
-  return lock.until > Date.now() ? lock : null;
-}
-
-// BEGIN IMMEDIATE makes check-and-take atomic across processes sharing the SQLite file.
-function acquireLock(db: Db, owner: string, report: SyncReport): boolean {
-  return db.transaction(
-    (tx) => {
-      const raw = tx.select().from(syncState).where(eq(syncState.key, LOCK_KEY)).get()?.value;
-      const current = raw ? (JSON.parse(raw) as Lock) : null;
-      if (current && current.until > Date.now() && current.owner !== owner) return false;
-      const value = JSON.stringify({ owner, until: Date.now() + LEASE_MS, report } satisfies Lock);
-      tx.insert(syncState).values({ key: LOCK_KEY, value }).onConflictDoUpdate({ target: syncState.key, set: { value } }).run();
-      return true;
-    },
-    { behavior: "immediate" },
-  );
-}
-
-function releaseLock(db: Db, owner: string) {
-  if (readLock(db)?.owner === owner) db.delete(syncState).where(eq(syncState.key, LOCK_KEY)).run();
-}
+const readLock = (db: Db) => readLease<{ report: SyncReport }>(db, LOCK_KEY);
+const acquireLock = (db: Db, owner: string, report: SyncReport) => acquireLease(db, LOCK_KEY, owner, { report }, LEASE_MS);
+const releaseLock = (db: Db, owner: string) => releaseLease(db, LOCK_KEY, owner);
 
 async function run(db: Db, owner: string, report: SyncReport) {
   // Renewing the lease also publishes progress to every context reading the status.
