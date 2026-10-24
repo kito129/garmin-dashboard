@@ -88,16 +88,25 @@ export type VdotEstimate = {
 
 const WINDOW_DAYS = 120;
 const FALLBACK_DAYS = 365;
-const GLITCH_POINTS = 3;
+// GPS errors make a split jump far above everything else; a real good day is a few points better.
+const GLITCH_POINTS = 5;
+// After a month of running again, the fitness lost in an earlier break has mostly come back.
+const RECENT_BREAK_DAYS = 28;
 
 // Longest stretch without a run between `from` and today, counting the open gap up to today.
-export function longestRunGap(runDates: string[], from: string, today: string): { days: number; start: string; end: string } {
+// With `endingFrom`, only gaps that end on or after that day count.
+export function longestRunGap(
+  runDates: string[],
+  from: string,
+  today: string,
+  endingFrom = from,
+): { days: number; start: string; end: string } {
   const dates = [...new Set(runDates.filter((d) => d >= from && d <= today))].sort();
   let best = { days: 0, start: from, end: from };
   let previous = from;
   for (const date of [...dates, today]) {
     const days = Math.round((Date.parse(date) - Date.parse(previous)) / 86_400_000);
-    if (days > best.days) best = { days, start: previous, end: date };
+    if (date >= endingFrom && days > best.days) best = { days, start: previous, end: date };
     previous = date;
   }
   return best;
@@ -125,7 +134,7 @@ export function pickVdot(
   // A split far above everything else is more likely GPS noise than fitness.
   const chosen = ranked[0].c.kind === "split" && ranked[1] && ranked[0].v - ranked[1].v > GLITCH_POINTS ? ranked[1] : ranked[0];
 
-  const gap = longestRunGap(runDates, chosen.c.date, today);
+  const gap = longestRunGap(runDates, chosen.c.date, today, addDays(today, -RECENT_BREAK_DAYS));
   const weeks = Math.max(1, gap.days / 7);
   const cross = crossDates.filter((d) => d > gap.start && d < gap.end).length / weeks;
   const factor = detrainingFactor(gap.days, cross);

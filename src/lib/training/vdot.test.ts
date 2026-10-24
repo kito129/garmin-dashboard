@@ -42,6 +42,12 @@ describe("detraining", () => {
     expect(longestRunGap(["2026-10-01", "2026-10-03"], "2026-10-01", "2026-10-04").days).toBe(2);
   });
 
+  it("can ignore breaks that ended long ago", () => {
+    const runs = ["2026-06-01", "2026-06-25", "2026-07-01", "2026-07-08", "2026-07-15", "2026-07-22", "2026-07-29"];
+    expect(longestRunGap(runs, "2026-06-01", "2026-07-30").days).toBe(24);
+    expect(longestRunGap(runs, "2026-06-01", "2026-07-30", "2026-07-02").days).toBe(7);
+  });
+
   it("loses about 0.3% a day after 5 days, half with cross-training, at most 20%", () => {
     expect(detrainingFactor(4, 0)).toBe(1);
     expect(detrainingFactor(42, 0)).toBeCloseTo(0.889, 3);

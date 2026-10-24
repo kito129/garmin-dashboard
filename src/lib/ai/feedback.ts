@@ -10,13 +10,15 @@ import { describeAiError } from "./errors";
 import { hashOf } from "./hash";
 import { beginRun, endRun } from "./inflight";
 import { ACTIVITY_FEEDBACK_VERSION, activityFeedbackInstructions } from "./prompts/activity-feedback";
+import { athleteProfileBefore } from "./profile";
 import type { PreparedModel } from "./provider";
 import type { AiLanguage } from "./languages";
 
 type Input = { all: ActivityListItem[]; db?: Db; language: AiLanguage };
 
 export function activityFeedbackInput(detail: ActivityDetail, { all, db = getDb(), language }: Input) {
-  const context = buildActivityContext(detail, { all, db });
+  const { startUtc, startLocal } = detail.activity;
+  const context = { ...buildActivityContext(detail, { all, db }), athlete: athleteProfileBefore(startUtc, startLocal.slice(0, 10), db) };
   return { context, inputHash: hashOf({ v: ACTIVITY_FEEDBACK_VERSION, lang: language, ctx: context }) };
 }
 
