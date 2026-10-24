@@ -18,6 +18,12 @@ describe("settings schema", () => {
     expect(parseSetting("ai.language", "fr").ok).toBe(false);
   });
 
+  it("accepts a manual VDOT only in a plausible range", () => {
+    expect(parseSetting("training.vdot", { value: 45, setAt: "2026-10-24" }).ok).toBe(true);
+    expect(parseSetting("training.vdot", { value: 120, setAt: "2026-10-24" }).ok).toBe(false);
+    expect(parseSetting("training.vdot", { value: 45 }).ok).toBe(false);
+  });
+
   it("stores any JSON for the dashboard layout, and null when the value is missing", () => {
     expect(parseSetting("dashboard.layout", [{ i: "hrv" }])).toEqual({ ok: true, value: [{ i: "hrv" }] });
     expect(parseSetting("dashboard.layout", undefined)).toEqual({ ok: true, value: null });

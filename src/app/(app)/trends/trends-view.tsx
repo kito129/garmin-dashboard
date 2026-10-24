@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
+import { FitnessCard } from "@/components/training/fitness-card";
 import {
   BestEffortChart,
   FitnessCharts,
@@ -109,6 +110,8 @@ export function TrendsView() {
                 </CardContent>
               </Card>
             </div>
+
+            <FitnessCard />
 
             {runs.length > 0 && (
               <Card>

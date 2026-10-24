@@ -3,6 +3,7 @@ import type { AiStatus } from "@/lib/ai/status";
 import { getJson } from "@/lib/api";
 import type { ActivityListItem } from "@/lib/queries/activities";
 import type { HealthDay } from "@/lib/queries/health";
+import type { FitnessSnapshot } from "@/lib/training/fitness";
 
 export const AI_STATUS_KEY = ["ai-status"];
 
@@ -22,4 +23,11 @@ export function useHealth(days: number) {
     queryFn: () => getJson<HealthDay[]>(`/api/health?days=${days}`),
     placeholderData: (previous) => previous,
   });
+}
+
+export const FITNESS_KEY = ["fitness"];
+
+// VDOT, paces, zones, volumes and load as of today, computed on the server.
+export function useFitness() {
+  return useQuery({ queryKey: FITNESS_KEY, queryFn: () => getJson<FitnessSnapshot>("/api/training/fitness") });
 }

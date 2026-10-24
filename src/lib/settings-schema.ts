@@ -9,6 +9,12 @@ export const SETTING_SCHEMAS = {
   "ai.allowCloud": z.boolean(),
   "ai.language": z.enum(AI_LANGUAGES),
   "ai.autoFeedback": z.boolean(),
+  // A VDOT you set yourself; it replaces the one estimated from your runs.
+  "training.vdot": z.object({
+    value: z.number().min(25).max(85),
+    note: z.string().trim().max(200).nullish(),
+    setAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  }),
 } satisfies Record<string, z.ZodType>;
 
 export type SettingKey = keyof typeof SETTING_SCHEMAS;
