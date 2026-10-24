@@ -170,6 +170,19 @@ export function AiCoachCard() {
                   </SelectContent>
                 </Select>
               </Row>
+              <Row label="After each sync">
+                <span className="flex items-start gap-2">
+                  <Switch
+                    size="sm"
+                    checked={ai.autoFeedback}
+                    onCheckedChange={(value) => save.mutate({ key: "ai.autoFeedback", value })}
+                    aria-label="Write feedback on new activities after each sync"
+                  />
+                  <span className="text-muted-foreground text-xs">
+                    Write the coach&apos;s take on new activities automatically (last 3 days, up to 5 per sync), in the background.
+                  </span>
+                </span>
+              </Row>
               <Row label="Context">
                 <span className="text-muted-foreground">{ai.numCtx.toLocaleString("en")} tokens (AI_NUM_CTX)</span>
               </Row>

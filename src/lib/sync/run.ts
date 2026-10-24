@@ -64,6 +64,8 @@ async function run(db: Db, owner: string, report: SyncReport) {
     setState(db, LAST_SYNC_KEY, JSON.stringify(report));
     releaseLock(db, owner);
   }
+  // Optional AI feedback on new activities, after the lock is released so it never holds up a sync.
+  if (!report.error) void import("../ai/auto-feedback").then((m) => m.afterSync(db)).catch((e) => console.warn("[ai] automatic feedback failed:", e));
 }
 
 export function startSync(options: { full?: boolean } = {}): { started: boolean; report: SyncReport } {
