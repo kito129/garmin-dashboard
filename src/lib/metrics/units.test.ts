@@ -1,15 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  formatDate,
-  formatDistance,
-  formatDuration,
-  formatHM,
-  formatHours,
-  formatPace,
-  formatSpeed,
-  formatSportSpeed,
-  paceSeconds,
-} from "./units";
+import { formatDate, formatDistance, formatDuration, formatHM, formatHours, formatMinutes, formatPace, formatSpeed, formatSportSpeed, paceSeconds } from "./units";
 
 describe("formatDuration", () => {
   it("formats minutes and hours", () => {
@@ -61,5 +51,11 @@ describe("dates", () => {
     expect(formatHours(5400)).toBe("1.5 h");
     expect(formatHM(22320)).toBe("6h 12m");
     expect(formatHM(3540)).toBe("0h 59m");
+  });
+
+  it("shows session lengths in minutes under an hour", () => {
+    expect(formatMinutes(2700)).toBe("45 min");
+    expect(formatMinutes(5400)).toBe("1h 30m");
+    expect(formatMinutes(null)).toBe("–");
   });
 });

@@ -22,6 +22,13 @@ export function formatHM(seconds: number | null | undefined): string {
 }
 
 // Hours with one decimal for totals: 12.5 h
+// Session lengths: "45 min" under an hour, "1h 30m" above.
+export function formatMinutes(seconds: number | null | undefined): string {
+  if (!valid(seconds)) return DASH;
+  const total = Math.round(seconds / 60);
+  return total < 60 ? `${total} min` : formatHM(seconds);
+}
+
 export function formatHours(seconds: number | null | undefined): string {
   return valid(seconds) ? `${(seconds / 3600).toFixed(1)} h` : DASH;
 }

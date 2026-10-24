@@ -1,0 +1,186 @@
+"use client";
+
+import { format } from "date-fns";
+import { ChevronLeft, ChevronRight, Lock, Plus } from "lucide-react";
+import Link from "next/link";
+import { SportIcon } from "@/components/sport";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { usePlanWeek } from "@/hooks/use-planning";
+import { addDays, todayLocal } from "@/lib/dates";
+import { periodStart } from "@/lib/metrics/load";
+import { SPORT_LABELS, type Sport } from "@/lib/metrics/sport";
+import { formatMinutes } from "@/lib/metrics/units";
+import type { WeekActivity, WeekWorkout } from "@/lib/queries/planning";
+import type { WorkoutState } from "@/lib/training/compliance";
+import { describeSteps } from "@/lib/training/workout";
+import { cn } from "@/lib/utils";
+import { WorkoutDialogTrigger } from "./workout-dialog";
+
+const STATE_LABEL: Partial<Record<WorkoutState, string>> = {
+  done: "Done",
+  partial: "Partly done",
+  longer: "Done, longer",
+  missed: "Missed",
+  skipped: "Skipped",
+  today: "Today",
+};
+const STATE_VARIANT: Partial<Record<WorkoutState, "default" | "secondary" | "destructive" | "outline">> = {
+  done: "default",
+  longer: "default",
+  partial: "secondary",
+  missed: "destructive",
+  skipped: "outline",
+  today: "outline",
+};
+const INTENSITY_DOT = { low: "bg-emerald-500", moderate: "bg-amber-500", high: "bg-red-500" } as const;
+
+const dayLabel = (date: string) => format(new Date(`${date}T12:00:00`), "EEE d");
+const rangeLabel = (start: string, end: string) =>
+  `${format(new Date(`${start}T12:00:00`), "d MMM")} – ${format(new Date(`${end}T12:00:00`), "d MMM yyyy")}`;
+
+function WorkoutTile({ w, onOpen }: { w: WeekWorkout; onOpen: () => void }) {
+  const steps = w.steps?.length ? describeSteps(w.steps) : null;
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={cn(
+        "bg-card hover:bg-muted/50 flex w-full flex-col gap-1 rounded-md border p-2 text-left text-xs transition-colors",
+        w.state === "skipped" && "opacity-60",
+      )}
+    >
+      <span className="flex items-center gap-1.5">
+        <SportIcon sport={w.sport} />
+        <span className={cn("min-w-0 flex-1 truncate text-sm font-medium", w.state === "skipped" && "line-through")}>{w.title}</span>
+        {w.fixed && <Lock className="text-muted-foreground size-3 shrink-0" aria-label="Fixed" />}
+      </span>
+      <span className="text-muted-foreground flex items-center gap-1.5">
+        <span className={cn("size-2 shrink-0 rounded-full", INTENSITY_DOT[w.intensity])} aria-label={`${w.intensity} intensity`} />
+        {w.durationS ? formatMinutes(w.durationS) : "–"}
+        {w.distanceM ? ` · ${(w.distanceM / 1000).toFixed(1)} km` : ""}
+      </span>
+      {steps && <span className="text-muted-foreground line-clamp-2">{steps}</span>}
+      {STATE_LABEL[w.state] && (
+        <span className="flex flex-wrap items-center gap-1">
+          <Badge variant={STATE_VARIANT[w.state]}>{STATE_LABEL[w.state]}</Badge>
+          {w.match && w.match.shiftDays !== 0 && <span className="text-muted-foreground">on {format(new Date(`${w.match.activity.date}T12:00:00`), "EEE")}</span>}
+          {w.match && <span className="text-muted-foreground truncate">{formatMinutes(w.match.activity.seconds)}</span>}
+        </span>
+      )}
+    </button>
+  );
+}
+
+function UnplannedTile({ a }: { a: WeekActivity }) {
+  return (
+    <Link href={`/activities/${a.id}`} className="hover:bg-muted/50 flex flex-col gap-1 rounded-md border border-dashed p-2 text-xs">
+      <span className="flex items-center gap-1.5">
+        <SportIcon sport={a.sport} />
+        <span className="min-w-0 flex-1 truncate font-medium">{a.name ?? SPORT_LABELS[a.sport]}</span>
+      </span>
+      <span className="text-muted-foreground">
+        Unplanned · {formatMinutes(a.seconds)}
+        {a.trainingLoad ? ` · load ${Math.round(a.trainingLoad)}` : ""}
+      </span>
+    </Link>
+  );
+}
+
+export function WeekView({ planId, weekStart, onWeekChange }: { planId: number; weekStart: string; onWeekChange: (week: string) => void }) {
+  const { data: week, isLoading } = usePlanWeek(planId, weekStart);
+  const today = todayLocal();
+  const candidates = week ? week.days.flatMap((d) => [...d.unplanned, ...d.workouts.flatMap((w) => (w.match ? [w.match.activity] : []))]) : [];
+  const s = week?.summary;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="icon" variant="outline" className="size-8" aria-label="Previous week" onClick={() => onWeekChange(addDays(weekStart, -7))}>
+          <ChevronLeft />
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => onWeekChange(periodStart(today, "week"))}>
+          This week
+        </Button>
+        <Button size="icon" variant="outline" className="size-8" aria-label="Next week" onClick={() => onWeekChange(addDays(weekStart, 7))}>
+          <ChevronRight />
+        </Button>
+        <span className="text-sm font-medium">{rangeLabel(weekStart, addDays(weekStart, 6))}</span>
+        {s && (
+          <span className="text-muted-foreground ml-auto flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            <span>
+              Planned <b className="text-foreground">{formatMinutes(s.plannedSeconds)}</b>
+            </span>
+            {s.compliance !== null && (
+              <span>
+                Done <b className="text-foreground">{Math.round(s.compliance * 100)}%</b>
+              </span>
+            )}
+            {s.keySessions.total > 0 && (
+              <span>
+                Key sessions <b className="text-foreground">{s.keySessions.done}/{s.keySessions.total}</b>
+              </span>
+            )}
+            <span>
+              Load <b className="text-foreground">{s.actualLoad}</b> / {s.plannedLoad} planned
+            </span>
+          </span>
+        )}
+      </div>
+
+      {s && Object.keys(s.bySport).length > 0 && (
+        <div className="flex flex-wrap gap-2 text-xs">
+          {Object.entries(s.bySport).map(([sport, v]) => (
+            <span key={sport} className="bg-muted/50 inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5">
+              <SportIcon sport={sport as Sport} className="size-3" />
+              {formatMinutes(v.actualSeconds)} / {formatMinutes(v.plannedSeconds)}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {isLoading || !week ? (
+        <Skeleton className="h-72 w-full" />
+      ) : (
+        <div className="grid gap-2 md:grid-cols-7">
+          {week.days.map((day) => (
+            <div key={day.date} className={cn("bg-muted/20 flex min-h-32 flex-col gap-2 rounded-lg border p-2", day.date === today && "border-brand")}>
+              <div className="flex items-center justify-between">
+                <span className={cn("text-xs font-medium", day.date === today ? "text-foreground" : "text-muted-foreground")}>{dayLabel(day.date)}</span>
+                <WorkoutDialogTrigger planId={planId} date={day.date} candidates={candidates}>
+                  {(open) => (
+                    <Button size="icon" variant="ghost" className="size-6" aria-label={`Add a workout on ${dayLabel(day.date)}`} onClick={open}>
+                      <Plus className="size-3.5" />
+                    </Button>
+                  )}
+                </WorkoutDialogTrigger>
+              </div>
+              {day.workouts.map((w) => (
+                <WorkoutDialogTrigger key={w.id} planId={planId} date={day.date} workout={w} candidates={candidates}>
+                  {(open) => <WorkoutTile w={w} onOpen={open} />}
+                </WorkoutDialogTrigger>
+              ))}
+              {day.unplanned.map((a) => (
+                <UnplannedTile key={a.id} a={a} />
+              ))}
+              {!day.workouts.length && !day.unplanned.length && <span className="text-muted-foreground mt-auto text-xs">Rest</span>}
+            </div>
+          ))}
+        </div>
+      )}
+      <p className="text-muted-foreground flex flex-wrap items-center gap-3 text-xs">
+        Intensity:
+        {(["low", "moderate", "high"] as const).map((i) => (
+          <span key={i} className="inline-flex items-center gap-1">
+            <span className={cn("size-2 rounded-full", INTENSITY_DOT[i])} aria-hidden />
+            {i}
+          </span>
+        ))}
+        <span className="inline-flex items-center gap-1">
+          <Lock className="size-3" aria-hidden /> fixed commitment
+        </span>
+      </p>
+    </div>
+  );
+}
