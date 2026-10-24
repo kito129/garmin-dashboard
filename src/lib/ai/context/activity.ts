@@ -110,6 +110,24 @@ const BEST_EFFORTS: [string, string][] = [
   ["fastestSplit_42195", "marathon"],
 ];
 
+// One activity in a line, for lists the model reads (similar sessions, search results).
+export function summarizeActivity(a: ActivityListItem) {
+  return {
+    id: a.id,
+    date: dayOf(a.startLocal),
+    name: a.name ?? undefined,
+    type: typeLabel(a.typeKey),
+    race: a.eventType === "race" || undefined,
+    durationMin: minutes(timeOf(a)),
+    distanceKm: a.distanceM && hasDistance(a.sport) ? round(a.distanceM / 1000, 1) : undefined,
+    ...speedFields(a.sport, a.avgSpeedMps),
+    hr: round(a.avgHr),
+    upM: round(a.elevGainM),
+    load: round(a.trainingLoad),
+    note: a.note ? a.note.slice(0, 80) : undefined,
+  };
+}
+
 function compactListItem(a: ActivityListItem, target: ActivityListItem | ActivityDetail["activity"]) {
   return {
     date: dayOf(a.startLocal),

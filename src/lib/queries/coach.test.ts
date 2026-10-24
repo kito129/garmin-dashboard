@@ -13,8 +13,8 @@ describe("coach threads", () => {
     const second = createThread({}, db);
     expect(getThread(first.id, db)).toMatchObject({ title: NEW_THREAD_TITLE, context: { activityId: 42 }, messages: [] });
 
-    saveMessages(first.id, [user("m1", "  How was my long run\\nlast Sunday?  ")], db);
-    expect(getThread(first.id, db)?.title).toBe("How was my long run\\nlast Sunday?");
+    saveMessages(first.id, [user("m1", "  How was my long run\nlast Sunday?  ")], db);
+    expect(getThread(first.id, db)?.title).toBe("How was my long run last Sunday?");
     expect(listThreads(db).map((t) => [t.id, t.messages])).toEqual([
       [first.id, 1],
       [second.id, 0],

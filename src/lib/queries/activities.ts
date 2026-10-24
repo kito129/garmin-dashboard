@@ -1,4 +1,4 @@
-import { desc, eq, getTableColumns, sql } from "drizzle-orm";
+import { and, count, desc, eq, getTableColumns, gte, like, lte, or, type SQL, sql } from "drizzle-orm";
 import { getDb, type Db } from "../db";
 import { activities, activityNotes, padelMatches } from "../db/schema";
 import type { Sport } from "../metrics/sport";
@@ -12,7 +12,7 @@ function omit<T extends object, K extends keyof T>(source: T, keys: K[]): Omit<T
 // Everything but the heavy raw JSON and sync bookkeeping.
 const listColumns = omit(getTableColumns(activities), ["raw", "syncedAt", "fitError"]);
 
-export function listActivities(db: Db = getDb()) {
+function listQuery(db: Db) {
   return db
     .select({
       ...listColumns,
@@ -31,9 +31,61 @@ export function listActivities(db: Db = getDb()) {
     .from(activities)
     .leftJoin(activityNotes, eq(activityNotes.activityId, activities.id))
     .leftJoin(padelMatches, eq(padelMatches.activityId, activities.id))
-    .orderBy(desc(activities.startUtc))
-    .all()
-    .map((row) => ({ ...row, sport: row.sport as Sport }));
+    .$dynamic();
+}
+
+type ListRow = Awaited<ReturnType<ReturnType<typeof listQuery>["all"]>>[number];
+const withSport = (row: ListRow) => ({ ...row, sport: row.sport as Sport });
+
+export function listActivities(db: Db = getDb()) {
+  return listQuery(db).orderBy(desc(activities.startUtc)).all().map(withSport);
 }
 
 export type ActivityListItem = ReturnType<typeof listActivities>[number];
+
+export const SEARCH_SORTS = ["date", "distance", "duration", "load", "elevation"] as const;
+export type ActivitySearch = {
+  sport?: Sport;
+  from?: string; // YYYY-MM-DD, inclusive
+  to?: string;
+  text?: string; // matches the name, the place or your note
+  raceOnly?: boolean;
+  sortBy?: (typeof SEARCH_SORTS)[number];
+  limit?: number;
+};
+
+const SORT_COLUMNS: Record<(typeof SEARCH_SORTS)[number], SQL> = {
+  date: sql`${activities.startUtc}`,
+  distance: sql`${activities.distanceM}`,
+  duration: sql`coalesce(${activities.movingS}, ${activities.durationS})`,
+  load: sql`${activities.trainingLoad}`,
+  elevation: sql`${activities.elevGainM}`,
+};
+const MAX_SEARCH = 50;
+
+// Filtered, sorted activities (newest first by default) and how many matched in total.
+export function searchActivities(q: ActivitySearch, db: Db = getDb()): { total: number; rows: ActivityListItem[] } {
+  const text = q.text?.trim() ? `%${q.text.trim()}%` : null;
+  const where = and(
+    q.sport ? eq(activities.sport, q.sport) : undefined,
+    q.from ? gte(activities.startLocal, q.from) : undefined,
+    q.to ? lte(activities.startLocal, `${q.to} 23:59:59`) : undefined,
+    q.raceOnly ? eq(activities.eventType, "race") : undefined,
+    text ? or(like(activities.name, text), like(activities.locationName, text), like(activityNotes.text, text)) : undefined,
+  );
+  const limit = Math.min(Math.max(q.limit ?? 20, 1), MAX_SEARCH);
+  const rows = listQuery(db)
+    .where(where)
+    .orderBy(sql`${SORT_COLUMNS[q.sortBy ?? "date"]} desc nulls last`)
+    .limit(limit)
+    .all()
+    .map(withSport);
+  const total =
+    db
+      .select({ n: count() })
+      .from(activities)
+      .leftJoin(activityNotes, eq(activityNotes.activityId, activities.id))
+      .where(where)
+      .get()?.n ?? 0;
+  return { total, rows };
+}
