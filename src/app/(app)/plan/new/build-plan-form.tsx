@@ -118,9 +118,11 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
     onError: (e) => toast.error(e.message),
   });
   const create = useMutation({
-    mutationFn: (mode: "template" | "ai") => fetchJson<Plan>("/api/plans/build", { method: "POST", body: JSON.stringify({ ...payload, mode, activate: plan.activate }) }),
+    mutationFn: (mode: "template" | "ai") =>
+      fetchJson<Plan & { warning?: string }>("/api/plans/build", { method: "POST", body: JSON.stringify({ ...payload, mode, activate: plan.activate }) }),
     onSuccess: (created) => {
       refresh();
+      if (created.warning) toast.warning(`The plan was created, but the AI coach could not start: ${created.warning}`);
       router.push(`/plan?plan=${created.id}`);
     },
     onError: (e) => toast.error(e.message),

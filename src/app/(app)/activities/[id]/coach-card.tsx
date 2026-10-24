@@ -30,7 +30,8 @@ export function CoachCard({ activityId, initial }: { activityId: number; initial
   // While streaming show the new text; afterwards the saved one comes back from the server.
   const text = completion || initial.insight?.content || "";
   const saved = initial.insight;
-  const unavailable = ai && !ai.features.feedback ? (ai.error?.message ?? "The AI coach is not available") : null;
+  const unavailable =
+    ai && !ai.features.feedback ? (ai.error?.message ?? "The AI coach is not available") : ai?.busy ? `The coach is busy: ${ai.busy.label}` : null;
 
   const generate = () => {
     setProblem(null);

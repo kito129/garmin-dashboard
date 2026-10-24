@@ -106,7 +106,14 @@ export function ChatView({
   const last = messages.at(-1);
   const waiting = status === "submitted" || (status === "streaming" && last?.role === "assistant" && !last.parts.some((p) => p.type === "text" || toolNameOf(p)));
   const waitingLabel = useWaitingLabel(waiting);
-  const unavailable = ai && !ai.features.chat ? (ai.features.feedback ? `${ai.model} has no tool calling, which the coach needs.` : (ai.error?.message ?? "The AI coach is not available.")) : null;
+  const unavailable =
+    ai && !ai.features.chat
+      ? ai.features.feedback
+        ? `${ai.model} has no tool calling, which the coach needs.`
+        : (ai.error?.message ?? "The AI coach is not available.")
+      : ai?.busy
+        ? `The coach is busy: ${ai.busy.label}. Try again when it is done.`
+        : null;
   const problem = error ? parseAiError(error) : null;
 
   const send = (text: string) => {

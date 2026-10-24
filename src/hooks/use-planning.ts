@@ -1,15 +1,28 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getJson } from "@/lib/api";
 import { todayLocal } from "@/lib/dates";
+import type { GenerationState } from "@/lib/ai/plan-generator";
 import type { PlanningOverview, PlanWeek } from "@/lib/queries/planning";
 
 export const PLANNING_KEY = ["planning"];
 export const PLAN_WEEK_KEY = ["plan-week"];
 export const PLAN_PROJECTION_KEY = ["plan-projection"];
 
-// Plans, the active one and goals.
+const STALE_JOB_MS = 3 * 60_000;
+
+// An AI generation still running (its heartbeat is recent; older means the job died).
+export function isGenerating(generation: unknown): boolean {
+  const g = generation as GenerationState | null;
+  return g?.status === "running" && Date.now() - g.heartbeat < STALE_JOB_MS;
+}
+
+// Plans, the active one and goals; polled while the AI coach is writing a plan.
 export function usePlanning() {
-  return useQuery({ queryKey: PLANNING_KEY, queryFn: () => getJson<PlanningOverview>("/api/plans") });
+  return useQuery({
+    queryKey: PLANNING_KEY,
+    queryFn: () => getJson<PlanningOverview>("/api/plans"),
+    refetchInterval: (query) => (query.state.data?.plans.some((p) => isGenerating(p.generation)) ? 4_000 : false),
+  });
 }
 
 export function usePlanWeek(planId: number | null, weekStart: string) {

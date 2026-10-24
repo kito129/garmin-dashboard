@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/page-header";
+import { GenerationBanner } from "@/components/plan/generation-banner";
 import { GoalDialog } from "@/components/plan/goal-dialog";
 import { GoalsList } from "@/components/plan/goals-list";
 import { WeekView } from "@/components/plan/week-view";
@@ -208,7 +209,8 @@ export function PlanView({ selectedId }: { selectedId: number | null }) {
         </DropdownMenu>
       </PageHeader>
 
-      <div className="p-4">
+      <div className="flex flex-col gap-4 p-4">
+        <GenerationBanner plan={plan} />
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList>
             <TabsTrigger value="week">Week</TabsTrigger>

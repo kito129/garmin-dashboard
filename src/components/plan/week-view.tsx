@@ -2,15 +2,16 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { ChevronLeft, ChevronRight, Lock, Plus, RefreshCw } from "lucide-react";
+import { ChevronLeft, ChevronRight, Lock, Plus, RefreshCw, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { SportIcon } from "@/components/sport";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAiStatus } from "@/hooks/use-data";
 import { usePlanWeek, useRefreshPlanning } from "@/hooks/use-planning";
-import { fetchJson } from "@/lib/api";
+import { ApiError, fetchJson } from "@/lib/api";
 import { addDays, todayLocal } from "@/lib/dates";
 import { periodStart } from "@/lib/metrics/load";
 import { SPORT_LABELS, type Sport } from "@/lib/metrics/sport";
@@ -96,13 +97,14 @@ const PHASE_LABEL = { base: "Base", build: "Build", peak: "Peak", taper: "Taper"
 
 function SkeletonInfo({ planId, week }: { planId: number; week: SkeletonWeek }) {
   const refresh = useRefreshPlanning();
+  const { data: ai } = useAiStatus();
   const rebuild = useMutation({
-    mutationFn: () => fetchJson(`/api/plans/${planId}/generate`, { method: "POST", body: JSON.stringify({ mode: "template", weeks: [week.weekStart] }) }),
-    onSuccess: () => {
+    mutationFn: (mode: "template" | "ai") => fetchJson(`/api/plans/${planId}/generate`, { method: "POST", body: JSON.stringify({ mode, weeks: [week.weekStart] }) }),
+    onSuccess: (_, mode) => {
       refresh();
-      toast.success("Week rebuilt");
+      toast.success(mode === "ai" ? "The coach is rewriting this week" : "Week rebuilt");
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(e.message, { description: e instanceof ApiError ? e.hint : undefined }),
   });
   const t = week.targets;
   return (
@@ -118,16 +120,27 @@ function SkeletonInfo({ planId, week }: { planId: number; week: SkeletonWeek }) 
           {t.longMin ? `, long ${formatMinutes(t.longMin * 60)}${t.longClimbM ? ` with ~${t.longClimbM} m up` : ""}` : ""}, {t.quality} quality
         </span>
         <span className="text-muted-foreground text-xs">{week.gen === "ai" ? "· by the AI coach" : week.gen === "template" ? "· from templates" : ""}</span>
-        <Button
-          size="sm"
-          variant="ghost"
-          className="ml-auto"
-          disabled={rebuild.isPending}
-          onClick={() => window.confirm("Rebuild this week from templates? Workouts you wrote, edited or fixed stay.") && rebuild.mutate()}
-        >
-          <RefreshCw className={rebuild.isPending ? "animate-spin" : undefined} />
-          Rebuild week
-        </Button>
+        <span className="ml-auto flex gap-1">
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={rebuild.isPending || !ai?.features.feedback || Boolean(ai?.busy)}
+            title={ai?.busy ? `The coach is busy: ${ai.busy.label}` : undefined}
+            onClick={() => window.confirm("Let the AI coach rewrite this week? Workouts you wrote, edited or fixed stay.") && rebuild.mutate("ai")}
+          >
+            <Sparkles />
+            Rewrite with AI
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={rebuild.isPending}
+            onClick={() => window.confirm("Rebuild this week from templates? Workouts you wrote, edited or fixed stay.") && rebuild.mutate("template")}
+          >
+            <RefreshCw className={rebuild.isPending ? "animate-spin" : undefined} />
+            Rebuild from template
+          </Button>
+        </span>
       </div>
       {week.violations?.map((v) => (
         <p key={v} className="text-destructive text-xs">
