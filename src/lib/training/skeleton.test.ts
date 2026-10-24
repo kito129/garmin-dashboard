@@ -67,7 +67,7 @@ describe("buildSkeleton", () => {
   it("lengthens the long run step by step up to the goal's cap", () => {
     const full = sk.weeks.filter((w) => !w.cutback && w.phase !== "taper");
     const longs = full.map((w) => w.targets.longMin);
-    for (const w of full) expect(w.targets.longMin).toBeLessThanOrEqual(Math.max(30, w.targets.goalMin * 0.4) + 5);
+    for (const w of full) expect(w.targets.longMin).toBeLessThanOrEqual(w.targets.goalMin * 0.4 + 5);
     for (let i = 1; i < longs.length; i++) expect(longs[i] - longs[i - 1]).toBeLessThanOrEqual(15);
     expect(Math.max(...longs)).toBeLessThanOrEqual(170);
   });

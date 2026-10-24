@@ -180,10 +180,10 @@ export function buildSkeleton({
     }
 
     // The long session grows from last full week's by at most 10 minutes, never past the goal's
-    // cap or 40% of the goal sport's week (30 min at least).
-    const cap = Math.max(30, main * LONG_SHARE_MAX);
+    // cap or 40% of the goal sport's week. A week too small for a 30-minute long session has none.
+    const cap = main * LONG_SHARE_MAX;
     let long: number;
-    if (!goalSport) long = 0;
+    if (!goalSport || cap < 30) long = 0;
     else if (phase === "taper") long = Math.min(cap, peakLong * (raceWeek ? 0.5 : taperFactor));
     else if (cutback) long = Math.min(cap, lastFullLong * CUTBACK);
     else {

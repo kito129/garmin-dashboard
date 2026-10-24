@@ -34,7 +34,7 @@ describe("plan builder", () => {
   it("regenerates a week around your own and edited workouts without duplicating padel", () => {
     const db = createDb(":memory:");
     const plan = createBuiltPlan({ name: "Base", goalId: null, startDate: "2027-01-04", endDate: "2027-02-28", inputs }, "template", db);
-    fillPlanFromTemplate(plan.id, db);
+    expect(fillPlanFromTemplate(plan.id, db).errors).toBe(0); // even with no history at all
     const week = { from: "2027-01-11", to: "2027-01-17" };
     const first = listWorkouts(plan.id, week, db);
     const quality = first.find((w) => w.kind === "hills")!;
