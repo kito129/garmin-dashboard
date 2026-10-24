@@ -25,6 +25,7 @@ import { getNote, getPadel } from "@/lib/queries/annotations";
 import { type ActivityDetail, type Fields, getActivityDetail } from "@/lib/queries/activity-detail";
 import { ActivityCharts } from "./activity-charts";
 import { NotesCard, PadelScoreCard } from "./annotations";
+import { AskCoachButton } from "./ask-coach-button";
 import { CoachCard } from "./coach-card";
 import { LapsTable, type Stat, StatTiles, ZonesCard } from "./sections";
 
@@ -150,6 +151,7 @@ export default async function ActivityPage({ params }: PageProps<"/activities/[i
             </Link>
           </Button>
         )}
+        <AskCoachButton activityId={a.id} />
         <Button variant="outline" size="sm" asChild>
           <a href={`https://connect.garmin.com/modern/activity/${a.id}`} target="_blank" rel="noreferrer">
             <ExternalLink />

@@ -5,32 +5,16 @@ import { formatDistanceToNow } from "date-fns";
 import { CircleAlert, RefreshCw, Sparkles, Square } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Markdown } from "@/components/markdown";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAiStatus } from "@/hooks/use-data";
+import { useWaitingLabel } from "@/hooks/use-waiting-label";
 import { type AiProblem, parseAiError } from "@/lib/ai/client-errors";
 import type { InsightState } from "@/lib/ai/feedback";
-
-const SLOW_AFTER_MS = 5_000;
-
-// Before the first word arrives Ollama may be loading the model (tens of seconds) or busy with
-// another request; say so instead of showing a frozen spinner.
-function useWaitingLabel(waiting: boolean) {
-  const [slow, setSlow] = useState(false);
-  useEffect(() => {
-    if (!waiting) return;
-    const timer = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
-    return () => {
-      clearTimeout(timer);
-      setSlow(false);
-    };
-  }, [waiting]);
-  return slow ? "The model may be loading or busy with another request…" : "Waiting for the model…";
-}
 
 export function CoachCard({ activityId, initial }: { activityId: number; initial: InsightState }) {
   const router = useRouter();

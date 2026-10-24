@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, GitCompareArrows, HeartPulse, LayoutDashboard, Moon, Settings, Sun, TrendingUp } from "lucide-react";
+import { Activity, GitCompareArrows, HeartPulse, LayoutDashboard, MessagesSquare, Moon, Settings, Sun, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -25,6 +25,7 @@ const NAV = [
   { href: "/compare", label: "Compare", icon: GitCompareArrows },
   { href: "/trends", label: "Trends", icon: TrendingUp },
   { href: "/health", label: "Health", icon: HeartPulse },
+  { href: "/coach", label: "Coach", icon: MessagesSquare },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
