@@ -12,6 +12,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { getJson, sendJson } from "@/lib/api";
 import type { SyncReport, SyncStatus } from "@/lib/sync/run";
+import { AiCoachCard } from "./ai-card";
+import { Row } from "./row";
 
 type HrZones = {
   sport?: string;
@@ -41,15 +43,6 @@ type Status = {
 const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 const HEALTH_LABELS: Record<string, string> = { summary: "Daily summaries", sleep: "Sleep", hrv: "HRV", weight: "Weigh-ins" };
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="grid grid-cols-[10rem_1fr] gap-3 py-1.5 text-sm">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 break-words">{children}</dd>
-    </div>
-  );
-}
-
 function reportLine(report: SyncReport) {
   const parts: string[] = [];
   if (report.activities) parts.push(`${report.activities.fetched} activities read, ${report.activities.created} new`);
@@ -75,8 +68,22 @@ function KeyHelp() {
 }
 
 export function SettingsView() {
-  const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: ["status"], queryFn: () => getJson<Status>("/api/status") });
+
+  // The AI card has its own status query, so it does not wait for the Garmin checks above it.
+  return (
+    <>
+      <PageHeader title="Settings" description="Garmin connection, sync, AI coach and local data" />
+      <div className="grid gap-4 p-4 xl:grid-cols-2">
+        {isLoading || !data ? <Skeleton className="h-96 w-full" /> : <StatusCards data={data} />}
+        <AiCoachCard />
+      </div>
+    </>
+  );
+}
+
+function StatusCards({ data }: { data: Status }) {
+  const queryClient = useQueryClient();
   const sync = useMutation({
     mutationFn: (full: boolean) => sendJson<SyncStatus & { started: boolean }>("/api/sync", "POST", { full }),
     onSuccess: (status) => {
@@ -84,180 +91,165 @@ export function SettingsView() {
       toast(status.started ? "Sync started" : "A sync is already running");
     },
   });
-
-  if (isLoading || !data) {
-    return (
-      <>
-        <PageHeader title="Settings" />
-        <div className="p-4">
-          <Skeleton className="h-96 w-full" />
-        </div>
-      </>
-    );
-  }
-
   const { garmin, sync: status, health, storage } = data;
   const last = status.last;
 
   return (
     <>
-      <PageHeader title="Settings" description="Garmin connection, sync and local data" />
-      <div className="grid gap-4 p-4 xl:grid-cols-2">
+      <Card>
+        <CardHeader>
+          <CardTitle>Garmin Connect</CardTitle>
+          <CardDescription>Personal API key from your Garmin Connect account (read-only access).</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {!garmin.configured ? (
+            <Alert variant="destructive">
+              <CircleAlert />
+              <AlertTitle>No API key configured</AlertTitle>
+              <AlertDescription>
+                <KeyHelp />
+              </AlertDescription>
+            </Alert>
+          ) : !garmin.ok ? (
+            <Alert variant="destructive">
+              <CircleAlert />
+              <AlertTitle>
+                {garmin.status === 401 || garmin.status === 403 ? "The API key is invalid, revoked or expired" : "Garmin is not reachable"}
+              </AlertTitle>
+              <AlertDescription>
+                <p className="font-mono text-xs">{garmin.error}</p>
+                {(garmin.status === 401 || garmin.status === 403) && <KeyHelp />}
+              </AlertDescription>
+            </Alert>
+          ) : (
+            <dl>
+              <Row label="Status">
+                <span className="inline-flex items-center gap-1.5">
+                  <CircleCheck className="size-4 text-green-600" aria-hidden /> Connected
+                </span>
+              </Row>
+              <Row label="Access token">
+                renews automatically; current one expires {formatDistanceToNow(new Date(garmin.tokenExpiresAt), { addSuffix: true })}
+              </Row>
+              <Row label="Permissions">
+                <span className="text-muted-foreground text-xs">{garmin.scopes.join(", ")}</span>
+              </Row>
+            </dl>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
+          <div>
+            <CardTitle>Sync</CardTitle>
+            <CardDescription>
+              {data.syncIntervalMinutes > 0
+                ? `Runs automatically every ${data.syncIntervalMinutes} minutes (SYNC_INTERVAL_MINUTES).`
+                : "Automatic sync is off (SYNC_INTERVAL_MINUTES=0)."}
+            </CardDescription>
+          </div>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" disabled={status.running || sync.isPending} onClick={() => sync.mutate(true)}>
+              Full re-sync
+            </Button>
+            <Button size="sm" disabled={status.running || sync.isPending} onClick={() => sync.mutate(false)}>
+              <RefreshCw className={status.running ? "animate-spin" : undefined} />
+              Sync now
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <dl>
+            <Row label="Last sync">
+              {last?.finishedAt ? (
+                <>
+                  {formatDistanceToNow(last.finishedAt, { addSuffix: true })}
+                  {last.full && " (full)"}
+                  <div className={last.error ? "text-destructive text-xs" : "text-muted-foreground text-xs"}>
+                    {last.error ?? reportLine(last)}
+                  </div>
+                </>
+              ) : (
+                "Never"
+              )}
+            </Row>
+            <Row label="Activities">
+              {status.counts.activities}
+              {status.latestActivity && <span className="text-muted-foreground"> · latest {status.latestActivity.slice(0, 10)}</span>}
+            </Row>
+            <Row label="FIT files">
+              {status.counts.fit.done ?? 0} parsed
+              {status.counts.fit.pending ? ` · ${status.counts.fit.pending} pending` : ""}
+              {status.counts.fit.missing ? ` · ${status.counts.fit.missing} without a file` : ""}
+              {status.counts.fit.error ? ` · ${status.counts.fit.error} failed (retried next sync)` : ""}
+            </Row>
+            {health.map((h) => (
+              <Row key={h.kind} label={HEALTH_LABELS[h.kind] ?? h.kind}>
+                {h.days} days <span className="text-muted-foreground">· {h.from} → {h.to}</span>
+              </Row>
+            ))}
+          </dl>
+        </CardContent>
+      </Card>
+
+      {garmin.configured && garmin.ok && garmin.hrZones.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>Garmin Connect</CardTitle>
-            <CardDescription>Personal API key from your Garmin Connect account (read-only access).</CardDescription>
+            <CardTitle>Heart rate zones</CardTitle>
+            <CardDescription>As configured in Garmin Connect; change them there.</CardDescription>
           </CardHeader>
-          <CardContent>
-            {!garmin.configured ? (
-              <Alert variant="destructive">
-                <CircleAlert />
-                <AlertTitle>No API key configured</AlertTitle>
-                <AlertDescription>
-                  <KeyHelp />
-                </AlertDescription>
-              </Alert>
-            ) : !garmin.ok ? (
-              <Alert variant="destructive">
-                <CircleAlert />
-                <AlertTitle>
-                  {garmin.status === 401 || garmin.status === 403 ? "The API key is invalid, revoked or expired" : "Garmin is not reachable"}
-                </AlertTitle>
-                <AlertDescription>
-                  <p className="font-mono text-xs">{garmin.error}</p>
-                  {(garmin.status === 401 || garmin.status === 403) && <KeyHelp />}
-                </AlertDescription>
-              </Alert>
-            ) : (
-              <dl>
-                <Row label="Status">
-                  <span className="inline-flex items-center gap-1.5">
-                    <CircleCheck className="size-4 text-green-600" aria-hidden /> Connected
-                  </span>
-                </Row>
-                <Row label="Access token">
-                  renews automatically; current one expires {formatDistanceToNow(new Date(garmin.tokenExpiresAt), { addSuffix: true })}
-                </Row>
-                <Row label="Permissions">
-                  <span className="text-muted-foreground text-xs">{garmin.scopes.join(", ")}</span>
-                </Row>
-              </dl>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
-            <div>
-              <CardTitle>Sync</CardTitle>
-              <CardDescription>
-                {data.syncIntervalMinutes > 0
-                  ? `Runs automatically every ${data.syncIntervalMinutes} minutes (SYNC_INTERVAL_MINUTES).`
-                  : "Automatic sync is off (SYNC_INTERVAL_MINUTES=0)."}
-              </CardDescription>
-            </div>
-            <div className="flex gap-2">
-              <Button size="sm" variant="outline" disabled={status.running || sync.isPending} onClick={() => sync.mutate(true)}>
-                Full re-sync
-              </Button>
-              <Button size="sm" disabled={status.running || sync.isPending} onClick={() => sync.mutate(false)}>
-                <RefreshCw className={status.running ? "animate-spin" : undefined} />
-                Sync now
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <dl>
-              <Row label="Last sync">
-                {last?.finishedAt ? (
-                  <>
-                    {formatDistanceToNow(last.finishedAt, { addSuffix: true })}
-                    {last.full && " (full)"}
-                    <div className={last.error ? "text-destructive text-xs" : "text-muted-foreground text-xs"}>
-                      {last.error ?? reportLine(last)}
-                    </div>
-                  </>
-                ) : (
-                  "Never"
-                )}
-              </Row>
-              <Row label="Activities">
-                {status.counts.activities}
-                {status.latestActivity && <span className="text-muted-foreground"> · latest {status.latestActivity.slice(0, 10)}</span>}
-              </Row>
-              <Row label="FIT files">
-                {status.counts.fit.done ?? 0} parsed
-                {status.counts.fit.pending ? ` · ${status.counts.fit.pending} pending` : ""}
-                {status.counts.fit.missing ? ` · ${status.counts.fit.missing} without a file` : ""}
-                {status.counts.fit.error ? ` · ${status.counts.fit.error} failed (retried next sync)` : ""}
-              </Row>
-              {health.map((h) => (
-                <Row key={h.kind} label={HEALTH_LABELS[h.kind] ?? h.kind}>
-                  {h.days} days <span className="text-muted-foreground">· {h.from} → {h.to}</span>
-                </Row>
-              ))}
-            </dl>
-          </CardContent>
-        </Card>
-
-        {garmin.configured && garmin.ok && garmin.hrZones.length > 0 && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Heart rate zones</CardTitle>
-              <CardDescription>As configured in Garmin Connect; change them there.</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              {garmin.hrZones.map((z, i) => {
-                const floors = [z.zone1Floor, z.zone2Floor, z.zone3Floor, z.zone4Floor, z.zone5Floor];
-                return (
-                  <dl key={i}>
-                    <Row label="Applies to">{(z.sport ?? "default").toLowerCase()} · {(z.trainingMethod ?? "").toLowerCase().replace(/_/g, " ")}</Row>
-                    <Row label="Resting / max">
-                      {z.restingHeartRateUsed ?? "–"} / {z.maxHeartRateUsed ?? "–"} bpm
-                      {z.lactateThresholdHeartRateUsed ? ` · LTHR ${z.lactateThresholdHeartRateUsed}` : ""}
+          <CardContent className="flex flex-col gap-4">
+            {garmin.hrZones.map((z, i) => {
+              const floors = [z.zone1Floor, z.zone2Floor, z.zone3Floor, z.zone4Floor, z.zone5Floor];
+              return (
+                <dl key={i}>
+                  <Row label="Applies to">{(z.sport ?? "default").toLowerCase()} · {(z.trainingMethod ?? "").toLowerCase().replace(/_/g, " ")}</Row>
+                  <Row label="Resting / max">
+                    {z.restingHeartRateUsed ?? "–"} / {z.maxHeartRateUsed ?? "–"} bpm
+                    {z.lactateThresholdHeartRateUsed ? ` · LTHR ${z.lactateThresholdHeartRateUsed}` : ""}
+                  </Row>
+                  {floors.map((floor, k) => (
+                    <Row key={k} label={`Zone ${k + 1}`}>
+                      {floor ?? "–"}–{(floors[k + 1] ?? z.maxHeartRateUsed ?? 0) - (floors[k + 1] ? 1 : 0)} bpm
                     </Row>
-                    {floors.map((floor, k) => (
-                      <Row key={k} label={`Zone ${k + 1}`}>
-                        {floor ?? "–"}–{(floors[k + 1] ?? z.maxHeartRateUsed ?? 0) - (floors[k + 1] ? 1 : 0)} bpm
-                      </Row>
-                    ))}
-                  </dl>
-                );
-              })}
-            </CardContent>
-          </Card>
-        )}
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Local data</CardTitle>
-            <CardDescription>Everything is cached on this server so pages are instant and Garmin is asked only for news.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <dl>
-              <Row label="Data folder">
-                <code className="text-xs">{storage.dataDir}</code>
-              </Row>
-              <Row label="Database">{mb(storage.dbBytes)}</Row>
-              <Row label="FIT archive">
-                {storage.fit.files} files · {mb(storage.fit.bytes)}
-              </Row>
-              <Row label="Access">
-                {data.authEnabled ? (
-                  <form action="/api/logout" method="post" className="inline">
-                    Password protected (DASHBOARD_PASSWORD) ·{" "}
-                    <button type="submit" className="underline">
-                      Sign out
-                    </button>
-                  </form>
-                ) : (
-                  <span className="text-muted-foreground">Open to anyone who can reach this server (set DASHBOARD_PASSWORD to protect it)</span>
-                )}
-              </Row>
-            </dl>
+                  ))}
+                </dl>
+              );
+            })}
           </CardContent>
         </Card>
-      </div>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Local data</CardTitle>
+          <CardDescription>Everything is cached on this server so pages are instant and Garmin is asked only for news.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <dl>
+            <Row label="Data folder">
+              <code className="text-xs">{storage.dataDir}</code>
+            </Row>
+            <Row label="Database">{mb(storage.dbBytes)}</Row>
+            <Row label="FIT archive">
+              {storage.fit.files} files · {mb(storage.fit.bytes)}
+            </Row>
+            <Row label="Access">
+              {data.authEnabled ? (
+                <form action="/api/logout" method="post" className="inline">
+                  Password protected (DASHBOARD_PASSWORD) ·{" "}
+                  <button type="submit" className="underline">
+                    Sign out
+                  </button>
+                </form>
+              ) : (
+                <span className="text-muted-foreground">Open to anyone who can reach this server (set DASHBOARD_PASSWORD to protect it)</span>
+              )}
+            </Row>
+          </dl>
+        </CardContent>
+      </Card>
     </>
   );
 }
