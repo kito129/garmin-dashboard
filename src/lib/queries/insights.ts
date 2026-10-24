@@ -10,12 +10,11 @@ export function getInsight(scope: InsightScope, ref: string, db: Db = getDb()): 
 
 export function saveInsight(insight: Omit<AiInsight, "createdAt">, db: Db = getDb()): AiInsight {
   const row = { ...insight, createdAt: Date.now() };
-  const { scope, ref, ...values } = row;
   db.insert(aiInsights)
     .values(row)
-    .onConflictDoUpdate({ target: [aiInsights.scope, aiInsights.ref], set: values })
+    .onConflictDoUpdate({ target: [aiInsights.scope, aiInsights.ref], set: row })
     .run();
-  return { ...row, scope, ref };
+  return row;
 }
 
 export function deleteInsight(scope: InsightScope, ref: string, db: Db = getDb()) {
