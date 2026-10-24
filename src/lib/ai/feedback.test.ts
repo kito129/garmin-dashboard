@@ -68,7 +68,7 @@ describe("streamActivityFeedback", () => {
     expect(body).toContain('"type":"text-delta"');
     expect(body).toContain("Steady.");
     await waitFor(() => getInsight("activity", "1", db) !== null);
-    expect(getInsight("activity", "1", db)).toMatchObject({ content: "**Summary** Steady.", model: "mock:1b", promptVersion: 1 });
+    expect(getInsight("activity", "1", db)).toMatchObject({ content: "**Summary** Steady.", model: "mock:1b", promptVersion: 2 });
     expect(activityInsightState(detail, { all: listActivities(db), db, language: "en" }).stale).toBe(false);
 
     saveNote(1, "Felt great", db);

@@ -9,7 +9,7 @@ AI_MODEL    ?= gpt-oss:20b
 
 .DEFAULT_GOAL := help
 .PHONY: help install dev check test lint typecheck build start sync sync-full smoke gen-api db-generate \
-        image up down restart logs ps shell backup dev-up dev-down dev-logs dev-shell ai-model clean
+        image up down restart logs ps shell backup dev-up dev-down dev-logs dev-shell ai-model ai-smoke clean
 
 help: ## Show this list
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  \033[1m%-12s\033[0m %s\n", $$1, $$2} /^## / {printf "\n%s\n", substr($$0, 4)}' $(MAKEFILE_LIST)
@@ -77,6 +77,8 @@ dev-shell: ## Shell inside the dev container
 ## AI coach (Ollama runs on the host, not in Docker)
 ai-model: ## Download the AI model into Ollama (AI_MODEL=..., default gpt-oss:20b)
 	ollama pull $(AI_MODEL)
+ai-smoke: ## Write AI feedback for the latest activity with the configured model (prints only)
+	npm run ai:smoke
 
 ## Housekeeping
 clean: ## Remove local build output (.next); data is untouched
