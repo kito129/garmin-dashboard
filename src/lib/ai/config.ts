@@ -1,8 +1,6 @@
 import { getDb, type Db } from "../db";
 import { getSetting } from "../queries/settings";
-
-export const AI_LANGUAGES = ["en", "it"] as const;
-export type AiLanguage = (typeof AI_LANGUAGES)[number];
+import type { AiLanguage } from "./languages";
 
 export type AiConfig = {
   baseUrl: string;
