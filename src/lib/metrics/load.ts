@@ -39,6 +39,21 @@ export function trainingLoadSeries(activities: LoadInput[], to: string): LoadDay
   return days;
 }
 
+export type ProjectedDay = LoadDay & { projected: boolean };
+
+// Fitness, fatigue and form carried forward with the estimated load of planned sessions after
+// `today`, up to `to` (a race day, say). Days after today are marked as projected.
+export function projectLoadSeries(
+  activities: LoadInput[],
+  planned: { date: string; load: number }[],
+  today: string,
+  to: string,
+): ProjectedDay[] {
+  const future = planned.filter((p) => p.date > today && p.date <= to).map((p) => ({ startLocal: `${p.date} 12:00:00`, trainingLoad: p.load }));
+  const past = activities.filter((a) => a.startLocal.slice(0, 10) <= today);
+  return trainingLoadSeries([...past, ...future], to).map((d) => ({ ...d, projected: d.date > today }));
+}
+
 export type Period = "week" | "month";
 
 // Monday-based ISO week start, or the first of the month, for a local "YYYY-MM-DD..." string.

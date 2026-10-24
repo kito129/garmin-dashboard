@@ -1,13 +1,13 @@
 import { addDays } from "../dates";
 import { getDb, type Db } from "../db";
-import { periodStart } from "../metrics/load";
+import { type ProjectedDay, periodStart, projectLoadSeries } from "../metrics/load";
 import { type WeekSummary, weekSummary, type WorkoutState, workoutState } from "../training/compliance";
 import { calibrate, estimateLoad, type Intensity, intensityOf, sessionSeconds } from "../training/estimate";
 import { matchWorkouts } from "../training/match";
 import type { WorkoutInput } from "../training/plan-schemas";
 import { expandSpec } from "../training/workout";
 import { currentFitness } from "./fitness";
-import { type Goal, getActivePlan, listGoals, listPlans, listWorkouts, type Plan, type PlannedWorkout } from "./plans";
+import { type Goal, getActivePlan, getGoal, getPlan, listGoals, listPlans, listWorkouts, type Plan, type PlannedWorkout } from "./plans";
 import { type TrainingActivity, trainingActivities } from "./training";
 
 export type PlanningOverview = { active: Plan | null; plans: Plan[]; goals: Goal[] };
@@ -95,4 +95,23 @@ export function planWeek(planId: number, start: string, today: string, db: Db = 
   }));
 
   return { weekStart, weekEnd, days, summary: weekSummary(workouts, forMatch, matches, calibration) };
+}
+
+export type PlanProjection = { days: ProjectedDay[]; until: string; raceDay: ProjectedDay | null; lastPlanned: string | null };
+
+// Fitness, fatigue and form from six weeks ago to the end of the plan, with planned load estimated
+// from your own history after today. Race-day numbers only when the race falls within the plan.
+export function planProjection(planId: number, today: string, db: Db = getDb()): PlanProjection | null {
+  const plan = getPlan(planId, db);
+  if (!plan) return null;
+  const goal = plan.goalId ? getGoal(plan.goalId, db) : null;
+  const until = plan.endDate > today ? plan.endDate : today;
+  const all = trainingActivities(db);
+  const calibration = calibrate(all);
+  const planned = listWorkouts(planId, { from: addDays(today, 1), to: until }, db)
+    .filter((w) => w.status === "planned" && w.durationS)
+    .map((w) => ({ date: w.date, load: estimateLoad(w.sport, w.intensity, w.durationS!, calibration) }));
+  const days = projectLoadSeries(all, planned, today, until).filter((d) => d.date >= addDays(today, -42));
+  const raceDay = goal && goal.eventDate <= until ? (days.find((d) => d.date === goal.eventDate) ?? null) : null;
+  return { days, until, raceDay, lastPlanned: planned.at(-1)?.date ?? null };
 }

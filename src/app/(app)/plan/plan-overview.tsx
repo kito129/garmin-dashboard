@@ -1,5 +1,6 @@
 "use client";
 
+import { ProjectionChart } from "@/components/plan/projection-chart";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { daysBetween, todayLocal } from "@/lib/dates";
 import { formatDate } from "@/lib/metrics/units";
@@ -35,6 +36,15 @@ export function PlanOverview({ plan, goal }: { plan: Plan; goal: Goal | null }) 
             )}
           </dl>
           {plan.rationale && <p className="text-muted-foreground mt-4 text-sm whitespace-pre-line">{plan.rationale}</p>}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Fitness, fatigue and form</CardTitle>
+          <CardDescription>So far, and where the planned sessions would take you{goal ? " by race day" : ""}.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ProjectionChart planId={plan.id} raceName={goal?.name} />
         </CardContent>
       </Card>
     </div>

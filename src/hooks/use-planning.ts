@@ -5,6 +5,7 @@ import type { PlanningOverview, PlanWeek } from "@/lib/queries/planning";
 
 export const PLANNING_KEY = ["planning"];
 export const PLAN_WEEK_KEY = ["plan-week"];
+export const PLAN_PROJECTION_KEY = ["plan-projection"];
 
 // Plans, the active one and goals.
 export function usePlanning() {
@@ -26,5 +27,6 @@ export function useRefreshPlanning() {
   return () => {
     void queryClient.invalidateQueries({ queryKey: PLANNING_KEY });
     void queryClient.invalidateQueries({ queryKey: PLAN_WEEK_KEY });
+    void queryClient.invalidateQueries({ queryKey: PLAN_PROJECTION_KEY });
   };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dailyLoads, periodStart, trainingLoadSeries, volumeByPeriod, type VolumeInput } from "./load";
+import { dailyLoads, periodStart, projectLoadSeries, trainingLoadSeries, type VolumeInput, volumeByPeriod } from "./load";
 
 const run = (startLocal: string, extra: Partial<VolumeInput> = {}): VolumeInput => ({
   startLocal,
@@ -74,3 +74,27 @@ describe("volumeByPeriod", () => {
     expect(periods).toEqual(["2025-11-01", "2025-12-01", "2026-01-01"]);
   });
 });
+
+describe("projectLoadSeries", () => {
+  it("carries fitness forward with planned load after today, ignoring later real activities", () => {
+    const days = projectLoadSeries(
+      [
+        { startLocal: "2026-10-01 18:00:00", trainingLoad: 100 },
+        { startLocal: "2026-10-05 18:00:00", trainingLoad: 999 }, // after "today": not real yet
+      ],
+      [
+        { date: "2026-10-03", load: 80 },
+        { date: "2026-10-02", load: 500 }, // before today: already happened (or not), ignored
+      ],
+      "2026-10-02",
+      "2026-10-04",
+    );
+    expect(days.map((d) => [d.date, d.load, d.projected])).toEqual([
+      ["2026-10-01", 100, false],
+      ["2026-10-02", 0, false],
+      ["2026-10-03", 80, true],
+      ["2026-10-04", 0, true],
+    ]);
+  });
+});
+
