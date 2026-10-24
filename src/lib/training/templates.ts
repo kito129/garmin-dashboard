@@ -16,6 +16,8 @@ export type TemplateContext = {
   goalSport: Sport | null;
   trail: boolean;
   raceTimeS: number | null; // expected race duration
+  // Sessions already in the week that stay (yours, edited or fixed): planned around, not repeated.
+  placed?: DraftWorkout[];
 };
 
 type Day = { index: number; date: string; available: number; used: number; hard: boolean; workouts: DraftWorkout[] };
@@ -24,7 +26,7 @@ const round5 = (n: number) => Math.max(5, Math.round(n / 5) * 5);
 const MIN_EASY = 20;
 
 function quality(phase: SkeletonWeek["phase"], n: number, ctx: TemplateContext, goalMin: number, raceWeek: boolean): { title: string; spec: Omit<WorkoutSpec, "sport" | "min"> & { min?: number } } {
-  const minutes = round5(Math.min(65, Math.max(40, goalMin * 0.25)));
+  const minutes = round5(Math.min(65, Math.max(30, goalMin * 0.3)));
   const iMax = Math.max(12, goalMin * 0.08);
   const tMax = Math.max(20, goalMin * 0.1);
   const cycling = ctx.goalSport === "cycling";
@@ -60,13 +62,23 @@ export function templateWeek(week: SkeletonWeek, ctx: TemplateContext): DraftWor
   const near = (d: Day) => days.filter((x) => Math.abs(x.index - d.index) === 1);
   const free = (d: Day) => d.available - d.used;
 
+  const placed = ctx.placed ?? [];
+  for (const p of placed) {
+    const d = days[daysBetween(week.weekStart, p.date)];
+    if (!d) continue;
+    d.workouts.push(p);
+    d.used += (p.durationS ?? 0) / 60;
+    d.hard ||= p.intensity === "high" || p.kind === "long" || p.kind === "race";
+  }
+
   // Commitments first, then the race.
   for (const f of inputs.fixed) {
     const d = days[f.day];
     if (raceDate && d.date > raceDate) continue;
+    if (placed.some((p) => p.fixed && p.date === d.date && p.sport === f.sport)) continue;
     add(d, { sport: f.sport, kind: f.kind, title: f.title, durationS: f.minutes * 60, intensity: f.intensity, fixed: true }, f.intensity === "high");
   }
-  if (raceDate && goalSport) {
+  if (raceDate && goalSport && !placed.some((p) => p.kind === "race")) {
     const d = days[daysBetween(week.weekStart, raceDate)];
     const raceMin = Math.round((ctx.raceTimeS ?? 3600) / 60);
     d.workouts.push({ date: d.date, sport: goalSport, kind: "race", title: goal!.name, durationS: raceMin * 60, intensity: "high", fixed: false, spec: { sport: goalSport, kind: "race", min: Math.min(600, raceMin) } });
@@ -82,10 +94,10 @@ export function templateWeek(week: SkeletonWeek, ctx: TemplateContext): DraftWor
       .sort((a, b) => prefer(b) - prefer(a))[0];
 
   if (goalSport) {
-    let left = t.goalMin;
+    let left = t.goalMin - placed.filter((p) => p.sport === goalSport && p.kind !== "race").reduce((sum, p) => sum + (p.durationS ?? 0) / 60, 0);
     const minutes = (m: number) => Math.min(m, left);
 
-    if (t.longMin > 0) {
+    if (t.longMin > 0 && !placed.some((p) => p.sport === goalSport && p.kind === "long")) {
       const target = days[inputs.longDay];
       const d = open(target) && target !== restDay && free(target) >= t.longMin ? target : pickDay((x) => x.available - (x.hard ? 100 : 0), t.longMin);
       if (d) {
@@ -99,7 +111,9 @@ export function templateWeek(week: SkeletonWeek, ctx: TemplateContext): DraftWor
       }
     }
 
-    for (let n = 0; n < t.quality; n++) {
+    // Quality sessions already in the week (yours or edited) count toward the target.
+    const placedQuality = placed.filter((p) => p.sport === goalSport && p.spec?.work).length;
+    for (let n = placedQuality; n < t.quality; n++) {
       const q = quality(week.phase, n, ctx, t.goalMin, week.raceWeek);
       const min = round5(Math.min(q.spec.min ?? 50, Math.max(30, left)));
       // Away from other hard days, and not the day after a hard commitment such as padel.
@@ -131,6 +145,17 @@ export function templateWeek(week: SkeletonWeek, ctx: TemplateContext): DraftWor
       add(d, { sport: goalSport, kind: "easy", title: goalSport === "running" ? "Easy run" : "Easy ride", durationS: min * 60, intensity: "low", fixed: false, spec: { sport: goalSport, kind: "easy", min } });
       left -= min;
     });
+
+    // Too little left for another easy session: lengthen the warm-up of a quality session instead.
+    if (left >= 5) {
+      const host = days.flatMap((d) => d.workouts.map((w) => ({ d, w }))).find(({ d, w }) => w.sport === goalSport && w.spec?.work && free(d) >= left);
+      if (host?.w.spec) {
+        const min = round5(host.w.spec.min + left);
+        host.d.used += min - host.w.spec.min;
+        host.w.spec = { ...host.w.spec, min };
+        host.w.durationS = min * 60;
+      }
+    }
   }
 
   // Supporting sports on days without the goal sport where possible.
@@ -161,5 +186,5 @@ export function templateWeek(week: SkeletonWeek, ctx: TemplateContext): DraftWor
     add(d, { sport: "mindbody", kind: "mobility", title: "Mobility", durationS: t.mobility.min * 60, intensity: "low", fixed: false, spec: { sport: "mindbody", kind: "mobility", min: t.mobility.min } });
   }
 
-  return days.flatMap((d) => d.workouts);
+  return days.flatMap((d) => d.workouts).filter((w) => !placed.includes(w));
 }
