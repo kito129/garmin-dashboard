@@ -110,6 +110,23 @@ export const aiInsights = sqliteTable(
   (t) => [primaryKey({ columns: [t.scope, t.ref] })],
 );
 
+export type CoachThreadContext = { activityId?: number };
+
+// Conversations with the AI coach. Messages are stored whole, in the AI SDK's UI message format,
+// so a thread reopens exactly as it was shown.
+export const coachThreads = sqliteTable(
+  "coach_threads",
+  {
+    id: text("id").primaryKey(),
+    title: text("title").notNull(),
+    context: text("context", { mode: "json" }).$type<CoachThreadContext>().notNull(),
+    messages: text("messages", { mode: "json" }).$type<unknown[]>().notNull(),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [index("coach_threads_updated_idx").on(t.updatedAt)],
+);
+
 export const syncState = sqliteTable("sync_state", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
@@ -122,4 +139,5 @@ export const settings = sqliteTable("settings", {
 
 export type ActivityRow = typeof activities.$inferSelect;
 export type AiInsight = typeof aiInsights.$inferSelect;
+export type CoachThread = typeof coachThreads.$inferSelect;
 export type NewActivityRow = typeof activities.$inferInsert;
