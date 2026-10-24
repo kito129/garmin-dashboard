@@ -1,19 +1,23 @@
 "use client";
 
+import { useMutation } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { ChevronLeft, ChevronRight, Lock, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Lock, Plus, RefreshCw } from "lucide-react";
 import Link from "next/link";
+import { toast } from "sonner";
 import { SportIcon } from "@/components/sport";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { usePlanWeek } from "@/hooks/use-planning";
+import { usePlanWeek, useRefreshPlanning } from "@/hooks/use-planning";
+import { fetchJson } from "@/lib/api";
 import { addDays, todayLocal } from "@/lib/dates";
 import { periodStart } from "@/lib/metrics/load";
 import { SPORT_LABELS, type Sport } from "@/lib/metrics/sport";
 import { formatMinutes } from "@/lib/metrics/units";
 import type { WeekActivity, WeekWorkout } from "@/lib/queries/planning";
 import type { WorkoutState } from "@/lib/training/compliance";
+import type { PlanSkeleton, SkeletonWeek } from "@/lib/training/skeleton";
 import { describeSteps } from "@/lib/training/workout";
 import { cn } from "@/lib/utils";
 import { WorkoutDialogTrigger } from "./workout-dialog";
@@ -88,8 +92,65 @@ function UnplannedTile({ a }: { a: WeekActivity }) {
   );
 }
 
-export function WeekView({ planId, weekStart, onWeekChange }: { planId: number; weekStart: string; onWeekChange: (week: string) => void }) {
+const PHASE_LABEL = { base: "Base", build: "Build", peak: "Peak", taper: "Taper" } as const;
+
+function SkeletonInfo({ planId, week }: { planId: number; week: SkeletonWeek }) {
+  const refresh = useRefreshPlanning();
+  const rebuild = useMutation({
+    mutationFn: () => fetchJson(`/api/plans/${planId}/generate`, { method: "POST", body: JSON.stringify({ mode: "template", weeks: [week.weekStart] }) }),
+    onSuccess: () => {
+      refresh();
+      toast.success("Week rebuilt");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+  const t = week.targets;
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <Badge variant="secondary">
+          Week {week.index} · {PHASE_LABEL[week.phase]}
+          {week.cutback ? " · easier" : ""}
+          {week.raceWeek ? " · race" : ""}
+        </Badge>
+        <span className="text-muted-foreground">
+          aims for {formatMinutes(t.totalMin * 60)}
+          {t.longMin ? `, long ${formatMinutes(t.longMin * 60)}${t.longClimbM ? ` with ~${t.longClimbM} m up` : ""}` : ""}, {t.quality} quality
+        </span>
+        <span className="text-muted-foreground text-xs">{week.gen === "ai" ? "· by the AI coach" : week.gen === "template" ? "· from templates" : ""}</span>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="ml-auto"
+          disabled={rebuild.isPending}
+          onClick={() => window.confirm("Rebuild this week from templates? Workouts you wrote, edited or fixed stay.") && rebuild.mutate()}
+        >
+          <RefreshCw className={rebuild.isPending ? "animate-spin" : undefined} />
+          Rebuild week
+        </Button>
+      </div>
+      {week.violations?.map((v) => (
+        <p key={v} className="text-destructive text-xs">
+          {v}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+export function WeekView({
+  planId,
+  weekStart,
+  onWeekChange,
+  skeleton,
+}: {
+  planId: number;
+  weekStart: string;
+  onWeekChange: (week: string) => void;
+  skeleton?: PlanSkeleton | null;
+}) {
   const { data: week, isLoading } = usePlanWeek(planId, weekStart);
+  const skeletonWeek = skeleton?.weeks.find((w) => w.weekStart === weekStart) ?? null;
   const today = todayLocal();
   const candidates = week ? week.days.flatMap((d) => [...d.unplanned, ...d.workouts.flatMap((w) => (w.match ? [w.match.activity] : []))]) : [];
   const s = week?.summary;
@@ -128,6 +189,8 @@ export function WeekView({ planId, weekStart, onWeekChange }: { planId: number; 
           </span>
         )}
       </div>
+
+      {skeletonWeek && <SkeletonInfo planId={planId} week={skeletonWeek} />}
 
       {s && Object.keys(s.bySport).length > 0 && (
         <div className="flex flex-wrap gap-2 text-xs">

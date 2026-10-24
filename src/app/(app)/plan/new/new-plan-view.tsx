@@ -13,6 +13,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useLocalStorage } from "@/hooks/use-local-storage";
 import { usePlanning, useRefreshPlanning } from "@/hooks/use-planning";
 import { fetchJson } from "@/lib/api";
 import { addDays, todayLocal } from "@/lib/dates";
@@ -20,6 +22,7 @@ import { periodStart } from "@/lib/metrics/load";
 import type { PlanningOverview } from "@/lib/queries/planning";
 import type { Plan } from "@/lib/queries/plans";
 import { planInput } from "@/lib/training/plan-schemas";
+import { BuildPlanForm } from "./build-plan-form";
 
 const nextMonday = () => addDays(periodStart(todayLocal(), "week"), 7);
 
@@ -57,7 +60,7 @@ function NewPlanForm({ data, goalId }: { data: PlanningOverview; goalId: number 
     <Card className="max-w-2xl">
       <CardHeader>
         <CardTitle>Start an empty plan</CardTitle>
-        <CardDescription>Then add workouts day by day in the week view. Plans built from a goal come next.</CardDescription>
+        <CardDescription>Then add workouts day by day in the week view.</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-3 sm:grid-cols-2">
         <div className="grid gap-1.5 sm:col-span-2">
@@ -108,10 +111,28 @@ function NewPlanForm({ data, goalId }: { data: PlanningOverview; goalId: number 
 
 export function NewPlanView({ goalId }: { goalId: number | null }) {
   const { data } = usePlanning();
+  const [tab, setTab] = useLocalStorage<string>("plan.new.tab", "build");
   return (
     <>
       <PageHeader title="New plan" description="A calendar of planned workouts, optionally toward a goal" />
-      <div className="p-4">{data ? <NewPlanForm data={data} goalId={goalId} /> : <Skeleton className="h-80 w-full max-w-2xl" />}</div>
+      <div className="p-4">
+        {data ? (
+          <Tabs value={tab} onValueChange={setTab}>
+            <TabsList>
+              <TabsTrigger value="build">Build toward a goal</TabsTrigger>
+              <TabsTrigger value="empty">Start empty</TabsTrigger>
+            </TabsList>
+            <TabsContent value="build" className="mt-4">
+              <BuildPlanForm data={data} goalId={goalId} />
+            </TabsContent>
+            <TabsContent value="empty" className="mt-4">
+              <NewPlanForm data={data} goalId={goalId} />
+            </TabsContent>
+          </Tabs>
+        ) : (
+          <Skeleton className="h-80 w-full max-w-2xl" />
+        )}
+      </div>
     </>
   );
 }

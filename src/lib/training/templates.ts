@@ -102,11 +102,11 @@ export function templateWeek(week: SkeletonWeek, ctx: TemplateContext): DraftWor
       const d = open(target) && target !== restDay && free(target) >= t.longMin ? target : pickDay((x) => x.available - (x.hard ? 100 : 0), t.longMin);
       if (d) {
         const min = round5(minutes(t.longMin));
-        const climb = t.longClimbM ? ` with about ${t.longClimbM} m of climbing` : "";
         // In race week the "long" session is just the week's longest easy outing.
         const kind = week.raceWeek ? "easy" : "long";
         const title = week.raceWeek ? (goalSport === "running" ? "Easy run" : "Easy ride") : goalSport === "running" ? "Long run" : "Long ride";
-        add(d, { sport: goalSport, kind, title: title + climb, durationS: min * 60, intensity: "low", fixed: false, spec: { sport: goalSport, kind, min } }, !week.raceWeek);
+        const description = t.longClimbM ? `On trails, with about ${t.longClimbM} m of climbing. Run the climbs at an easy effort.` : null;
+        add(d, { sport: goalSport, kind, title, description, durationS: min * 60, intensity: "low", fixed: false, spec: { sport: goalSport, kind, min } }, !week.raceWeek);
         left -= min;
       }
     }
@@ -177,7 +177,8 @@ export function templateWeek(week: SkeletonWeek, ctx: TemplateContext): DraftWor
     .filter((d) => open(d) && d !== restDay && free(d) >= t.strength.min && !d.workouts.some((w) => w.sport === "strength") && (!raceDate || daysBetween(d.date, raceDate) > 3))
     .sort((a, b) => Number(b.hard) - Number(a.hard) || free(b) - free(a));
   for (const d of strengthDays.slice(0, t.strength.sessions)) {
-    add(d, { sport: "strength", kind: "strength", title: ctx.trail ? "Strength (incl. downhill)" : "Strength", durationS: t.strength.min * 60, intensity: "moderate" as Intensity, fixed: false, spec: { sport: "strength", kind: "strength", min: t.strength.min } });
+    const description = ctx.trail ? "Include eccentric work for the descents: step-downs, slow lunges, single-leg squats." : null;
+    add(d, { sport: "strength", kind: "strength", title: "Strength", description, durationS: t.strength.min * 60, intensity: "moderate" as Intensity, fixed: false, spec: { sport: "strength", kind: "strength", min: t.strength.min } });
   }
 
   // Mobility on easy days, the rest day included (20 easy minutes keep it a rest day).

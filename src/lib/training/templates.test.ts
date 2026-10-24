@@ -82,7 +82,7 @@ describe("templateWeek", () => {
       ["2027-06-05", "Padel"],
     ]);
     expect(full.find((w) => w.kind === "long")).toMatchObject({ date: "2027-06-06" });
-    expect(full.find((w) => w.kind === "long")?.title).toMatch(/climbing/);
+    expect(full.find((w) => w.kind === "long")).toMatchObject({ title: "Long run", description: expect.stringMatching(/m of climbing/) });
     const race = weeks.at(-1)!.workouts.find((w) => w.kind === "race");
     expect(race).toMatchObject({ date: "2027-08-29", title: "Sgamelaa" });
     expect(weeks.at(-1)!.workouts.every((w) => w.date <= "2027-08-29")).toBe(true);

@@ -14,6 +14,7 @@ export type DraftWorkout = {
   sport: Sport;
   kind: string;
   title: string;
+  description?: string | null;
   durationS: number | null;
   intensity: Intensity;
   fixed: boolean;

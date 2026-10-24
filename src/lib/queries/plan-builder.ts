@@ -102,6 +102,7 @@ export function draftToWorkout(d: DraftWorkout, source: "template" | "ai", zones
     sport: d.sport,
     kind: d.kind,
     title: d.title.slice(0, 80),
+    description: d.description?.slice(0, 1000) ?? null,
     spec: d.spec ?? null,
     steps: d.spec ? expandSpec(d.spec, zones) : null,
     durationS: d.durationS,

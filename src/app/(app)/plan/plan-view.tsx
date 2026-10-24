@@ -25,6 +25,7 @@ import { periodStart } from "@/lib/metrics/load";
 import { formatDate } from "@/lib/metrics/units";
 import type { PlanningOverview } from "@/lib/queries/planning";
 import type { Plan } from "@/lib/queries/plans";
+import type { PlanSkeleton } from "@/lib/training/skeleton";
 import { PlanOverview } from "./plan-overview";
 
 const STATUS_LABEL: Record<Plan["status"], string> = { draft: "Draft", active: "Active", archived: "Archived" };
@@ -128,7 +129,7 @@ function NoPlan({ data }: { data: PlanningOverview }) {
 export function PlanView({ selectedId }: { selectedId: number | null }) {
   const { data, isLoading } = usePlanning();
   const [tab, setTab] = useLocalStorage<string>("plan.tab", "week");
-  const [week, setWeek] = useState(() => periodStart(todayLocal(), "week"));
+  const [weekChoice, setWeek] = useState<string | null>(null);
   const action = usePlanAction();
 
   if (isLoading || !data) {
@@ -145,6 +146,9 @@ export function PlanView({ selectedId }: { selectedId: number | null }) {
   const plan = (selectedId ? data.plans.find((p) => p.id === selectedId) : null) ?? data.active;
   if (!plan) return <NoPlan data={data} />;
   const goal = plan.goalId ? data.goals.find((g) => g.id === plan.goalId) : null;
+  // A plan that has not started yet opens on its first week.
+  const thisWeek = periodStart(todayLocal(), "week");
+  const week = weekChoice ?? (plan.startDate > thisWeek ? periodStart(plan.startDate, "week") : thisWeek);
 
   return (
     <>
@@ -212,7 +216,7 @@ export function PlanView({ selectedId }: { selectedId: number | null }) {
             <TabsTrigger value="goals">Goals</TabsTrigger>
           </TabsList>
           <TabsContent value="week" className="mt-4">
-            <WeekView planId={plan.id} weekStart={week} onWeekChange={setWeek} />
+            <WeekView planId={plan.id} weekStart={week} onWeekChange={setWeek} skeleton={plan.skeleton as PlanSkeleton | null} />
           </TabsContent>
           <TabsContent value="overview" className="mt-4">
             <PlanOverview plan={plan} goal={goal ?? null} />
