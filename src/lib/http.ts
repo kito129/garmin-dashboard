@@ -16,3 +16,9 @@ export const idParam = (value: string) => {
   const id = Number(value);
   return Number.isInteger(id) && id > 0 ? id : null;
 };
+
+// A file the browser saves instead of showing.
+export const download = (body: Uint8Array | string, name: string, type: string) =>
+  new Response(typeof body === "string" ? body : new Uint8Array(body), {
+    headers: { "Content-Type": type, "Content-Disposition": `attachment; filename="${name}"`, "Cache-Control": "no-store" },
+  });
