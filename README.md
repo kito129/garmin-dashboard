@@ -19,6 +19,8 @@ database, so pages load instantly and Garmin is only asked for what changed.
   training calendar, and running best-effort progression.
 - **Health**: sleep stages and score, HRV against your baseline, resting and intraday heart rate,
   stress, Body Battery, steps, intensity minutes, respiration, SpO₂ and weight.
+- **AI coach** (optional): a model running locally through [Ollama](https://ollama.com). See
+  **AI coach** below.
 
 ## What you need
 
@@ -39,6 +41,7 @@ database, so pages load instantly and Garmin is only asked for what changed.
 | `make backup`              | Snapshot the database (activities, notes, scores, layout) to `./backups`. |
 | `make dev-up` / `dev-down` | Development container with live reload (`:3001`).                   |
 | `make dev` / `make check`  | Local dev server, or typecheck + lint + tests.                      |
+| `make ai-model`            | Download the AI coach model into Ollama (`AI_MODEL=...` to change). |
 
 ## Run it with Docker
 
@@ -80,6 +83,36 @@ with `npm run dev`, not with the production container, which can keep running on
 and the macOS build would not run on Linux. After changing `package.json`, restart the container;
 it runs `npm install` on start.
 
+## AI coach
+
+The AI features run on a model served by [Ollama](https://ollama.com) on the same machine. They are
+optional: without Ollama everything else works and the AI controls explain what is missing.
+
+1. Install Ollama (the macOS app, or `brew install ollama`) and keep it up to date: newer models
+   need recent versions.
+2. Download a model with tool calling. The default is `gpt-oss:20b` (about 14 GB, fits a 24 GB Mac):
+
+   ```bash
+   make ai-model            # ollama pull gpt-oss:20b
+   ```
+
+3. Open **Settings > AI coach**: it shows whether Ollama answers, which models are installed and what
+   each can do, and has a **Test** button. The first request after a while is slow because Ollama
+   loads the model into memory.
+
+Notes:
+
+- The chat and training plans need a model with **tools** (gpt-oss, qwen3.x). Models without it,
+  such as `gemma3`, can still write activity feedback.
+- On a 24 GB machine keep one model loaded at a time and leave `OLLAMA_NUM_PARALLEL` at 1.
+- **Ollama Cloud** models (`kimi-k2.6:cloud`, `deepseek-v4-flash:cloud`, `gpt-oss:120b-cloud`…) run on
+  ollama.com through your local Ollama after `ollama signin`. They are refused unless you allow
+  them in Settings, because your training data then leaves this machine.
+- In Docker the app reaches the host's Ollama at `http://host.docker.internal:11434` (set in the
+  compose files). Docker Desktop for Mac connects to Ollama's default `127.0.0.1` address. Only as a
+  last resort set `OLLAMA_HOST=0.0.0.0` for Ollama: it then accepts unauthenticated requests, and
+  your cloud account, from your whole network.
+
 ## Configuration
 
 All settings are environment variables, read from `.env`:
@@ -92,6 +125,9 @@ All settings are environment variables, read from `.env`:
 | `SYNC_INTERVAL_MINUTES` | no       | Background sync interval, default `30`. `0` turns automatic sync off.                |
 | `DATA_DIR`              | no       | Folder for the database and FIT files, default `./data` (`/data` in Docker).         |
 | `TZ`                    | no       | Time zone for "today" in health data. The compose file sets `Europe/Rome`.          |
+| `OLLAMA_BASE_URL`       | no       | Ollama server for the AI coach, default `http://localhost:11434` (Docker: set by compose). |
+| `AI_MODEL`              | no       | Default model, `gpt-oss:20b`. Settings can pick another installed one.              |
+| `AI_NUM_CTX`            | no       | Model context window in tokens, default `16384`. Larger needs more memory.          |
 
 ## Commands
 
@@ -147,7 +183,8 @@ an icon or a legend.
 
 ## Privacy and security
 
-- Your data stays on your server. Nothing is sent anywhere except requests to Garmin.
+- Your data stays on your server. Nothing is sent anywhere except requests to Garmin, and to
+  ollama.com only if you allow Ollama Cloud models for the AI coach.
 - Map tiles come from OpenFreeMap: the browser downloads the map around your routes, but the
   routes themselves are not sent.
 - `.env`, the database and FIT files are excluded from git and from the Docker image.
@@ -163,3 +200,6 @@ an icon or a legend.
 | "Token request failed with 429"               | Garmin is rate-limiting token requests. The app waits and retries by itself; don't restart it in a loop.    |
 | An activity shows "No detailed recording"     | It was imported without a FIT file (for example a GPX), or its file is still downloading.                   |
 | Health "today" looks shifted by a day         | Set `TZ` to your time zone.                                                                                  |
+| AI coach: "Ollama is not reachable"           | Start Ollama. In Docker, check that `OLLAMA_BASE_URL` is `http://host.docker.internal:11434`.               |
+| AI coach: "Model … is not installed"          | `ollama pull <model>`, or pick an installed model in **Settings > AI coach**.                              |
+| AI coach: "Not enough memory"                 | Pick a smaller model or lower `AI_NUM_CTX`, and close other memory-hungry apps.                             |
