@@ -21,6 +21,7 @@ import type { WorkoutState } from "@/lib/training/compliance";
 import type { PlanSkeleton, SkeletonWeek } from "@/lib/training/skeleton";
 import { describeSteps } from "@/lib/training/workout";
 import { cn } from "@/lib/utils";
+import { WeekReview } from "./week-review";
 import { WorkoutDialogTrigger } from "./workout-dialog";
 
 const STATE_LABEL: Partial<Record<WorkoutState, string>> = {
@@ -245,6 +246,8 @@ export function WeekView({
           ))}
         </div>
       )}
+      {weekStart <= periodStart(today, "week") && <WeekReview planId={planId} weekStart={weekStart} />}
+
       <p className="text-muted-foreground flex flex-wrap items-center gap-3 text-xs">
         Intensity:
         {(["low", "moderate", "high"] as const).map((i) => (
