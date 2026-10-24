@@ -1,0 +1,26 @@
+import type { UIMessage } from "ai";
+import type { NextRequest } from "next/server";
+import { incomingMessage, streamCoachReply } from "@/lib/ai/chat";
+import { aiConfig } from "@/lib/ai/config";
+import { aiErrorResponse } from "@/lib/ai/errors";
+import { prepareModel } from "@/lib/ai/provider";
+import { todayLocal } from "@/lib/dates";
+import { getThread } from "@/lib/queries/coach";
+
+// The browser sends only the new question ({ message }); the history is read from the database.
+export async function POST(request: NextRequest, ctx: RouteContext<"/api/coach/[id]/chat">) {
+  const { id } = await ctx.params;
+  const thread = getThread(id);
+  if (!thread) return Response.json({ error: "Conversation not found" }, { status: 404 });
+  const body = await request.json().catch(() => null);
+  const parsed = incomingMessage.safeParse(body?.message);
+  if (!parsed.success) return Response.json({ error: "Send { message } with the question as text" }, { status: 400 });
+
+  const cfg = aiConfig();
+  try {
+    const prepared = await prepareModel({ require: "tools" }, cfg);
+    return await streamCoachReply(thread, parsed.data as UIMessage, { prepared, numCtx: cfg.numCtx, today: todayLocal() });
+  } catch (e) {
+    return aiErrorResponse(e, cfg.model);
+  }
+}

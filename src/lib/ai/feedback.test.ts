@@ -76,6 +76,16 @@ describe("streamActivityFeedback", () => {
     expect(activityInsightState(detail, { all: listActivities(db), db, language: "it" }).stale).toBe(true);
   });
 
+  it("still saves the feedback when the browser disconnects", async () => {
+    const db = seed();
+    const res = streamActivityFeedback(getActivityDetail(1, db)!, { all: listActivities(db), db, language: "en", prepared: streamingModel(["One ", "two."]), cfg });
+    const reader = res.body!.getReader();
+    await reader.read();
+    await reader.cancel();
+    await waitFor(() => getInsight("activity", "1", db) !== null);
+    expect(getInsight("activity", "1", db)?.content).toBe("One two.");
+  });
+
   it("sends a failure inside the stream with its hint, and saves nothing", async () => {
     const db = seed();
     const failing = streamingModel(["Half"], Object.assign(new Error("model requires more system memory (15 GiB)"), {}));
