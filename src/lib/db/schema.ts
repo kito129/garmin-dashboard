@@ -1,4 +1,5 @@
-import { blob, index, integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
+import { blob, index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import type { ActivitySummary } from "../garmin/types";
 
 // Typed columns exist for what the UI filters, sorts and compares on; `raw` keeps the full
@@ -127,6 +128,99 @@ export const coachThreads = sqliteTable(
   (t) => [index("coach_threads_updated_idx").on(t.updatedAt)],
 );
 
+// --- Training plans ---------------------------------------------------------------------------
+// Goals are events you train for; a plan is a calendar of planned workouts, written by hand,
+// from a template or with the AI coach. Planned workouts are matched to synced activities when
+// they are read, so nothing here changes when Garmin data arrives.
+
+export const trainingGoals = sqliteTable(
+  "training_goals",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    name: text("name").notNull(),
+    sport: text("sport").notNull(), // a Sport, or "multisport"
+    eventDate: text("event_date").notNull(), // YYYY-MM-DD
+    distanceM: real("distance_m"),
+    elevGainM: real("elev_gain_m"),
+    targetTimeS: real("target_time_s"),
+    priority: text("priority", { enum: ["A", "B", "C"] }).notNull().default("A"),
+    notes: text("notes"),
+    resultActivityId: integer("result_activity_id").references(() => activities.id, { onDelete: "set null" }),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [index("training_goals_date_idx").on(t.eventDate)],
+);
+
+export const trainingPlans = sqliteTable(
+  "training_plans",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    goalId: integer("goal_id").references(() => trainingGoals.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    startDate: text("start_date").notNull(),
+    endDate: text("end_date").notNull(),
+    status: text("status", { enum: ["draft", "active", "archived"] }).notNull().default("draft"),
+    source: text("source", { enum: ["manual", "template", "ai"] }).notNull().default("manual"),
+    inputs: text("inputs", { mode: "json" }), // the answers given when the plan was generated
+    skeleton: text("skeleton", { mode: "json" }), // weeks with phase and targets
+    rationale: text("rationale"),
+    generation: text("generation", { mode: "json" }), // progress of an AI generation job
+    revision: integer("revision").notNull().default(0), // bumped on every change
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  // Only one plan can be active.
+  (t) => [uniqueIndex("training_plans_one_active").on(t.status).where(sql`status = 'active'`)],
+);
+
+export const plannedWorkouts = sqliteTable(
+  "planned_workouts",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    planId: integer("plan_id")
+      .notNull()
+      .references(() => trainingPlans.id, { onDelete: "cascade" }),
+    date: text("date").notNull(), // YYYY-MM-DD
+    slot: integer("slot").notNull().default(0), // order within the day
+    sport: text("sport").notNull(), // a Sport
+    kind: text("kind").notNull(), // easy, long, intervals, strength, match, …
+    title: text("title").notNull(),
+    description: text("description"),
+    spec: text("spec", { mode: "json" }), // compact structure: reps × work @ zone
+    steps: text("steps", { mode: "json" }), // steps as exported to the watch
+    durationS: real("duration_s"),
+    distanceM: real("distance_m"),
+    intensity: text("intensity", { enum: ["low", "moderate", "high"] }).notNull().default("low"),
+    fixed: integer("fixed", { mode: "boolean" }).notNull().default(false), // a commitment, e.g. a padel match
+    source: text("source", { enum: ["manual", "template", "ai"] }).notNull().default("manual"),
+    edited: integer("edited", { mode: "boolean" }).notNull().default(false), // changed by hand: never regenerated
+    activityId: integer("activity_id").references(() => activities.id, { onDelete: "set null" }), // linked by hand
+    status: text("status", { enum: ["planned", "skipped"] }).notNull().default("planned"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [index("planned_workouts_plan_date_idx").on(t.planId, t.date)],
+);
+
+// Changes the coach suggests (in the chat or the weekly review). They only take effect when you
+// apply them.
+export const planProposals = sqliteTable("plan_proposals", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  planId: integer("plan_id")
+    .notNull()
+    .references(() => trainingPlans.id, { onDelete: "cascade" }),
+  origin: text("origin", { enum: ["chat", "review"] }).notNull(),
+  threadId: text("thread_id"),
+  weekStart: text("week_start"),
+  baseRevision: integer("base_revision").notNull(),
+  summary: text("summary").notNull(),
+  changes: text("changes", { mode: "json" }).notNull(),
+  status: text("status", { enum: ["pending", "applied", "dismissed"] }).notNull().default("pending"),
+  createdAt: integer("created_at").notNull(),
+  resolvedAt: integer("resolved_at"),
+});
+
 export const syncState = sqliteTable("sync_state", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
@@ -140,4 +234,8 @@ export const settings = sqliteTable("settings", {
 export type ActivityRow = typeof activities.$inferSelect;
 export type AiInsight = typeof aiInsights.$inferSelect;
 export type CoachThread = typeof coachThreads.$inferSelect;
+export type TrainingGoalRow = typeof trainingGoals.$inferSelect;
+export type TrainingPlanRow = typeof trainingPlans.$inferSelect;
+export type PlannedWorkoutRow = typeof plannedWorkouts.$inferSelect;
+export type PlanProposalRow = typeof planProposals.$inferSelect;
 export type NewActivityRow = typeof activities.$inferInsert;

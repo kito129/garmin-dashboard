@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+import { trainingPaces } from "./vdot";
+import { describeSteps, expandSpec, specSchema, stepsSchema, stepsSeconds, targetFor } from "./workout";
+
+const ctx = { paces: trainingPaces(50), hrBounds: [99, 115, 137, 158, 178, 198] };
+
+describe("expandSpec", () => {
+  it("builds an easy run with the easy pace band", () => {
+    const steps = expandSpec({ sport: "running", kind: "easy", min: 45 }, ctx);
+    expect(steps).toHaveLength(1);
+    expect(steps[0]).toMatchObject({ kind: "work", duration: { type: "time", seconds: 2700 }, target: { type: "pace", zone: "E" } });
+    expect(describeSteps(steps)).toBe("45' @ E 5:07–5:38/km");
+  });
+
+  it("wraps intervals in warm-up and cool-down that fill the planned time", () => {
+    const steps = expandSpec({ sport: "running", kind: "intervals", min: 55, work: { reps: 5, min: 3, zone: "I", recMin: 2 } }, ctx);
+    expect(steps.map((s) => s.kind)).toEqual(["warmup", "repeat", "cooldown"]);
+    expect(stepsSeconds(steps)).toBe(55 * 60);
+    expect(describeSteps(steps)).toBe("20' warm-up @ E 5:07–5:38/km · 5× (3' @ I 3:50–4:00/km, 2' recovery @ E 5:07–5:38/km) · 10' cool-down @ E 5:07–5:38/km");
+  });
+
+  it("sizes distance repeats with their pace", () => {
+    const steps = expandSpec({ sport: "running", kind: "threshold", min: 50, work: { reps: 2, km: 3, zone: "T", recMin: 3 } }, ctx);
+    const main = steps.find((s) => s.kind === "repeat")!;
+    expect(main).toMatchObject({ reps: 2, steps: [{ duration: { type: "distance", meters: 3000 } }, { kind: "recovery" }] });
+    expect(Math.abs(stepsSeconds(steps) - 50 * 60)).toBeLessThan(90);
+  });
+
+  it("uses heart-rate zones off the road and for hills", () => {
+    expect(targetFor("Z3", "cycling", ctx)).toEqual({ type: "hr", low: 137, high: 158, zone: "Z3" });
+    expect(targetFor("T", "cycling", ctx)).toEqual({ type: "hr", low: 158, high: 178, zone: "Z4" });
+    const hills = expandSpec({ sport: "running", kind: "hills", min: 50, work: { reps: 8, min: 1.5, zone: "hills", recMin: 2 } }, ctx);
+    expect(describeSteps(hills)).toContain("8× (1:30 @ Z4 158–178 bpm (uphill)");
+  });
+
+  it("leaves court and gym sessions without a target", () => {
+    expect(expandSpec({ sport: "racket", kind: "match", min: 90 }, ctx)).toEqual([{ kind: "work", duration: { type: "time", seconds: 5400 } }]);
+  });
+});
+
+describe("schemas", () => {
+  it("rejects a work block without a duration or distance", () => {
+    expect(specSchema.safeParse({ sport: "running", kind: "intervals", min: 50, work: { reps: 5, zone: "I" } }).success).toBe(false);
+    expect(specSchema.safeParse({ sport: "running", kind: "easy", min: 40 }).success).toBe(true);
+  });
+
+  it("accepts steps it produced", () => {
+    const steps = expandSpec({ sport: "running", kind: "intervals", min: 55, work: { reps: 5, min: 3, zone: "I", recMin: 2 } }, ctx);
+    expect(stepsSchema.safeParse(steps).success).toBe(true);
+  });
+});

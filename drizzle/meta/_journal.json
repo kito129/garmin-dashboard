@@ -36,6 +36,13 @@
       "when": 1792827795552,
       "tag": "0004_coach_threads",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1792829306271,
+      "tag": "0005_training_plans",
+      "breakpoints": true
     }
   ]
 }

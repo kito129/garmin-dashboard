@@ -1,0 +1,71 @@
+import { eq } from "drizzle-orm";
+import { describe, expect, it } from "vitest";
+import { createDb } from "../db";
+import { trainingPlans } from "../db/schema";
+import {
+  activatePlan,
+  createGoal,
+  createPlan,
+  createWorkout,
+  deleteGoal,
+  deletePlan,
+  getActivePlan,
+  getPlan,
+  listWorkouts,
+  replaceWeek,
+  updateWorkout,
+} from "./plans";
+
+const plan = { name: "Autumn base", startDate: "2026-10-26", endDate: "2026-12-20" };
+const easy = (date: string, extra = {}) => ({ date, sport: "running" as const, kind: "easy", title: "Easy run", durationS: 2700, intensity: "low" as const, fixed: false, status: "planned" as const, ...extra });
+
+describe("plans", () => {
+  it("keeps a single active plan, archiving the previous one", () => {
+    const db = createDb(":memory:");
+    const a = createPlan(plan, db);
+    const b = createPlan({ ...plan, name: "Winter" }, db);
+    activatePlan(a.id, db);
+    activatePlan(b.id, db);
+    expect(getActivePlan(db)?.id).toBe(b.id);
+    expect(getPlan(a.id, db)?.status).toBe("archived");
+    expect(() => db.update(trainingPlans).set({ status: "active" }).where(eq(trainingPlans.id, a.id)).run()).toThrow(/UNIQUE/);
+  });
+
+  it("drops a deleted goal from its plans and deletes workouts with their plan", () => {
+    const db = createDb(":memory:");
+    const goal = createGoal({ name: "Sgamelaa", sport: "running", eventDate: "2027-08-29", priority: "A" }, db);
+    const p = createPlan({ ...plan, goalId: goal.id }, db);
+    createWorkout(p.id, easy("2026-10-27"), db);
+    deleteGoal(goal.id, db);
+    expect(getPlan(p.id, db)?.goalId).toBeNull();
+    deletePlan(p.id, db);
+    expect(listWorkouts(p.id, {}, db)).toEqual([]);
+  });
+
+  it("bumps the revision on every change and marks hand-edited generated workouts", () => {
+    const db = createDb(":memory:");
+    const p = createPlan(plan, db);
+    const w = createWorkout(p.id, { ...easy("2026-10-27"), source: "ai" }, db);
+    expect(getPlan(p.id, db)?.revision).toBe(1);
+    const edited = updateWorkout(w.id, { durationS: 3000 }, db);
+    expect(edited).toMatchObject({ durationS: 3000, edited: true });
+    expect(getPlan(p.id, db)?.revision).toBe(2);
+  });
+
+  it("replaces only the generated, untouched workouts of a week", () => {
+    const db = createDb(":memory:");
+    const p = createPlan(plan, db);
+    createWorkout(p.id, { ...easy("2026-10-27"), source: "ai", title: "old AI run" }, db);
+    createWorkout(p.id, { ...easy("2026-10-28"), title: "my own run" }, db);
+    createWorkout(p.id, { ...easy("2026-10-31"), source: "template", sport: "racket", kind: "match", title: "Padel", fixed: true }, db);
+    const edited = createWorkout(p.id, { ...easy("2026-10-29"), source: "ai", title: "edited AI run" }, db);
+    updateWorkout(edited.id, { title: "edited AI run, longer" }, db);
+    createWorkout(p.id, { ...easy("2026-11-03"), source: "ai", title: "next week" }, db);
+
+    const week = [easy("2026-10-27", { title: "new AI run", source: "ai" }), easy("2026-11-05", { title: "outside the week", source: "ai" })];
+    replaceWeek(p.id, "2026-10-26", week, db);
+    replaceWeek(p.id, "2026-10-26", week, db); // a retry must not duplicate
+
+    expect(listWorkouts(p.id, {}, db).map((w) => w.title)).toEqual(["new AI run", "my own run", "edited AI run, longer", "Padel", "next week"]);
+  });
+});
