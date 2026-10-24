@@ -178,12 +178,14 @@ export async function generateWeek(c: WeekContext, prepared: PreparedModel, sign
     const parsed = result ? weekAnswer.safeParse(result.output) : null;
     if (!parsed?.success) {
       violations = ["The answer was not valid JSON in the requested shape."];
+      console.warn(`[plan] week ${c.week.weekStart}, attempt ${attempt + 1}: unusable answer`, parsed?.error?.issues.slice(0, 3) ?? "no output");
       continue;
     }
     const drafts = [...automatic, ...answerToDrafts(parsed.data, c)];
     const check = validateDrafts(drafts, c);
     if (!check.errors.length) return { drafts, gen: "ai" as const, violations: [], note: parsed.data.note ?? null };
     violations = check.errors;
+    console.warn(`[plan] week ${c.week.weekStart}, attempt ${attempt + 1}: ${check.errors.join(" | ")}`);
   }
   // The model could not satisfy the rules: keep the template draft, which does.
   return { drafts: draft, gen: "template" as const, violations: validateDrafts(draft, c).errors, note: null };
