@@ -58,9 +58,10 @@ export function validateWeek(workouts: DraftWorkout[], ctx: ValidationContext): 
   // Availability and fixed commitments.
   byDay.forEach((list, d) => {
     const max = inputs.availability[d];
-    const flexible = list.filter((w) => !w.fixed);
+    // The race and fixed commitments happen whatever the availability says.
+    const flexible = list.filter((w) => !w.fixed && w.kind !== "race");
     if (max === 0 && flexible.length) errors.push(`${WEEKDAYS[d]} is not available, but has ${flexible.map(label).join(", ")}.`);
-    const total = list.reduce((sum, w) => sum + minutes(w), 0);
+    const total = list.filter((w) => w.kind !== "race").reduce((sum, w) => sum + minutes(w), 0);
     if (max > 0 && total > max * 1.1) errors.push(`${WEEKDAYS[d]} has ${Math.round(total)} min, more than the ${max} min available.`);
   });
   for (const f of inputs.fixed) {
@@ -73,11 +74,13 @@ export function validateWeek(workouts: DraftWorkout[], ctx: ValidationContext): 
   // Volume.
   const goalMin = goalWork.reduce((sum, w) => sum + minutes(w), 0);
   if (goalSport && week.targets.goalMin >= 30) {
-    if (goalMin < week.targets.goalMin * 0.85 || goalMin > week.targets.goalMin * 1.1) {
+    // In race week the race stands in for volume: only too much is a problem.
+    const low = week.raceWeek ? 0 : week.targets.goalMin * 0.85;
+    if (goalMin < low || goalMin > week.targets.goalMin * 1.1) {
       errors.push(`${SPORT_LABELS[goalSport]} adds up to ${Math.round(goalMin)} min; the target is ${week.targets.goalMin} min (85–110%).`);
     }
   }
-  const totalMin = workouts.reduce((sum, w) => sum + minutes(w), 0);
+  const totalMin = workouts.filter((w) => w.kind !== "race").reduce((sum, w) => sum + minutes(w), 0);
   if (totalMin > week.targets.totalMin * 1.1) errors.push(`The week adds up to ${Math.round(totalMin)} min, over the ${week.targets.totalMin} min target.`);
   const quality = goalWork.filter(isQuality);
   if (quality.length > week.targets.quality) errors.push(`${quality.length} quality sessions; at most ${week.targets.quality} this week.`);
@@ -103,7 +106,7 @@ export function validateWeek(workouts: DraftWorkout[], ctx: ValidationContext): 
   if (long && goalMin > 0) {
     const share = minutes(long) / goalMin;
     if (share > 0.45) errors.push(`${label(long)} is ${Math.round(share * 100)}% of the week's ${goalSport ? SPORT_LABELS[goalSport].toLowerCase() : ""} time (at most 45%).`);
-    else if (share > 0.35) warnings.push(`${label(long)} is ${Math.round(share * 100)}% of the week's time.`);
+    else if (share > 0.42) warnings.push(`${label(long)} is ${Math.round(share * 100)}% of the week's time.`);
     if (ctx.previousLongMin && minutes(long) - ctx.previousLongMin > 15) {
       errors.push(`${label(long)} is ${Math.round(minutes(long) - ctx.previousLongMin)} min longer than last week's long session (at most +15).`);
     }
@@ -121,8 +124,8 @@ export function validateWeek(workouts: DraftWorkout[], ctx: ValidationContext): 
       if (daysOut <= 0 || daysOut > 10 || w.kind === "race") continue;
       const hard = workMinutes(w, ["M", "T", "I", "R", "Z4", "Z5", "hills"]);
       if (hard > 20) errors.push(`${label(w)} has ${Math.round(hard)} min of hard work ${daysOut} days before the race (at most 20).`);
-      if (daysOut === 1 && (w.intensity === "high" || isQuality(w))) errors.push(`${label(w)} is hard the day before the race.`);
-      if (w.sport === "racket" && daysOut <= 4) warnings.push(`${label(w)} is ${daysOut} days before the race.`);
+      if (daysOut === 1 && (w.intensity === "high" || isQuality(w))) (w.fixed ? warnings : errors).push(`${label(w)} is hard the day before the race.`);
+      if (w.sport === "racket" && daysOut <= 4) warnings.push(`${label(w)} is ${daysOut === 1 ? "the day" : `${daysOut} days`} before the race.`);
     }
     if (week.raceWeek && long && ctx.peakLongMin && minutes(long) > ctx.peakLongMin * 0.6) {
       errors.push(`${label(long)} is too long for race week (at most 60% of the longest, ${Math.round(ctx.peakLongMin * 0.6)} min).`);
@@ -153,7 +156,7 @@ export function validateWeek(workouts: DraftWorkout[], ctx: ValidationContext): 
 
   // Intensity balance.
   // Fixed commitments (a padel match) are left out: the plan cannot change them.
-  const endurance = workouts.filter((w) => !w.fixed && w.sport !== "strength" && w.sport !== "mindbody");
+  const endurance = workouts.filter((w) => !w.fixed && w.kind !== "race" && w.sport !== "strength" && w.sport !== "mindbody");
   const enduranceMin = endurance.reduce((sum, w) => sum + minutes(w), 0);
   // For structured sessions only the main set counts as intense, not the warm-up and cool-down.
   const intenseMinutes = (w: DraftWorkout) => (w.intensity === "low" ? 0 : w.spec?.work ? workMinutes(w, ["M", "T", "I", "R", "Z3", "Z4", "Z5", "hills"]) : minutes(w));

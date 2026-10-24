@@ -1,0 +1,165 @@
+import { addDays, daysBetween } from "../dates";
+import type { Sport } from "../metrics/sport";
+import type { Intensity } from "./estimate";
+import type { PlanInputs } from "./plan-schemas";
+import type { GoalKind, PlanGoal, SkeletonWeek } from "./skeleton";
+import type { DraftWorkout } from "./validate";
+import type { WorkoutSpec } from "./workout";
+
+// Builds a sensible week from the skeleton without any AI: it is the fallback when the model
+// fails, the "Generate from template" option, and the draft the AI is asked to improve.
+
+export type TemplateContext = {
+  inputs: PlanInputs;
+  goal: PlanGoal | null;
+  kind: GoalKind;
+  goalSport: Sport | null;
+  trail: boolean;
+  raceTimeS: number | null; // expected race duration
+};
+
+type Day = { index: number; date: string; available: number; used: number; hard: boolean; workouts: DraftWorkout[] };
+
+const round5 = (n: number) => Math.max(5, Math.round(n / 5) * 5);
+const MIN_EASY = 20;
+
+function quality(phase: SkeletonWeek["phase"], n: number, ctx: TemplateContext, goalMin: number, raceWeek: boolean): { title: string; spec: Omit<WorkoutSpec, "sport" | "min"> & { min?: number } } {
+  const minutes = round5(Math.min(65, Math.max(40, goalMin * 0.25)));
+  const iMax = Math.max(12, goalMin * 0.08);
+  const tMax = Math.max(20, goalMin * 0.1);
+  const cycling = ctx.goalSport === "cycling";
+  if (cycling) {
+    const reps = phase === "base" ? 2 : 3;
+    const each = phase === "taper" ? 6 : phase === "base" ? 10 : 15;
+    return { title: `Threshold ${reps}×${each}'`, spec: { kind: "threshold", min: minutes, work: { reps, min: each, zone: phase === "peak" ? "Z4" : "Z3", recMin: 4 } } };
+  }
+  if (phase === "taper" || raceWeek) return { title: "Sharpener 4×2'", spec: { kind: "intervals", min: Math.min(minutes, 40), work: { reps: 4, min: 2, zone: ctx.trail ? "Z4" : "T", recMin: 2 } } };
+  if (phase === "base") return { title: ctx.trail ? "Hills 8×1'" : "Hills 6×1'", spec: { kind: "hills", min: minutes, work: { reps: ctx.trail ? 8 : 6, min: 1, zone: "hills", recMin: 2 } } };
+  // Build and peak: one threshold session and one faster or hill session.
+  if (n === 0) {
+    const each = Math.min(10, Math.floor(tMax / 3));
+    if (ctx.kind === "marathon" && phase === "peak" && !ctx.trail) return { title: "Marathon pace 2×15'", spec: { kind: "tempo", min: minutes + 10, work: { reps: 2, min: 15, zone: "M", recMin: 3 } } };
+    return { title: `Threshold 3×${each}'`, spec: { kind: "threshold", min: minutes, work: { reps: 3, min: each, zone: ctx.trail ? "Z4" : "T", recMin: 2 } } };
+  }
+  if (ctx.trail) return { title: "Hills 8×2'", spec: { kind: "hills", min: minutes, work: { reps: 8, min: 2, zone: "hills", recMin: 2 } } };
+  const reps = Math.max(3, Math.min(6, Math.floor(iMax / 3)));
+  return { title: `Intervals ${reps}×3'`, spec: { kind: "intervals", min: minutes, work: { reps, min: 3, zone: "I", recMin: 2 } } };
+}
+
+export function templateWeek(week: SkeletonWeek, ctx: TemplateContext): DraftWorkout[] {
+  const { inputs, goal, goalSport } = ctx;
+  const t = week.targets;
+  const raceDate = goal && week.raceWeek ? goal.eventDate : null;
+  const days: Day[] = inputs.availability.map((available, index) => ({ index, date: addDays(week.weekStart, index), available, used: 0, hard: false, workouts: [] }));
+  const open = (d: Day) => d.available > 0 && (!raceDate || d.date < raceDate);
+  const add = (d: Day, w: Omit<DraftWorkout, "date">, hard = false) => {
+    d.workouts.push({ ...w, date: d.date });
+    d.used += (w.durationS ?? 0) / 60;
+    d.hard ||= hard;
+  };
+  const near = (d: Day) => days.filter((x) => Math.abs(x.index - d.index) === 1);
+  const free = (d: Day) => d.available - d.used;
+
+  // Commitments first, then the race.
+  for (const f of inputs.fixed) {
+    const d = days[f.day];
+    if (raceDate && d.date > raceDate) continue;
+    add(d, { sport: f.sport, kind: f.kind, title: f.title, durationS: f.minutes * 60, intensity: f.intensity, fixed: true }, f.intensity === "high");
+  }
+  if (raceDate && goalSport) {
+    const d = days[daysBetween(week.weekStart, raceDate)];
+    const raceMin = Math.round((ctx.raceTimeS ?? 3600) / 60);
+    d.workouts.push({ date: d.date, sport: goalSport, kind: "race", title: goal!.name, durationS: raceMin * 60, intensity: "high", fixed: false, spec: { sport: goalSport, kind: "race", min: Math.min(600, raceMin) } });
+    d.hard = true;
+  }
+
+  // A rest day: the first open day after the long-run day without a commitment.
+  const restDay = [1, 2, 3, 4, 5, 6].map((k) => days[(inputs.longDay + k) % 7]).find((d) => open(d) && !d.workouts.length);
+
+  const pickDay = (prefer: (d: Day) => number, need: number) =>
+    days
+      .filter((d) => open(d) && d !== restDay && free(d) >= need && !d.workouts.some((w) => w.sport === goalSport))
+      .sort((a, b) => prefer(b) - prefer(a))[0];
+
+  if (goalSport) {
+    let left = t.goalMin;
+    const minutes = (m: number) => Math.min(m, left);
+
+    if (t.longMin > 0) {
+      const target = days[inputs.longDay];
+      const d = open(target) && target !== restDay && free(target) >= t.longMin ? target : pickDay((x) => x.available - (x.hard ? 100 : 0), t.longMin);
+      if (d) {
+        const min = round5(minutes(t.longMin));
+        const climb = t.longClimbM ? ` with about ${t.longClimbM} m of climbing` : "";
+        // In race week the "long" session is just the week's longest easy outing.
+        const kind = week.raceWeek ? "easy" : "long";
+        const title = week.raceWeek ? (goalSport === "running" ? "Easy run" : "Easy ride") : goalSport === "running" ? "Long run" : "Long ride";
+        add(d, { sport: goalSport, kind, title: title + climb, durationS: min * 60, intensity: "low", fixed: false, spec: { sport: goalSport, kind, min } }, !week.raceWeek);
+        left -= min;
+      }
+    }
+
+    for (let n = 0; n < t.quality; n++) {
+      const q = quality(week.phase, n, ctx, t.goalMin, week.raceWeek);
+      const min = round5(Math.min(q.spec.min ?? 50, Math.max(30, left)));
+      // Away from other hard days, and not the day after a hard commitment such as padel.
+      const d = pickDay(
+        (x) => (near(x).some((y) => y.hard) ? -50 : 0) + (x.index > 0 && days[x.index - 1].hard ? -20 : 0) + (raceDate && daysBetween(x.date, raceDate) < 3 ? -100 : 0) - x.used,
+        min,
+      );
+      const hardRunNextDoor = d && near(d).some((y) => y.workouts.some((w) => w.sport === goalSport && (w.kind === "long" || w.kind === "race" || w.intensity === "high")));
+      if (!d || left < 25 || hardRunNextDoor) continue;
+      add(d, { sport: goalSport, kind: q.spec.kind, title: q.title, durationS: min * 60, intensity: "high", fixed: false, spec: { ...q.spec, sport: goalSport, min } }, true);
+      left -= min;
+    }
+
+    // The day before a race gets at most a short shake-out.
+    const eve = raceDate ? days.find((d) => d.date === addDays(raceDate, -1)) : undefined;
+    if (eve && open(eve) && !eve.workouts.some((w) => w.sport === goalSport) && left >= 15) {
+      add(eve, { sport: goalSport, kind: "easy", title: "Shake-out with strides", durationS: 20 * 60, intensity: "low", fixed: false, spec: { sport: goalSport, kind: "easy", min: 20 } });
+      left -= 20;
+    }
+
+    // Easy sessions share what is left, at least 20 minutes each.
+    const easyDays = days.filter((d) => open(d) && d !== restDay && d !== eve && !d.workouts.some((w) => w.sport === goalSport) && free(d) >= MIN_EASY);
+    const count = Math.min(easyDays.length, Math.floor(left / MIN_EASY), Math.max(1, Math.round(left / 45)));
+    const chosen = easyDays.sort((a, b) => Number(days[(a.index + 6) % 7].hard) - Number(days[(b.index + 6) % 7].hard) || b.available - a.available).slice(0, count);
+    chosen.sort((a, b) => a.index - b.index);
+    chosen.forEach((d, i) => {
+      const min = round5(Math.min(free(d), i === chosen.length - 1 ? left : left / (chosen.length - i)));
+      if (min < MIN_EASY) return;
+      add(d, { sport: goalSport, kind: "easy", title: goalSport === "running" ? "Easy run" : "Easy ride", durationS: min * 60, intensity: "low", fixed: false, spec: { sport: goalSport, kind: "easy", min } });
+      left -= min;
+    });
+  }
+
+  // Supporting sports on days without the goal sport where possible.
+  for (const s of inputs.support) {
+    const total = t.support[s.sport] ?? 0;
+    if (total < 20) continue;
+    const each = round5(total / s.sessionsPerWeek);
+    for (let n = 0; n < s.sessionsPerWeek; n++) {
+      const d = days
+        .filter((x) => open(x) && x !== restDay && (!raceDate || x.date < addDays(raceDate, -1)) && free(x) >= each && !x.workouts.some((w) => w.sport === s.sport))
+        .sort((a, b) => Number(a.workouts.length > 0) - Number(b.workouts.length > 0) || Number(a.hard) - Number(b.hard) || free(b) - free(a))[0];
+      if (!d) break;
+      add(d, { sport: s.sport, kind: s.sport === "other" ? "cross" : "easy", title: s.sport === "cycling" ? "Easy ride" : s.sport === "swimming" ? "Easy swim" : s.sport === "hiking" ? "Hike" : "Cross-training", durationS: each * 60, intensity: "low", fixed: false, spec: { sport: s.sport, kind: s.sport === "other" ? "cross" : "easy", min: each } });
+    }
+  }
+
+  // Strength on hard days (keep easy days easy), never in the last three days before a race.
+  const strengthDays = days
+    .filter((d) => open(d) && d !== restDay && free(d) >= t.strength.min && !d.workouts.some((w) => w.sport === "strength") && (!raceDate || daysBetween(d.date, raceDate) > 3))
+    .sort((a, b) => Number(b.hard) - Number(a.hard) || free(b) - free(a));
+  for (const d of strengthDays.slice(0, t.strength.sessions)) {
+    add(d, { sport: "strength", kind: "strength", title: ctx.trail ? "Strength (incl. downhill)" : "Strength", durationS: t.strength.min * 60, intensity: "moderate" as Intensity, fixed: false, spec: { sport: "strength", kind: "strength", min: t.strength.min } });
+  }
+
+  // Mobility on easy days, the rest day included (20 easy minutes keep it a rest day).
+  const mobilityDays = days.filter((d) => d.available > 0 && !d.hard && free(d) >= t.mobility.min && (!raceDate || d.date <= raceDate)).sort((a, b) => a.workouts.length - b.workouts.length);
+  for (const d of mobilityDays.slice(0, t.mobility.sessions)) {
+    add(d, { sport: "mindbody", kind: "mobility", title: "Mobility", durationS: t.mobility.min * 60, intensity: "low", fixed: false, spec: { sport: "mindbody", kind: "mobility", min: t.mobility.min } });
+  }
+
+  return days.flatMap((d) => d.workouts);
+}
