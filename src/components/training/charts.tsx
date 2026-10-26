@@ -26,12 +26,15 @@ export function VolumeChart({
   metric,
   from,
   height = 280,
+  staticLegend = false,
 }: {
   activities: ActivityListItem[];
   period: Period;
   metric: VolumeMetric;
   from: string;
   height?: number;
+  // The legend only names the colors; a page with its own sport filter wants that.
+  staticLegend?: boolean;
 }) {
   const palette = useChartPalette();
   const { periods, bySport } = useMemo(
@@ -50,8 +53,7 @@ export function VolumeChart({
     const none = activities.length ? `No ${VOLUME_METRICS[metric].label.toLowerCase()} recorded in this range.` : "No activities in this range.";
     return <p className="text-muted-foreground text-sm">{none}</p>;
   }
-  // Which sports to look at is the page's filter, so the legend only names the colors.
-  return <DailyChart dates={periods} series={series} format={VOLUME_METRICS[metric].format} min={0} height={height} staticLegend />;
+  return <DailyChart dates={periods} series={series} format={VOLUME_METRICS[metric].format} min={0} height={height} staticLegend={staticLegend} />;
 }
 
 export function FitnessCharts({

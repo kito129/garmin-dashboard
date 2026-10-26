@@ -79,7 +79,7 @@ export function TrendsView() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <VolumeChart activities={scoped} period={period} metric={metric} from={from} />
+                <VolumeChart activities={scoped} period={period} metric={metric} from={from} staticLegend />
               </CardContent>
             </Card>
 
