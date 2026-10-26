@@ -2,6 +2,7 @@ import { SPORTS, type Sport } from "../metrics/sport";
 
 export type Intensity = "low" | "moderate" | "high";
 export const INTENSITIES: Intensity[] = ["low", "moderate", "high"];
+export const INTENSITY_LABEL: Record<Intensity, string> = { low: "Low", moderate: "Moderate", high: "High" };
 
 // Garmin's primary training benefit, grouped into the three intensities plans work with.
 const INTENSITY_OF_LABEL: Record<string, Intensity> = {

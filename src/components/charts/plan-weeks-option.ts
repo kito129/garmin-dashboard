@@ -3,9 +3,9 @@ import type { ChartPalette } from "@/lib/chart-theme";
 import { addDays } from "@/lib/dates";
 import { periodStart } from "@/lib/metrics/load";
 import { formatHours } from "@/lib/metrics/units";
-import { INTENSITIES } from "@/lib/training/estimate";
+import { INTENSITIES, INTENSITY_LABEL } from "@/lib/training/estimate";
 import { type PlanSummary, type PlanWeekRow, phaseBands, weekIndexAt } from "@/lib/training/plan-summary";
-import { PHASE_LABEL } from "@/lib/training/skeleton";
+import { PHASE_LABEL, type Phase } from "@/lib/training/skeleton";
 import { axisStyle, baseOption, type EChartsOption } from "./echart";
 import { tooltipRow } from "./stream-panels";
 
@@ -13,11 +13,9 @@ type Input = { summary: PlanSummary; palette: ChartPalette; today: string; raceN
 
 const hours = (seconds: number) => seconds / 3600;
 const day = (date: string) => format(new Date(`${date}T12:00:00`), "d MMM");
-const INTENSITY_LABEL = { low: "Low", moderate: "Moderate", high: "High" } as const;
 
-// A week's color: its phase, or a neutral blue when the plan has none (written by hand).
-export const weekColor = (week: Pick<PlanWeekRow, "phase">, palette: ChartPalette) =>
-  week.phase ? palette.phase[week.phase] : palette.series[0];
+// A phase's color, or a neutral blue when the plan has none (written by hand).
+export const phaseColor = (phase: Phase | null, palette: ChartPalette) => (phase ? palette.phase[phase] : palette.series[0]);
 
 // Phase bands behind the bars and lines for today and race week, shared by both views. They go on
 // the first series, which must be a bar: on a category axis a bar's band spans whole categories.
@@ -58,10 +56,21 @@ function annotations({ summary, palette, today, raceName }: Input) {
   };
 }
 
-function chrome({ summary, palette }: Input) {
+// Everything the two views share: grid, axes and an axis tooltip that titles the hovered week and
+// adds the rows each view builds for it.
+function chrome({ summary, palette }: Input, rows: (week: PlanWeekRow) => string) {
   const axis = axisStyle(palette);
   return {
     ...baseOption(palette),
+    tooltip: {
+      ...(baseOption(palette).tooltip as object),
+      trigger: "axis",
+      axisPointer: { type: "shadow" },
+      formatter: (params: unknown) => {
+        const week = summary.weeks[(params as { dataIndex: number }[])[0]?.dataIndex];
+        return week ? `<div style="min-width:170px">${weekTitle(week, palette)}${rows(week)}</div>` : "";
+      },
+    },
     grid: { left: 40, right: 16, top: 30, bottom: 28 },
     xAxis: {
       type: "category",
@@ -95,23 +104,14 @@ export function planVolumeOption(input: Input): EChartsOption {
   const hasTargets = weeks.some((w) => w.targetS !== null);
 
   return {
-    ...chrome(input),
-    tooltip: {
-      ...(baseOption(palette).tooltip as object),
-      trigger: "axis",
-      axisPointer: { type: "shadow" },
-      formatter: (params: unknown) => {
-        const week = weeks[(params as { dataIndex: number }[])[0]?.dataIndex];
-        if (!week) return "";
-        const rows = [
-          tooltipRow(weekColor(week, palette), "Planned", formatHours(week.plannedS), palette),
-          week.targetS === null ? "" : tooltipRow(palette.text, "Target", formatHours(week.targetS), palette),
-          week.weekStart <= thisWeek ? tooltipRow(palette.textSecondary, "Done", formatHours(week.doneS), palette) : "",
-        ].join("");
-        const empty = week.sessions === 0 ? `<div style="color:${palette.muted}">Nothing planned yet</div>` : "";
-        return `<div style="min-width:170px">${weekTitle(week, palette)}${rows}${empty}</div>`;
-      },
-    },
+    ...chrome(input, (week) => {
+      const rows = [
+        tooltipRow(phaseColor(week.phase, palette), "Planned", formatHours(week.plannedS), palette),
+        week.targetS === null ? "" : tooltipRow(palette.text, "Target", formatHours(week.targetS), palette),
+        week.weekStart <= thisWeek ? tooltipRow(palette.textSecondary, "Done", formatHours(week.doneS), palette) : "",
+      ].join("");
+      return week.sessions === 0 ? `${rows}<div style="color:${palette.muted}">Nothing planned yet</div>` : rows;
+    }),
     series: [
       {
         type: "bar",
@@ -122,9 +122,9 @@ export function planVolumeOption(input: Input): EChartsOption {
           value: hours(w.plannedS),
           // An easier week is drawn lighter with a dashed outline, so it reads as such without color.
           itemStyle: {
-            color: weekColor(w, palette),
+            color: phaseColor(w.phase, palette),
             opacity: w.cutback ? 0.55 : 1,
-            borderColor: weekColor(w, palette),
+            borderColor: phaseColor(w.phase, palette),
             borderWidth: w.cutback ? 1.5 : 0,
             borderType: "dashed",
             borderRadius: [3, 3, 0, 0],
@@ -168,24 +168,15 @@ export function planIntensityOption(input: Input): EChartsOption {
   const { weeks } = summary;
 
   return {
-    ...chrome(input),
-    tooltip: {
-      ...(baseOption(palette).tooltip as object),
-      trigger: "axis",
-      axisPointer: { type: "shadow" },
-      formatter: (params: unknown) => {
-        const week = weeks[(params as { dataIndex: number }[])[0]?.dataIndex];
-        if (!week) return "";
-        const rows = [...INTENSITIES]
-          .reverse()
-          .map((k) => {
-            const share = week.plannedS ? ` · ${Math.round((week.intensityS[k] / week.plannedS) * 100)}%` : "";
-            return tooltipRow(palette.intensity[k], INTENSITY_LABEL[k], `${formatHours(week.intensityS[k])}${share}`, palette);
-          })
-          .join("");
-        return `<div style="min-width:170px">${weekTitle(week, palette)}${rows}</div>`;
-      },
-    },
+    ...chrome(input, (week) =>
+      [...INTENSITIES]
+        .reverse()
+        .map((k) => {
+          const share = week.plannedS ? ` · ${Math.round((week.intensityS[k] / week.plannedS) * 100)}%` : "";
+          return tooltipRow(palette.intensity[k], INTENSITY_LABEL[k], `${formatHours(week.intensityS[k])}${share}`, palette);
+        })
+        .join(""),
+    ),
     series: INTENSITIES.map((k, i) => ({
       type: "bar",
       name: INTENSITY_LABEL[k],
