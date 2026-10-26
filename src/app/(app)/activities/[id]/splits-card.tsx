@@ -11,11 +11,12 @@ import type { Streams } from "@/lib/fit/parse";
 import type { Sport } from "@/lib/metrics/sport";
 import { computeSplits, hrDomain, type Split } from "@/lib/metrics/splits";
 import { SplitsTable } from "./sections";
+import { SplitsBarChart } from "./splits-bar-chart";
 
 export const SPLIT_OPTIONS = [1000, 2000, 5000, 10_000] as const;
 type SplitDistance = (typeof SPLIT_OPTIONS)[number];
 
-function SplitsChart({ streams, splits, sport }: { streams: Streams; splits: Split[]; sport: Sport }) {
+function SplitsProfileChart({ streams, splits, sport }: { streams: Streams; splits: Split[]; sport: Sport }) {
   const palette = useChartPalette();
   const option = useMemo(() => splitsOption({ streams, splits, palette, sport }), [streams, splits, palette, sport]);
   const domain = hrDomain(splits);
@@ -23,6 +24,11 @@ function SplitsChart({ streams, splits, sport }: { streams: Streams; splits: Spl
 
   return (
     <>
+      <p className="text-muted-foreground mb-1 text-xs font-medium">
+        {[hasElevation(streams) && "Elevation profile", domain ? "Splits colored by average heart rate" : "Splits"]
+          .filter(Boolean)
+          .join(" · ")}
+      </p>
       <EChart option={option} height={splitsChartHeight(hasElevation(streams))} />
       <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums">
         {domain && (
@@ -84,13 +90,18 @@ export function SplitsCard({ streams, sport, distanceM }: { streams: Streams; sp
           ))}
         </ToggleGroup>
       </CardHeader>
-      <CardContent className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,45%)]">
+      <CardContent className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,45%)]">
         <SplitsTable splits={splits} sport={sport} every={every} bare />
-        <div>
-          <p className="text-muted-foreground mb-1 text-xs font-medium">
-            {hasElevation(streams) ? "Elevation profile · " : ""}splits colored by average heart rate
-          </p>
-          <SplitsChart streams={streams} splits={splits} sport={sport} />
+        <div className="flex min-w-0 flex-col gap-4">
+          <div>
+            <SplitsProfileChart streams={streams} splits={splits} sport={sport} />
+          </div>
+          <div>
+            <p className="text-muted-foreground mb-1 text-xs font-medium">
+              {sport === "cycling" ? "Average speed" : "Average pace"} per split · longer bar is faster
+            </p>
+            <SplitsBarChart splits={splits} sport={sport} />
+          </div>
         </div>
       </CardContent>
     </Card>
