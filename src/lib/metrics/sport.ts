@@ -3,6 +3,22 @@
 export const SPORTS = ["running", "cycling", "hiking", "racket", "swimming", "strength", "mindbody", "other"] as const;
 export type Sport = (typeof SPORTS)[number];
 
+// A filter that applies to a whole page: one sport, or every sport.
+export type SportFilter = Sport | "all";
+
+export const isSportFilter = (value: unknown): value is SportFilter =>
+  value === "all" || (typeof value === "string" && (SPORTS as readonly string[]).includes(value));
+
+export function filterBySport<T extends { sport: Sport }>(items: T[], filter: SportFilter): T[] {
+  return filter === "all" ? items : items.filter((item) => item.sport === filter);
+}
+
+// The sports that occur in a list, once each, in the stacking order above.
+export function sportsIn(items: { sport: Sport }[]): Sport[] {
+  const present = new Set(items.map((item) => item.sport));
+  return SPORTS.filter((sport) => present.has(sport));
+}
+
 export const SPORT_LABELS: Record<Sport, string> = {
   running: "Running",
   cycling: "Cycling",
