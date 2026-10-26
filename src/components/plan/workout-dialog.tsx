@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
+import { Download } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -303,6 +304,14 @@ export function WorkoutDialog({
               <Button variant="outline" disabled={toggleSkip.isPending} onClick={() => toggleSkip.mutate()}>
                 {workout.status === "skipped" ? "Restore" : "Skip"}
               </Button>
+              {/* Padel has no FIT workout to follow; every other sport does. */}
+              {workout.sport !== "racket" && (
+                <Button variant="ghost" asChild>
+                  <a href={`/api/workouts/${workout.id}/fit`} download>
+                    <Download /> FIT
+                  </a>
+                </Button>
+              )}
             </div>
           )}
           <Button disabled={!spec || !form.date || save.isPending} onClick={() => save.mutate()}>

@@ -25,8 +25,6 @@ const FIT_SPORT: Partial<Record<Sport, Pick<WorkoutMesg, "sport" | "subSport">>>
   other: { sport: "generic", subSport: "generic" },
 };
 
-export const canExport = (sport: Sport) => sport in FIT_SPORT;
-
 const INTENSITY: Record<Step["kind"], WorkoutStepMesg["intensity"]> = {
   warmup: "warmup",
   work: "active",

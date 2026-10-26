@@ -21,6 +21,7 @@ import type { WorkoutState } from "@/lib/training/compliance";
 import type { PlanSkeleton, SkeletonWeek } from "@/lib/training/skeleton";
 import { describeSteps } from "@/lib/training/workout";
 import { cn } from "@/lib/utils";
+import { ExportDialog } from "./export-dialog";
 import { WeekReview } from "./week-review";
 import { WorkoutDialogTrigger } from "./workout-dialog";
 
@@ -182,6 +183,7 @@ export function WeekView({
           <ChevronRight />
         </Button>
         <span className="text-sm font-medium">{rangeLabel(weekStart, addDays(weekStart, 6))}</span>
+        <ExportDialog planId={planId} weekStart={weekStart} weekLabel={rangeLabel(weekStart, addDays(weekStart, 6))} />
         {s && (
           <span className="text-muted-foreground ml-auto flex flex-wrap gap-x-4 gap-y-1 text-sm">
             <span>
