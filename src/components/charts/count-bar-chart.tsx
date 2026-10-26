@@ -1,24 +1,12 @@
 "use client";
 
 import { useMemo } from "react";
-import { countBarOption, type CountBar } from "./count-bar-option";
+import type { CountBar } from "@/lib/metrics/frequency";
+import { countBarOption } from "./count-bar-option";
 import { EChart, useChartPalette } from "./echart";
 
-export type { CountBar };
-
-export function CountBarChart({
-  bars,
-  noun = "Workouts",
-  height = 132,
-}: {
-  bars: CountBar[];
-  noun?: string;
-  height?: number;
-}) {
+export function CountBarChart({ bars }: { bars: CountBar[] }) {
   const palette = useChartPalette();
-  const option = useMemo(
-    () => countBarOption({ bars, color: palette.series[0], noun, palette }),
-    [bars, noun, palette],
-  );
-  return <EChart option={option} height={height} />;
+  const option = useMemo(() => countBarOption({ bars, palette }), [bars, palette]);
+  return <EChart option={option} height={132} />;
 }

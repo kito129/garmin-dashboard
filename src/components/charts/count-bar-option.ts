@@ -1,34 +1,15 @@
 import type { ChartPalette } from "@/lib/chart-theme";
+import type { CountBar } from "@/lib/metrics/frequency";
 import { axisStyle, baseOption, type EChartsOption } from "./echart";
 import { tooltipRow } from "./stream-panels";
 
 // Value labels stay readable up to this many bars; beyond, the tooltip carries them.
 const MAX_LABELLED = 18;
 
-export type CountBar = {
-  // Short axis label ("Mon"), and the full name for the tooltip ("Monday").
-  label: string;
-  title: string;
-  value: number;
-  // A line under the title in the tooltip, for a bar that needs a caveat.
-  note?: string;
-  // A bar that is low for a reason other than training, drawn pale.
-  muted?: boolean;
-};
-
 // A small column chart of counts: values on top of the bars (when there are few enough), no y axis.
-export function countBarOption({
-  bars,
-  color,
-  noun,
-  palette,
-}: {
-  bars: CountBar[];
-  color: string;
-  noun: string;
-  palette: ChartPalette;
-}): EChartsOption {
+export function countBarOption({ bars, palette }: { bars: CountBar[]; palette: ChartPalette }): EChartsOption {
   const axis = axisStyle(palette);
+  const color = palette.series[0];
   const max = Math.max(1, ...bars.map((b) => b.value));
 
   return {
@@ -42,7 +23,7 @@ export function countBarOption({
         const bar = bars[(params as { dataIndex: number }[])[0]?.dataIndex];
         if (!bar) return "";
         const note = bar.note ? `<div style="color:${palette.muted}">${bar.note}</div>` : "";
-        return `<div style="color:${palette.muted};margin-bottom:2px">${bar.title}</div>${note}${tooltipRow(color, noun, String(bar.value), palette)}`;
+        return `<div style="color:${palette.muted};margin-bottom:2px">${bar.title}</div>${note}${tooltipRow(color, "Workouts", String(bar.value), palette)}`;
       },
     },
     xAxis: {
