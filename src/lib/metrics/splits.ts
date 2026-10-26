@@ -7,6 +7,10 @@ const ELEVATION_HYSTERESIS_M = 2;
 
 export type Split = {
   index: number;
+  // Absolute distance (same axis as `streams.dist`) at the first and last sample of the split.
+  // Splits are contiguous: each one starts where the previous one ended.
+  startM: number;
+  endM: number;
   distanceM: number;
   durationS: number;
   avgSpeedMps: number | null;
@@ -56,12 +60,15 @@ export function computeSplits(streams: Streams, every: number): Split[] {
   let current = 0;
   const startDist = dist.find((d) => d !== null) ?? 0;
   let lastDist = startDist;
+  let splitStartM = startDist;
   let refAlt = alt?.find((a) => a !== null) ?? null;
 
   const close = (partial: boolean) => {
     if (acc.dist <= 0 && acc.time <= 0) return;
     splits.push({
       index: current + 1,
+      startM: splitStartM,
+      endM: lastDist,
       distanceM: acc.dist,
       durationS: acc.time,
       avgSpeedMps: acc.time > 0 ? acc.dist / acc.time : null,
@@ -100,6 +107,7 @@ export function computeSplits(streams: Streams, every: number): Split[] {
     if (d - startDist >= every * (current + 1)) {
       close(false);
       current++;
+      splitStartM = lastDist;
       acc = emptyAcc();
       gain = 0;
       loss = 0;
@@ -108,4 +116,12 @@ export function computeSplits(streams: Streams, every: number): Split[] {
   close(true);
   // Drop a trailing fragment too short to mean anything (GPS jitter after stopping).
   return splits.filter((s) => !s.partial || s.distanceM >= every * 0.05);
+}
+
+// Index of the split under a position on the distance axis (for hover lookups), or -1. A shared
+// boundary belongs to the later split; the end of the last split is inclusive.
+export function splitIndexAtKm(splits: Split[], km: number): number {
+  const m = km * 1000;
+  const index = splits.findIndex((s) => m >= s.startM && m < s.endM);
+  return index === -1 && splits.length && m === splits.at(-1)!.endM ? splits.length - 1 : index;
 }

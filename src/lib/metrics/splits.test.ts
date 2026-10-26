@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Streams } from "../fit/parse";
-import { computeSplits, movingTime } from "./splits";
+import { computeSplits, movingTime, splitIndexAtKm } from "./splits";
 import { hrZonesFromSummary, zonesFromFit } from "./zones";
 
 // 1 Hz samples at 4 m/s (2.5 km), HR rising one beat per second, steady climb of 0.5 m/s.
@@ -52,6 +52,60 @@ describe("computeSplits", () => {
 
   it("returns nothing without a distance stream", () => {
     expect(computeSplits({ t: [0, 1, 2], hr: [1, 2, 3] }, 1000)).toEqual([]);
+  });
+});
+
+describe("split boundaries", () => {
+  it("places contiguous splits on the absolute distance axis", () => {
+    const splits = computeSplits(run(625), 1000);
+
+    expect(splits[0].startM).toBe(0);
+    expect(splits.slice(1).map((s) => s.startM)).toEqual(splits.slice(0, -1).map((s) => s.endM));
+    expect(splits.at(-1)?.endM).toBe(2500);
+  });
+
+  it("starts at the first recorded distance, not at zero", () => {
+    const streams = run(625);
+    streams.dist = streams.dist!.map((d) => (d === null ? d : d + 500));
+    const splits = computeSplits(streams, 1000);
+
+    expect(splits[0].startM).toBe(500);
+    expect(splits.at(-1)?.endM).toBe(3000);
+  });
+
+  it("skips leading samples without a distance", () => {
+    const streams = run(625);
+    streams.dist = streams.dist!.map((d, i) => (i === 0 ? null : d));
+    const splits = computeSplits(streams, 1000);
+
+    expect(splits[0].startM).toBe(4);
+  });
+
+  it("stays contiguous across a pause", () => {
+    const splits = computeSplits(run(625, 100), 1000);
+
+    expect(splits[1].startM).toBe(splits[0].endM);
+  });
+});
+
+describe("splitIndexAtKm", () => {
+  const splits = computeSplits(run(625), 1000); // 0-1, 1-2, 2-2.5 km
+
+  it("finds the split under a position", () => {
+    expect(splitIndexAtKm(splits, 0)).toBe(0);
+    expect(splitIndexAtKm(splits, 1.5)).toBe(1);
+    expect(splitIndexAtKm(splits, 2.4)).toBe(2);
+  });
+
+  it("gives a shared boundary to the later split and keeps the final end inclusive", () => {
+    expect(splitIndexAtKm(splits, 1)).toBe(1);
+    expect(splitIndexAtKm(splits, 2.5)).toBe(2);
+  });
+
+  it("returns -1 outside the activity", () => {
+    expect(splitIndexAtKm(splits, -0.1)).toBe(-1);
+    expect(splitIndexAtKm(splits, 2.6)).toBe(-1);
+    expect(splitIndexAtKm([], 1)).toBe(-1);
   });
 });
 
