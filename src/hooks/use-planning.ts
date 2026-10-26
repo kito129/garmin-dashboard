@@ -3,10 +3,12 @@ import { getJson } from "@/lib/api";
 import { todayLocal } from "@/lib/dates";
 import type { GenerationState } from "@/lib/ai/plan-generator";
 import type { PlanningOverview, PlanWeek } from "@/lib/queries/planning";
+import type { PlanSummary } from "@/lib/training/plan-summary";
 
 export const PLANNING_KEY = ["planning"];
 export const PLAN_WEEK_KEY = ["plan-week"];
 export const PLAN_PROJECTION_KEY = ["plan-projection"];
+export const PLAN_SUMMARY_KEY = ["plan-summary"];
 
 const STALE_JOB_MS = 3 * 60_000;
 
@@ -34,6 +36,15 @@ export function usePlanWeek(planId: number | null, weekStart: string) {
   });
 }
 
+// The whole plan, week by week. "Today" is in the key so it refetches when the day changes.
+export function usePlanSummary(planId: number) {
+  const today = todayLocal();
+  return useQuery({
+    queryKey: [...PLAN_SUMMARY_KEY, planId, today],
+    queryFn: () => getJson<PlanSummary>(`/api/plans/${planId}/summary?today=${today}`),
+  });
+}
+
 // After any change to plans, goals or workouts.
 export function useRefreshPlanning() {
   const queryClient = useQueryClient();
@@ -41,5 +52,6 @@ export function useRefreshPlanning() {
     void queryClient.invalidateQueries({ queryKey: PLANNING_KEY });
     void queryClient.invalidateQueries({ queryKey: PLAN_WEEK_KEY });
     void queryClient.invalidateQueries({ queryKey: PLAN_PROJECTION_KEY });
+    void queryClient.invalidateQueries({ queryKey: PLAN_SUMMARY_KEY });
   };
 }
