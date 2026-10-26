@@ -1,7 +1,7 @@
 import { addDays } from "../dates";
 import { periodStart } from "../metrics/load";
 import type { Sport } from "../metrics/sport";
-import { type ActivityForSummary, isKeySession, type PlannedForSummary, weekSummary } from "./compliance";
+import { type ActivityForSummary, type PlannedForSummary, weekSummary } from "./compliance";
 import { type Calibration, INTENSITIES, type Intensity } from "./estimate";
 import { matchWorkouts } from "./match";
 import type { Phase, PlanSkeleton } from "./skeleton";
