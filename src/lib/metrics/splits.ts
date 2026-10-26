@@ -1,3 +1,4 @@
+import { valueDomain } from "../color";
 import type { Streams } from "../fit/parse";
 
 // Records further apart than this are an auto-pause, not movement.
@@ -117,6 +118,20 @@ export function computeSplits(streams: Streams, every: number): Split[] {
   // Drop a trailing fragment too short to mean anything (GPS jitter after stopping).
   return splits.filter((s) => !s.partial || s.distanceM >= every * 0.05);
 }
+
+// Distance over time of the full splits; a partial last split would skew the average.
+export function averageSpeedMps(splits: Split[]): number | null {
+  const full = splits.filter((s) => !s.partial);
+  const time = full.reduce((t, s) => t + s.durationS, 0);
+  return time ? full.reduce((d, s) => d + s.distanceM, 0) / time : null;
+}
+
+// Range of average heart rates the split colors are scaled over, at least 8 bpm wide.
+export const hrDomain = (splits: Split[]) =>
+  valueDomain(
+    splits.map((s) => s.avgHr),
+    8,
+  );
 
 // Index of the split under a position on the distance axis (for hover lookups), or -1. A shared
 // boundary belongs to the later split; the end of the last split is inclusive.

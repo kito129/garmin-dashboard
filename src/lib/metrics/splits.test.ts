@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Streams } from "../fit/parse";
-import { computeSplits, movingTime, splitIndexAtKm } from "./splits";
+import { averageSpeedMps, computeSplits, hrDomain, movingTime, splitIndexAtKm } from "./splits";
 import { hrZonesFromSummary, zonesFromFit } from "./zones";
 
 // 1 Hz samples at 4 m/s (2.5 km), HR rising one beat per second, steady climb of 0.5 m/s.
@@ -85,6 +85,30 @@ describe("split boundaries", () => {
     const splits = computeSplits(run(625, 100), 1000);
 
     expect(splits[1].startM).toBe(splits[0].endM);
+  });
+});
+
+describe("averageSpeedMps", () => {
+  it("averages the full splits and leaves the partial one out", () => {
+    expect(averageSpeedMps(computeSplits(run(625), 1000))).toBeCloseTo(4);
+  });
+
+  it("is null when no split is complete", () => {
+    expect(averageSpeedMps(computeSplits(run(300), 2000))).toBeNull();
+    expect(averageSpeedMps([])).toBeNull();
+  });
+});
+
+describe("hrDomain", () => {
+  it("spans the splits with a heart rate, widened to a readable minimum", () => {
+    const splits = computeSplits(run(625), 1000);
+    const domain = hrDomain(splits);
+    expect(domain?.max).toBeGreaterThan(domain?.min ?? Infinity);
+    expect((domain?.max ?? 0) - (domain?.min ?? 0)).toBeGreaterThanOrEqual(8);
+  });
+
+  it("is null without any heart rate", () => {
+    expect(hrDomain(computeSplits({ ...run(625), hr: undefined }, 1000))).toBeNull();
   });
 });
 
