@@ -7,10 +7,12 @@ import type { PlanSummary } from "@/lib/training/plan-summary";
 
 const shortDate = (date: string) => format(new Date(`${date}T12:00:00`), "d MMM");
 
-function planStats({ weeks, totals }: PlanSummary): Stat[] {
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+function planStats({ totals }: PlanSummary, weekCount: number): Stat[] {
   const { plannedWeeks, plannedS, sessions, plannedLoad, weeklyAvgS, peakWeek, longPeak } = totals;
   return [
-    { label: "Planned time", value: formatHours(plannedS), sub: `${weeks.length} weeks` },
+    { label: "Planned time", value: formatHours(plannedS), sub: plural(weekCount, "week") },
     { label: "Sessions", value: String(sessions), sub: plannedWeeks ? `about ${(sessions / plannedWeeks).toFixed(1)} a week` : undefined },
     { label: "Planned load", value: String(plannedLoad), sub: "estimated from your sessions" },
     {
@@ -18,7 +20,7 @@ function planStats({ weeks, totals }: PlanSummary): Stat[] {
       value: longPeak ? formatMinutes(longPeak.seconds) : "–",
       sub: longPeak ? `${SPORT_LABELS[longPeak.sport]} · ${formatDate(longPeak.date)}` : undefined,
     },
-    { label: "Weekly average", value: plannedWeeks ? formatHours(weeklyAvgS) : "–", sub: plannedWeeks ? `over ${plannedWeeks} planned weeks` : undefined },
+    { label: "Weekly average", value: plannedWeeks ? formatHours(weeklyAvgS) : "–", sub: plannedWeeks ? `over ${plural(plannedWeeks, "planned week")}` : undefined },
     {
       label: "Biggest week",
       value: peakWeek ? formatHours(peakWeek.seconds) : "–",
@@ -38,7 +40,8 @@ function soFarStats({ totals }: PlanSummary): Stat[] {
 
 // The plan's volume and load at a glance, then how far along you are. No distance: workouts from
 // templates and the AI coach have a duration and an intensity, not a length.
-export function PlanTotalsCard({ summary }: { summary: PlanSummary }) {
+// `weekCount` is the plan's length in weeks as the rest of the Overview counts it.
+export function PlanTotalsCard({ summary, weekCount }: { summary: PlanSummary; weekCount: number }) {
   return (
     <Card>
       <CardHeader>
@@ -46,7 +49,7 @@ export function PlanTotalsCard({ summary }: { summary: PlanSummary }) {
         <CardDescription>Totals over every planned week; skipped workouts are left out.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <StatTiles stats={planStats(summary)} />
+        <StatTiles stats={planStats(summary, weekCount)} />
         <div>
           <p className="text-muted-foreground mb-2 text-xs font-medium">So far, against the work that is due</p>
           <StatTiles stats={soFarStats(summary)} className="xl:grid-cols-3" />

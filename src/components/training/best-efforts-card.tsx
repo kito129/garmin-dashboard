@@ -51,7 +51,7 @@ export function BestEffortsCard({ activities }: { activities: ActivityListItem[]
           <p className="text-muted-foreground text-sm lg:col-span-2">No best efforts in this period. Try a longer one.</p>
         )}
         {rows.map(({ effort, series }) => (
-          <div key={effort.key}>
+          <div key={effort.key} className="min-w-0">
             <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2 text-sm">
               <span className="font-medium">{effort.label}</span>
               <span className="text-muted-foreground">

@@ -30,5 +30,7 @@ describe("isRangeKey", () => {
     expect(isRangeKey("7")).toBe(false);
     expect(isRangeKey(6)).toBe(false);
     expect(isRangeKey(null)).toBe(false);
+    // Inherited property names must not pass for a range (a hand-edited localStorage value).
+    expect(["toString", "constructor", "__proto__"].some(isRangeKey)).toBe(false);
   });
 });

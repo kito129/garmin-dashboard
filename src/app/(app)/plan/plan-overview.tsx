@@ -20,7 +20,7 @@ export function PlanOverview({ plan, goal }: { plan: Plan; goal: Goal | null }) 
     <div className="flex flex-col gap-4">
       {summary ? (
         <>
-          <PlanTotalsCard summary={summary} />
+          <PlanTotalsCard summary={summary} weekCount={weeks} />
           <PlanWeeksCard summary={summary} raceName={goal?.name} />
         </>
       ) : isError ? (

@@ -42,7 +42,7 @@ function annotations({ summary, palette, today, raceName }: Input) {
   const line = (index: number, name: string, color: string, type: "dashed" | "solid") => ({
     xAxis: dates[index],
     lineStyle: { color, type, width: 1.5 },
-    label: { formatter: name, color: palette.textSecondary, fontSize: 11, position: "end", align: "right", padding: [0, 4, 0, 0] },
+    label: { formatter: () => name, color: palette.textSecondary, fontSize: 11, position: "end", align: "right", padding: [0, 4, 0, 0] },
   });
   const lines =
     todayIndex !== null && todayIndex === raceIndex
@@ -191,7 +191,8 @@ export function planIntensityOption(input: Input): EChartsOption {
       name: INTENSITY_LABEL[k],
       stack: "intensity",
       barWidth: "70%",
-      data: weeks.map((w) => (w.intensityS[k] > 0 ? hours(w.intensityS[k]) : null)),
+      // Zero, not null: a week with nothing in it still answers the tooltip.
+      data: weeks.map((w) => hours(w.intensityS[k])),
       itemStyle: { color: palette.intensity[k], borderColor: palette.surface, borderWidth: 1 },
       emphasis: { disabled: true },
       // Both views draw the phase bands and today/race lines from their first series.

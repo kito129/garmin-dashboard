@@ -65,7 +65,7 @@ export function PlanWeeksCard({ summary, raceName }: { summary: PlanSummary; rac
             variant="outline"
             value={view}
             onValueChange={(v) => v && setView(v)}
-            aria-label="Chart"
+            aria-label="Plan chart view"
           >
             {(Object.keys(VIEWS) as View[]).map((key) => (
               <ToggleGroupItem key={key} value={key}>

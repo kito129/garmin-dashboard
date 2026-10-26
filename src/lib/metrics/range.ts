@@ -4,7 +4,7 @@ import { addDays, addMonths } from "../dates";
 export const RANGES = { "3": "Last 3 months", "6": "Last 6 months", "12": "Last 12 months", all: "All time" } as const;
 export type RangeKey = keyof typeof RANGES;
 
-export const isRangeKey = (value: unknown): value is RangeKey => typeof value === "string" && value in RANGES;
+export const isRangeKey = (value: unknown): value is RangeKey => typeof value === "string" && Object.hasOwn(RANGES, value);
 
 // First day of a range as "YYYY-MM-DD". "All time" starts at the earliest activity, wherever it is
 // in the list, or a year back when there is none.
