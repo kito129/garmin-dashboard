@@ -58,6 +58,12 @@ describe("hrRamp", () => {
     expect(dark).toEqual([...dark].sort((a, b) => a - b));
   });
 
+  it("keeps every stop visible against the card it sits on", () => {
+    for (const { hrRamp, surface } of Object.values(CHART_PALETTES)) {
+      for (const stop of hrRamp) expect(Math.abs(luminance(stop) - luminance(surface))).toBeGreaterThan(0.12);
+    }
+  });
+
   it("is made of hex stops", () => {
     for (const { hrRamp } of Object.values(CHART_PALETTES)) {
       expect(hrRamp.every((c) => /^#[0-9a-f]{6}$/.test(c))).toBe(true);

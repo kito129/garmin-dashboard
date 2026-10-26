@@ -91,6 +91,6 @@ export const CHART_PALETTES: Record<"light" | "dark", ChartPalette> = {
     series: ["#3987e5", "#d95926", "#199e70", "#c98500"],
     sleep: { deep: "#3987e5", light: "#d95926", rem: "#199e70", awake: "#c98500" },
     stress: ["#184f95", "#2a78d6", "#5598e7", "#9ec5f4"],
-    hrRamp: ["#4a2626", "#8c3b3b", "#e66767", "#f6aaaa"],
+    hrRamp: ["#6b3333", "#8c3b3b", "#e66767", "#f6aaaa"],
   },
 };
