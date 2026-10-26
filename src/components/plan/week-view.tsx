@@ -95,7 +95,6 @@ function UnplannedTile({ a }: { a: WeekActivity }) {
   );
 }
 
-
 function SkeletonInfo({ planId, week }: { planId: number; week: SkeletonWeek }) {
   const refresh = useRefreshPlanning();
   const { data: ai } = useAiStatus();

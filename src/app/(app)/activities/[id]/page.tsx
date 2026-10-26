@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
 import { SportLabel } from "@/components/sport";
+import { type Stat, StatTiles } from "@/components/stat-tiles";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { aiConfig } from "@/lib/ai/config";
@@ -27,7 +28,7 @@ import { ActivityCharts } from "./activity-charts";
 import { NotesCard, PadelScoreCard } from "./annotations";
 import { AskCoachButton } from "./ask-coach-button";
 import { CoachCard } from "./coach-card";
-import { LapsTable, type Stat, StatTiles, ZonesCard } from "./sections";
+import { LapsTable, ZonesCard } from "./sections";
 
 const n = (raw: Fields, key: string) => (typeof raw[key] === "number" ? (raw[key] as number) : null);
 

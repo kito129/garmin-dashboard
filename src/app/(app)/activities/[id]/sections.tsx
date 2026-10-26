@@ -6,22 +6,6 @@ import type { Split } from "@/lib/metrics/splits";
 import type { Zone } from "@/lib/metrics/zones";
 import { formatDistance, formatDuration, formatNumber, formatSportSpeed } from "@/lib/metrics/units";
 
-export type Stat = { label: string; value: string; sub?: string };
-
-export function StatTiles({ stats }: { stats: Stat[] }) {
-  return (
-    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-      {stats.map((stat) => (
-        <div key={stat.label} className="bg-card rounded-lg border p-3">
-          <dt className="text-muted-foreground text-xs">{stat.label}</dt>
-          <dd className="mt-1 text-xl font-semibold">{stat.value}</dd>
-          {stat.sub && <dd className="text-muted-foreground mt-0.5 text-xs">{stat.sub}</dd>}
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 // Zones are ordered categories of one measure, so a single hue; the bar length is the value and
 // every value is printed, so nothing depends on color.
 export function ZonesCard({ title, zones, unit, color }: { title: string; zones: Zone[]; unit: string; color: string }) {
