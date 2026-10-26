@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { dailyLoads, periodStart, projectLoadSeries, trainingLoadSeries, type VolumeInput, volumeByPeriod } from "./load";
+import {
+  countByMonth,
+  countByWeekday,
+  dailyLoads,
+  periodStart,
+  projectLoadSeries,
+  trainingLoadSeries,
+  type VolumeInput,
+  volumeByPeriod,
+  weekdayIndex,
+} from "./load";
 
 const run = (startLocal: string, extra: Partial<VolumeInput> = {}): VolumeInput => ({
   startLocal,
@@ -98,3 +108,72 @@ describe("projectLoadSeries", () => {
   });
 });
 
+
+describe("weekdayIndex", () => {
+  it("counts from Monday", () => {
+    expect(weekdayIndex("2026-10-19 07:00:00")).toBe(0);
+    expect(weekdayIndex("2026-10-22")).toBe(3);
+    expect(weekdayIndex("2026-10-25 08:00:00")).toBe(6);
+  });
+
+  it("reads the local wall-clock day, not a time zone's", () => {
+    expect(weekdayIndex("2026-10-25 23:30:00")).toBe(6);
+    expect(weekdayIndex("2026-10-26 00:10:00")).toBe(0);
+  });
+});
+
+describe("countByWeekday", () => {
+  it("is seven zeros without activities", () => {
+    expect(countByWeekday([])).toEqual([0, 0, 0, 0, 0, 0, 0]);
+  });
+
+  it("counts every session, Monday first", () => {
+    const counts = countByWeekday([
+      run("2026-10-19 07:00:00"),
+      run("2026-10-19 18:00:00"),
+      run("2026-10-21 07:00:00"),
+      run("2026-10-25 23:30:00"),
+      run("2026-10-26 06:00:00"),
+    ]);
+    expect(counts).toEqual([3, 0, 1, 0, 0, 0, 1]);
+  });
+});
+
+describe("countByMonth", () => {
+  const sessions = [
+    run("2026-10-20 07:00:00"),
+    run("2026-10-21 07:00:00", { sport: "cycling" }),
+    run("2026-12-01 07:00:00"),
+    run("2026-09-30 07:00:00"), // before the range
+  ];
+
+  it("counts all sports per month, keeping empty months", () => {
+    const months = countByMonth(sessions, "2026-10-15", "2026-12-10");
+    expect(months.map((m) => [m.month, m.count])).toEqual([
+      ["2026-10-01", 2],
+      ["2026-11-01", 0],
+      ["2026-12-01", 1],
+    ]);
+  });
+
+  it("flags the months the range cuts short", () => {
+    expect(countByMonth(sessions, "2026-10-15", "2026-12-10").map((m) => m.partial)).toEqual([true, false, true]);
+  });
+
+  it("does not flag a range that covers whole months", () => {
+    expect(countByMonth(sessions, "2026-10-01", "2026-10-31").map((m) => m.partial)).toEqual([false]);
+    expect(countByMonth(sessions, "2026-10-01", "2026-12-31").map((m) => m.partial)).toEqual([false, false, false]);
+  });
+
+  it("flags a single month the range covers only part of", () => {
+    expect(countByMonth(sessions, "2026-10-10", "2026-10-20").map((m) => m.partial)).toEqual([true]);
+  });
+
+  it("rolls over the year end", () => {
+    const months = countByMonth([run("2026-12-30 07:00:00"), run("2027-01-02 07:00:00")], "2026-12-01", "2027-01-31");
+    expect(months.map((m) => [m.month, m.count])).toEqual([
+      ["2026-12-01", 1],
+      ["2027-01-01", 1],
+    ]);
+  });
+});

@@ -56,12 +56,19 @@ export function projectLoadSeries(
 
 export type Period = "week" | "month";
 
+export const WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
+
+// 0 = Monday ... 6 = Sunday, from a local "YYYY-MM-DD..." string (never the UTC start time).
+export function weekdayIndex(startLocal: string): number {
+  const weekday = new Date(`${startLocal.slice(0, 10)}T12:00:00Z`).getUTCDay(); // 0 = Sunday
+  return (weekday + 6) % 7;
+}
+
 // Monday-based ISO week start, or the first of the month, for a local "YYYY-MM-DD..." string.
 export function periodStart(startLocal: string, period: Period): string {
   const date = startLocal.slice(0, 10);
   if (period === "month") return `${date.slice(0, 7)}-01`;
-  const weekday = new Date(`${date}T12:00:00Z`).getUTCDay(); // 0 = Sunday
-  return addDays(date, -((weekday + 6) % 7));
+  return addDays(date, -weekdayIndex(date));
 }
 
 export type VolumeInput = LoadInput & {
@@ -111,6 +118,27 @@ export function volumeByPeriod(
     bySport.get(a.sport)![i] += valueOf(a, metric);
   }
   return { periods, bySport };
+}
+
+// Sessions per weekday, Monday first, every sport together.
+export function countByWeekday(activities: { startLocal: string }[]): number[] {
+  const counts = new Array<number>(7).fill(0);
+  for (const a of activities) counts[weekdayIndex(a.startLocal)]++;
+  return counts;
+}
+
+export type MonthCount = { month: string; count: number; partial: boolean };
+
+// Sessions per calendar month between `from` and `to`, every sport together, empty months kept.
+// `partial` marks a first or last month the range covers only in part, whose count is low for
+// that reason alone.
+export function countByMonth(activities: VolumeInput[], from: string, to: string): MonthCount[] {
+  const { periods, bySport } = volumeByPeriod(activities, "month", "count", from, to);
+  return periods.map((month, i) => ({
+    month,
+    count: [...bySport.values()].reduce((sum, counts) => sum + counts[i], 0),
+    partial: (i === 0 && from > month) || (i === periods.length - 1 && to < addDays(nextMonth(month), -1)),
+  }));
 }
 
 function nextMonth(first: string): string {
