@@ -40,8 +40,10 @@ export const asciiName = (text: string, max: number) =>
     .normalize("NFKD")
     .replace(/×/g, "x")
     .replace(/[^\x20-\x7e]/g, "")
+    .replace(/\s+/g, " ")
     .trim()
-    .slice(0, max) || "Workout";
+    .slice(0, max)
+    .trimEnd() || "Workout";
 
 function target(t: StepTarget | undefined): WorkoutStepMesg {
   if (!t) return { targetType: "open", targetValue: 0 };
@@ -80,9 +82,11 @@ export function workoutStepMesgs(steps: WorkoutStep[]): WorkoutStepMesg[] {
   return out;
 }
 
-export function encodeWorkout(w: ExportableWorkout, options: { poolLengthM?: number } = {}): Uint8Array | null {
-  const fit = FIT_SPORT[w.sport];
-  if (!fit) return null;
+// `trail`: runs of a trail plan are written as trail runs.
+export function encodeWorkout(w: ExportableWorkout, options: { trail?: boolean; poolLengthM?: number } = {}): Uint8Array | null {
+  const base = FIT_SPORT[w.sport];
+  if (!base) return null;
+  const fit = w.sport === "running" && options.trail ? { ...base, subSport: "trail" as const } : base;
   const steps: WorkoutStep[] = w.steps?.length
     ? w.steps
     : [{ kind: "work", duration: w.durationS ? { type: "time", seconds: w.durationS } : { type: "open" } }];

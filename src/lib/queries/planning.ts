@@ -6,6 +6,7 @@ import { calibrate, estimateLoad, type Intensity, intensityOf, sessionSeconds } 
 import { matchWorkouts } from "../training/match";
 import type { WorkoutInput } from "../training/plan-schemas";
 import { expandSpec } from "../training/workout";
+import { planZones } from "./plan-builder";
 import { currentFitness } from "./fitness";
 import { type Goal, getActivePlan, getGoal, getPlan, listGoals, listPlans, listWorkouts, type Plan, type PlannedWorkout } from "./plans";
 import { type TrainingActivity, trainingActivities } from "./training";
@@ -17,12 +18,15 @@ export function planningOverview(db: Db = getDb()): PlanningOverview {
 }
 
 // A workout written as a spec gets its steps (with today's paces and zones) and duration.
-export function resolveWorkout<T extends Partial<WorkoutInput>>(input: T, db: Db = getDb()): T & Partial<Pick<WorkoutInput, "steps" | "durationS">> {
+export function resolveWorkout<T extends Partial<WorkoutInput>>(
+  input: T,
+  plan: Pick<Plan, "goalId"> | null,
+  db: Db = getDb(),
+): T & Partial<Pick<WorkoutInput, "steps" | "durationS">> {
   if (!input.spec || input.steps) return input;
-  const fitness = currentFitness(undefined, db);
   return {
     ...input,
-    steps: expandSpec(input.spec, { paces: fitness.paces, hrBounds: fitness.zones?.hrBounds ?? null }),
+    steps: expandSpec(input.spec, planZones(plan, currentFitness(undefined, db), db)),
     durationS: input.durationS ?? input.spec.min * 60,
   };
 }

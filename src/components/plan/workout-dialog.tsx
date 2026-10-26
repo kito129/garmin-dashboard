@@ -13,12 +13,13 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useFitness } from "@/hooks/use-data";
-import { useRefreshPlanning } from "@/hooks/use-planning";
+import { usePlanning, useRefreshPlanning } from "@/hooks/use-planning";
 import { fetchJson } from "@/lib/api";
 import { SPORT_LABELS, SPORTS, type Sport } from "@/lib/metrics/sport";
 import type { WeekActivity } from "@/lib/queries/planning";
 import type { PlannedWorkout } from "@/lib/queries/plans";
 import type { Intensity } from "@/lib/training/estimate";
+import { goalKind, type PlanGoal } from "@/lib/training/skeleton";
 import { DEFAULT_INTENSITY, describeSteps, expandSpec, KIND_LABELS, KINDS, SPEC_ZONES, type SpecZone, type WorkoutSpec } from "@/lib/training/workout";
 
 const ZONE_LABELS: Record<SpecZone, string> = {
@@ -111,7 +112,12 @@ export function WorkoutDialog({
   const [form, setForm] = useState<Form>(() => initialForm(workout, date));
   const set = (patch: Partial<Form>) => setForm((f) => ({ ...f, ...patch }));
   const spec = specOf(form);
-  const preview = spec ? describeSteps(expandSpec(spec, { paces: fitness?.paces ?? null, hrBounds: fitness?.zones?.hrBounds ?? null })) : null;
+  // The same zones the server uses when it saves: trail plans follow heart rate.
+  const { data: planning } = usePlanning();
+  const goalId = planning?.plans.find((p) => p.id === planId)?.goalId;
+  const goal = planning?.goals.find((g) => g.id === goalId) ?? null;
+  const trail = goalKind(goal as PlanGoal | null).trail;
+  const preview = spec ? describeSteps(expandSpec(spec, { paces: fitness?.paces ?? null, hrBounds: fitness?.zones?.hrBounds ?? null, trail })) : null;
 
   const changeKind = (kind: string, sport = form.sport) =>
     set({ kind, sport, intensity: DEFAULT_INTENSITY[kind] ?? "low", title: form.title && form.title !== defaultTitle(form.sport, form.kind) ? form.title : defaultTitle(sport, kind) });

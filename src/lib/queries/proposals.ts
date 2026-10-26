@@ -6,6 +6,7 @@ import { type PlanProposalRow, planProposals, plannedWorkouts } from "../db/sche
 import { DEFAULT_INTENSITY, expandSpec, type WorkoutSpec } from "../training/workout";
 import type { ProposalOp } from "../training/proposals";
 import { currentFitness } from "./fitness";
+import { planZones } from "./plan-builder";
 import { getPlan, getWorkout, listWorkouts, type PlannedWorkout, touchPlan } from "./plans";
 
 export type Proposal = Omit<PlanProposalRow, "changes"> & { changes: ProposalOp[] };
@@ -81,7 +82,7 @@ export function applyProposal(id: number, db: Db = getDb(), today = todayLocal()
   if (!proposal || proposal.status !== "pending") return null;
   const lines = describeChanges(proposal.changes, db);
   const fitness = currentFitness(today, db);
-  const zones = { paces: fitness.paces, hrBounds: fitness.zones?.hrBounds ?? null };
+  const zones = planZones(getPlan(proposal.planId, db), fitness, db);
   const result: ApplyResult = { applied: 0, skipped: [] };
 
   db.transaction((tx) => {

@@ -3,20 +3,29 @@ import { trainingPaces } from "./vdot";
 import { describeSteps, expandSpec, specSchema, stepsSchema, stepsSeconds, targetFor } from "./workout";
 
 const ctx = { paces: trainingPaces(50), hrBounds: [99, 115, 137, 158, 178, 198] };
+const noZones = { paces: trainingPaces(50), hrBounds: null };
 
 describe("expandSpec", () => {
-  it("builds an easy run with the easy pace band", () => {
+  it("runs easy by heart rate, or by the easy pace band without watch zones", () => {
     const steps = expandSpec({ sport: "running", kind: "easy", min: 45 }, ctx);
     expect(steps).toHaveLength(1);
-    expect(steps[0]).toMatchObject({ kind: "work", duration: { type: "time", seconds: 2700 }, target: { type: "pace", zone: "E" } });
-    expect(describeSteps(steps)).toBe("45' @ E 5:07–5:38/km");
+    expect(steps[0]).toMatchObject({ kind: "work", duration: { type: "time", seconds: 2700 }, target: { type: "hr", zone: "Z2" } });
+    expect(describeSteps(steps)).toBe("45' @ Z2 115–137 bpm");
+    expect(describeSteps(expandSpec({ sport: "running", kind: "easy", min: 45 }, noZones))).toBe("45' @ E 5:07–5:38/km");
   });
 
   it("wraps intervals in warm-up and cool-down that fill the planned time", () => {
     const steps = expandSpec({ sport: "running", kind: "intervals", min: 55, work: { reps: 5, min: 3, zone: "I", recMin: 2 } }, ctx);
     expect(steps.map((s) => s.kind)).toEqual(["warmup", "repeat", "cooldown"]);
     expect(stepsSeconds(steps)).toBe(55 * 60);
-    expect(describeSteps(steps)).toBe("20' warm-up @ E 5:07–5:38/km · 5× (3' @ I 3:50–4:00/km, 2' recovery @ E 5:07–5:38/km) · 10' cool-down @ E 5:07–5:38/km");
+    expect(describeSteps(steps)).toBe("20' warm-up @ Z2 115–137 bpm · 5× (3' @ I 3:50–4:00/km, 2' recovery @ Z2 115–137 bpm) · 10' cool-down @ Z2 115–137 bpm");
+  });
+
+  it("runs everything by heart rate in a trail plan", () => {
+    const steps = expandSpec({ sport: "running", kind: "intervals", min: 55, work: { reps: 5, min: 3, zone: "I", recMin: 2 } }, { ...ctx, trail: true });
+    expect(describeSteps(steps)).toContain("5× (3' @ Z5 178–198 bpm, 2' recovery @ Z2 115–137 bpm)");
+    // Without watch zones there is nothing else to follow than pace.
+    expect(targetFor("T", "running", { ...noZones, trail: true })).toMatchObject({ type: "pace", zone: "T" });
   });
 
   it("sizes distance repeats with their pace", () => {

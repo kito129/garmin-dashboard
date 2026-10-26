@@ -55,8 +55,15 @@ describe("encodeWorkout", () => {
     expect(encodeWorkout({ id: 4, date: "2026-11-07", sport: "racket", title: "Padel", durationS: 5400, steps: null })).toBeNull();
   });
 
+  it("writes runs of a trail plan as trail runs", () => {
+    const run = { id: 5, date: "2026-11-08", sport: "running" as const, title: "Long run", durationS: 5400, steps: null };
+    expect(decode(encodeWorkout(run, { trail: true })!).workoutMesgs![0]).toMatchObject({ sport: "running", subSport: "trail" });
+    expect(decode(encodeWorkout(run)!).workoutMesgs![0]).toMatchObject({ subSport: "generic" });
+  });
+
   it("names files and workouts in plain ASCII", () => {
-    expect(asciiName("Côte di Varzo · ripetute", 20)).toBe("Cote di Varzo  ripet");
+    expect(asciiName("Côte di Varzo · ripetute", 20)).toBe("Cote di Varzo ripetu");
+    expect(asciiName("Long run with about 178 m of climbing", 20)).toBe("Long run with about");
     expect(workoutFileName({ date: "2026-11-05", title: "Intervals 5×3'" })).toBe("RRC-2026-11-05-intervals-5x3.fit");
   });
 });

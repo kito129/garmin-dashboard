@@ -19,9 +19,10 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/plans/[i
 
 export async function POST(request: NextRequest, ctx: RouteContext<"/api/plans/[id]/workouts">) {
   const id = idParam((await ctx.params).id) ?? 0;
-  if (!getPlan(id)) return notFound("Plan");
+  const plan = getPlan(id);
+  if (!plan) return notFound("Plan");
   const body = await readBody(request, workoutInput);
   if ("response" in body) return body.response;
   if (body.data.activityId && !activityExists(body.data.activityId)) return notFound("Activity");
-  return Response.json(createWorkout(id, resolveWorkout(body.data)), { status: 201 });
+  return Response.json(createWorkout(id, resolveWorkout(body.data, plan)), { status: 201 });
 }

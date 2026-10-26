@@ -107,17 +107,21 @@ export const specSchema = z.object({
 });
 export type WorkoutSpec = z.infer<typeof specSchema>;
 
-export type ZoneContext = { paces: Paces | null; hrBounds: number[] | null };
+// `trail`: the plan builds toward a mountain race, where pace says little about effort.
+export type ZoneContext = { paces: Paces | null; hrBounds: number[] | null; trail?: boolean };
 
 const EASY_KINDS = new Set(["easy", "long", "recovery", "cross"]);
 
 export function targetFor(zone: SpecZone, sport: Sport, ctx: ZoneContext): StepTarget | undefined {
   if ((PACE_ZONES as readonly string[]).includes(zone)) {
-    if (sport === "running" && ctx.paces) {
+    // Easy running (and on trails, all running) follows heart rate when the watch zones are known;
+    // M, T, I and R on the road follow pace.
+    const byHr = ctx.hrBounds && (zone === "E" || ctx.trail);
+    if (sport === "running" && ctx.paces && !byHr) {
       const band = ctx.paces[zone as PaceZone];
       return { type: "pace", slowMps: band.slowMps, fastMps: band.fastMps, zone: zone as PaceZone };
     }
-    // Without paces (or off the road), fall back to the matching heart-rate zone.
+    // Otherwise, and for other sports, the matching heart-rate zone.
     return targetFor(({ E: "Z2", M: "Z3", T: "Z4", I: "Z5", R: "Z5" } as const)[zone as PaceZone], sport, ctx);
   }
   const hrZone = zone === "hills" ? "Z4" : (zone as (typeof HR_ZONES)[number]);

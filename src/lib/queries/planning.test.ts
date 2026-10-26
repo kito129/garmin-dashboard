@@ -46,7 +46,7 @@ describe("planWeek", () => {
 
   it("expands a spec into steps and a duration", () => {
     const db = createDb(":memory:");
-    const resolved = resolveWorkout({ sport: "running" as const, kind: "intervals", spec: { sport: "running" as const, kind: "intervals", min: 50, work: { reps: 4, min: 4, zone: "Z4" as const, recMin: 2 } } }, db);
+    const resolved = resolveWorkout({ sport: "running" as const, kind: "intervals", spec: { sport: "running" as const, kind: "intervals", min: 50, work: { reps: 4, min: 4, zone: "Z4" as const, recMin: 2 } } }, null, db);
     expect(resolved.durationS).toBe(3000);
     expect(resolved.steps?.map((s) => s.kind)).toEqual(["warmup", "repeat", "cooldown"]);
   });

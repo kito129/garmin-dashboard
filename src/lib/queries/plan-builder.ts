@@ -28,6 +28,14 @@ export function planGoalOf(goal: Goal | null): PlanGoal | null {
   };
 }
 
+// Trail mode comes from the goal (enough climbing per km), so manual plans have it too.
+export const planIsTrail = (plan: Pick<Plan, "goalId"> | null, db: Db = getDb()) =>
+  goalKind(planGoalOf(plan?.goalId ? getGoal(plan.goalId, db) : null)).trail;
+
+export function planZones(plan: Pick<Plan, "goalId"> | null, fitness: FitnessSnapshot, db: Db = getDb()): ZoneContext {
+  return { paces: fitness.paces, hrBounds: fitness.zones?.hrBounds ?? null, trail: planIsTrail(plan, db) };
+}
+
 // How long the race should take: your target, else a VDOT prediction (on trails for the flat
 // distance of equal effort), else a steady 10 km/h.
 export function expectedRaceSeconds(goal: PlanGoal | null, fitness: FitnessSnapshot): number | null {
@@ -62,14 +70,14 @@ export function weekContext(plan: Plan, weekStart: string, db: Db = getDb()) {
   const week = skeleton.weeks[index];
   const goal = planGoalOf(plan.goalId ? getGoal(plan.goalId, db) : null);
   const fitness = currentFitness(undefined, db);
-  const zones: ZoneContext = { paces: fitness.paces, hrBounds: fitness.zones?.hrBounds ?? null };
+  const { kind, trail } = goalKind(goal);
+  const zones: ZoneContext = { paces: fitness.paces, hrBounds: fitness.zones?.hrBounds ?? null, trail };
   const existing = listWorkouts(plan.id, { from: weekStart, to: addDays(weekStart, 6) }, db);
   const kept = existing.filter((w) => w.source === "manual" || w.edited || w.fixed);
   const longOf = (from: string) =>
     Math.max(0, ...listWorkouts(plan.id, { from, to: addDays(from, 6) }, db).filter((w) => w.kind === "long").map((w) => (w.durationS ?? 0) / 60));
   const previous = skeleton.weeks[index - 1];
   const peakLong = Math.max(0, ...skeleton.weeks.slice(0, index).map((w) => longOf(w.weekStart)));
-  const { kind, trail } = goalKind(goal);
   const template: TemplateContext = {
     inputs,
     goal,
