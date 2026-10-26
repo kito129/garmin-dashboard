@@ -30,8 +30,8 @@ export type WeekSummary = {
   actualLoad: number;
 };
 
-type PlannedForSummary = MatchPlanned & { intensity: Intensity };
-type ActivityForSummary = MatchActivity & { trainingLoad: number | null };
+export type PlannedForSummary = MatchPlanned & { intensity: Intensity };
+export type ActivityForSummary = MatchActivity & { trainingLoad: number | null };
 
 export function weekSummary(
   planned: PlannedForSummary[],
