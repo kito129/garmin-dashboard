@@ -17,6 +17,7 @@ const GRID_SIDES = { left: 44, right: 12 };
 const MIN_ELEVATION_SPAN_M = 30;
 // How far inside a split the tooltip anchor points sit, in km (10 cm).
 const ANCHOR_INSET_KM = 1e-4;
+const ANCHOR_SERIES = "split anchors";
 
 const segmentsTop = (hasProfile: boolean) => TOP + (hasProfile ? ELEVATION_H + GAP : 0);
 
@@ -54,7 +55,10 @@ export function splitsOption({
   const averageMps = averageSpeedMps(splits);
 
   const tooltip = (params: unknown) => {
-    const km = Number((params as { axisValue?: number | string }[])[0]?.axisValue);
+    // Read the anchor line, not the first series: the elevation line is sampled, so its nearest
+    // point can sit a bucket (tens of meters) past a split boundary.
+    const hits = params as { seriesName?: string; axisValue?: number | string }[];
+    const km = Number((hits.find((p) => p.seriesName === ANCHOR_SERIES) ?? hits[0])?.axisValue);
     const split = splits[splitIndexAtKm(splits, km)];
     if (!split) return "";
     const pace = paceSeconds(split.avgSpeedMps);
@@ -172,20 +176,25 @@ export function splitsOption({
         tooltip: { show: false },
         emphasis: { disabled: true },
       },
-      // Invisible anchors just inside both ends of every split. Whatever the cursor is nearest to
-      // then lies in the split under it, so the tooltip never names a neighbour.
-      {
+      // Invisible anchors just inside both ends of every split, one line per grid so the tooltip
+      // has them whichever grid the cursor is over. Whatever the cursor is nearest to then lies in
+      // the split under it, so the tooltip never names a neighbour.
+      ...grids.map((_, grid) => ({
         type: "line",
-        xAxisIndex: segmentsGrid,
-        yAxisIndex: segmentsGrid,
-        data: splits.flatMap((s) => [
-          [s.startM / 1000 + ANCHOR_INSET_KM, 0.5],
-          [s.endM / 1000 - ANCHOR_INSET_KM, 0.5],
-        ]),
+        name: ANCHOR_SERIES,
+        xAxisIndex: grid,
+        yAxisIndex: grid,
+        data: splits.flatMap((s) => {
+          const y = grid === segmentsGrid ? 0.5 : Math.floor(altDomain!.min);
+          return [
+            [s.startM / 1000 + ANCHOR_INSET_KM, y],
+            [s.endM / 1000 - ANCHOR_INSET_KM, y],
+          ];
+        }),
         symbol: "none",
         lineStyle: { opacity: 0 },
         emphasis: { disabled: true },
-      },
+      })),
     ],
   };
 }
