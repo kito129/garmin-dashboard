@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart, HeatmapChart, LineChart, ScatterChart } from "echarts/charts";
+import { BarChart, CustomChart, HeatmapChart, LineChart, ScatterChart } from "echarts/charts";
 import {
   AxisPointerComponent,
   CalendarComponent,
@@ -21,6 +21,7 @@ import { CHART_PALETTES, type ChartPalette } from "@/lib/chart-theme";
 echarts.use([
   LineChart,
   BarChart,
+  CustomChart,
   ScatterChart,
   HeatmapChart,
   GridComponent,
