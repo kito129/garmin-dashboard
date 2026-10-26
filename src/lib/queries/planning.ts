@@ -4,6 +4,8 @@ import { type ProjectedDay, periodStart, projectLoadSeries } from "../metrics/lo
 import { type ActivityForSummary, type WeekSummary, weekSummary, type WorkoutState, workoutState } from "../training/compliance";
 import { calibrate, estimateLoad, type Intensity, intensityOf, sessionSeconds } from "../training/estimate";
 import { matchWorkouts } from "../training/match";
+import { type PlanSummary, summarizePlan } from "../training/plan-summary";
+import type { PlanSkeleton } from "../training/skeleton";
 import type { WorkoutInput } from "../training/plan-schemas";
 import { expandSpec } from "../training/workout";
 import { planZones } from "./plan-builder";
@@ -128,4 +130,23 @@ export function planProjection(planId: number, today: string, db: Db = getDb()):
   const days = projectLoadSeries(all, planned, today, until).filter((d) => d.date >= addDays(today, -42));
   const raceDay = goal && goal.eventDate <= until ? (days.find((d) => d.date === goal.eventDate) ?? null) : null;
   return { days, until, raceDay, lastPlanned: planned.at(-1)?.date ?? null };
+}
+
+// Every week of the plan summed up. Everything is loaded and calibrated once, then matched week by
+// week with the same functions as planWeek, so the two agree.
+export function planSummary(planId: number, today: string, db: Db = getDb()): PlanSummary | null {
+  const plan = getPlan(planId, db);
+  if (!plan) return null;
+  const goal = plan.goalId ? getGoal(plan.goalId, db) : null;
+  const all = trainingActivities(db);
+  return summarizePlan({
+    startDate: plan.startDate,
+    endDate: plan.endDate,
+    skeleton: plan.skeleton as PlanSkeleton | null,
+    raceDate: goal?.eventDate ?? null,
+    workouts: listWorkouts(planId, {}, db),
+    activities: all.map(toMatchActivity),
+    calibration: calibrate(all),
+    today,
+  });
 }

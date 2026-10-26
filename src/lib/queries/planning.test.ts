@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createDb } from "../db";
 import type { ActivitySummary } from "../garmin/types";
 import { toActivityRow, upsertActivities } from "../sync/activities";
-import { planWeek, resolveWorkout } from "./planning";
+import { planSummary, planWeek, resolveWorkout } from "./planning";
 import { createPlan, createWorkout } from "./plans";
 
 const activity = (id: number, date: string, typeKey: string, minutes: number, extra: Partial<ActivitySummary> = {}): ActivitySummary => ({
@@ -49,5 +49,65 @@ describe("planWeek", () => {
     const resolved = resolveWorkout({ sport: "running" as const, kind: "intervals", spec: { sport: "running" as const, kind: "intervals", min: 50, work: { reps: 4, min: 4, zone: "Z4" as const, recMin: 2 } } }, null, db);
     expect(resolved.durationS).toBe(3000);
     expect(resolved.steps?.map((s) => s.kind)).toEqual(["warmup", "repeat", "cooldown"]);
+  });
+});
+
+describe("planSummary", () => {
+  const seed = () => {
+    const db = createDb(":memory:");
+    upsertActivities(
+      db,
+      [
+        activity(1, "2026-10-27", "running", 50),
+        activity(2, "2026-10-31", "paddelball", 90, { distance: 900 }),
+        activity(3, "2026-11-02", "running", 55),
+        activity(4, "2026-11-06", "cycling", 70),
+      ].map((a) => toActivityRow(a, 0)!),
+    );
+    const plan = createPlan({ name: "Base", startDate: "2026-10-26", endDate: "2026-11-15" }, db);
+    const base = { sport: "running" as const, intensity: "low" as const, fixed: false, status: "planned" as const };
+    createWorkout(plan.id, { ...base, date: "2026-10-27", kind: "easy", title: "Easy", durationS: 2700 }, db);
+    createWorkout(plan.id, { ...base, date: "2026-10-29", kind: "intervals", title: "Intervals", durationS: 3300, intensity: "high" }, db);
+    createWorkout(plan.id, { ...base, date: "2026-11-01", kind: "long", title: "Long", durationS: 5400 }, db);
+    createWorkout(plan.id, { ...base, date: "2026-11-02", kind: "easy", title: "Easy 2", durationS: 3000 }, db);
+    createWorkout(plan.id, { ...base, date: "2026-11-05", kind: "intervals", title: "Intervals 2", durationS: 3600, intensity: "high" }, db);
+    createWorkout(plan.id, { ...base, date: "2026-11-07", kind: "easy", title: "Skipped", durationS: 1800, status: "skipped" }, db);
+    createWorkout(plan.id, { ...base, sport: "cycling", date: "2026-11-06", kind: "cross", title: "Ride", durationS: 4200 }, db);
+    return { db, plan };
+  };
+
+  it("gives every week the numbers the Week tab shows for it", () => {
+    const { db, plan } = seed();
+    const today = "2026-11-03";
+    const summary = planSummary(plan.id, today, db)!;
+    expect(summary.weeks.map((w) => w.weekStart)).toEqual(["2026-10-26", "2026-11-02", "2026-11-09"]);
+
+    for (const row of summary.weeks) {
+      const week = planWeek(plan.id, row.weekStart, today, db).summary;
+      expect(row.plannedS).toBe(week.plannedSeconds);
+      expect(row.doneS).toBe(week.doneSeconds);
+      expect(row.plannedLoad).toBe(week.plannedLoad);
+      expect(row.keySessions).toEqual(week.keySessions);
+    }
+    expect(summary.weeks[0].plannedS).toBeGreaterThan(0);
+    expect(summary.weeks[0].doneS).toBeGreaterThan(0);
+  });
+
+  it("adds the weeks up to the plan totals", () => {
+    const { db, plan } = seed();
+    const { weeks, totals } = planSummary(plan.id, "2026-11-03", db)!;
+    expect(totals.plannedS).toBe(weeks.reduce((sum, w) => sum + w.plannedS, 0));
+    expect(totals.sessions).toBe(6); // the skipped workout is not one
+    expect(totals.longPeak).toEqual({ seconds: 5400, date: "2026-11-01", sport: "running" });
+    expect(totals.toDate.compliance).not.toBeNull();
+  });
+
+  it("has no phases for a plan without a skeleton", () => {
+    const { db, plan } = seed();
+    expect(planSummary(plan.id, "2026-11-03", db)!.weeks.every((w) => w.phase === null)).toBe(true);
+  });
+
+  it("is null for a plan that does not exist", () => {
+    expect(planSummary(999, "2026-11-03", createDb(":memory:"))).toBeNull();
   });
 });
