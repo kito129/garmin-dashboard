@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { FitnessCard } from "@/components/training/fitness-card";
+import { RangeSelect } from "@/components/training/range-select";
 import {
   BestEffortChart,
   FitnessCharts,
@@ -20,7 +21,7 @@ import { getJson } from "@/lib/api";
 import { todayLocal } from "@/lib/dates";
 import { personalBests } from "@/lib/metrics/best-efforts";
 import type { Period, VolumeMetric } from "@/lib/metrics/load";
-import { RANGES, type RangeKey, rangeStart } from "@/lib/metrics/range";
+import { type RangeKey, rangeStart } from "@/lib/metrics/range";
 import { formatDate, formatDuration, formatPace } from "@/lib/metrics/units";
 import type { ActivityListItem } from "@/lib/queries/activities";
 
@@ -43,18 +44,7 @@ export function TrendsView() {
       <PageHeader title="Trends" description="Training volume, load and progress over time" />
       <div className="flex flex-col gap-4 p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <Select value={range} onValueChange={(value) => setRange(value as RangeKey)}>
-            <SelectTrigger className="w-40" aria-label="Date range">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {Object.entries(RANGES).map(([key, label]) => (
-                <SelectItem key={key} value={key}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <RangeSelect value={range} onChange={setRange} />
           <ToggleGroup type="single" variant="outline" size="sm" value={period} onValueChange={(v) => v && setPeriod(v as Period)} aria-label="Group by">
             <ToggleGroupItem value="week">Weekly</ToggleGroupItem>
             <ToggleGroupItem value="month">Monthly</ToggleGroupItem>
