@@ -1,6 +1,6 @@
 import type { ChartPalette } from "@/lib/chart-theme";
 import type { CountBar } from "@/lib/metrics/frequency";
-import { axisStyle, baseOption, type EChartsOption } from "./echart";
+import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
 import { tooltipRow } from "./stream-panels";
 
 // Value labels stay readable up to this many bars; beyond, the tooltip carries them.
@@ -16,7 +16,7 @@ export function countBarOption({ bars, palette }: { bars: CountBar[]; palette: C
     ...baseOption(palette),
     grid: { left: 8, right: 8, top: 18, bottom: 34 },
     tooltip: {
-      ...(baseOption(palette).tooltip as object),
+      ...tooltipBase(palette),
       trigger: "axis",
       axisPointer: { type: "shadow" },
       formatter: (params: unknown) => {

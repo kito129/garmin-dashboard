@@ -59,6 +59,11 @@ export function baseOption(p: ChartPalette): EChartsOption {
   };
 }
 
+// The shared tooltip look (colors, shadow, rounded corners), to spread under a chart's own options.
+export function tooltipBase(p: ChartPalette): object {
+  return baseOption(p).tooltip as object;
+}
+
 export function axisStyle(p: ChartPalette) {
   return {
     axisLine: { lineStyle: { color: p.axis } },

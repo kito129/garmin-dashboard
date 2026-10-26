@@ -2,7 +2,7 @@ import { format } from "date-fns";
 import type { ChartPalette } from "@/lib/chart-theme";
 import type { Effort, EffortSeries, EffortWindow } from "@/lib/metrics/best-efforts";
 import { formatDuration, formatPace, parseLocal } from "@/lib/metrics/units";
-import { axisStyle, baseOption, type EChartsOption } from "./echart";
+import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
 import { tooltipRow } from "./stream-panels";
 
 // One distance: every run's best time in the window (dots) and the best-so-far line, which comes
@@ -25,7 +25,7 @@ export function bestEffortOption({
     ...baseOption(palette),
     grid: { left: 48, right: 16, top: 12, bottom: 28 },
     tooltip: {
-      ...(baseOption(palette).tooltip as object),
+      ...tooltipBase(palette),
       trigger: "item",
       formatter: (params: unknown) => {
         const { dataIndex, seriesIndex } = params as { dataIndex: number; seriesIndex: number };

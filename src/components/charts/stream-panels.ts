@@ -5,7 +5,7 @@ import { rollingMean } from "@/lib/metrics/series";
 import { hasRoute, type Sport } from "@/lib/metrics/sport";
 import { movingTime } from "@/lib/metrics/splits";
 import { formatDuration } from "@/lib/metrics/units";
-import { axisStyle, baseOption, type EChartsOption } from "./echart";
+import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
 
 export type Series = (number | null)[];
 export type XMode = "distance" | "time";
@@ -136,7 +136,7 @@ export function stackedOption({
     ...baseOption(palette),
     axisPointer: { link: [{ xAxisIndex: "all" }], lineStyle: { color: palette.muted, width: 1 } },
     tooltip: {
-      ...(baseOption(palette).tooltip as object),
+      ...tooltipBase(palette),
       trigger: "axis",
       axisPointer: { type: "line", animation: false },
       formatter: tooltip,

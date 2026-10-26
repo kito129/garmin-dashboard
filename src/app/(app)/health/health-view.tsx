@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { format, subDays } from "date-fns";
 import { useMemo, useState } from "react";
 import { DailyChart } from "@/components/charts/daily-chart";
-import { EChart, axisStyle, baseOption, useChartPalette, type EChartsOption } from "@/components/charts/echart";
+import { EChart, axisStyle, baseOption, tooltipBase, useChartPalette, type EChartsOption } from "@/components/charts/echart";
 import { tooltipRow } from "@/components/charts/stream-panels";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -230,7 +230,7 @@ function IntradayHeart({ date }: { date: string }) {
       ...baseOption(palette),
       grid: { left: 48, right: 16, top: 16, bottom: 28 },
       tooltip: {
-        ...(baseOption(palette).tooltip as object),
+        ...tooltipBase(palette),
         trigger: "axis",
         formatter: (params: unknown) => {
           const [p] = params as { value: [number, number] }[];

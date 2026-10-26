@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { axisStyle, baseOption, EChart, useChartPalette } from "@/components/charts/echart";
+import { axisStyle, baseOption, tooltipBase, EChart, useChartPalette } from "@/components/charts/echart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PLAN_PROJECTION_KEY } from "@/hooks/use-planning";
 import { getJson } from "@/lib/api";
@@ -72,7 +72,7 @@ export function ProjectionChart({ planId, raceName }: { planId: number; raceName
           ...baseOption(palette),
           grid: { left: 40, right: 16, top: 32, bottom: 28 },
           legend: { top: 0, data: SERIES.map((s) => s.name), textStyle: { color: palette.textSecondary } },
-          tooltip: { ...(baseOption(palette).tooltip as object), trigger: "axis" },
+          tooltip: { ...tooltipBase(palette), trigger: "axis" },
           xAxis: { type: "category", data: dates, ...axisStyle(palette), axisLabel: { ...axisStyle(palette).axisLabel, formatter: (d: string) => d.slice(5) } },
           yAxis: { type: "value", ...axisStyle(palette) },
           series,

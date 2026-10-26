@@ -2,7 +2,7 @@
 
 import { format } from "date-fns";
 import { useMemo } from "react";
-import { EChart, axisStyle, baseOption, useChartPalette, type EChartsOption } from "./echart";
+import { EChart, axisStyle, baseOption, tooltipBase, useChartPalette, type EChartsOption } from "./echart";
 import { tooltipRow } from "./stream-panels";
 
 type Values = (number | null)[];
@@ -89,7 +89,7 @@ export function DailyChart({
           }
         : undefined,
       tooltip: {
-        ...(baseOption(palette).tooltip as object),
+        ...tooltipBase(palette),
         trigger: "axis",
         axisPointer: { type: series.some((s) => s.type === "bar") ? "shadow" : "line", lineStyle: { color: palette.muted } },
         formatter: (params: unknown) => {

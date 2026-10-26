@@ -6,7 +6,7 @@ import { formatHours } from "@/lib/metrics/units";
 import { INTENSITIES, INTENSITY_LABEL } from "@/lib/training/estimate";
 import { type PlanSummary, type PlanWeekRow, phaseBands, weekIndexAt } from "@/lib/training/plan-summary";
 import { PHASE_LABEL, type Phase } from "@/lib/training/skeleton";
-import { axisStyle, baseOption, type EChartsOption } from "./echart";
+import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
 import { tooltipRow } from "./stream-panels";
 
 type Input = { summary: PlanSummary; palette: ChartPalette; today: string; raceName?: string };
@@ -63,7 +63,7 @@ function chrome({ summary, palette }: Input, rows: (week: PlanWeekRow) => string
   return {
     ...baseOption(palette),
     tooltip: {
-      ...(baseOption(palette).tooltip as object),
+      ...tooltipBase(palette),
       trigger: "axis",
       axisPointer: { type: "shadow" },
       formatter: (params: unknown) => {

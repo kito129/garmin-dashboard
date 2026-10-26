@@ -4,7 +4,7 @@ import type { Streams } from "@/lib/fit/parse";
 import type { Sport } from "@/lib/metrics/sport";
 import { averageSpeedMps, hrDomain, type Split, splitIndexAtKm } from "@/lib/metrics/splits";
 import { formatDistance, formatSportSpeed, paceSeconds } from "@/lib/metrics/units";
-import { axisStyle, baseOption, type EChartsOption } from "./echart";
+import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
 import { formatXFor, tooltipRow, xAxisFor } from "./stream-panels";
 
 const TOP = 12;
@@ -99,7 +99,7 @@ export function splitsOption({
     ...baseOption(palette),
     axisPointer: { link: [{ xAxisIndex: "all" }], lineStyle: { color: palette.muted, width: 1 } },
     tooltip: {
-      ...(baseOption(palette).tooltip as object),
+      ...tooltipBase(palette),
       trigger: "axis",
       axisPointer: { type: "line", animation: false },
       formatter: tooltip,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { EChart, axisStyle, baseOption, useChartPalette, type EChartsOption } from "@/components/charts/echart";
+import { EChart, axisStyle, baseOption, tooltipBase, useChartPalette, type EChartsOption } from "@/components/charts/echart";
 import { tooltipRow } from "@/components/charts/stream-panels";
 import type { Sport } from "@/lib/metrics/sport";
 import { averageSpeedMps, type Split } from "@/lib/metrics/splits";
@@ -25,7 +25,7 @@ export function SplitsBarChart({ splits, sport }: { splits: Split[]; sport: Spor
       ...baseOption(palette),
       grid: { left: 36, right: labelled ? 72 : 16, top: 24, bottom: 8 },
       tooltip: {
-        ...(baseOption(palette).tooltip as object),
+        ...tooltipBase(palette),
         trigger: "item",
         formatter: (params: unknown) => {
           const s = splits[(params as { dataIndex: number }).dataIndex];

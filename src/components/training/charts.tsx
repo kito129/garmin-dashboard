@@ -3,7 +3,7 @@
 import { format } from "date-fns";
 import { useMemo } from "react";
 import { DailyChart } from "@/components/charts/daily-chart";
-import { EChart, baseOption, useChartPalette, type EChartsOption } from "@/components/charts/echart";
+import { EChart, baseOption, tooltipBase, useChartPalette, type EChartsOption } from "@/components/charts/echart";
 import { tooltipRow } from "@/components/charts/stream-panels";
 import { type Period, trainingLoadSeries, volumeByPeriod, type VolumeMetric } from "@/lib/metrics/load";
 import { SPORT_LABELS, SPORTS } from "@/lib/metrics/sport";
@@ -109,7 +109,7 @@ export function TrainingCalendar({ activities, from, height = 180 }: { activitie
     return {
       ...baseOption(palette),
       tooltip: {
-        ...(baseOption(palette).tooltip as object),
+        ...tooltipBase(palette),
         formatter: (params: unknown) => {
           const [date, load] = (params as { value: [string, number] }).value;
           return `${format(new Date(`${date}T12:00:00`), "EEE d MMM yyyy")}${tooltipRow(palette.series[0], "Training load", String(Math.round(load)), palette)}`;
