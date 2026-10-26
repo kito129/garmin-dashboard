@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { planIntensityOption, planVolumeOption, weekColor } from "@/components/charts/plan-weeks-option";
 import { EChart, useChartPalette } from "@/components/charts/echart";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { todayLocal } from "@/lib/dates";
@@ -55,25 +55,26 @@ export function PlanWeeksCard({ summary, raceName }: { summary: PlanSummary; rac
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Plan structure</CardTitle>
-        <CardDescription>{VIEWS[view].description}</CardDescription>
-        <CardAction>
-          <ToggleGroup
-            type="single"
-            size="sm"
-            variant="outline"
-            value={view}
-            onValueChange={(v) => v && setView(v)}
-            aria-label="Plan chart view"
-          >
-            {(Object.keys(VIEWS) as View[]).map((key) => (
-              <ToggleGroupItem key={key} value={key}>
-                {VIEWS[key].label}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-        </CardAction>
+      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        {/* The description changes with the view; a minimum height keeps the card from jumping. */}
+        <div className="flex min-w-[16rem] flex-1 flex-col gap-1.5 sm:min-h-[4.5rem]">
+          <CardTitle>Plan structure</CardTitle>
+          <CardDescription>{VIEWS[view].description}</CardDescription>
+        </div>
+        <ToggleGroup
+          type="single"
+          size="sm"
+          variant="outline"
+          value={view}
+          onValueChange={(v) => v && setView(v)}
+          aria-label="Plan chart view"
+        >
+          {(Object.keys(VIEWS) as View[]).map((key) => (
+            <ToggleGroupItem key={key} value={key}>
+              {VIEWS[key].label}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
       </CardHeader>
       <CardContent className="flex flex-col gap-2">
         {nothing ? (

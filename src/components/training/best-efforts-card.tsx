@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { BestEffortChart } from "@/components/training/best-effort-chart";
 import { RangeSelect } from "@/components/training/range-select";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { todayLocal } from "@/lib/dates";
 import { EFFORTS, effortSeries, personalBests } from "@/lib/metrics/best-efforts";
@@ -37,14 +37,14 @@ export function BestEffortsCard({ activities }: { activities: ActivityListItem[]
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Running best efforts</CardTitle>
-        <CardDescription>
-          Each dot is a run&apos;s fastest stretch over that distance; the line is the best so far, counting runs before the period too.
-        </CardDescription>
-        <CardAction>
-          <RangeSelect value={range} onChange={setRange} label="Best efforts period" />
-        </CardAction>
+      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="flex min-w-[16rem] flex-1 flex-col gap-1.5">
+          <CardTitle>Running best efforts</CardTitle>
+          <CardDescription>
+            Each dot is a run&apos;s fastest stretch over that distance; the line is the best so far, counting runs before the period too.
+          </CardDescription>
+        </div>
+        <RangeSelect value={range} onChange={setRange} label="Best efforts period" />
       </CardHeader>
       <CardContent className="grid gap-6 lg:grid-cols-2">
         {!anyInWindow && (
