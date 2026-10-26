@@ -1,7 +1,7 @@
 import { addDays } from "../dates";
 import { getDb, type Db } from "../db";
 import { type ProjectedDay, periodStart, projectLoadSeries } from "../metrics/load";
-import { type WeekSummary, weekSummary, type WorkoutState, workoutState } from "../training/compliance";
+import { type ActivityForSummary, type WeekSummary, weekSummary, type WorkoutState, workoutState } from "../training/compliance";
 import { calibrate, estimateLoad, type Intensity, intensityOf, sessionSeconds } from "../training/estimate";
 import { matchWorkouts } from "../training/match";
 import type { WorkoutInput } from "../training/plan-schemas";
@@ -68,6 +68,16 @@ const toWeekActivity = (a: TrainingActivity): WeekActivity => ({
   intensity: intensityOf(a.teLabel),
 });
 
+// What matching and the week sums need to know about an activity.
+const toMatchActivity = (a: TrainingActivity): ActivityForSummary => ({
+  id: a.id,
+  date: a.startLocal.slice(0, 10),
+  startUtc: a.startUtc,
+  sport: a.sport,
+  seconds: sessionSeconds(a),
+  trainingLoad: a.trainingLoad,
+});
+
 export function planWeek(planId: number, start: string, today: string, db: Db = getDb()): PlanWeek {
   const weekStart = periodStart(start, "week");
   const weekEnd = addDays(weekStart, 6);
@@ -75,7 +85,7 @@ export function planWeek(planId: number, start: string, today: string, db: Db = 
   const all = trainingActivities(db);
   const inWeek = all.filter((a) => a.startLocal.slice(0, 10) >= weekStart && a.startLocal.slice(0, 10) <= weekEnd);
   const activities = inWeek.map(toWeekActivity);
-  const forMatch = inWeek.map((a) => ({ id: a.id, date: a.startLocal.slice(0, 10), startUtc: a.startUtc, sport: a.sport, seconds: sessionSeconds(a), trainingLoad: a.trainingLoad }));
+  const forMatch = inWeek.map(toMatchActivity);
   const { matches, unplanned } = matchWorkouts(workouts, forMatch, today);
   const calibration = calibrate(all);
   const byId = new Map(activities.map((a) => [a.id, a]));
