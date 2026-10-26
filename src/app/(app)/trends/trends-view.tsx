@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { BestEffortsCard } from "@/components/training/best-efforts-card";
 import { FitnessCard } from "@/components/training/fitness-card";
 import { RangeSelect } from "@/components/training/range-select";
+import { WorkoutFrequency } from "@/components/training/workout-frequency";
 import {
   FitnessCharts,
   TrainingCalendar,
@@ -86,10 +87,11 @@ export function TrendsView() {
               <Card>
                 <CardHeader>
                   <CardTitle>Training calendar</CardTitle>
-                  <CardDescription>Daily training load, darker is more</CardDescription>
+                  <CardDescription>Daily training load, darker is more; how often you train, below.</CardDescription>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="flex flex-col gap-4">
                   <TrainingCalendar activities={inRange} from={from} height={range === "all" || range === "12" ? 220 : 180} />
+                  <WorkoutFrequency activities={inRange} from={from} />
                 </CardContent>
               </Card>
             </div>
