@@ -1,12 +1,11 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
+import { BestEffortsCard } from "@/components/training/best-efforts-card";
 import { FitnessCard } from "@/components/training/fitness-card";
 import { RangeSelect } from "@/components/training/range-select";
 import {
-  BestEffortChart,
   FitnessCharts,
   TrainingCalendar,
   VOLUME_METRICS,
@@ -19,10 +18,8 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { getJson } from "@/lib/api";
 import { todayLocal } from "@/lib/dates";
-import { personalBests } from "@/lib/metrics/best-efforts";
 import type { Period, VolumeMetric } from "@/lib/metrics/load";
 import { type RangeKey, rangeStart } from "@/lib/metrics/range";
-import { formatDate, formatDuration, formatPace } from "@/lib/metrics/units";
 import type { ActivityListItem } from "@/lib/queries/activities";
 
 export function TrendsView() {
@@ -36,8 +33,6 @@ export function TrendsView() {
 
   const from = rangeStart(range, data, todayLocal());
   const inRange = data.filter((a) => a.startLocal >= from);
-  const runs = inRange.filter((a) => a.sport === "running");
-  const bests = personalBests(runs);
 
   return (
     <>
@@ -101,33 +96,7 @@ export function TrendsView() {
 
             <FitnessCard />
 
-            {runs.length > 0 && (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Running best efforts</CardTitle>
-                  <CardDescription>Each dot is a run&apos;s fastest stretch over that distance; the line is the best so far.</CardDescription>
-                </CardHeader>
-                <CardContent className="grid gap-6 lg:grid-cols-2">
-                  {bests
-                    .filter((b) => b.best)
-                    .map((b) => (
-                      <div key={b.key}>
-                        <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2 text-sm">
-                          <span className="font-medium">{b.label}</span>
-                          <span className="text-muted-foreground">
-                            Best <span className="text-foreground font-semibold">{formatDuration(b.seconds)}</span> (
-                            {formatPace(b.meters / b.seconds!)}) ·{" "}
-                            <Link href={`/activities/${b.best!.id}`} className="hover:underline">
-                              {formatDate(b.best!.startLocal)}
-                            </Link>
-                          </span>
-                        </div>
-                        <BestEffortChart activities={runs} effortKey={b.key} from={from} />
-                      </div>
-                    ))}
-                </CardContent>
-              </Card>
-            )}
+            <BestEffortsCard activities={data} />
           </>
         )}
       </div>

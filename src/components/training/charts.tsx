@@ -3,12 +3,10 @@
 import { format } from "date-fns";
 import { useMemo } from "react";
 import { DailyChart } from "@/components/charts/daily-chart";
-import { EChart, axisStyle, baseOption, useChartPalette, type EChartsOption } from "@/components/charts/echart";
-import { robustRange, tooltipRow } from "@/components/charts/stream-panels";
-import { EFFORTS, type EffortKey } from "@/lib/metrics/best-efforts";
+import { EChart, baseOption, useChartPalette, type EChartsOption } from "@/components/charts/echart";
+import { tooltipRow } from "@/components/charts/stream-panels";
 import { type Period, trainingLoadSeries, volumeByPeriod, type VolumeMetric } from "@/lib/metrics/load";
 import { SPORT_LABELS, SPORTS } from "@/lib/metrics/sport";
-import { formatDuration, formatPace } from "@/lib/metrics/units";
 import type { ActivityListItem } from "@/lib/queries/activities";
 
 export const VOLUME_METRICS: Record<VolumeMetric, { label: string; format: (v: number) => string }> = {
@@ -139,73 +137,5 @@ export function TrainingCalendar({ activities, from, height = 180 }: { activitie
     };
   }, [activities, from, palette]);
 
-  return <EChart option={option} height={height} />;
-}
-
-// Every run's best time over a distance (dots) and the best-so-far line, one small chart per distance.
-export function BestEffortChart({
-  activities,
-  effortKey,
-  from,
-  height = 200,
-}: {
-  activities: ActivityListItem[];
-  effortKey: EffortKey;
-  // Shared x range, so small multiples line up by date.
-  from: string;
-  height?: number;
-}) {
-  const palette = useChartPalette();
-  const effort = EFFORTS.find((e) => e.key === effortKey)!;
-  const option = useMemo<EChartsOption>(() => {
-    const points = activities
-      .filter((a) => a[effortKey])
-      .map((a) => ({ t: new Date(a.startLocal.replace(" ", "T")).getTime(), s: a[effortKey]!, name: a.name ?? "" }))
-      .sort((a, b) => a.t - b.t);
-    const record = points.reduce<[number, number][]>(
-      (line, p) => [...line, [p.t, Math.min(p.s, line.at(-1)?.[1] ?? Infinity)]],
-      [],
-    );
-    const axis = axisStyle(palette);
-    return {
-      ...baseOption(palette),
-      grid: { left: 48, right: 16, top: 12, bottom: 28 },
-      tooltip: {
-        ...(baseOption(palette).tooltip as object),
-        trigger: "item",
-        formatter: (params: unknown) => {
-          const { dataIndex, seriesIndex } = params as { dataIndex: number; seriesIndex: number };
-          if (seriesIndex !== 0) return "";
-          const p = points[dataIndex];
-          return `<div style="color:${palette.muted}">${format(p.t, "d MMM yyyy")}</div>${tooltipRow(palette.series[0], effort.label, `${formatDuration(p.s)} (${formatPace(effort.meters / p.s)})`, palette)}`;
-        },
-      },
-      xAxis: {
-        type: "time",
-        min: new Date(`${from}T00:00:00`).getTime(),
-        max: new Date(`${today()}T23:59:59`).getTime(),
-        ...axis,
-        splitLine: { show: false },
-        axisLabel: { ...axis.axisLabel, hideOverlap: true, formatter: { year: "{yyyy}", month: "{MMM}", day: "{d} {MMM}" } },
-      },
-      yAxis: {
-        type: "value",
-        inverse: true,
-        ...robustRange(points.map((p) => p.s), true),
-        ...axis,
-        axisLine: { show: false },
-        axisLabel: { ...axis.axisLabel, formatter: formatDuration },
-      },
-      series: [
-        {
-          type: "scatter",
-          data: points.map((p) => [p.t, p.s]),
-          symbolSize: 8,
-          itemStyle: { color: palette.series[0], borderColor: palette.surface, borderWidth: 2 },
-        },
-        { type: "line", step: "end", data: record, showSymbol: false, silent: true, lineStyle: { width: 2, color: palette.series[1] } },
-      ],
-    };
-  }, [activities, effortKey, effort, palette, from]);
   return <EChart option={option} height={height} />;
 }
