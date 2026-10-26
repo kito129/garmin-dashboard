@@ -26,10 +26,9 @@ import type { PlanningOverview } from "@/lib/queries/planning";
 import type { Plan } from "@/lib/queries/plans";
 import { buildInput } from "@/lib/training/build-schemas";
 import { type FixedSession, type PlanInputs, WEEKDAYS } from "@/lib/training/plan-schemas";
-import type { PlanSkeleton } from "@/lib/training/skeleton";
+import { PHASE_LABEL, type PlanSkeleton } from "@/lib/training/skeleton";
 
 const SUPPORT_SPORTS: Sport[] = ["cycling", "swimming", "hiking", "running"];
-const PHASE_LABEL = { base: "Base", build: "Build", peak: "Peak", taper: "Taper" } as const;
 const nextMonday = () => addDays(periodStart(todayLocal(), "week"), 7);
 
 function NumberField({ id, label, value, onChange, min = 0, max }: { id: string; label: string; value: number; onChange: (n: number) => void; min?: number; max?: number }) {

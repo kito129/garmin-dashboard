@@ -8,6 +8,7 @@ import type { PlanInputs } from "./plan-schemas";
 // how many quality sessions each week gets. Templates and the AI fill the weeks within it.
 
 export type Phase = "base" | "build" | "peak" | "taper";
+export const PHASE_LABEL: Record<Phase, string> = { base: "Base", build: "Build", peak: "Peak", taper: "Taper" };
 export type GoalKind = "10k" | "half" | "marathon" | "cycling" | "multisport" | "general";
 
 export type PlanGoal = {

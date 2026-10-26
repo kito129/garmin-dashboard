@@ -18,7 +18,7 @@ import { SPORT_LABELS, type Sport } from "@/lib/metrics/sport";
 import { formatMinutes } from "@/lib/metrics/units";
 import type { WeekActivity, WeekWorkout } from "@/lib/queries/planning";
 import type { WorkoutState } from "@/lib/training/compliance";
-import type { PlanSkeleton, SkeletonWeek } from "@/lib/training/skeleton";
+import { PHASE_LABEL, type PlanSkeleton, type SkeletonWeek } from "@/lib/training/skeleton";
 import { describeSteps } from "@/lib/training/workout";
 import { cn } from "@/lib/utils";
 import { ExportDialog } from "./export-dialog";
@@ -95,7 +95,6 @@ function UnplannedTile({ a }: { a: WeekActivity }) {
   );
 }
 
-const PHASE_LABEL = { base: "Base", build: "Build", peak: "Peak", taper: "Taper" } as const;
 
 function SkeletonInfo({ planId, week }: { planId: number; week: SkeletonWeek }) {
   const refresh = useRefreshPlanning();
