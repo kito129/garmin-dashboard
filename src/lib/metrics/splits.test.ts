@@ -126,6 +126,12 @@ describe("splitIndexAtKm", () => {
     expect(splitIndexAtKm(splits, 2.5)).toBe(2);
   });
 
+  it("absorbs the rounding of a kilometers round trip at a boundary", () => {
+    const [, second] = splits;
+    expect(splitIndexAtKm(splits, (second.startM / 1000) * (1 - 1e-15))).toBe(1);
+    expect(splitIndexAtKm(splits, (splits.at(-1)!.endM / 1000) * (1 + 1e-15))).toBe(2);
+  });
+
   it("returns -1 outside the activity", () => {
     expect(splitIndexAtKm(splits, -0.1)).toBe(-1);
     expect(splitIndexAtKm(splits, 2.6)).toBe(-1);

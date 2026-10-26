@@ -133,10 +133,14 @@ export const hrDomain = (splits: Split[]) =>
     8,
   );
 
+// Positions come from charts in km, so a boundary can be off by a float rounding (far below a mm).
+const BOUNDARY_TOLERANCE_M = 1e-6;
+
 // Index of the split under a position on the distance axis (for hover lookups), or -1. A shared
 // boundary belongs to the later split; the end of the last split is inclusive.
 export function splitIndexAtKm(splits: Split[], km: number): number {
   const m = km * 1000;
-  const index = splits.findIndex((s) => m >= s.startM && m < s.endM);
-  return index === -1 && splits.length && m === splits.at(-1)!.endM ? splits.length - 1 : index;
+  const index = splits.findIndex((s) => m >= s.startM - BOUNDARY_TOLERANCE_M && m < s.endM - BOUNDARY_TOLERANCE_M);
+  const last = splits.at(-1);
+  return index === -1 && last && Math.abs(m - last.endM) <= BOUNDARY_TOLERANCE_M ? splits.length - 1 : index;
 }

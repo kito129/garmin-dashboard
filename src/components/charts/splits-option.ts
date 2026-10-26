@@ -15,9 +15,12 @@ const AXIS_H = 28;
 const GRID_SIDES = { left: 44, right: 12 };
 // A flat route would otherwise stretch a few meters of noise across the whole plot.
 const MIN_ELEVATION_SPAN_M = 30;
+// How far inside a split the tooltip anchor points sit, in km (10 cm).
+const ANCHOR_INSET_KM = 1e-4;
 
-export const splitsChartHeight = (hasProfile: boolean) =>
-  TOP + (hasProfile ? ELEVATION_H + GAP : 0) + SEGMENTS_H + AXIS_H;
+const segmentsTop = (hasProfile: boolean) => TOP + (hasProfile ? ELEVATION_H + GAP : 0);
+
+export const splitsChartHeight = (hasProfile: boolean) => segmentsTop(hasProfile) + SEGMENTS_H + AXIS_H;
 
 export function hasElevation(streams: Streams) {
   return Boolean(streams.alt?.some((v) => v !== null));
@@ -40,9 +43,9 @@ export function splitsOption({
   const axis = axisStyle(palette);
   const formatX = formatXFor("distance");
   const xs = xAxisFor(streams, sport, "distance");
-  const alt = hasElevation(streams) ? streams.alt! : null;
-  const altDomain = alt ? valueDomain(alt, MIN_ELEVATION_SPAN_M) : null;
-  const segments = alt ? 1 : 0;
+  const alt = streams.alt ?? [];
+  const altDomain = valueDomain(alt, MIN_ELEVATION_SPAN_M);
+  const segmentsGrid = altDomain ? 1 : 0;
   const extentKm = Math.max(xs.at(-1) ?? 0, (splits.at(-1)?.endM ?? 0) / 1000);
 
   const hr = hrDomain(splits);
@@ -84,8 +87,8 @@ export function splitsOption({
   };
 
   const grids = [
-    ...(alt ? [{ ...GRID_SIDES, top: TOP, height: ELEVATION_H }] : []),
-    { ...GRID_SIDES, top: TOP + (alt ? ELEVATION_H + GAP : 0), height: SEGMENTS_H },
+    ...(altDomain ? [{ ...GRID_SIDES, top: TOP, height: ELEVATION_H }] : []),
+    { ...GRID_SIDES, top: segmentsTop(Boolean(altDomain)), height: SEGMENTS_H },
   ];
 
   return {
@@ -122,10 +125,10 @@ export function splitsOption({
             },
           ]
         : []),
-      { type: "value", gridIndex: segments, min: 0, max: 1, show: false },
+      { type: "value", gridIndex: segmentsGrid, min: 0, max: 1, show: false },
     ],
     series: [
-      ...(alt
+      ...(altDomain
         ? [
             {
               type: "line",
@@ -145,8 +148,8 @@ export function splitsOption({
         : []),
       {
         type: "custom",
-        xAxisIndex: segments,
-        yAxisIndex: segments,
+        xAxisIndex: segmentsGrid,
+        yAxisIndex: segmentsGrid,
         clip: true,
         encode: { x: [0, 1] },
         data: splits.map((s, i) => [s.startM / 1000, s.endM / 1000, i]),
@@ -164,14 +167,21 @@ export function splitsOption({
             style: { fill: fill(split), stroke: palette.surface, lineWidth: 2, opacity: split.partial ? 0.6 : 1 },
           };
         },
+        // Axis tooltips snap to the nearest point of every series on the axis, and this one would
+        // offer each split's start; the anchor line below is the only one that should answer.
+        tooltip: { show: false },
         emphasis: { disabled: true },
       },
-      // Custom series do not feed an axis tooltip; this invisible line gives the segment grid one.
+      // Invisible anchors just inside both ends of every split. Whatever the cursor is nearest to
+      // then lies in the split under it, so the tooltip never names a neighbour.
       {
         type: "line",
-        xAxisIndex: segments,
-        yAxisIndex: segments,
-        data: splits.map((s) => [(s.startM + s.endM) / 2000, 0.5]),
+        xAxisIndex: segmentsGrid,
+        yAxisIndex: segmentsGrid,
+        data: splits.flatMap((s) => [
+          [s.startM / 1000 + ANCHOR_INSET_KM, 0.5],
+          [s.endM / 1000 - ANCHOR_INSET_KM, 0.5],
+        ]),
         symbol: "none",
         lineStyle: { opacity: 0 },
         emphasis: { disabled: true },
