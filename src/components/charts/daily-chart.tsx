@@ -31,6 +31,7 @@ export function DailyChart({
   min,
   max,
   goal,
+  staticLegend = false,
 }: {
   dates: string[];
   series: DailySeries[];
@@ -40,6 +41,8 @@ export function DailyChart({
   min?: number;
   max?: number;
   goal?: { value: number; label: string };
+  // The legend is only a color key: clicking an entry does not hide its series.
+  staticLegend?: boolean;
 }) {
   const palette = useChartPalette();
 
@@ -84,6 +87,7 @@ export function DailyChart({
             left: 0,
             itemWidth: 12,
             itemHeight: 8,
+            selectedMode: !staticLegend,
             textStyle: { color: palette.textSecondary, fontSize: 12 },
             data: [...series.map((s) => s.name), ...(band ? [band.name] : [])],
           }
@@ -162,7 +166,7 @@ export function DailyChart({
         }),
       ],
     };
-  }, [palette, dates, series, band, formatValue, min, max, goal]);
+  }, [palette, dates, series, band, formatValue, min, max, goal, staticLegend]);
 
   return <EChart option={option} height={height} />;
 }

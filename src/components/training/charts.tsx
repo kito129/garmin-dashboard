@@ -45,8 +45,13 @@ export function VolumeChart({
     type: "bar" as const,
     stack: "volume",
   }));
-  if (!series.length) return <p className="text-muted-foreground text-sm">No activities in this range.</p>;
-  return <DailyChart dates={periods} series={series} format={VOLUME_METRICS[metric].format} min={0} height={height} />;
+  if (!series.length) {
+    // Activities with none of this measure (distance of a yoga class) are not the same as none at all.
+    const none = activities.length ? `No ${VOLUME_METRICS[metric].label.toLowerCase()} recorded in this range.` : "No activities in this range.";
+    return <p className="text-muted-foreground text-sm">{none}</p>;
+  }
+  // Which sports to look at is the page's filter, so the legend only names the colors.
+  return <DailyChart dates={periods} series={series} format={VOLUME_METRICS[metric].format} min={0} height={height} staticLegend />;
 }
 
 export function FitnessCharts({
