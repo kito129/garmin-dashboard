@@ -5,7 +5,6 @@ import { useMemo } from "react";
 import { DailyChart } from "@/components/charts/daily-chart";
 import { EChart, axisStyle, baseOption, useChartPalette, type EChartsOption } from "@/components/charts/echart";
 import { robustRange, tooltipRow } from "@/components/charts/stream-panels";
-import { addDays } from "@/lib/dates";
 import { type Period, trainingLoadSeries, volumeByPeriod, type VolumeMetric } from "@/lib/metrics/load";
 import { SPORT_LABELS, SPORTS } from "@/lib/metrics/sport";
 import { formatDuration, formatPace } from "@/lib/metrics/units";
@@ -224,14 +223,4 @@ export function BestEffortChart({
     };
   }, [activities, effortKey, effort, palette, from]);
   return <EChart option={option} height={height} />;
-}
-
-export function rangeStart(months: number | null, activities: ActivityListItem[]): string {
-  if (months === null) {
-    const first = activities.at(-1)?.startLocal.slice(0, 10);
-    return first ?? addDays(today(), -365);
-  }
-  const d = new Date();
-  d.setMonth(d.getMonth() - months);
-  return format(d, "yyyy-MM-dd");
 }

@@ -8,7 +8,6 @@ import {
   BestEffortChart,
   FitnessCharts,
   personalBests,
-  rangeStart,
   TrainingCalendar,
   VOLUME_METRICS,
   VolumeChart,
@@ -19,15 +18,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { getJson } from "@/lib/api";
+import { todayLocal } from "@/lib/dates";
 import type { Period, VolumeMetric } from "@/lib/metrics/load";
+import { RANGES, type RangeKey, rangeStart } from "@/lib/metrics/range";
 import { formatDate, formatDuration, formatPace } from "@/lib/metrics/units";
 import type { ActivityListItem } from "@/lib/queries/activities";
 
-const RANGES = { "3": "Last 3 months", "6": "Last 6 months", "12": "Last 12 months", all: "All time" } as const;
-type Range = keyof typeof RANGES;
-
 export function TrendsView() {
-  const [range, setRange] = useLocalStorage<Range>("trends.range", "6");
+  const [range, setRange] = useLocalStorage<RangeKey>("trends.range", "6");
   const [period, setPeriod] = useLocalStorage<Period>("trends.period", "week");
   const [metric, setMetric] = useLocalStorage<VolumeMetric>("trends.metric", "time");
   const { data = [], isLoading } = useQuery({
@@ -35,7 +33,7 @@ export function TrendsView() {
     queryFn: () => getJson<ActivityListItem[]>("/api/activities"),
   });
 
-  const from = rangeStart(range === "all" ? null : Number(range), data);
+  const from = rangeStart(range, data, todayLocal());
   const inRange = data.filter((a) => a.startLocal >= from);
   const runs = inRange.filter((a) => a.sport === "running");
   const bests = personalBests(runs);
@@ -45,7 +43,7 @@ export function TrendsView() {
       <PageHeader title="Trends" description="Training volume, load and progress over time" />
       <div className="flex flex-col gap-4 p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <Select value={range} onValueChange={(value) => setRange(value as Range)}>
+          <Select value={range} onValueChange={(value) => setRange(value as RangeKey)}>
             <SelectTrigger className="w-40" aria-label="Date range">
               <SelectValue />
             </SelectTrigger>

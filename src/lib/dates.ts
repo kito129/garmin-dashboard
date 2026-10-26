@@ -7,6 +7,16 @@ export function addDays(date: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+// Whole months back or forward; a day that does not exist in the target month (31 Aug - 6 months)
+// lands on that month's last day instead of spilling into the next one.
+export function addMonths(date: string, months: number): string {
+  const [year, month, day] = date.split("-").map(Number);
+  const target = new Date(Date.UTC(year, month - 1 + months, 1, 12));
+  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0, 12)).getUTCDate();
+  target.setUTCDate(Math.min(day, lastDay));
+  return target.toISOString().slice(0, 10);
+}
+
 // Today in the server's (or browser's) time zone; TZ in the compose file sets it on the server.
 export const todayLocal = () => format(new Date(), "yyyy-MM-dd");
 
