@@ -65,7 +65,7 @@ export function StreamsChart({
 
   const onEvents = useMemo(
     () => {
-      const hover = (index: number | null) => {
+      const report = (index: number | null) => {
         setHover(index === null ? null : { xs, index });
         onHover?.(index);
       };
@@ -74,9 +74,9 @@ export function StreamsChart({
           const value = (event as { axesInfo?: { axisDim: string; value: number }[] }).axesInfo?.find(
             (a) => a.axisDim === "x",
           )?.value;
-          hover(value === undefined ? null : nearestIndex(xs, value));
+          report(value === undefined ? null : nearestIndex(xs, value));
         },
-        globalout: () => hover(null),
+        globalout: () => report(null),
       };
     },
     [onHover, xs],
@@ -98,8 +98,7 @@ export function StreamsChart({
 
   return (
     <>
-      <EChart option={option} height={panels.length * PANEL_HEIGHT + ZOOM_BAND} onEvents={onEvents} />
-      <dl className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-x-4 gap-y-2 border-t pt-3">
+      <dl className="mb-2 grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-x-4 gap-y-2 border-b pb-3">
         {cells.map((cell) => (
           <div key={cell.key}>
             <dt className="text-muted-foreground flex items-center gap-1.5 text-xs">
@@ -110,6 +109,7 @@ export function StreamsChart({
           </div>
         ))}
       </dl>
+      <EChart option={option} height={panels.length * PANEL_HEIGHT + ZOOM_BAND} onEvents={onEvents} />
     </>
   );
 }
