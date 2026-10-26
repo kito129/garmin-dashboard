@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { DailyChart } from "@/components/charts/daily-chart";
 import { EChart, axisStyle, baseOption, useChartPalette, type EChartsOption } from "@/components/charts/echart";
 import { robustRange, tooltipRow } from "@/components/charts/stream-panels";
+import { EFFORTS, type EffortKey } from "@/lib/metrics/best-efforts";
 import { type Period, trainingLoadSeries, volumeByPeriod, type VolumeMetric } from "@/lib/metrics/load";
 import { SPORT_LABELS, SPORTS } from "@/lib/metrics/sport";
 import { formatDuration, formatPace } from "@/lib/metrics/units";
@@ -141,22 +142,6 @@ export function TrainingCalendar({ activities, from, height = 180 }: { activitie
   return <EChart option={option} height={height} />;
 }
 
-const EFFORTS = [
-  { key: "best1k", label: "1 km", meters: 1000 },
-  { key: "best5k", label: "5 km", meters: 5000 },
-  { key: "best10k", label: "10 km", meters: 10_000 },
-  { key: "bestHalf", label: "Half marathon", meters: 21_098 },
-] as const;
-
-export function personalBests(activities: ActivityListItem[]) {
-  return EFFORTS.map((effort) => {
-    const best = activities
-      .filter((a) => a[effort.key])
-      .reduce<ActivityListItem | null>((b, a) => (!b || a[effort.key]! < b[effort.key]! ? a : b), null);
-    return { ...effort, best, seconds: best ? best[effort.key]! : null };
-  });
-}
-
 // Every run's best time over a distance (dots) and the best-so-far line, one small chart per distance.
 export function BestEffortChart({
   activities,
@@ -165,7 +150,7 @@ export function BestEffortChart({
   height = 200,
 }: {
   activities: ActivityListItem[];
-  effortKey: (typeof EFFORTS)[number]["key"];
+  effortKey: EffortKey;
   // Shared x range, so small multiples line up by date.
   from: string;
   height?: number;

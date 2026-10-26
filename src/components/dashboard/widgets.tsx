@@ -5,9 +5,10 @@ import Link from "next/link";
 import { DailyChart } from "@/components/charts/daily-chart";
 import { useChartPalette } from "@/components/charts/echart";
 import { SportIcon } from "@/components/sport";
-import { FitnessCharts, personalBests, TrainingCalendar, VolumeChart } from "@/components/training/charts";
+import { FitnessCharts, TrainingCalendar, VolumeChart } from "@/components/training/charts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useActivities, useHealth } from "@/hooks/use-data";
+import { personalBests } from "@/lib/metrics/best-efforts";
 import { periodStart } from "@/lib/metrics/load";
 import { hasRoute } from "@/lib/metrics/sport";
 import {

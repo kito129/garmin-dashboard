@@ -7,7 +7,6 @@ import { FitnessCard } from "@/components/training/fitness-card";
 import {
   BestEffortChart,
   FitnessCharts,
-  personalBests,
   TrainingCalendar,
   VOLUME_METRICS,
   VolumeChart,
@@ -19,6 +18,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { getJson } from "@/lib/api";
 import { todayLocal } from "@/lib/dates";
+import { personalBests } from "@/lib/metrics/best-efforts";
 import type { Period, VolumeMetric } from "@/lib/metrics/load";
 import { RANGES, type RangeKey, rangeStart } from "@/lib/metrics/range";
 import { formatDate, formatDuration, formatPace } from "@/lib/metrics/units";
