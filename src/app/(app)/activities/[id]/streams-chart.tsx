@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { EChart, useChartPalette, type EChartsOption } from "@/components/charts/echart";
 import {
   formatXFor,
@@ -8,7 +8,6 @@ import {
   PANEL_HEIGHT,
   type Panel,
   stackedOption,
-  tooltipRow,
   xAxisFor,
   type XMode,
   ZOOM_BAND,
@@ -16,6 +15,7 @@ import {
 import type { Streams } from "@/lib/fit/parse";
 import { nearestIndex } from "@/lib/metrics/series";
 import type { Sport } from "@/lib/metrics/sport";
+import { readoutAt } from "@/lib/metrics/stream-readout";
 
 export type { XMode };
 
@@ -31,6 +31,9 @@ export function StreamsChart({
   onHover?: (index: number | null) => void;
 }) {
   const palette = useChartPalette();
+  // Sample under the cursor, kept here (not only forwarded to the map) so the readout works
+  // for activities without GPS too.
+  const [hover, setHover] = useState<{ xs: number[]; index: number } | null>(null);
   const xs = useMemo(() => xAxisFor(streams, sport, mode), [streams, sport, mode]);
   const formatX = formatXFor(mode);
 
@@ -51,36 +54,62 @@ export function StreamsChart({
         panels,
         palette,
         formatX,
-        // One tooltip for every panel: all metrics at the hovered sample.
+        // The values sit in the readout under the chart; the tooltip only says where the cursor is.
         tooltip: (params) => {
           const index = (params as { dataIndex: number }[])[0]?.dataIndex;
-          if (index === undefined) return "";
-          const rows = panels
-            .map(({ metric, series: [s] }) => {
-              const value = s.values[index];
-              return value === null || value === undefined ? "" : tooltipRow(s.color, metric.label, metric.format(value), palette);
-            })
-            .join("");
-          return `<div style="min-width:160px"><div style="color:${palette.muted};margin-bottom:4px">${formatX(xs[index])}</div>${rows}</div>`;
+          return index === undefined ? "" : `<span style="color:${palette.muted}">${formatX(xs[index])}</span>`;
         },
       }),
     [panels, palette, formatX, xs],
   );
 
   const onEvents = useMemo(
-    () => ({
-      updateAxisPointer: (event: unknown) => {
-        const value = (event as { axesInfo?: { axisDim: string; value: number }[] }).axesInfo?.find(
-          (a) => a.axisDim === "x",
-        )?.value;
-        onHover?.(value === undefined ? null : nearestIndex(xs, value));
-      },
-      globalout: () => onHover?.(null),
-    }),
+    () => {
+      const hover = (index: number | null) => {
+        setHover(index === null ? null : { xs, index });
+        onHover?.(index);
+      };
+      return {
+        updateAxisPointer: (event: unknown) => {
+          const value = (event as { axesInfo?: { axisDim: string; value: number }[] }).axesInfo?.find(
+            (a) => a.axisDim === "x",
+          )?.value;
+          hover(value === undefined ? null : nearestIndex(xs, value));
+        },
+        globalout: () => hover(null),
+      };
+    },
     [onHover, xs],
+  );
+
+  const cells = readoutAt(
+    panels.map(({ metric, series: [s] }) => ({
+      key: metric.key,
+      label: metric.label,
+      color: s.color,
+      format: metric.format,
+      values: s.values,
+    })),
+    // A switch of x axis remounts the chart without a mouse-out; its old index no longer applies.
+    hover?.xs === xs ? hover.index : null,
   );
 
   if (!panels.length) return <p className="text-muted-foreground text-sm">No time series recorded for this activity.</p>;
 
-  return <EChart option={option} height={panels.length * PANEL_HEIGHT + ZOOM_BAND} onEvents={onEvents} />;
+  return (
+    <>
+      <EChart option={option} height={panels.length * PANEL_HEIGHT + ZOOM_BAND} onEvents={onEvents} />
+      <dl className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-x-4 gap-y-2 border-t pt-3">
+        {cells.map((cell) => (
+          <div key={cell.key}>
+            <dt className="text-muted-foreground flex items-center gap-1.5 text-xs">
+              <span className="inline-block h-0.5 w-3" style={{ background: cell.color }} aria-hidden />
+              {cell.label}
+            </dt>
+            <dd className="text-sm font-semibold tabular-nums">{cell.value ?? "–"}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
+  );
 }
