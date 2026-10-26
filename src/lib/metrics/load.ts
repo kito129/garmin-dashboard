@@ -1,4 +1,4 @@
-import { addDays } from "../dates";
+import { addDays, addMonths } from "../dates";
 import type { Sport } from "./sport";
 
 // Exponentially weighted averages of daily training load, as in the Performance Management
@@ -107,7 +107,7 @@ export function volumeByPeriod(
   const periods: string[] = [];
   for (let p = periodStart(from, period); p <= to; ) {
     periods.push(p);
-    p = period === "week" ? addDays(p, 7) : nextMonth(p);
+    p = period === "week" ? addDays(p, 7) : addMonths(p, 1);
   }
   const index = new Map(periods.map((p, i) => [p, i]));
   const bySport = new Map<Sport, number[]>();
@@ -137,11 +137,6 @@ export function countByMonth(activities: VolumeInput[], from: string, to: string
   return periods.map((month, i) => ({
     month,
     count: [...bySport.values()].reduce((sum, counts) => sum + counts[i], 0),
-    partial: (i === 0 && from > month) || (i === periods.length - 1 && to < addDays(nextMonth(month), -1)),
+    partial: (i === 0 && from > month) || (i === periods.length - 1 && to < addDays(addMonths(month, 1), -1)),
   }));
-}
-
-function nextMonth(first: string): string {
-  const [y, m] = first.split("-").map(Number);
-  return m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, "0")}-01`;
 }

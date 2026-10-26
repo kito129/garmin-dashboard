@@ -87,7 +87,6 @@ describe("planSummary", () => {
       expect(row.plannedS).toBe(week.plannedSeconds);
       expect(row.doneS).toBe(week.doneSeconds);
       expect(row.plannedLoad).toBe(week.plannedLoad);
-      expect(row.keySessions).toEqual(week.keySessions);
     }
     expect(summary.weeks[0].plannedS).toBeGreaterThan(0);
     expect(summary.weeks[0].doneS).toBeGreaterThan(0);

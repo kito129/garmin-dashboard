@@ -103,7 +103,6 @@ describe("summarizePlan", () => {
   it("reports what was done in a week, capped at what was planned", () => {
     const { weeks } = summarizePlan(populated());
     expect(weeks[0].doneS).toBe(2400);
-    expect(weeks[0].keySessions).toEqual({ done: 1, total: 1 });
     expect(weeks[1].doneS).toBe(0);
   });
 

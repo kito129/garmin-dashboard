@@ -1,5 +1,6 @@
 import { addDays, todayLocal } from "../dates";
 import { getDb, type Db } from "../db";
+import { weekdayIndex } from "../metrics/load";
 import type { FitnessSnapshot } from "../training/fitness";
 import type { PlanInputs } from "../training/plan-schemas";
 import { buildSkeleton, goalKind, type PlanGoal, type PlanSkeleton, type SkeletonWeek } from "../training/skeleton";
@@ -161,7 +162,6 @@ export function fillPlanFromTemplate(planId: number, db: Db = getDb(), weeks?: s
 
 const SUGGEST_WEEKS = 8;
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
-const weekdayOf = (date: string) => (new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7; // 0 = Monday
 
 // Sensible starting answers for the plan builder, read from the last eight weeks: padel on the
 // days you usually play becomes a fixed commitment, regular rides or swims become supporting sports.
@@ -173,7 +173,7 @@ export function suggestInputs(db: Db = getDb(), today = todayLocal()): PlanInput
   const fixed: FixedSession[] = [];
   const racket = recent.filter((a) => a.sport === "racket");
   for (let day = 0; day < 7; day++) {
-    const sessions = racket.filter((a) => weekdayOf(a.startLocal.slice(0, 10)) === day);
+    const sessions = racket.filter((a) => weekdayIndex(a.startLocal.slice(0, 10)) === day);
     if (sessions.length >= 3) {
       const minutes = Math.round(median(sessions.map((a) => (sessionSeconds(a) ?? 5400) / 60)) / 5) * 5;
       fixed.push({ day, sport: "racket", kind: "match", title: "Padel", minutes: Math.min(300, Math.max(10, minutes)), intensity: "high" });
@@ -193,7 +193,7 @@ export function suggestInputs(db: Db = getDb(), today = todayLocal()): PlanInput
 
   return {
     availability,
-    longDay: longest ? weekdayOf(longest.startLocal.slice(0, 10)) : 6,
+    longDay: longest ? weekdayIndex(longest.startLocal.slice(0, 10)) : 6,
     support,
     strength: Math.max(1, Math.min(3, Math.round(perWeek(recent.filter((a) => a.sport === "strength"))))),
     mobility: Math.min(5, Math.round(perWeek(recent.filter((a) => a.sport === "mindbody")))),

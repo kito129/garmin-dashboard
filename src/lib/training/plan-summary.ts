@@ -1,7 +1,7 @@
 import { addDays } from "../dates";
 import { periodStart } from "../metrics/load";
 import type { Sport } from "../metrics/sport";
-import { type ActivityForSummary, type PlannedForSummary, weekSummary } from "./compliance";
+import { type ActivityForSummary, type PlannedForSummary, type WeekSummary, weekSummary } from "./compliance";
 import { type Calibration, INTENSITIES, type Intensity } from "./estimate";
 import { matchWorkouts } from "./match";
 import type { Phase, PlanSkeleton } from "./skeleton";
@@ -41,7 +41,6 @@ export type PlanWeekRow = {
   plannedLoad: number;
   // Planned seconds by intensity; adds up to plannedS.
   intensityS: Record<Intensity, number>;
-  keySessions: { done: number; total: number };
 };
 
 export type PlanTotals = {
@@ -56,23 +55,12 @@ export type PlanTotals = {
   longPeak: { seconds: number; date: string; sport: Sport } | null;
   // Measured against the work that is due: dated before today, or already done. A session still
   // to come is not a missed one.
-  toDate: { plannedS: number; doneS: number; compliance: number | null; keySessions: { done: number; total: number } };
+  toDate: { plannedS: number; doneS: number; compliance: number | null; keySessions: WeekSummary["keySessions"] };
 };
 
 export type PlanSummary = { weeks: PlanWeekRow[]; totals: PlanTotals };
 
 const weekOf = (date: string) => periodStart(date, "week");
-
-function groupBy<T>(items: T[], key: (item: T) => string): Map<string, T[]> {
-  const groups = new Map<string, T[]>();
-  for (const item of items) {
-    const k = key(item);
-    const group = groups.get(k);
-    if (group) group.push(item);
-    else groups.set(k, [item]);
-  }
-  return groups;
-}
 
 // Every Monday from the plan's first week to its last. A workout dated outside the plan extends
 // the axis rather than being dropped, so the weeks always add up to the totals.
@@ -86,8 +74,8 @@ function weekAxis(startDate: string, endDate: string, workouts: PlannedForSummar
 export function summarizePlan(input: PlanSummaryInput): PlanSummary {
   const { skeleton, raceDate, calibration, today } = input;
   const axis = weekAxis(input.startDate, input.endDate, input.workouts);
-  const workoutsByWeek = groupBy(input.workouts, (w) => weekOf(w.date));
-  const activitiesByWeek = groupBy(input.activities, (a) => weekOf(a.date));
+  const workoutsByWeek = Map.groupBy(input.workouts, (w) => weekOf(w.date));
+  const activitiesByWeek = Map.groupBy(input.activities, (a) => weekOf(a.date));
   const skeletonByWeek = new Map(skeleton?.weeks.map((w) => [w.weekStart, w]));
 
   const toDate = { plannedS: 0, doneS: 0, keyDone: 0, keyTotal: 0 };
@@ -127,7 +115,6 @@ export function summarizePlan(input: PlanSummaryInput): PlanSummary {
       sessions: planned.length,
       plannedLoad: summary.plannedLoad,
       intensityS,
-      keySessions: summary.keySessions,
     };
   });
 
