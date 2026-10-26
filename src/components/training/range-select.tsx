@@ -8,16 +8,14 @@ export function RangeSelect({
   value,
   onChange,
   label = "Date range",
-  className = "w-40",
 }: {
   value: RangeKey;
   onChange: (range: RangeKey) => void;
   label?: string;
-  className?: string;
 }) {
   return (
     <Select value={value} onValueChange={(v) => onChange(v as RangeKey)}>
-      <SelectTrigger className={className} aria-label={label}>
+      <SelectTrigger className="w-40" aria-label={label}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

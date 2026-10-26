@@ -3,7 +3,6 @@ import { type EffortRun, effortSeries, personalBests } from "./best-efforts";
 
 const run = (id: number, startLocal: string, times: Partial<Record<"best1k" | "best5k" | "best10k" | "bestHalf", number | null>> = {}): EffortRun => ({
   id,
-  name: `Run ${id}`,
   startLocal,
   best1k: null,
   best5k: null,

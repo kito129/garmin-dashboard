@@ -10,9 +10,9 @@ export const EFFORTS = [
 
 export type Effort = (typeof EFFORTS)[number];
 export type EffortKey = Effort["key"];
-export type EffortRun = { id: number; name: string | null; startLocal: string } & Record<EffortKey, number | null>;
+export type EffortRun = { id: number; startLocal: string } & Record<EffortKey, number | null>;
 
-export type EffortDot = { id: number; name: string; startLocal: string; seconds: number };
+export type EffortDot = { id: number; startLocal: string; seconds: number };
 // A point of the best-so-far line; `at` is a local wall-clock "YYYY-MM-DD HH:mm:ss".
 export type RecordPoint = { at: string; seconds: number };
 // Inclusive "YYYY-MM-DD" bounds.
@@ -36,7 +36,7 @@ export type EffortSeries = {
 export function effortSeries(runs: EffortRun[], key: EffortKey, window: EffortWindow): EffortSeries {
   const dateOf = (r: { startLocal: string }) => r.startLocal.slice(0, 10);
   const timed = runs.filter((r) => (r[key] ?? 0) > 0);
-  const toDot = (r: EffortRun): EffortDot => ({ id: r.id, name: r.name ?? "", startLocal: r.startLocal, seconds: r[key]! });
+  const toDot = (r: EffortRun): EffortDot => ({ id: r.id, startLocal: r.startLocal, seconds: r[key]! });
   const inWindow = timed.filter((r) => dateOf(r) >= window.from && dateOf(r) <= window.to).map(toDot);
 
   const dots = [...inWindow].sort((a, b) => a.startLocal.localeCompare(b.startLocal) || a.id - b.id);

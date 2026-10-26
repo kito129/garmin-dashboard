@@ -9,14 +9,12 @@ export function BestEffortChart({
   effort,
   series,
   window,
-  height = 200,
 }: {
   effort: Effort;
   series: EffortSeries;
   window: EffortWindow;
-  height?: number;
 }) {
   const palette = useChartPalette();
   const option = useMemo(() => bestEffortOption({ effort, series, window, palette }), [effort, series, window, palette]);
-  return <EChart option={option} height={height} />;
+  return <EChart option={option} height={200} />;
 }
