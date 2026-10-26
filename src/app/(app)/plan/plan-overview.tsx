@@ -1,6 +1,7 @@
 "use client";
 
 import { PlanTotalsCard } from "@/components/plan/plan-totals-card";
+import { PlanWeeksCard } from "@/components/plan/plan-weeks-card";
 import { ProjectionChart } from "@/components/plan/projection-chart";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -18,7 +19,10 @@ export function PlanOverview({ plan, goal }: { plan: Plan; goal: Goal | null }) 
   return (
     <div className="flex flex-col gap-4">
       {summary ? (
-        <PlanTotalsCard summary={summary} />
+        <>
+          <PlanTotalsCard summary={summary} />
+          <PlanWeeksCard summary={summary} raceName={goal?.name} />
+        </>
       ) : isError ? (
         <p className="text-muted-foreground text-sm">Could not load the plan summary.</p>
       ) : (
