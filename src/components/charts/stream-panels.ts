@@ -1,5 +1,6 @@
 import type { ChartPalette } from "@/lib/chart-theme";
 import type { Streams } from "@/lib/fit/parse";
+import { niceRange } from "@/lib/metrics/axis";
 import { rollingMean } from "@/lib/metrics/series";
 import { hasRoute, type Sport } from "@/lib/metrics/sport";
 import { movingTime } from "@/lib/metrics/splits";
@@ -99,16 +100,6 @@ export function xAxisFor(streams: Streams, sport: Sport, mode: XMode) {
 export const formatXFor = (mode: XMode) =>
   mode === "distance" ? (v: number) => `${v.toFixed(v < 10 ? 2 : 1)} km` : (v: number) => formatDuration(v * 60);
 
-const NICE = [1, 2, 2.5, 5];
-const PACE_STEPS = [5, 10, 15, 20, 30, 60, 120, 300, 600, 900, 1800];
-
-function niceStep(span: number, ticks: number, pace: boolean): number {
-  const raw = span / ticks;
-  if (pace) return PACE_STEPS.find((s) => s >= raw) ?? 3600;
-  const magnitude = 10 ** Math.floor(Math.log10(raw));
-  return (NICE.find((m) => m * magnitude >= raw) ?? 10) * magnitude;
-}
-
 // Axis range from the 2nd-98th percentile so a slow first step or a GPS spike doesn't flatten
 // the whole panel (outliers are clipped at the edge, the tooltip still shows them), rounded to a
 // clean step so tick labels are round numbers.
@@ -118,10 +109,7 @@ export function robustRange(values: Series, pace = false) {
   // With few points the percentiles are simply the min and max.
   const lo = sorted[Math.floor(sorted.length * 0.02)];
   const hi = sorted[Math.ceil(sorted.length * 0.98) - 1];
-  const interval = niceStep(Math.max(hi - lo, 1), 3, pace);
-  const min = Math.floor(lo / interval) * interval;
-  const max = Math.ceil(hi / interval) * interval;
-  return max > min ? { min, max, interval } : { min: min - interval, max: max + interval, interval };
+  return niceRange(lo, hi, pace);
 }
 
 export type PanelSeries = { name: string; color: string; xs: number[]; values: Series };
