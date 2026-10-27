@@ -5,14 +5,16 @@ import { axisStyle, baseOption, tooltipBase, EChart, useChartPalette } from "@/c
 import { Skeleton } from "@/components/ui/skeleton";
 import { PLAN_PROJECTION_KEY } from "@/hooks/use-planning";
 import { fetchJson } from "@/lib/api";
+import type { ChartPalette } from "@/lib/chart-theme";
 import { daysBetween, todayLocal } from "@/lib/dates";
 import { formatDate } from "@/lib/metrics/units";
 import type { PlanProjection } from "@/lib/queries/planning";
 
+// The same colors as the training load charts on the Trends page.
 const SERIES = [
-  { key: "ctl", name: "Fitness (CTL)" },
-  { key: "atl", name: "Fatigue (ATL)" },
-  { key: "tsb", name: "Form (TSB)" },
+  { key: "ctl", name: "Fitness (CTL)", color: (p: ChartPalette) => p.training.fitness },
+  { key: "atl", name: "Fatigue (ATL)", color: (p: ChartPalette) => p.training.fatigue },
+  { key: "tsb", name: "Form (TSB)", color: (p: ChartPalette) => p.training.form },
 ] as const;
 
 function RaceDayNote({ projection }: { projection: PlanProjection }) {
@@ -49,8 +51,8 @@ export function ProjectionChart({ planId, raceName }: { planId: number; raceName
 
   const dates = data.days.map((d) => d.date);
   const lastReal = data.days.findLastIndex((d) => !d.projected);
-  const series = SERIES.flatMap((s, i) => {
-    const color = palette.series[i];
+  const series = SERIES.flatMap((s) => {
+    const color = s.color(palette);
     const values = data.days.map((d) => Math.round(d[s.key]));
     return [
       { name: s.name, type: "line", showSymbol: false, lineStyle: { color, width: 2 }, itemStyle: { color }, data: values.map((v, j) => (j <= lastReal ? v : null)) },
