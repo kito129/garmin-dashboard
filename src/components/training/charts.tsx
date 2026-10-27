@@ -81,8 +81,8 @@ export function FitnessCharts({
         min={0}
         format={(v) => String(Math.round(v))}
         series={[
-          { name: "Fitness (CTL)", values: days.map((d) => d.ctl), color: palette.series[0] },
-          { name: "Fatigue (ATL)", values: days.map((d) => d.atl), color: palette.series[1] },
+          { name: "Fitness (CTL)", values: days.map((d) => d.ctl), color: palette.training.fitness },
+          { name: "Fatigue (ATL)", values: days.map((d) => d.atl), color: palette.training.fatigue },
         ]}
       />
       {!compact && (
@@ -92,7 +92,7 @@ export function FitnessCharts({
             dates={dates}
             height={160}
             format={(v) => String(Math.round(v))}
-            series={[{ name: "Form", values: days.map((d) => d.tsb), color: palette.series[2] }]}
+            series={[{ name: "Form", values: days.map((d) => d.tsb), color: palette.training.form }]}
             goal={{ value: 0, label: "" }}
           />
         </>
@@ -112,21 +112,20 @@ export function TrainingCalendar({ activities, from, height = 180 }: { activitie
     }
     const data = [...loads.entries()];
     const max = Math.max(50, ...data.map(([, v]) => v));
-    const dark = palette.surface !== "#ffffff";
     return {
       ...baseOption(palette),
       tooltip: {
         ...tooltipBase(palette),
         formatter: (params: unknown) => {
           const [date, load] = (params as { value: [string, number] }).value;
-          return `${format(new Date(`${date}T12:00:00`), "EEE d MMM yyyy")}${tooltipRow(palette.series[0], "Training load", String(Math.round(load)), palette)}`;
+          return `${format(new Date(`${date}T12:00:00`), "EEE d MMM yyyy")}${tooltipRow(palette.heatmap.ramp[1], "Training load", String(Math.round(load)), palette)}`;
         },
       },
       visualMap: {
         show: false,
         min: 0,
         max,
-        inRange: { color: dark ? ["#184f95", "#3987e5", "#9ec5f4"] : ["#cde2fb", "#3987e5", "#104281"] },
+        inRange: { color: palette.heatmap.ramp },
       },
       calendar: {
         range: [from, today()],
@@ -135,7 +134,7 @@ export function TrainingCalendar({ activities, from, height = 180 }: { activitie
         right: 8,
         cellSize: ["auto", 14],
         splitLine: { show: false },
-        itemStyle: { color: dark ? "#232322" : "#f0efec", borderColor: palette.surface, borderWidth: 2 },
+        itemStyle: { color: palette.heatmap.empty, borderColor: palette.surface, borderWidth: 2 },
         dayLabel: { firstDay: 1, nameMap: ["S", "M", "T", "W", "T", "F", "S"], color: palette.muted, fontSize: 10 },
         monthLabel: { color: palette.muted, fontSize: 11 },
         yearLabel: { show: false },

@@ -8,6 +8,59 @@
   --color-background: var(--background);
   --color-brand: var(--brand);
   --color-brand-ink: var(--brand-ink);
+  /* Palette colors (lib/chart-theme.ts), set as variables by <ColorTokens />; palette-css.test.ts keeps this list complete. */
+  --color-sport-running: var(--sport-running);
+  --color-sport-cycling: var(--sport-cycling);
+  --color-sport-hiking: var(--sport-hiking);
+  --color-sport-racket: var(--sport-racket);
+  --color-sport-swimming: var(--sport-swimming);
+  --color-sport-strength: var(--sport-strength);
+  --color-sport-mindbody: var(--sport-mindbody);
+  --color-sport-other: var(--sport-other);
+  --color-metric-hr: var(--metric-hr);
+  --color-metric-speed: var(--metric-speed);
+  --color-metric-power: var(--metric-power);
+  --color-metric-cadence: var(--metric-cadence);
+  --color-metric-alt: var(--metric-alt);
+  --color-health-hrv: var(--health-hrv);
+  --color-health-hrv-avg: var(--health-hrv-avg);
+  --color-health-spo2: var(--health-spo2);
+  --color-health-respiration: var(--health-respiration);
+  --color-health-battery: var(--health-battery);
+  --color-health-steps: var(--health-steps);
+  --color-health-weight: var(--health-weight);
+  --color-training-fitness: var(--training-fitness);
+  --color-training-fatigue: var(--training-fatigue);
+  --color-training-form: var(--training-form);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
+  --color-series-4: var(--series-4);
+  --color-sleep-deep: var(--sleep-deep);
+  --color-sleep-light: var(--sleep-light);
+  --color-sleep-rem: var(--sleep-rem);
+  --color-sleep-awake: var(--sleep-awake);
+  --color-stress-1: var(--stress-1);
+  --color-stress-2: var(--stress-2);
+  --color-stress-3: var(--stress-3);
+  --color-stress-4: var(--stress-4);
+  --color-phase-taper: var(--phase-taper);
+  --color-phase-base: var(--phase-base);
+  --color-phase-build: var(--phase-build);
+  --color-phase-peak: var(--phase-peak);
+  --color-intensity-low: var(--intensity-low);
+  --color-intensity-moderate: var(--intensity-moderate);
+  --color-intensity-high: var(--intensity-high);
+  --color-status-done: var(--status-done);
+  --color-status-partial: var(--status-partial);
+  --color-status-missed: var(--status-missed);
+  --color-status-skipped: var(--status-skipped);
+  --color-status-success: var(--status-success);
+  --color-status-favorite: var(--status-favorite);
+  --color-heatmap-ramp-1: var(--heatmap-ramp-1);
+  --color-heatmap-ramp-2: var(--heatmap-ramp-2);
+  --color-heatmap-ramp-3: var(--heatmap-ramp-3);
+  --color-heatmap-empty: var(--heatmap-empty);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
@@ -20,11 +73,6 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -69,11 +117,6 @@
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: #f4b000;
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
@@ -86,21 +129,6 @@
   /* Brand: Risotto Racing Club amber (from the club logo) */
   --brand: #f4b000;
   --brand-ink: #000000;
-  /* Sport colors: validated categorical palette, in stacking order (see lib/metrics/sport.ts) */
-  --sport-running: #2a78d6;
-  --sport-cycling: #eb6834;
-  --sport-hiking: #1baf7a;
-  --sport-racket: #eda100;
-  --sport-swimming: #e87ba4;
-  --sport-strength: #008300;
-  --sport-mindbody: #6250d6;
-  --sport-other: #898781;
-  /* Compare slots and metric colors for HTML (non-canvas) marks; mirror lib/chart-theme.ts */
-  --series-1: #2a78d6;
-  --series-2: #eb6834;
-  --series-3: #1baf7a;
-  --metric-hr: #e34948;
-  --metric-power: #6250d6;
 }
 
 .dark {
@@ -122,11 +150,6 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: #f4b000;
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: #f4b000;
@@ -135,19 +158,6 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: #f4b000;
-  --sport-running: #3987e5;
-  --sport-cycling: #d95926;
-  --sport-hiking: #199e70;
-  --sport-racket: #c98500;
-  --sport-swimming: #d55181;
-  --sport-strength: #008300;
-  --sport-mindbody: #9085e9;
-  --sport-other: #898781;
-  --series-1: #3987e5;
-  --series-2: #d95926;
-  --series-3: #199e70;
-  --metric-hr: #e66767;
-  --metric-power: #9085e9;
 }
 
 @layer base {

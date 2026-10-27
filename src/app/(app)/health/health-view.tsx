@@ -104,8 +104,8 @@ function Overview({ days }: { days: HealthDay[] }) {
         <ChartCard title="HRV (nightly average, ms)">
           <DailyChart
             dates={dates}
-            series={[{ name: "Last night", values: values(days, "hrvLastNight"), color: palette.metric.power }]}
-            band={{ name: "Balanced range", low: values(days, "hrvBalancedLow"), high: values(days, "hrvBalancedUpper"), color: palette.metric.power }}
+            series={[{ name: "Last night", values: values(days, "hrvLastNight"), color: palette.health.hrv }]}
+            band={{ name: "Balanced range", low: values(days, "hrvBalancedLow"), high: values(days, "hrvBalancedUpper"), color: palette.health.hrv }}
             format={int}
           />
         </ChartCard>
@@ -203,10 +203,10 @@ function Hrv({ days }: { days: HealthDay[] }) {
           height={300}
           format={int}
           series={[
-            { name: "Last night", values: values(days, "hrvLastNight"), color: palette.metric.power },
-            { name: "7-day avg", values: values(days, "hrvWeekly"), color: palette.metric.speed },
+            { name: "Last night", values: values(days, "hrvLastNight"), color: palette.health.hrv },
+            { name: "7-day avg", values: values(days, "hrvWeekly"), color: palette.health.hrvAvg },
           ]}
-          band={{ name: "Balanced range", low: values(days, "hrvBalancedLow"), high: values(days, "hrvBalancedUpper"), color: palette.metric.power }}
+          band={{ name: "Balanced range", low: values(days, "hrvBalancedLow"), high: values(days, "hrvBalancedUpper"), color: palette.health.hrv }}
         />
       </ChartCard>
     </div>
@@ -334,8 +334,8 @@ function StressBattery({ days }: { days: HealthDay[] }) {
             min={0}
             max={100}
             format={int}
-            series={[{ name: "Highest", values: values(days, "bodyBatteryMax"), color: palette.metric.speed }]}
-            band={{ name: "Daily range", low: values(days, "bodyBatteryMin"), high: values(days, "bodyBatteryMax"), color: palette.metric.speed }}
+            series={[{ name: "Highest", values: values(days, "bodyBatteryMax"), color: palette.health.battery }]}
+            band={{ name: "Daily range", low: values(days, "bodyBatteryMin"), high: values(days, "bodyBatteryMax"), color: palette.health.battery }}
           />
         </ChartCard>
         <ChartCard title="Body Battery charged">
@@ -343,7 +343,7 @@ function StressBattery({ days }: { days: HealthDay[] }) {
             dates={dates}
             min={0}
             format={int}
-            series={[{ name: "Charged", values: values(days, "bodyBatteryCharged"), color: palette.metric.speed, type: "bar" }]}
+            series={[{ name: "Charged", values: values(days, "bodyBatteryCharged"), color: palette.health.battery, type: "bar" }]}
           />
         </ChartCard>
       </div>
@@ -366,7 +366,7 @@ function ActivityBody({ days }: { days: HealthDay[] }) {
             dates={dates}
             min={0}
             format={(v) => (v >= 1000 ? `${(v / 1000).toFixed(v >= 10_000 ? 0 : 1)}k` : int(v))}
-            series={[{ name: "Steps", values: values(days, "steps"), color: palette.metric.speed, type: "bar" }]}
+            series={[{ name: "Steps", values: values(days, "steps"), color: palette.health.steps, type: "bar" }]}
             goal={stepsGoal ? { value: stepsGoal, label: `Goal ${stepsGoal.toLocaleString("en-GB")}` } : undefined}
           />
         </ChartCard>
@@ -376,16 +376,16 @@ function ActivityBody({ days }: { days: HealthDay[] }) {
             min={0}
             format={int}
             series={[
-              { name: "Moderate", values: values(days, "intensityModerate"), color: palette.series[0], type: "bar", stack: "im" },
-              { name: "Vigorous", values: values(days, "intensityVigorous"), color: palette.series[1], type: "bar", stack: "im" },
+              { name: "Moderate", values: values(days, "intensityModerate"), color: palette.intensity.moderate, type: "bar", stack: "im" },
+              { name: "Vigorous", values: values(days, "intensityVigorous"), color: palette.intensity.high, type: "bar", stack: "im" },
             ]}
           />
         </ChartCard>
         <ChartCard title="Respiration (breaths/min)">
-          <DailyChart dates={dates} format={int} series={[{ name: "Avg respiration", values: values(days, "respirationAvg"), color: palette.metric.dynamics }]} />
+          <DailyChart dates={dates} format={int} series={[{ name: "Avg respiration", values: values(days, "respirationAvg"), color: palette.health.respiration }]} />
         </ChartCard>
         <ChartCard title="Blood oxygen (SpO₂ %)">
-          <DailyChart dates={dates} format={int} series={[{ name: "Avg SpO₂", values: values(days, "spo2Avg"), color: palette.metric.power }]} />
+          <DailyChart dates={dates} format={int} series={[{ name: "Avg SpO₂", values: values(days, "spo2Avg"), color: palette.health.spo2 }]} />
         </ChartCard>
       </div>
       <ChartCard title="Weight" description={weights.length ? `${weights.length} weigh-ins in this range` : "No weigh-ins in this range"}>
@@ -393,7 +393,7 @@ function ActivityBody({ days }: { days: HealthDay[] }) {
           <DailyChart
             dates={weights.map((d) => d.date)}
             format={(v) => `${v.toFixed(1)} kg`}
-            series={[{ name: "Weight", values: values(weights, "weightKg"), color: palette.metric.alt }]}
+            series={[{ name: "Weight", values: values(weights, "weightKg"), color: palette.health.weight }]}
           />
         )}
       </ChartCard>

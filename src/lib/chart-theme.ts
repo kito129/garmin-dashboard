@@ -1,10 +1,14 @@
+import { MARK_TONES, MATERIAL, type Hue } from "./material";
 import type { Sport } from "./metrics/sport";
 import type { Intensity } from "./training/estimate";
 import type { Phase } from "./training/skeleton";
 
-// Charts draw on canvas and cannot read CSS variables, so the palette lives here as well.
-// Sport colors must match the --sport-* tokens in globals.css (validated categorical palette:
-// adjacent pairs pass CVD and normal-vision checks in both modes).
+// The one place colors are decided. Charts draw on canvas and cannot read CSS variables, so they read
+// this palette directly; everything else gets the same values as CSS variables, generated from it by
+// palette-css.ts (--sport-running, --status-done, ... and the Tailwind utilities that wrap them).
+//
+// One concept, one color: a metric has the same hue on every screen. Hues are shared between concepts
+// only when they never appear in the same chart or legend, which chart-theme.test.ts checks per group.
 export type ChartPalette = {
   // Card background: the color of the 2px gap between stacked segments.
   surface: string;
@@ -16,91 +20,97 @@ export type ChartPalette = {
   tooltipBg: string;
   tooltipBorder: string;
   sport: Record<Sport, string>;
-  // One color per metric; each metric gets its own panel, so these never share a plot.
-  metric: { hr: string; speed: string; power: string; cadence: string; alt: string; temp: string; dynamics: string };
+  // Activity stream metrics; each gets its own panel, so these never share a plot.
+  metric: { hr: string; speed: string; power: string; cadence: string; alt: string };
+  // Metrics of the Health page (heart rate is `metric.hr` there too).
+  health: { hrv: string; hrvAvg: string; spo2: string; respiration: string; battery: string; steps: string; weight: string };
+  // Fitness, fatigue and form of the training load model.
+  training: { fitness: string; fatigue: string; form: string };
   // Categorical slots for comparing activities (selection order).
   series: string[];
-  // Sleep stages are nominal: the first four categorical slots, validated as adjacent pairs.
+  // Sleep stages are nominal: four hues that stay apart as stacked neighbours.
   sleep: { deep: string; light: string; rem: string; awake: string };
-  // Stress levels are ordinal: one blue ramp, rest -> high (anchor flips in dark mode).
+  // Stress levels are ordinal: one ramp, rest -> high (anchor flips in dark mode).
   stress: [string, string, string, string];
-  // Plan phases are ordinal too (taper < base < build < peak in load): one purple ramp, which
-  // keeps clear of the intensity colors drawn on the same tab. The phase is also printed.
+  // Plan phases are ordinal too (taper < base < build < peak in load): one purple ramp. The phase is
+  // also printed.
   phase: Record<Phase, string>;
-  // Session intensity, the same hues as the dots in the Week tab (Tailwind emerald/amber/red-500,
-  // written out as sRGB because a canvas cannot read the classes). Identical in both modes.
+  // Session intensity is ordinal as well (low < moderate < high): one teal ramp, apart from the traffic
+  // light of `status` and from the purple phases drawn on the same tab.
   intensity: Record<Intensity, string>;
+  // Traffic light for planned workouts and confirmations, plus the favorite star.
+  status: { done: string; partial: string; missed: string; skipped: string; success: string; favorite: string };
+  // Training load calendar: low -> high, and the cell of a day without load.
+  heatmap: { ramp: [string, string, string]; empty: string };
 };
 
-const INTENSITY: Record<Intensity, string> = { low: "#00bc7d", moderate: "#fe9a00", high: "#fb2c36" };
+type Mode = "light" | "dark";
 
-export const CHART_PALETTES: Record<"light" | "dark", ChartPalette> = {
-  light: {
-    surface: "#ffffff",
-    text: "#0b0b0b",
-    textSecondary: "#52514e",
+const swatch = MATERIAL as Record<Hue, Record<number, string>>;
+
+function build(mode: Mode): ChartPalette {
+  const dark = mode === "dark";
+  // A single mark of the hue, in the tone that reads on this mode's card.
+  const mark = (hue: Hue) => swatch[hue][MARK_TONES[hue][dark ? 1 : 0]];
+  // Ordinal ramps run pale -> dark on the white card and dim -> bright on the dark one.
+  const ramp = (hue: Hue, light: number[], dim: number[]) => (dark ? dim : light).map((tone) => swatch[hue][tone]);
+  const [taper, base, buildUp, peak] = ramp("deepPurple", [200, 400, 600, 800], [600, 400, 300, 200]);
+  const [low, moderate, high] = ramp("teal", [300, 600, 800], [700, 400, 200]);
+
+  return {
+    surface: dark ? "#171717" : "#ffffff",
+    text: dark ? "#f0efec" : "#0b0b0b",
+    textSecondary: dark ? "#c3c2b7" : "#52514e",
     muted: "#898781",
-    grid: "#e1e0d9",
-    axis: "#c3c2b7",
-    tooltipBg: "#fcfcfb",
-    tooltipBorder: "rgba(11,11,11,0.10)",
+    grid: dark ? "#2c2c2a" : "#e1e0d9",
+    axis: dark ? "#383835" : "#c3c2b7",
+    tooltipBg: dark ? "#1a1a19" : "#fcfcfb",
+    tooltipBorder: dark ? "rgba(255,255,255,0.10)" : "rgba(11,11,11,0.10)",
     sport: {
-      running: "#2a78d6",
-      cycling: "#eb6834",
-      hiking: "#1baf7a",
-      racket: "#eda100",
-      swimming: "#e87ba4",
-      strength: "#008300",
-      mindbody: "#6250d6",
-      other: "#898781",
+      running: mark("blue"),
+      cycling: mark("deepOrange"),
+      hiking: mark("green"),
+      racket: mark("amber"),
+      swimming: mark("teal"),
+      strength: mark("brown"),
+      mindbody: mark("purple"),
+      other: mark("grey"),
     },
     metric: {
-      hr: "#e34948",
-      speed: "#2a78d6",
-      power: "#6250d6",
-      cadence: "#e87ba4",
-      alt: "#008300",
-      temp: "#eb6834",
-      dynamics: "#1baf7a",
+      hr: mark("red"),
+      speed: mark("blue"),
+      power: mark("deepPurple"),
+      cadence: mark("pink"),
+      alt: mark("green"),
     },
-    series: ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"],
-    sleep: { deep: "#2a78d6", light: "#eb6834", rem: "#1baf7a", awake: "#eda100" },
-    stress: ["#86b6ef", "#3987e5", "#1c5cab", "#0d366b"],
-    phase: { taper: "#b8aeee", base: "#8c7fe0", build: "#6250d6", peak: "#3b2f94" },
-    intensity: INTENSITY,
-  },
-  dark: {
-    surface: "#171717",
-    text: "#f0efec",
-    textSecondary: "#c3c2b7",
-    muted: "#898781",
-    grid: "#2c2c2a",
-    axis: "#383835",
-    tooltipBg: "#1a1a19",
-    tooltipBorder: "rgba(255,255,255,0.10)",
-    sport: {
-      running: "#3987e5",
-      cycling: "#d95926",
-      hiking: "#199e70",
-      racket: "#c98500",
-      swimming: "#d55181",
-      strength: "#008300",
-      mindbody: "#9085e9",
-      other: "#898781",
+    health: {
+      hrv: mark("indigo"),
+      hrvAvg: mark("blueGrey"),
+      spo2: mark("purple"),
+      respiration: mark("teal"),
+      battery: mark("lightBlue"),
+      steps: mark("green"),
+      weight: mark("blueGrey"),
     },
-    metric: {
-      hr: "#e66767",
-      speed: "#3987e5",
-      power: "#9085e9",
-      cadence: "#d55181",
-      alt: "#008300",
-      temp: "#d95926",
-      dynamics: "#199e70",
+    training: { fitness: mark("indigo"), fatigue: mark("orange"), form: mark("teal") },
+    series: [mark("blue"), mark("deepOrange"), mark("green"), mark("amber")],
+    sleep: { deep: mark("indigo"), light: mark("lightBlue"), rem: mark("purple"), awake: mark("amber") },
+    stress: ramp("orange", [200, 400, 700, 900], [900, 700, 400, 200]) as ChartPalette["stress"],
+    phase: { taper, base, build: buildUp, peak },
+    intensity: { low, moderate, high },
+    status: {
+      done: mark("green"),
+      partial: mark("amber"),
+      missed: mark("red"),
+      skipped: mark("blueGrey"),
+      success: mark("green"),
+      favorite: mark("amber"),
     },
-    series: ["#3987e5", "#d95926", "#199e70", "#c98500"],
-    sleep: { deep: "#3987e5", light: "#d95926", rem: "#199e70", awake: "#c98500" },
-    stress: ["#184f95", "#2a78d6", "#5598e7", "#9ec5f4"],
-    phase: { taper: "#463d8c", base: "#6c5fd0", build: "#9085e9", peak: "#c4bdf6" },
-    intensity: INTENSITY,
-  },
-};
+    heatmap: {
+      ramp: ramp("indigo", [100, 400, 800], [700, 400, 200]) as ChartPalette["heatmap"]["ramp"],
+      empty: dark ? "#232322" : "#f0efec",
+    },
+  };
+}
+
+export const CHART_PALETTES: Record<Mode, ChartPalette> = { light: build("light"), dark: build("dark") };

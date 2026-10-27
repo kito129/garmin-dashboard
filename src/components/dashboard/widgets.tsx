@@ -187,12 +187,12 @@ export function HrvWidget({ chartHeight }: WidgetProps) {
       dates={data.map((d) => d.date)}
       height={chartHeight}
       format={(v) => String(Math.round(v))}
-      series={[{ name: "Last night", values: data.map((d) => d.hrvLastNight), color: palette.metric.power }]}
+      series={[{ name: "Last night", values: data.map((d) => d.hrvLastNight), color: palette.health.hrv }]}
       band={{
         name: "Balanced range",
         low: data.map((d) => d.hrvBalancedLow),
         high: data.map((d) => d.hrvBalancedUpper),
-        color: palette.metric.power,
+        color: palette.health.hrv,
       }}
     />
   );
