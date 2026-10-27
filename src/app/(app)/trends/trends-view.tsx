@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useLocalStorage } from "@/hooks/use-local-storage";
-import { getJson } from "@/lib/api";
+import { fetchJson } from "@/lib/api";
 import { todayLocal } from "@/lib/dates";
 import type { Period, VolumeMetric } from "@/lib/metrics/load";
 import { type RangeKey, rangeStart } from "@/lib/metrics/range";
@@ -32,7 +32,7 @@ export function TrendsView() {
   const [metric, setMetric] = useLocalStorage<VolumeMetric>("trends.metric", "time");
   const { data = [], isLoading } = useQuery({
     queryKey: ["activities"],
-    queryFn: () => getJson<ActivityListItem[]>("/api/activities"),
+    queryFn: () => fetchJson<ActivityListItem[]>("/api/activities"),
   });
 
   const from = rangeStart(range, data, todayLocal());

@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { getJson, sendJson } from "@/lib/api";
+import { fetchJson, sendJson } from "@/lib/api";
 import type { SyncStatus } from "@/lib/sync/run";
 import {
   DEFAULT_LAYOUT,
@@ -118,7 +118,7 @@ function AddWidgetMenu({ items, onAdd }: { items: DashboardItem[]; onAdd: (type:
 
 // Shown when the last sync failed because Garmin rejected the API key (expired or revoked).
 function KeyProblem() {
-  const { data } = useQuery({ queryKey: SYNC_QUERY_KEY, queryFn: () => getJson<SyncStatus>("/api/sync") });
+  const { data } = useQuery({ queryKey: SYNC_QUERY_KEY, queryFn: () => fetchJson<SyncStatus>("/api/sync") });
   if (!data?.last?.error || !/Token request failed with (401|403)/.test(data.last.error)) return null;
   return (
     <Alert variant="destructive" className="mb-4">
@@ -141,7 +141,7 @@ export function DashboardView() {
   const { width, containerRef, mounted } = useContainerWidth();
   const { data: saved, isLoading } = useQuery({
     queryKey: QUERY_KEY,
-    queryFn: async () => sanitizeLayout((await getJson<{ value: unknown }>(SETTING_URL)).value),
+    queryFn: async () => sanitizeLayout((await fetchJson<{ value: unknown }>(SETTING_URL)).value),
   });
   const [draft, setDraft] = useState<DashboardItem[] | null>(null);
   const editing = draft !== null;

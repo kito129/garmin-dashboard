@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { AI_STATUS_KEY, useAiStatus } from "@/hooks/use-data";
 import type { ReviewState } from "@/lib/ai/review";
-import { ApiError, fetchJson, getJson } from "@/lib/api";
+import { ApiError, fetchJson } from "@/lib/api";
 import { ProposalCard } from "./proposal-card";
 
 // The coach's look back at a week: how it went, recovery, and changes it suggests for next week.
@@ -20,7 +20,7 @@ export function WeekReview({ planId, weekStart }: { planId: number; weekStart: s
   const key = ["plan-review", planId, weekStart];
   const { data } = useQuery({
     queryKey: key,
-    queryFn: () => getJson<ReviewState>(`/api/plans/${planId}/review?week=${weekStart}`),
+    queryFn: () => fetchJson<ReviewState>(`/api/plans/${planId}/review?week=${weekStart}`),
     refetchInterval: (query) => (query.state.data?.running ? 3_000 : false),
   });
   const start = useMutation({

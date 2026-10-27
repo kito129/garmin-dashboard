@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLocalStorage } from "@/hooks/use-local-storage";
-import { getJson } from "@/lib/api";
+import { fetchJson } from "@/lib/api";
 import type { HealthDay } from "@/lib/queries/health";
 
 const RANGES = { "30": "Last 30 days", "90": "Last 90 days", "180": "Last 6 months", "365": "Last 12 months" } as const;
@@ -219,7 +219,7 @@ function IntradayHeart({ date }: { date: string }) {
   const palette = useChartPalette();
   const { data, isLoading, error } = useQuery({
     queryKey: ["health-day", date],
-    queryFn: () => getJson<DayDetail>(`/api/health/day?date=${date}`),
+    queryFn: () => fetchJson<DayDetail>(`/api/health/day?date=${date}`),
     staleTime: 10 * 60_000,
   });
 
@@ -406,7 +406,7 @@ export function HealthView() {
   const [tab, setTab] = useLocalStorage<string>("health.tab", "overview");
   const { data = [], isLoading, isFetching } = useQuery({
     queryKey: ["health", range],
-    queryFn: () => getJson<HealthDay[]>(`/api/health?days=${range}`),
+    queryFn: () => fetchJson<HealthDay[]>(`/api/health?days=${range}`),
     placeholderData: (previous) => previous,
   });
 

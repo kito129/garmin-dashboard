@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAiStatus } from "@/hooks/use-data";
 import { useStartConversation } from "@/hooks/use-start-conversation";
-import { fetchJson, getJson } from "@/lib/api";
+import { fetchJson } from "@/lib/api";
 import type { ThreadSummary } from "@/lib/queries/coach";
 
 export const THREADS_KEY = ["coach-threads"];
@@ -26,7 +26,7 @@ const SUGGESTIONS = [
 export function CoachView() {
   const queryClient = useQueryClient();
   const { data: ai } = useAiStatus();
-  const { data: threads, isLoading } = useQuery({ queryKey: THREADS_KEY, queryFn: () => getJson<ThreadSummary[]>("/api/coach") });
+  const { data: threads, isLoading } = useQuery({ queryKey: THREADS_KEY, queryFn: () => fetchJson<ThreadSummary[]>("/api/coach") });
   const start = useStartConversation();
   const remove = useMutation({
     mutationFn: (id: string) => fetchJson(`/api/coach/${id}`, { method: "DELETE" }),

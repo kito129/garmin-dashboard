@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { getJson } from "@/lib/api";
+import { fetchJson } from "@/lib/api";
 import { todayLocal } from "@/lib/dates";
 import type { GenerationState } from "@/lib/ai/plan-generator";
 import type { PlanningOverview, PlanWeek } from "@/lib/queries/planning";
@@ -22,7 +22,7 @@ export function isGenerating(generation: unknown): boolean {
 export function usePlanning() {
   return useQuery({
     queryKey: PLANNING_KEY,
-    queryFn: () => getJson<PlanningOverview>("/api/plans"),
+    queryFn: () => fetchJson<PlanningOverview>("/api/plans"),
     refetchInterval: (query) => (query.state.data?.plans.some((p) => isGenerating(p.generation)) ? 4_000 : false),
   });
 }
@@ -30,7 +30,7 @@ export function usePlanning() {
 export function usePlanWeek(planId: number | null, weekStart: string) {
   return useQuery({
     queryKey: [...PLAN_WEEK_KEY, planId, weekStart],
-    queryFn: () => getJson<PlanWeek>(`/api/plans/${planId}/week?start=${weekStart}&today=${todayLocal()}`),
+    queryFn: () => fetchJson<PlanWeek>(`/api/plans/${planId}/week?start=${weekStart}&today=${todayLocal()}`),
     enabled: planId !== null,
     placeholderData: (previous) => previous,
   });
@@ -41,7 +41,7 @@ export function usePlanSummary(planId: number) {
   const today = todayLocal();
   return useQuery({
     queryKey: [...PLAN_SUMMARY_KEY, planId, today],
-    queryFn: () => getJson<PlanSummary>(`/api/plans/${planId}/summary?today=${today}`),
+    queryFn: () => fetchJson<PlanSummary>(`/api/plans/${planId}/summary?today=${today}`),
   });
 }
 

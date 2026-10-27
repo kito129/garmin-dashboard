@@ -33,7 +33,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { getJson } from "@/lib/api";
+import { fetchJson } from "@/lib/api";
 import type { Streams } from "@/lib/fit/parse";
 import { deltaPercent, findSimilar, MAX_COMPARE } from "@/lib/metrics/compare";
 import { hasRoute, type Sport } from "@/lib/metrics/sport";
@@ -122,7 +122,7 @@ function AddActivity({ items, onAdd }: { items: CompareItem[]; onAdd: (id: numbe
   const [open, setOpen] = useState(false);
   const { data = [] } = useQuery({
     queryKey: ["activities"],
-    queryFn: () => getJson<ActivityListItem[]>("/api/activities"),
+    queryFn: () => fetchJson<ActivityListItem[]>("/api/activities"),
     enabled: open,
   });
   const reference = data.find((a) => a.id === items[0]?.id);

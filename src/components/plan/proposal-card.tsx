@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useRefreshPlanning } from "@/hooks/use-planning";
-import { fetchJson, getJson } from "@/lib/api";
+import { fetchJson } from "@/lib/api";
 import type { ApplyResult, ProposalView } from "@/lib/queries/proposals";
 import { cn } from "@/lib/utils";
 
@@ -18,7 +18,7 @@ export const PROPOSALS_KEY = ["proposals"];
 export function ProposalCard({ id, initial, compact = false }: { id: number; initial?: ProposalView; compact?: boolean }) {
   const queryClient = useQueryClient();
   const refresh = useRefreshPlanning();
-  const { data: p } = useQuery({ queryKey: [...PROPOSALS_KEY, id], queryFn: () => getJson<ProposalView>(`/api/proposals/${id}`), initialData: initial });
+  const { data: p } = useQuery({ queryKey: [...PROPOSALS_KEY, id], queryFn: () => fetchJson<ProposalView>(`/api/proposals/${id}`), initialData: initial });
   const done = () => {
     void queryClient.invalidateQueries({ queryKey: PROPOSALS_KEY });
     refresh();
@@ -78,7 +78,7 @@ export function ProposalCard({ id, initial, compact = false }: { id: number; ini
 }
 
 export function PendingProposals({ planId }: { planId: number }) {
-  const { data } = useQuery({ queryKey: [...PROPOSALS_KEY, "plan", planId], queryFn: () => getJson<ProposalView[]>(`/api/plans/${planId}/proposals`) });
+  const { data } = useQuery({ queryKey: [...PROPOSALS_KEY, "plan", planId], queryFn: () => fetchJson<ProposalView[]>(`/api/plans/${planId}/proposals`) });
   if (!data?.length) return null;
   return (
     <div className="flex flex-col gap-2">

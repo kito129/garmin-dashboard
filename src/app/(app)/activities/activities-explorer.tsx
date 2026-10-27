@@ -33,7 +33,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useLocalStorage } from "@/hooks/use-local-storage";
-import { getJson } from "@/lib/api";
+import { fetchJson } from "@/lib/api";
 import { MAX_COMPARE } from "@/lib/metrics/compare";
 import { resultLabel } from "@/lib/metrics/padel";
 import { SPORT_LABELS, SPORTS, type Sport } from "@/lib/metrics/sport";
@@ -270,7 +270,7 @@ export function ActivitiesExplorer() {
   const router = useRouter();
   const { data = [], isLoading } = useQuery({
     queryKey: ["activities"],
-    queryFn: () => getJson<ActivityListItem[]>("/api/activities"),
+    queryFn: () => fetchJson<ActivityListItem[]>("/api/activities"),
   });
 
   const [search, setSearch] = useState("");

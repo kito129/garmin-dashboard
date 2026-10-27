@@ -10,7 +10,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getJson, sendJson } from "@/lib/api";
+import { fetchJson, sendJson } from "@/lib/api";
 import type { SyncReport, SyncStatus } from "@/lib/sync/run";
 import { AiCoachCard } from "./ai-card";
 import { Row } from "./row";
@@ -68,7 +68,7 @@ function KeyHelp() {
 }
 
 export function SettingsView() {
-  const { data, isLoading } = useQuery({ queryKey: ["status"], queryFn: () => getJson<Status>("/api/status") });
+  const { data, isLoading } = useQuery({ queryKey: ["status"], queryFn: () => fetchJson<Status>("/api/status") });
 
   // The AI card has its own status query, so it does not wait for the Garmin checks above it.
   return (

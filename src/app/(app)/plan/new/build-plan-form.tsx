@@ -17,7 +17,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { useAiStatus } from "@/hooks/use-data";
 import { useRefreshPlanning } from "@/hooks/use-planning";
-import { fetchJson, getJson } from "@/lib/api";
+import { fetchJson } from "@/lib/api";
 import { addDays, todayLocal } from "@/lib/dates";
 import { periodStart } from "@/lib/metrics/load";
 import { SPORT_LABELS, SPORTS, type Sport } from "@/lib/metrics/sport";
@@ -95,7 +95,7 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
   const router = useRouter();
   const refresh = useRefreshPlanning();
   const { data: ai } = useAiStatus();
-  const { data: suggested } = useQuery({ queryKey: ["plan-suggest"], queryFn: () => getJson<PlanInputs>("/api/plans/suggest") });
+  const { data: suggested } = useQuery({ queryKey: ["plan-suggest"], queryFn: () => fetchJson<PlanInputs>("/api/plans/suggest") });
   const goals = data.goals.filter((g) => g.eventDate > todayLocal());
   const initialGoal = goals.find((g) => g.id === goalId) ?? goals[0] ?? null;
   const [plan, setPlan] = useState(() => ({

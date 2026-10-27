@@ -1,9 +1,4 @@
-// Small fetch helpers for client components talking to our own route handlers.
-export async function getJson<T>(url: string): Promise<T> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${url} → ${res.status}`);
-  return res.json();
-}
+// Fetch helpers for client components talking to our own route handlers.
 
 // An error that carries the server's { error, hint } body, so the UI can say what to fix.
 export class ApiError extends Error {
@@ -27,6 +22,7 @@ export async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> 
   return body as T;
 }
 
+// Like fetchJson, but a 409 is not an error: the body still says why nothing started (sync already running).
 export async function sendJson<T>(url: string, method: "POST" | "PUT" | "DELETE", body?: unknown): Promise<T> {
   const res = await fetch(url, {
     method,

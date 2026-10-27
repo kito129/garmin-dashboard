@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { axisStyle, baseOption, tooltipBase, EChart, useChartPalette } from "@/components/charts/echart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PLAN_PROJECTION_KEY } from "@/hooks/use-planning";
-import { getJson } from "@/lib/api";
+import { fetchJson } from "@/lib/api";
 import { daysBetween, todayLocal } from "@/lib/dates";
 import { formatDate } from "@/lib/metrics/units";
 import type { PlanProjection } from "@/lib/queries/planning";
@@ -42,7 +42,7 @@ export function ProjectionChart({ planId, raceName }: { planId: number; raceName
   const today = todayLocal();
   const { data, isLoading } = useQuery({
     queryKey: [...PLAN_PROJECTION_KEY, planId, today],
-    queryFn: () => getJson<PlanProjection>(`/api/plans/${planId}/projection?today=${today}`),
+    queryFn: () => fetchJson<PlanProjection>(`/api/plans/${planId}/projection?today=${today}`),
   });
   if (isLoading || !data) return <Skeleton className="h-72 w-full" />;
   if (!data.days.length) return <p className="text-muted-foreground text-sm">No training load yet.</p>;

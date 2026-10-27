@@ -6,7 +6,7 @@ import { RefreshCw } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { getJson, sendJson } from "@/lib/api";
+import { fetchJson, sendJson } from "@/lib/api";
 import type { SyncStatus } from "@/lib/sync/run";
 
 export const SYNC_QUERY_KEY = ["sync"];
@@ -26,7 +26,7 @@ export function SyncStatusButton() {
   const queryClient = useQueryClient();
   const { data } = useQuery({
     queryKey: SYNC_QUERY_KEY,
-    queryFn: () => getJson<SyncStatus>("/api/sync"),
+    queryFn: () => fetchJson<SyncStatus>("/api/sync"),
     refetchInterval: (query) => (query.state.data?.running ? 1500 : 60_000),
     staleTime: 0,
   });
