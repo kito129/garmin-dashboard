@@ -33,15 +33,15 @@ database, so pages load instantly and Garmin is only asked for what changed.
 
 `make` lists every command. The most used:
 
-| Command                    | What it does                                                        |
-| -------------------------- | ------------------------------------------------------------------- |
-| `make up` / `make down`    | Build and start, or stop, the production container (`:3000`).      |
-| `make restart`             | Recreate it, for example after editing `.env`.                      |
-| `make logs` / `make ps`    | Follow the logs, or show status and health.                         |
-| `make backup`              | Snapshot the database (activities, notes, scores, layout) to `./backups`. |
-| `make dev-up` / `dev-down` | Development container with live reload (`:3001`).                   |
-| `make dev` / `make check`  | Local dev server, or typecheck + lint + tests.                      |
-| `make ai-model`            | Download the AI coach model into Ollama (`AI_MODEL=...` to change). |
+| Command                    | What it does                                                          |
+| -------------------------- | --------------------------------------------------------------------- |
+| `make up` / `make down`    | Build and start, or stop, the production container (`:3000`).        |
+| `make restart`             | Recreate it, for example after editing `.env`.                        |
+| `make logs` / `make ps`    | Follow the logs, or show status and health.                           |
+| `make backup`              | Copy the database (activities, notes, scores, layout) to `./backups`. |
+| `make dev-up` / `dev-down` | Development container with live reload (`:3001`).                     |
+| `make dev` / `make check`  | Local dev server, or typecheck + lint + tests.                        |
+| `make ai-model`            | Pull the AI coach model into Ollama (`AI_MODEL=...` to change).       |
 
 ## Run it with Docker
 
@@ -129,17 +129,18 @@ All settings are environment variables, read from `.env`:
 | `AI_MODEL`              | no       | Default model, `gpt-oss:20b`. Settings can pick another installed one.              |
 | `AI_NUM_CTX`            | no       | Model context window in tokens, default `16384`. Larger needs more memory.          |
 
-## Commands
+## npm scripts
 
-| Command                   | What it does                                                                          |
-| ------------------------- | ------------------------------------------------------------------------------------- |
-| `npm run dev`             | Development server.                                                                   |
-| `npm run build` / `start` | Production build and server (Docker uses the standalone output).                     |
+| Command                   | What it does                                                                                  |
+| ------------------------- | --------------------------------------------------------------------------------------------- |
+| `npm run dev`             | Development server.                                                                           |
+| `npm run build` / `start` | Production build and server (Docker uses the standalone output).                              |
 | `npm run sync`            | Sync from the terminal. `--full` re-reads everything, `--reparse` re-parses stored FIT files, `--fit-limit=N` caps downloads. |
-| `npm run smoke`           | End-to-end check of the Garmin API: token, profile, activities, one FIT file.        |
-| `npm run check`           | Typecheck, lint and tests. Run it before committing.                                 |
-| `npm run gen:api`         | Regenerate the TypeScript types from `openapi/garmin-personal.json`.                 |
-| `npm run db:generate`     | Create a migration after changing `src/lib/db/schema.ts`.                            |
+| `npm run smoke`           | Check the Garmin API end to end: token, profile, activities, one FIT file.                    |
+| `npm run ai:smoke`        | Write feedback for the latest activity with the configured model. Prints only, saves nothing. |
+| `npm run check`           | Typecheck, lint and tests. Run it before committing.                                          |
+| `npm run gen:api`         | Regenerate the TypeScript types from `openapi/garmin-personal.json`.                          |
+| `npm run db:generate`     | Create a migration after changing `src/lib/db/schema.ts`.                                     |
 
 ## How it works
 
@@ -166,16 +167,20 @@ Garmin Personal API ──► sync (src/lib/sync) ──► SQLite + FIT files (
 
 ### Project layout
 
-| Path                     | Contents                                                          |
-| ------------------------ | ----------------------------------------------------------------- |
-| `src/app/(app)/`         | Pages: dashboard, activities, compare, trends, health, settings.   |
-| `src/app/api/`           | Route handlers: sync, activities, health, settings, status, login. |
-| `src/lib/garmin/`        | Typed API client (from the OpenAPI spec) and token handling.      |
-| `src/lib/sync/`          | Activity, FIT and health sync, scheduler and lock.                |
-| `src/lib/fit/`           | FIT decoding into compact, column-oriented streams.               |
-| `src/lib/metrics/`       | Pure calculations: units, splits, zones, load, comparisons. Tested. |
-| `src/components/charts/` | ECharts wrappers shared by every chart.                          |
-| `drizzle/`               | Database migrations.                                              |
+| Path                     | Contents                                                              |
+| ------------------------ | --------------------------------------------------------------------- |
+| `src/app/(app)/`         | Pages: dashboard, activities, compare, trends, health, plan, coach, settings. |
+| `src/app/api/`           | Route handlers. Shared request helpers are in `src/lib/http.ts`.      |
+| `src/lib/garmin/`        | Typed API client (from the OpenAPI spec) and token handling.          |
+| `src/lib/sync/`          | Activity, FIT and health sync, scheduler and lock.                    |
+| `src/lib/fit/`           | FIT decoding into compact, column-oriented streams.                   |
+| `src/lib/db/`, `queries/` | SQLite schema and the queries the pages and routes use.              |
+| `src/lib/metrics/`       | Pure calculations: units, splits, zones, load, comparisons. Tested.   |
+| `src/lib/training/`      | Training plans: builder, templates, FIT and calendar export.          |
+| `src/lib/ai/`            | Ollama client, prompts, coach chat, activity feedback, plan generation. |
+| `src/components/charts/` | ECharts wrappers shared by every chart.                               |
+| `scripts/`               | `sync`, `smoke` and `ai-smoke` commands.                              |
+| `drizzle/`               | Database migrations.                                                  |
 
 Charts follow a fixed palette whose colors were validated for color-vision deficiencies. Sports
 keep the same color everywhere, and color never carries meaning alone: there is always a label,
