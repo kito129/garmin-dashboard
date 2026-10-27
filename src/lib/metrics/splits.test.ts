@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Streams } from "../fit/parse";
-import { averageSpeedMps, computeSplits, hrDomain, movingTime, splitIndexAtKm } from "./splits";
+import { averageSpeedMps, computeSplits, movingTime } from "./splits";
 import { hrZonesFromSummary, zonesFromFit } from "./zones";
 
 // 1 Hz samples at 4 m/s (2.5 km), HR rising one beat per second, steady climb of 0.5 m/s.
@@ -96,46 +96,6 @@ describe("averageSpeedMps", () => {
   it("is null when no split is complete", () => {
     expect(averageSpeedMps(computeSplits(run(300), 2000))).toBeNull();
     expect(averageSpeedMps([])).toBeNull();
-  });
-});
-
-describe("hrDomain", () => {
-  it("spans the splits with a heart rate, widened to a readable minimum", () => {
-    const splits = computeSplits(run(625), 1000);
-    const domain = hrDomain(splits);
-    expect(domain?.max).toBeGreaterThan(domain?.min ?? Infinity);
-    expect((domain?.max ?? 0) - (domain?.min ?? 0)).toBeGreaterThanOrEqual(8);
-  });
-
-  it("is null without any heart rate", () => {
-    expect(hrDomain(computeSplits({ ...run(625), hr: undefined }, 1000))).toBeNull();
-  });
-});
-
-describe("splitIndexAtKm", () => {
-  const splits = computeSplits(run(625), 1000); // 0-1, 1-2, 2-2.5 km
-
-  it("finds the split under a position", () => {
-    expect(splitIndexAtKm(splits, 0)).toBe(0);
-    expect(splitIndexAtKm(splits, 1.5)).toBe(1);
-    expect(splitIndexAtKm(splits, 2.4)).toBe(2);
-  });
-
-  it("gives a shared boundary to the later split and keeps the final end inclusive", () => {
-    expect(splitIndexAtKm(splits, 1)).toBe(1);
-    expect(splitIndexAtKm(splits, 2.5)).toBe(2);
-  });
-
-  it("absorbs the rounding of a kilometers round trip at a boundary", () => {
-    const [, second] = splits;
-    expect(splitIndexAtKm(splits, (second.startM / 1000) * (1 - 1e-15))).toBe(1);
-    expect(splitIndexAtKm(splits, (splits.at(-1)!.endM / 1000) * (1 + 1e-15))).toBe(2);
-  });
-
-  it("returns -1 outside the activity", () => {
-    expect(splitIndexAtKm(splits, -0.1)).toBe(-1);
-    expect(splitIndexAtKm(splits, 2.6)).toBe(-1);
-    expect(splitIndexAtKm([], 1)).toBe(-1);
   });
 });
 

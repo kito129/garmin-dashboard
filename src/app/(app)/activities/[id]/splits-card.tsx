@@ -2,11 +2,11 @@
 
 import { useMemo } from "react";
 import { EChart, useChartPalette } from "@/components/charts/echart";
+import { splitBarSpec, type SplitBarMetric } from "@/components/charts/splits-bars";
 import {
   hasProfile,
   profileLabel,
   profileTitle,
-  splitPaint,
   splitsChartHeight,
   splitsOption,
   type SplitsMetric,
@@ -15,7 +15,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useLocalStorage } from "@/hooks/use-local-storage";
-import { rampGradientCss } from "@/lib/color";
 import type { Streams } from "@/lib/fit/parse";
 import type { Sport } from "@/lib/metrics/sport";
 import { computeSplits, type Split } from "@/lib/metrics/splits";
@@ -25,54 +24,43 @@ import { SplitsBarChart } from "./splits-bar-chart";
 export const SPLIT_OPTIONS = [1000, 2000, 5000, 10_000] as const;
 type SplitDistance = (typeof SPLIT_OPTIONS)[number];
 
-function SplitsProfileChart({
+// One tab: the profile of a metric along the route (when recorded), then one bar per split.
+type SplitsTab = { key: string; label: string; profile: SplitsMetric | null; bars: SplitBarMetric };
+
+function SplitsPanel({
   streams,
   splits,
   sport,
-  metric,
+  tab,
 }: {
   streams: Streams;
   splits: Split[];
   sport: Sport;
-  metric: SplitsMetric;
+  tab: SplitsTab;
 }) {
   const palette = useChartPalette();
-  const option = useMemo(
-    () => splitsOption({ streams, splits, palette, sport, metric }),
-    [streams, splits, palette, sport, metric],
+  const { profile, bars } = tab;
+  const profileOption = useMemo(
+    () => (profile ? splitsOption({ streams, splits, palette, sport, metric: profile }) : null),
+    [streams, splits, palette, sport, profile],
   );
-  const paint = splitPaint(metric, sport);
-  const domain = paint.domain(splits);
-  const missing = splits.some((s) => paint.value(s) === null);
-  const withProfile = hasProfile(metric, streams, sport);
+  const spec = splitBarSpec(bars, sport);
+  const withProfile = profile !== null && hasProfile(profile, streams, sport);
 
   return (
     <>
-      <p className="text-muted-foreground mb-1 text-xs font-medium">
-        {[withProfile && profileTitle(metric, sport), domain ? `Splits colored by average ${paint.name}` : "Splits"]
-          .filter(Boolean)
-          .join(" · ")}
-      </p>
-      <EChart option={option} height={splitsChartHeight(withProfile)} />
-      <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums">
-        {domain && (
-          <span className="flex items-center gap-2">
-            {paint.format(domain.min)}
-            <span
-              className="h-2 w-24 rounded-sm"
-              style={{ background: rampGradientCss(paint.ramp(palette)) }}
-              aria-hidden
-            />
-            {paint.format(domain.max)}
-          </span>
-        )}
-        {missing && (
-          <span className="flex items-center gap-1.5">
-            <span className="h-2 w-3 rounded-sm" style={{ background: palette.muted }} aria-hidden />
-            {domain ? `no ${paint.name}` : `No ${paint.name} recorded`}
-          </span>
-        )}
-      </div>
+      {withProfile && profileOption && (
+        <>
+          <p className="text-muted-foreground mb-1 text-xs font-medium">{profileTitle(profile, sport)}</p>
+          <EChart option={profileOption} height={splitsChartHeight()} />
+        </>
+      )}
+      <p className={`text-muted-foreground mb-1 text-xs font-medium ${withProfile ? "mt-3" : ""}`}>{spec.caption}</p>
+      {splits.some((s) => spec.value(s) !== null) ? (
+        <SplitsBarChart splits={splits} sport={sport} metric={bars} />
+      ) : (
+        <p className="text-muted-foreground py-6 text-center text-xs">No {spec.name.toLowerCase()} recorded</p>
+      )}
     </>
   );
 }
@@ -94,8 +82,17 @@ export function SplitsCard({ streams, sport, distanceM }: { streams: Streams; sp
   const splits = useMemo(() => (every ? computeSplits(streams, every) : []), [streams, every]);
 
   if (!every || splits.length < 2) return null;
-  // Elevation always has its chart (the splits colored by heart rate); power and cadence only when recorded.
-  const metrics: SplitsMetric[] = ["alt", ...(["power", "cadence"] as const).filter((m) => hasProfile(m, streams, sport))];
+  // Elevation always has its tab (profile plus heart rate bars); power and cadence only when recorded.
+  const profiles: SplitsMetric[] = ["alt", ...(["power", "cadence"] as const).filter((m) => hasProfile(m, streams, sport))];
+  const tabs: SplitsTab[] = [
+    { key: "pace", label: splitBarSpec("pace", sport).name, profile: null, bars: "pace" },
+    ...profiles.map((profile) => ({
+      key: profile,
+      label: profileLabel(profile, sport) ?? profile,
+      profile,
+      bars: profile === "alt" ? ("hr" as const) : profile,
+    })),
+  ];
 
   return (
     <Card>
@@ -120,22 +117,15 @@ export function SplitsCard({ streams, sport, distanceM }: { streams: Streams; sp
         <SplitsTable splits={splits} sport={sport} every={every} bare />
         <Tabs defaultValue="pace" className="min-w-0">
           <TabsList>
-            <TabsTrigger value="pace">{sport === "cycling" ? "Speed" : "Pace"}</TabsTrigger>
-            {metrics.map((metric) => (
-              <TabsTrigger key={metric} value={metric}>
-                {profileLabel(metric, sport)}
+            {tabs.map((tab) => (
+              <TabsTrigger key={tab.key} value={tab.key}>
+                {tab.label}
               </TabsTrigger>
             ))}
           </TabsList>
-          <TabsContent value="pace">
-            <p className="text-muted-foreground mb-1 text-xs font-medium">
-              {sport === "cycling" ? "Average speed" : "Average pace"} per split · longer bar is faster
-            </p>
-            <SplitsBarChart splits={splits} sport={sport} />
-          </TabsContent>
-          {metrics.map((metric) => (
-            <TabsContent key={metric} value={metric}>
-              <SplitsProfileChart streams={streams} splits={splits} sport={sport} metric={metric} />
+          {tabs.map((tab) => (
+            <TabsContent key={tab.key} value={tab.key}>
+              <SplitsPanel streams={streams} splits={splits} sport={sport} tab={tab} />
             </TabsContent>
           ))}
         </Tabs>

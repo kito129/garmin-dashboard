@@ -1,4 +1,3 @@
-import { valueDomain } from "../color";
 import type { Streams } from "../fit/parse";
 
 // Records further apart than this are an auto-pause, not movement.
@@ -124,23 +123,4 @@ export function averageSpeedMps(splits: Split[]): number | null {
   const full = splits.filter((s) => !s.partial);
   const time = full.reduce((t, s) => t + s.durationS, 0);
   return time ? full.reduce((d, s) => d + s.distanceM, 0) / time : null;
-}
-
-// Range of average heart rates the split colors are scaled over, at least 8 bpm wide.
-export const hrDomain = (splits: Split[]) =>
-  valueDomain(
-    splits.map((s) => s.avgHr),
-    8,
-  );
-
-// Positions come from charts in km, so a boundary can be off by a float rounding (far below a mm).
-const BOUNDARY_TOLERANCE_M = 1e-6;
-
-// Index of the split under a position on the distance axis (for hover lookups), or -1. A shared
-// boundary belongs to the later split; the end of the last split is inclusive.
-export function splitIndexAtKm(splits: Split[], km: number): number {
-  const m = km * 1000;
-  const index = splits.findIndex((s) => m >= s.startM - BOUNDARY_TOLERANCE_M && m < s.endM - BOUNDARY_TOLERANCE_M);
-  const last = splits.at(-1);
-  return index === -1 && last && Math.abs(m - last.endM) <= BOUNDARY_TOLERANCE_M ? splits.length - 1 : index;
 }

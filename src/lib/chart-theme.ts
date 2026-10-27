@@ -24,11 +24,6 @@ export type ChartPalette = {
   sleep: { deep: string; light: string; rem: string; awake: string };
   // Stress levels are ordinal: one blue ramp, rest -> high (anchor flips in dark mode).
   stress: [string, string, string, string];
-  // Heart rate is ordinal too: one red ramp, low -> high (anchor flips in dark mode).
-  hrRamp: [string, string, string, string];
-  // Same idea for the split colors of the power and cadence charts: one purple and one pink ramp.
-  powerRamp: [string, string, string, string];
-  cadenceRamp: [string, string, string, string];
   // Plan phases are ordinal too (taper < base < build < peak in load): one purple ramp, which
   // keeps clear of the intensity colors drawn on the same tab. The phase is also printed.
   phase: Record<Phase, string>;
@@ -71,9 +66,6 @@ export const CHART_PALETTES: Record<"light" | "dark", ChartPalette> = {
     series: ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"],
     sleep: { deep: "#2a78d6", light: "#eb6834", rem: "#1baf7a", awake: "#eda100" },
     stress: ["#86b6ef", "#3987e5", "#1c5cab", "#0d366b"],
-    hrRamp: ["#f4c2bc", "#ec8a85", "#e34948", "#9c2223"],
-    powerRamp: ["#b8aeee", "#8c7fe0", "#6250d6", "#3b2f94"],
-    cadenceRamp: ["#f4bcd1", "#ee95b8", "#e87ba4", "#a8325f"],
     phase: { taper: "#b8aeee", base: "#8c7fe0", build: "#6250d6", peak: "#3b2f94" },
     intensity: INTENSITY,
   },
@@ -108,9 +100,6 @@ export const CHART_PALETTES: Record<"light" | "dark", ChartPalette> = {
     series: ["#3987e5", "#d95926", "#199e70", "#c98500"],
     sleep: { deep: "#3987e5", light: "#d95926", rem: "#199e70", awake: "#c98500" },
     stress: ["#184f95", "#2a78d6", "#5598e7", "#9ec5f4"],
-    hrRamp: ["#6b3333", "#8c3b3b", "#e66767", "#f6aaaa"],
-    powerRamp: ["#463d8c", "#6c5fd0", "#9085e9", "#c4bdf6"],
-    cadenceRamp: ["#6b2c47", "#8f3a5f", "#d55181", "#f2a6c4"],
     phase: { taper: "#463d8c", base: "#6c5fd0", build: "#9085e9", peak: "#c4bdf6" },
     intensity: INTENSITY,
   },
