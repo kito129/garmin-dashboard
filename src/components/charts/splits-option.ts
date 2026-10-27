@@ -39,7 +39,9 @@ const profileSeries = (metric: SplitsMetric, streams: Streams, sport: Sport) =>
 export const hasProfile = (metric: SplitsMetric, streams: Streams, sport: Sport) =>
   profileSeries(metric, streams, sport).some((v) => v !== null);
 
-export const profileTitle = (metric: SplitsMetric, sport: Sport) => `${profileMetric(metric, sport)?.label} profile`;
+export const profileLabel = (metric: SplitsMetric, sport: Sport) => profileMetric(metric, sport)?.label;
+
+export const profileTitle = (metric: SplitsMetric, sport: Sport) => `${profileLabel(metric, sport)} profile`;
 
 type SplitPaint = {
   name: string;

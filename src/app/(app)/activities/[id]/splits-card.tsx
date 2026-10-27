@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { EChart, useChartPalette } from "@/components/charts/echart";
 import {
   hasProfile,
+  profileLabel,
   profileTitle,
   splitPaint,
   splitsChartHeight,
@@ -11,6 +12,7 @@ import {
   type SplitsMetric,
 } from "@/components/charts/splits-option";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { rampGradientCss } from "@/lib/color";
@@ -116,19 +118,27 @@ export function SplitsCard({ streams, sport, distanceM }: { streams: Streams; sp
       </CardHeader>
       <CardContent className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,45%)]">
         <SplitsTable splits={splits} sport={sport} every={every} bare />
-        <div className="flex min-w-0 flex-col gap-4">
-          {metrics.map((metric) => (
-            <div key={metric}>
-              <SplitsProfileChart streams={streams} splits={splits} sport={sport} metric={metric} />
-            </div>
-          ))}
-          <div>
+        <Tabs defaultValue="pace" className="min-w-0">
+          <TabsList>
+            <TabsTrigger value="pace">{sport === "cycling" ? "Speed" : "Pace"}</TabsTrigger>
+            {metrics.map((metric) => (
+              <TabsTrigger key={metric} value={metric}>
+                {profileLabel(metric, sport)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          <TabsContent value="pace">
             <p className="text-muted-foreground mb-1 text-xs font-medium">
               {sport === "cycling" ? "Average speed" : "Average pace"} per split · longer bar is faster
             </p>
             <SplitsBarChart splits={splits} sport={sport} />
-          </div>
-        </div>
+          </TabsContent>
+          {metrics.map((metric) => (
+            <TabsContent key={metric} value={metric}>
+              <SplitsProfileChart streams={streams} splits={splits} sport={sport} metric={metric} />
+            </TabsContent>
+          ))}
+        </Tabs>
       </CardContent>
     </Card>
   );
