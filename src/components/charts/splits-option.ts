@@ -110,7 +110,8 @@ export function splitsOption({
           silent: true,
           symbol: "none",
           label: { show: false },
-          lineStyle: { color: palette.grid, width: 1, type: "solid" },
+          // Dashed and in the muted ink, so every split division reads against the area fill.
+          lineStyle: { color: palette.muted, width: 1, type: "dashed", opacity: 0.55 },
           data: splits.slice(1).map((s) => ({ xAxis: s.startM / 1000 })),
         },
       },
