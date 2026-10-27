@@ -3,20 +3,21 @@ import { aiConfig } from "@/lib/ai/config";
 import { aiErrorResponse } from "@/lib/ai/errors";
 import { activityInsightState, streamActivityFeedback } from "@/lib/ai/feedback";
 import { prepareModel } from "@/lib/ai/provider";
+import { notFound } from "@/lib/http";
 import { listActivities } from "@/lib/queries/activities";
 import { getActivityDetail } from "@/lib/queries/activity-detail";
 import { deleteInsight } from "@/lib/queries/insights";
 
 export async function GET(_request: NextRequest, ctx: RouteContext<"/api/activities/[id]/insight">) {
   const detail = getActivityDetail(Number((await ctx.params).id));
-  if (!detail) return Response.json({ error: "Activity not found" }, { status: 404 });
+  if (!detail) return notFound("Activity");
   return Response.json(activityInsightState(detail, { all: listActivities(), language: aiConfig().language }));
 }
 
 // Streams new feedback from the configured model and saves it when complete.
 export async function POST(_request: NextRequest, ctx: RouteContext<"/api/activities/[id]/insight">) {
   const detail = getActivityDetail(Number((await ctx.params).id));
-  if (!detail) return Response.json({ error: "Activity not found" }, { status: 404 });
+  if (!detail) return notFound("Activity");
   const cfg = aiConfig();
   try {
     const prepared = await prepareModel({}, cfg);

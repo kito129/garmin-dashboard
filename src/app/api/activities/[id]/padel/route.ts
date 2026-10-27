@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { badRequest, notFound } from "@/lib/http";
 import { validateMatch } from "@/lib/metrics/padel";
 import { activityExists, deletePadel, MAX_NAME_LENGTH, savePadel } from "@/lib/queries/annotations";
 
@@ -8,11 +9,11 @@ const name = (value: unknown) =>
 export async function PUT(request: NextRequest, ctx: RouteContext<"/api/activities/[id]/padel">) {
   const id = Number((await ctx.params).id);
   const activity = activityExists(id);
-  if (!activity) return Response.json({ error: "Activity not found" }, { status: 404 });
-  if (activity.sport !== "racket") return Response.json({ error: "Scores are only for racket sports" }, { status: 400 });
+  if (!activity) return notFound("Activity");
+  if (activity.sport !== "racket") return badRequest("Scores are only for racket sports");
 
   const body = await request.json().catch(() => null);
-  if (!Array.isArray(body?.sets)) return Response.json({ error: "Send { sets: [{ us, them }] }" }, { status: 400 });
+  if (!Array.isArray(body?.sets)) return badRequest("Send { sets: [{ us, them }] }");
   // Keep only the fields we know; superTiebreak is meaningful for the deciding set only.
   const sets = body.sets.map((s: Record<string, unknown>) => ({
     us: Number(s?.us),
@@ -29,7 +30,7 @@ export async function PUT(request: NextRequest, ctx: RouteContext<"/api/activiti
 
 export async function DELETE(_request: NextRequest, ctx: RouteContext<"/api/activities/[id]/padel">) {
   const id = Number((await ctx.params).id);
-  if (!activityExists(id)) return Response.json({ error: "Activity not found" }, { status: 404 });
+  if (!activityExists(id)) return notFound("Activity");
   deletePadel(id);
   return Response.json({ sets: null });
 }

@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { badRequest } from "@/lib/http";
 import { deleteSetting, getSetting, setSetting } from "@/lib/queries/settings";
 import { isSettingKey, parseSetting } from "@/lib/settings-schema";
 
@@ -20,10 +21,10 @@ export async function PUT(request: NextRequest, ctx: RouteContext<"/api/settings
   try {
     body = JSON.parse(text);
   } catch {
-    return Response.json({ error: "Invalid JSON" }, { status: 400 });
+    return badRequest("Invalid JSON");
   }
   const parsed = parseSetting(key, body.value);
-  if (!parsed.ok) return Response.json({ error: `Invalid value for ${key}: ${parsed.error}` }, { status: 400 });
+  if (!parsed.ok) return badRequest(`Invalid value for ${key}: ${parsed.error}`);
   setSetting(key, parsed.value);
   return Response.json({ key, value: parsed.value });
 }

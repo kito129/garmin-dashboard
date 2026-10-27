@@ -1,12 +1,12 @@
 import type { NextRequest } from "next/server";
-import { idParam, notFound, readBody } from "@/lib/http";
+import { notFound, readBody, routeId } from "@/lib/http";
 import { activityExists } from "@/lib/queries/annotations";
 import { resolveWorkout } from "@/lib/queries/planning";
 import { deleteWorkout, getPlan, getWorkout, updateWorkout } from "@/lib/queries/plans";
 import { workoutPatch } from "@/lib/training/plan-schemas";
 
 export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/workouts/[id]">) {
-  const id = idParam((await ctx.params).id) ?? 0;
+  const id = await routeId(ctx);
   const workout = getWorkout(id);
   if (!workout) return notFound("Workout");
   const body = await readBody(request, workoutPatch);
@@ -16,7 +16,7 @@ export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/workou
 }
 
 export async function DELETE(_request: NextRequest, ctx: RouteContext<"/api/workouts/[id]">) {
-  const id = idParam((await ctx.params).id) ?? 0;
+  const id = await routeId(ctx);
   if (!getWorkout(id)) return notFound("Workout");
   deleteWorkout(id);
   return Response.json({ deleted: id });

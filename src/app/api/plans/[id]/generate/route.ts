@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { aiErrorResponse } from "@/lib/ai/errors";
 import { startPlanGeneration } from "@/lib/ai/plan-generator";
-import { idParam, notFound, readBody } from "@/lib/http";
+import { busy, notFound, readBody, routeId } from "@/lib/http";
 import { fillPlanFromTemplate } from "@/lib/queries/plan-builder";
 import { getPlan } from "@/lib/queries/plans";
 
@@ -14,7 +14,7 @@ const request = z.object({
 // Rebuilds weeks of a generated plan: from templates right away, or with the AI coach in the
 // background (all weeks not written yet by default). Your own, edited and fixed workouts stay.
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/plans/[id]/generate">) {
-  const id = idParam((await ctx.params).id) ?? 0;
+  const id = await routeId(ctx);
   const plan = getPlan(id);
   if (!plan) return notFound("Plan");
   if (!plan.skeleton) return Response.json({ error: "This plan was written by hand and has no skeleton to generate from" }, { status: 409 });
@@ -23,7 +23,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/plans/[id]/
   if (body.data.mode === "template") return Response.json(fillPlanFromTemplate(id, undefined, body.data.weeks));
   try {
     const started = await startPlanGeneration(id, body.data.weeks);
-    if (!started.started) return Response.json({ error: `The coach is busy: ${started.current?.label ?? "another AI job"}`, code: "busy" }, { status: 409 });
+    if (!started.started) return busy(started.current?.label);
     return Response.json({ started: true }, { status: 202 });
   } catch (e) {
     return aiErrorResponse(e);

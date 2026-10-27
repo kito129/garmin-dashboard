@@ -1,11 +1,10 @@
 import { GarminApiError, garmin, unwrap } from "@/lib/garmin/client";
-
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
+import { badRequest, DATE_RE } from "@/lib/http";
 
 // Intraday data for one day, read live from Garmin (it is only needed when someone opens a day).
 export async function GET(request: Request) {
   const date = new URL(request.url).searchParams.get("date") ?? "";
-  if (!DATE.test(date)) return Response.json({ error: "date must be YYYY-MM-DD" }, { status: 400 });
+  if (!DATE_RE.test(date)) return badRequest("date must be YYYY-MM-DD");
 
   try {
     const [heart, hrv] = await Promise.all([
