@@ -15,6 +15,8 @@ services:
       # Ollama runs on the host (it needs the Mac's GPU). Written here, not taken from .env,
       # because .env points to localhost for `npm run dev`.
       OLLAMA_BASE_URL: http://host.docker.internal:11434
+      # Where "Back up now" in Settings writes. A host folder, so the copies survive losing the volume.
+      BACKUP_DIR: /backups
     # Docker Desktop resolves host.docker.internal by itself; Linux, Colima and OrbStack need this.
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -22,6 +24,8 @@ services:
       # SQLite database and the archive of FIT files. To reuse a local ./data folder instead,
       # replace with "./data:/data" (it must be writable by uid 1000).
       - rrc-data:/data
+      # The same ./backups folder `make backup` fills (also writable by uid 1000).
+      - ./backups:/backups
 
 volumes:
   rrc-data:
