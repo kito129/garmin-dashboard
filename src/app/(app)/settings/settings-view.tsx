@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { fetchJson, sendJson } from "@/lib/api";
 import type { SyncReport, SyncStatus } from "@/lib/sync/run";
 import { AiCoachCard } from "./ai-card";
+import { BackupCard } from "./backup-card";
 import { Row } from "./row";
 
 type HrZones = {
@@ -70,13 +71,14 @@ function KeyHelp() {
 export function SettingsView() {
   const { data, isLoading } = useQuery({ queryKey: ["status"], queryFn: () => fetchJson<Status>("/api/status") });
 
-  // The AI card has its own status query, so it does not wait for the Garmin checks above it.
+  // The AI and backup cards have their own queries, so they do not wait for the Garmin checks above them.
   return (
     <>
-      <PageHeader title="Settings" description="Garmin connection, sync, AI coach and local data" />
+      <PageHeader title="Settings" description="Garmin connection, sync, AI coach, backup and local data" />
       <div className="grid gap-4 p-4 xl:grid-cols-2">
         {isLoading || !data ? <Skeleton className="h-96 w-full" /> : <StatusCards data={data} />}
         <AiCoachCard />
+        <BackupCard />
       </div>
     </>
   );
