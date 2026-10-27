@@ -9,7 +9,8 @@ AI_MODEL    ?= gpt-oss:20b
 
 .DEFAULT_GOAL := help
 .PHONY: help install dev check test lint typecheck build start sync sync-full smoke gen-api db-generate \
-        image up down restart logs ps shell backup dev-up dev-down dev-logs dev-shell ai-model ai-smoke clean
+        image up down restart logs ps shell backup copy restore snapshot-prod dev-up dev-down dev-logs dev-shell \
+        ai-model ai-smoke clean
 
 help: ## Show this list
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  \033[1m%-12s\033[0m %s\n", $$1, $$2} /^## / {printf "\n%s\n", substr($$0, 4)}' $(MAKEFILE_LIST)
@@ -45,11 +46,11 @@ db-generate: ## Create a migration after changing src/lib/db/schema.ts
 ## Docker: production stack (http://localhost:3000)
 image: ## Build the production image
 	docker build -t $(IMAGE) .
-up: ## Build and start in the background
+up: snapshot-prod ## Build and start in the background (snapshots the running data first)
 	$(COMPOSE) up -d --build
 down: ## Stop and remove the container (data volume is kept)
 	$(COMPOSE) down
-restart: ## Recreate the container, e.g. after editing .env
+restart: snapshot-prod ## Recreate the container, e.g. after editing .env
 	$(COMPOSE) up -d --force-recreate
 logs: ## Follow the logs
 	$(COMPOSE) logs -f --tail=100
@@ -63,6 +64,14 @@ backup: ## Copy the database (activities, notes, scores, layout) to ./backups
 	$(COMPOSE) cp $(SERVICE):/tmp/garmin-backup.db backups/garmin-$(STAMP).db
 	$(COMPOSE) exec -T $(SERVICE) rm -f /tmp/garmin-backup.db
 	@echo "Saved backups/garmin-$(STAMP).db (FIT files are re-downloaded from Garmin when needed)"
+snapshot-prod:
+	@scripts/env-data.sh snapshot-prod before-deploy
+
+## Data between environments (dev = ./data on this machine, prod = the Docker volume)
+copy: ## Replace data in TO with FROM's: make copy FROM=dev TO=prod WHAT=plan,health (or activities, coach, all)
+	@scripts/env-data.sh copy "$(FROM)" "$(TO)" "$(WHAT)"
+restore: ## Put a backup back as one database: make restore ENV=prod FILE=backups/garmin-<date>.db
+	@scripts/env-data.sh restore "$(ENV)" "$(FILE)"
 
 ## Docker: development with live reload (http://localhost:3001)
 dev-up: ## Start the dev container (sources mounted, ./data)

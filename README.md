@@ -49,6 +49,25 @@ npm run dev                 # http://localhost:3000
 `npm run sync` syncs from the terminal (`--full`, `--reparse`, `--fit-limit=N`); `npm run check`
 runs typecheck, lint and tests.
 
+## Backups and environments
+
+Production (`make up`, the `rrc-data` volume) and development (`npm run dev` or `make dev-up`,
+`./data`) keep **separate databases**. Backups hold the database only; FIT files are downloaded
+again from Garmin when needed.
+
+- **Settings > Backup > Back up now** saves a copy of the database to `./backups` (`BACKUP_DIR`; in dev
+  `data/backups`). `make backup` does the same from the terminal.
+- `make copy FROM=dev TO=prod WHAT=plan,health` replaces those groups in `TO` with the ones in `FROM`.
+  `WHAT` is `plan`, `activities` (with FIT files), `health`, `coach` (chats) or `all`.
+- `make restore ENV=prod FILE=backups/garmin-….db` puts a backup back as that environment's database.
+- `copy` replaces, it does not merge. A snapshot of the target goes to `backups/auto` first (the last
+  10 per environment are kept), and `make up` and `make restart` snapshot the running data too.
+- Plan texts travel with the plan and activity texts with the activities. Workouts linked by hand to an
+  activity the target does not have are unlinked, and the command says how many.
+- Stop the dev container (`make dev-down`) before copying into dev or restoring it, and stop
+  `npm run dev` before a restore.
+- Never copied: the Garmin token and sync state, and Settings.
+
 ## AI coach
 
 Optional. Without Ollama everything else works.
@@ -75,6 +94,7 @@ Environment variables, read from `.env`:
 | `AUTH_SECRET`           | Change it to sign every browser out without changing the password.       |
 | `SYNC_INTERVAL_MINUTES` | Background sync interval, default `30`; `0` turns it off.                |
 | `DATA_DIR`              | Database and FIT files, default `./data` (`/data` in Docker).            |
+| `BACKUP_DIR`            | Backups folder, default `DATA_DIR/backups` (`/backups` in Docker).       |
 | `TZ`                    | Time zone for "today" in health data (compose sets `Europe/Rome`).       |
 | `OLLAMA_BASE_URL`       | Ollama server, default `http://localhost:11434`.                         |
 | `AI_MODEL`              | Default model, `gpt-oss:20b`.                                            |
