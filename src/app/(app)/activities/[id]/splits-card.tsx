@@ -2,50 +2,72 @@
 
 import { useMemo } from "react";
 import { EChart, useChartPalette } from "@/components/charts/echart";
-import { hasElevation, splitsChartHeight, splitsOption } from "@/components/charts/splits-option";
+import {
+  hasProfile,
+  profileTitle,
+  splitPaint,
+  splitsChartHeight,
+  splitsOption,
+  type SplitsMetric,
+} from "@/components/charts/splits-option";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { rampGradientCss } from "@/lib/color";
 import type { Streams } from "@/lib/fit/parse";
 import type { Sport } from "@/lib/metrics/sport";
-import { computeSplits, hrDomain, type Split } from "@/lib/metrics/splits";
+import { computeSplits, type Split } from "@/lib/metrics/splits";
 import { SplitsTable } from "./sections";
 import { SplitsBarChart } from "./splits-bar-chart";
 
 export const SPLIT_OPTIONS = [1000, 2000, 5000, 10_000] as const;
 type SplitDistance = (typeof SPLIT_OPTIONS)[number];
 
-function SplitsProfileChart({ streams, splits, sport }: { streams: Streams; splits: Split[]; sport: Sport }) {
+function SplitsProfileChart({
+  streams,
+  splits,
+  sport,
+  metric,
+}: {
+  streams: Streams;
+  splits: Split[];
+  sport: Sport;
+  metric: SplitsMetric;
+}) {
   const palette = useChartPalette();
-  const option = useMemo(() => splitsOption({ streams, splits, palette, sport }), [streams, splits, palette, sport]);
-  const domain = hrDomain(splits);
-  const missingHr = splits.some((s) => s.avgHr === null);
+  const option = useMemo(
+    () => splitsOption({ streams, splits, palette, sport, metric }),
+    [streams, splits, palette, sport, metric],
+  );
+  const paint = splitPaint(metric, sport);
+  const domain = paint.domain(splits);
+  const missing = splits.some((s) => paint.value(s) === null);
+  const withProfile = hasProfile(metric, streams, sport);
 
   return (
     <>
       <p className="text-muted-foreground mb-1 text-xs font-medium">
-        {[hasElevation(streams) && "Elevation profile", domain ? "Splits colored by average heart rate" : "Splits"]
+        {[withProfile && profileTitle(metric, sport), domain ? `Splits colored by average ${paint.name}` : "Splits"]
           .filter(Boolean)
           .join(" · ")}
       </p>
-      <EChart option={option} height={splitsChartHeight(hasElevation(streams))} />
+      <EChart option={option} height={splitsChartHeight(withProfile)} />
       <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums">
         {domain && (
           <span className="flex items-center gap-2">
-            {Math.round(domain.min)} bpm
+            {paint.format(domain.min)}
             <span
               className="h-2 w-24 rounded-sm"
-              style={{ background: rampGradientCss(palette.hrRamp) }}
+              style={{ background: rampGradientCss(paint.ramp(palette)) }}
               aria-hidden
             />
-            {Math.round(domain.max)} bpm
+            {paint.format(domain.max)}
           </span>
         )}
-        {missingHr && (
+        {missing && (
           <span className="flex items-center gap-1.5">
             <span className="h-2 w-3 rounded-sm" style={{ background: palette.muted }} aria-hidden />
-            {domain ? "no heart rate" : "No heart rate recorded"}
+            {domain ? `no ${paint.name}` : `No ${paint.name} recorded`}
           </span>
         )}
       </div>
@@ -70,6 +92,8 @@ export function SplitsCard({ streams, sport, distanceM }: { streams: Streams; sp
   const splits = useMemo(() => (every ? computeSplits(streams, every) : []), [streams, every]);
 
   if (!every || splits.length < 2) return null;
+  // Elevation always has its chart (the splits colored by heart rate); power and cadence only when recorded.
+  const metrics: SplitsMetric[] = ["alt", ...(["power", "cadence"] as const).filter((m) => hasProfile(m, streams, sport))];
 
   return (
     <Card>
@@ -93,9 +117,11 @@ export function SplitsCard({ streams, sport, distanceM }: { streams: Streams; sp
       <CardContent className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,45%)]">
         <SplitsTable splits={splits} sport={sport} every={every} bare />
         <div className="flex min-w-0 flex-col gap-4">
-          <div>
-            <SplitsProfileChart streams={streams} splits={splits} sport={sport} />
-          </div>
+          {metrics.map((metric) => (
+            <div key={metric}>
+              <SplitsProfileChart streams={streams} splits={splits} sport={sport} metric={metric} />
+            </div>
+          ))}
           <div>
             <p className="text-muted-foreground mb-1 text-xs font-medium">
               {sport === "cycling" ? "Average speed" : "Average pace"} per split · longer bar is faster

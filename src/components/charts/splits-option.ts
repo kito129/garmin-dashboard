@@ -5,57 +5,107 @@ import type { Sport } from "@/lib/metrics/sport";
 import { averageSpeedMps, hrDomain, type Split, splitIndexAtKm } from "@/lib/metrics/splits";
 import { formatDistance, formatSportSpeed, paceSeconds } from "@/lib/metrics/units";
 import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
-import { formatXFor, tooltipRow, xAxisFor } from "./stream-panels";
+import { formatXFor, metricsFor, tooltipRow, xAxisFor } from "./stream-panels";
 
 const TOP = 12;
-const ELEVATION_H = 96;
+const PROFILE_H = 96;
 const GAP = 12;
 const SEGMENTS_H = 40;
 const AXIS_H = 28;
-const GRID_SIDES = { left: 44, right: 12 };
-// A flat route would otherwise stretch a few meters of noise across the whole plot.
-const MIN_ELEVATION_SPAN_M = 30;
+const GRID_SIDES = { left: 56, right: 12 };
 // How far inside a split the tooltip anchor points sit, in km (10 cm).
 const ANCHOR_INSET_KM = 1e-4;
 const ANCHOR_SERIES = "split anchors";
 
-const segmentsTop = (hasProfile: boolean) => TOP + (hasProfile ? ELEVATION_H + GAP : 0);
+const segmentsTop = (withProfile: boolean) => TOP + (withProfile ? PROFILE_H + GAP : 0);
 
-export const splitsChartHeight = (hasProfile: boolean) => segmentsTop(hasProfile) + SEGMENTS_H + AXIS_H;
+export const splitsChartHeight = (withProfile: boolean) => segmentsTop(withProfile) + SEGMENTS_H + AXIS_H;
 
-export function hasElevation(streams: Streams) {
-  return Boolean(streams.alt?.some((v) => v !== null));
+// One chart per metric: the profile line on top and, below it, the splits colored by a value.
+// Elevation keeps the heart rate coloring; power and cadence are colored by their own average.
+export type SplitsMetric = "alt" | "power" | "cadence";
+
+// Narrowest range a profile is stretched over: a flat route would otherwise turn a few meters of
+// noise into hills.
+const MIN_PROFILE_SPAN = { alt: 30, power: 40, cadence: 12 } as const;
+// Same for the average colors of the splits, as with heart rate (8 bpm).
+const MIN_SPLIT_SPAN = { power: 20, cadence: 6 } as const;
+
+const profileMetric = (metric: SplitsMetric, sport: Sport) => metricsFor(sport).find((m) => m.key === metric);
+
+const profileSeries = (metric: SplitsMetric, streams: Streams, sport: Sport) =>
+  profileMetric(metric, sport)?.extract(streams) ?? [];
+
+export const hasProfile = (metric: SplitsMetric, streams: Streams, sport: Sport) =>
+  profileSeries(metric, streams, sport).some((v) => v !== null);
+
+export const profileTitle = (metric: SplitsMetric, sport: Sport) => `${profileMetric(metric, sport)?.label} profile`;
+
+type SplitPaint = {
+  name: string;
+  value: (s: Split) => number | null;
+  domain: (splits: Split[]) => { min: number; max: number } | null;
+  ramp: (p: ChartPalette) => string[];
+  format: (v: number) => string;
+};
+
+// What colors the split segments of each chart.
+export function splitPaint(metric: SplitsMetric, sport: Sport): SplitPaint {
+  if (metric === "alt") {
+    return {
+      name: "heart rate",
+      value: (s) => s.avgHr,
+      domain: hrDomain,
+      ramp: (p) => p.hrRamp,
+      format: (v) => `${Math.round(v)} bpm`,
+    };
+  }
+  const value = metric === "power" ? (s: Split) => s.avgPower : (s: Split) => s.avgCadence;
+  return {
+    name: metric,
+    value,
+    domain: (splits) => valueDomain(splits.map(value), MIN_SPLIT_SPAN[metric]),
+    ramp: (p) => (metric === "power" ? p.powerRamp : p.cadenceRamp),
+    format: profileMetric(metric, sport)?.format ?? ((v) => String(Math.round(v))),
+  };
 }
 
-// Elevation profile on top, one segment per split below it, both on the same distance axis.
-// Segments are colored by the split's average heart rate. Only used for sports with a route, so
-// the distance axis is kilometers.
+// The profile of one metric on top, one segment per split below it, both on the same distance
+// axis. Only used for sports with a route, so the distance axis is kilometers.
 export function splitsOption({
   streams,
   splits,
   palette,
   sport,
+  metric,
 }: {
   streams: Streams;
   splits: Split[];
   palette: ChartPalette;
   sport: Sport;
+  metric: SplitsMetric;
 }): EChartsOption {
   const axis = axisStyle(palette);
   const formatX = formatXFor("distance");
   const xs = xAxisFor(streams, sport, "distance");
-  const alt = streams.alt ?? [];
-  const altDomain = valueDomain(alt, MIN_ELEVATION_SPAN_M);
-  const segmentsGrid = altDomain ? 1 : 0;
+  const profile = profileMetric(metric, sport);
+  const values = profileSeries(metric, streams, sport);
+  const profileDomain = valueDomain(values, MIN_PROFILE_SPAN[metric]);
+  const profileColor = profile?.color(palette) ?? palette.muted;
+  const segmentsGrid = profileDomain ? 1 : 0;
   const extentKm = Math.max(xs.at(-1) ?? 0, (splits.at(-1)?.endM ?? 0) / 1000);
 
-  const hr = hrDomain(splits);
-  const fill = (s: Split) =>
-    s.avgHr === null || !hr ? palette.muted : rampColor(palette.hrRamp, (s.avgHr - hr.min) / (hr.max - hr.min));
+  const paint = splitPaint(metric, sport);
+  const domain = paint.domain(splits);
+  const fill = (s: Split) => {
+    const v = paint.value(s);
+    return v === null || !domain ? palette.muted : rampColor(paint.ramp(palette), (v - domain.min) / (domain.max - domain.min));
+  };
   const averageMps = averageSpeedMps(splits);
+  const cadenceFormat = metricsFor(sport).find((m) => m.key === "cadence")?.format;
 
   const tooltip = (params: unknown) => {
-    // Read the anchor line, not the first series: the elevation line is sampled, so its nearest
+    // Read the anchor line, not the first series: the profile line is sampled, so its nearest
     // point can sit a bucket (tens of meters) past a split boundary.
     const hits = params as { seriesName?: string; axisValue?: number | string }[];
     const km = Number((hits.find((p) => p.seriesName === ANCHOR_SERIES) ?? hits[0])?.axisValue);
@@ -74,6 +124,9 @@ export function splitsOption({
       ),
       split.avgHr === null ? "" : tooltipRow(palette.metric.hr, "Heart rate", `${Math.round(split.avgHr)} bpm`, palette),
       split.avgPower === null ? "" : tooltipRow(palette.metric.power, "Power", `${Math.round(split.avgPower)} W`, palette),
+      split.avgCadence === null || !cadenceFormat
+        ? ""
+        : tooltipRow(palette.metric.cadence, "Cadence", cadenceFormat(split.avgCadence), palette),
       tooltipRow(
         palette.metric.alt,
         "Elevation",
@@ -91,8 +144,8 @@ export function splitsOption({
   };
 
   const grids = [
-    ...(altDomain ? [{ ...GRID_SIDES, top: TOP, height: ELEVATION_H }] : []),
-    { ...GRID_SIDES, top: segmentsTop(Boolean(altDomain)), height: SEGMENTS_H },
+    ...(profileDomain ? [{ ...GRID_SIDES, top: TOP, height: PROFILE_H }] : []),
+    { ...GRID_SIDES, top: segmentsTop(Boolean(profileDomain)), height: SEGMENTS_H },
   ];
 
   return {
@@ -115,37 +168,37 @@ export function splitsOption({
       axisLabel: { ...axis.axisLabel, show: i === grids.length - 1, formatter: formatX },
     })),
     yAxis: [
-      ...(altDomain
+      ...(profileDomain
         ? [
             {
               type: "value",
               gridIndex: 0,
-              min: Math.floor(altDomain.min),
-              max: Math.ceil(altDomain.max),
+              min: Math.floor(profileDomain.min),
+              max: Math.ceil(profileDomain.max),
               splitNumber: 2,
               ...axis,
               axisLine: { show: false },
-              axisLabel: { ...axis.axisLabel, formatter: (v: number) => `${Math.round(v)} m` },
+              axisLabel: { ...axis.axisLabel, formatter: (v: number) => profile!.format(v) },
             },
           ]
         : []),
       { type: "value", gridIndex: segmentsGrid, min: 0, max: 1, show: false },
     ],
     series: [
-      ...(altDomain
+      ...(profileDomain
         ? [
             {
               type: "line",
               xAxisIndex: 0,
               yAxisIndex: 0,
-              data: xs.map((x, i) => [x, alt[i]]),
+              data: xs.map((x, i) => [x, values[i]]),
               showSymbol: false,
               connectNulls: false,
               clip: true,
               sampling: "lttb",
-              lineStyle: { width: 1.5, color: palette.metric.alt, cap: "round", join: "round" },
-              itemStyle: { color: palette.metric.alt },
-              areaStyle: { color: palette.metric.alt, opacity: 0.15 },
+              lineStyle: { width: 1.5, color: profileColor, cap: "round", join: "round" },
+              itemStyle: { color: profileColor },
+              areaStyle: { color: profileColor, opacity: 0.15 },
               emphasis: { disabled: true },
             },
           ]
@@ -185,7 +238,7 @@ export function splitsOption({
         xAxisIndex: grid,
         yAxisIndex: grid,
         data: splits.flatMap((s) => {
-          const y = grid === segmentsGrid ? 0.5 : Math.floor(altDomain!.min);
+          const y = grid === segmentsGrid ? 0.5 : Math.floor(profileDomain!.min);
           return [
             [s.startM / 1000 + ANCHOR_INSET_KM, y],
             [s.endM / 1000 - ANCHOR_INSET_KM, y],

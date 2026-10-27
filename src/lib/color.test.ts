@@ -45,28 +45,28 @@ describe("valueDomain", () => {
   });
 });
 
-describe("hrRamp", () => {
+describe.each(["hrRamp", "powerRamp", "cadenceRamp"] as const)("%s", (name) => {
   const luminance = (hex: string) => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
 
   it("runs from pale to dark in light mode and from dim to bright in dark mode", () => {
-    const light = CHART_PALETTES.light.hrRamp.map(luminance);
-    const dark = CHART_PALETTES.dark.hrRamp.map(luminance);
+    const light = CHART_PALETTES.light[name].map(luminance);
+    const dark = CHART_PALETTES.dark[name].map(luminance);
     expect(light).toEqual([...light].sort((a, b) => b - a));
     expect(dark).toEqual([...dark].sort((a, b) => a - b));
   });
 
   it("keeps every stop visible against the card it sits on", () => {
-    for (const { hrRamp, surface } of Object.values(CHART_PALETTES)) {
-      for (const stop of hrRamp) expect(Math.abs(luminance(stop) - luminance(surface))).toBeGreaterThan(0.12);
+    for (const palette of Object.values(CHART_PALETTES)) {
+      for (const stop of palette[name]) expect(Math.abs(luminance(stop) - luminance(palette.surface))).toBeGreaterThan(0.12);
     }
   });
 
   it("is made of hex stops", () => {
-    for (const { hrRamp } of Object.values(CHART_PALETTES)) {
-      expect(hrRamp.every((c) => /^#[0-9a-f]{6}$/.test(c))).toBe(true);
+    for (const palette of Object.values(CHART_PALETTES)) {
+      expect(palette[name].every((c) => /^#[0-9a-f]{6}$/.test(c))).toBe(true);
     }
   });
 });
