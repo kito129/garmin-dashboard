@@ -70,11 +70,11 @@ export function NextWorkoutWidget() {
 }
 
 const STATE_STYLE: Partial<Record<WorkoutState, string>> = {
-  done: "bg-emerald-500",
-  longer: "bg-emerald-500",
-  partial: "bg-amber-500",
-  missed: "bg-red-500",
-  skipped: "bg-muted-foreground/40",
+  done: "bg-status-done",
+  longer: "bg-status-done",
+  partial: "bg-status-partial",
+  missed: "bg-status-missed",
+  skipped: "bg-status-skipped",
 };
 
 function DayDots({ workouts }: { workouts: WeekWorkout[] }) {
@@ -125,13 +125,13 @@ export function PlanWeekWidget() {
       </div>
       <p className="text-muted-foreground flex flex-wrap gap-2 text-xs">
         <span className="inline-flex items-center gap-1">
-          <span className="size-2 rounded-full bg-emerald-500" /> done
+          <span className="size-2 rounded-full bg-status-done" /> done
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="size-2 rounded-full bg-amber-500" /> partly
+          <span className="size-2 rounded-full bg-status-partial" /> partly
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="size-2 rounded-full bg-red-500" /> missed
+          <span className="size-2 rounded-full bg-status-missed" /> missed
         </span>
         <span className="inline-flex items-center gap-1">
           <span className="bg-background size-2 rounded-full border" /> to do

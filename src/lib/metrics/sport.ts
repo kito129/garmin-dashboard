@@ -1,5 +1,5 @@
-// Order matters: it is the stacking/legend order and maps onto the validated color slots
-// (--sport-* in globals.css), most frequent sports first.
+// Order matters: it is the stacking/legend order, most frequent sports first. Their colors are in
+// lib/chart-theme.ts (and as --sport-* CSS variables).
 export const SPORTS = ["running", "cycling", "hiking", "racket", "swimming", "strength", "mindbody", "other"] as const;
 export type Sport = (typeof SPORTS)[number];
 

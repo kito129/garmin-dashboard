@@ -140,7 +140,7 @@ const columns: ColumnDef<ActivityListItem>[] = [
               <TooltipContent className="max-w-xs whitespace-pre-line">{a.note.slice(0, 280)}</TooltipContent>
             </Tooltip>
           )}
-          {a.favorite && <Star className="size-3.5 shrink-0 fill-current text-amber-500" aria-label="Favorite" />}
+          {a.favorite && <Star className="size-3.5 shrink-0 fill-current text-status-favorite" aria-label="Favorite" />}
         </div>
       );
     },

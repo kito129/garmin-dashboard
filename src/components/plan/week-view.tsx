@@ -41,8 +41,8 @@ const STATE_VARIANT: Partial<Record<WorkoutState, "default" | "secondary" | "des
   skipped: "outline",
   today: "outline",
 };
-// The chart palette (lib/chart-theme.ts) carries these same hues as hex; keep them in step.
-const INTENSITY_DOT = { low: "bg-emerald-500", moderate: "bg-amber-500", high: "bg-red-500" } as const;
+// The intensity colors of the chart palette (lib/chart-theme.ts), as Tailwind utilities.
+const INTENSITY_DOT = { low: "bg-intensity-low", moderate: "bg-intensity-moderate", high: "bg-intensity-high" } as const;
 
 const dayLabel = (date: string) => format(new Date(`${date}T12:00:00`), "EEE d");
 const rangeLabel = (start: string, end: string) =>

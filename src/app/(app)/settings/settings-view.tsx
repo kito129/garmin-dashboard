@@ -125,7 +125,7 @@ function StatusCards({ data }: { data: Status }) {
             <dl>
               <Row label="Status">
                 <span className="inline-flex items-center gap-1.5">
-                  <CircleCheck className="size-4 text-green-600" aria-hidden /> Connected
+                  <CircleCheck className="size-4 text-status-success" aria-hidden /> Connected
                 </span>
               </Row>
               <Row label="Access token">

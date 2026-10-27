@@ -105,7 +105,7 @@ export function AiCoachCard() {
             <dl>
               <Row label="Ollama">
                 <span className="inline-flex items-center gap-1.5">
-                  <CircleCheck className="size-4 text-green-600" aria-hidden /> {ai.version}
+                  <CircleCheck className="size-4 text-status-success" aria-hidden /> {ai.version}
                   <span className="text-muted-foreground text-xs">· {ai.baseUrl}</span>
                 </span>
               </Row>
