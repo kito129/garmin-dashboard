@@ -107,16 +107,4 @@ Garmin Personal API ──► sync (src/lib/sync) ──► SQLite + FIT files (
   themselves are not sent.
 - `.env`, the database and FIT files are excluded from git and from the Docker image.
 - With `DASHBOARD_PASSWORD` set, every page and API route needs a sign-in (HttpOnly cookie). Use HTTPS
-  when exposing the app beyond your home network.
-
-## Troubleshooting
-
-| Symptom                                    | Fix                                                                              |
-| ------------------------------------------ | -------------------------------------------------------------------------------- |
-| "Garmin rejected the API key" (401/403)    | The key expired or was revoked. Create a new one, update `.env`, restart.        |
-| "Token request failed with 429"            | Garmin is rate-limiting. The app retries by itself; don't restart it in a loop.  |
-| "No detailed recording" on an activity     | It has no FIT file (for example a GPX import), or the file is still downloading. |
-| Health "today" is off by a day             | Set `TZ` to your time zone.                                                      |
-| AI: "Ollama is not reachable"              | Start Ollama. In Docker, check `OLLAMA_BASE_URL`.                                |
-| AI: "Model … is not installed"             | `ollama pull <model>`, or pick an installed one in **Settings > AI coach**.      |
-| AI: "Not enough memory"                    | Use a smaller model or lower `AI_NUM_CTX`.                                       |
+  when exposing the app beyond your home network. s
