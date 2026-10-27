@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { CHART_PALETTES } from "@/lib/chart-theme";
+import type { Sport } from "@/lib/metrics/sport";
 import type { Split } from "@/lib/metrics/splits";
-import { barAxisMin, splitBarSpec, splitBarsOption } from "./splits-bars";
+import { barAxisMin, splitBarSpec, splitBarsOption, type SplitBarMetric } from "./splits-bars";
+
+const specOf = (metric: SplitBarMetric, sport: Sport) => {
+  const spec = splitBarSpec(metric, sport);
+  if (!spec) throw new Error(`no ${metric} bars for ${sport}`);
+  return spec;
+};
 
 const split = (index: number, over: Partial<Split> = {}): Split => ({
   index,
@@ -21,7 +28,7 @@ const split = (index: number, over: Partial<Split> = {}): Split => ({
 
 describe("splitBarSpec", () => {
   it("measures pace in km/h but labels it as pace on foot", () => {
-    const spec = splitBarSpec("pace", "running");
+    const spec = specOf("pace", "running");
     const s = split(1, { avgSpeedMps: 1000 / 330 });
     expect(spec.value(s)).toBeCloseTo((1000 / 330) * 3.6);
     expect(spec.label(s)).toBe("5:30 /km");
@@ -29,31 +36,27 @@ describe("splitBarSpec", () => {
   });
 
   it("labels cycling as speed", () => {
-    const spec = splitBarSpec("pace", "cycling");
+    const spec = specOf("pace", "cycling");
     expect(spec.name).toBe("Speed");
     expect(spec.label(split(1, { avgSpeedMps: 10 }))).toBe("36.0 km/h");
   });
 
   it("uses the metric's own unit for heart rate, power and cadence", () => {
-    expect(splitBarSpec("hr", "running").label(split(1))).toBe("150 bpm");
-    expect(splitBarSpec("power", "running").label(split(1))).toBe("250 W");
-    expect(splitBarSpec("cadence", "running").label(split(1))).toBe("170 spm");
-    expect(splitBarSpec("cadence", "cycling").label(split(1))).toBe("170 rpm");
+    expect(specOf("hr", "running").label(split(1))).toBe("150 bpm");
+    expect(specOf("power", "running").label(split(1))).toBe("250 W");
+    expect(specOf("cadence", "running").label(split(1))).toBe("170 spm");
+    expect(specOf("cadence", "cycling").label(split(1))).toBe("170 rpm");
   });
 
   it("has no value, and a dash label, for a split without data", () => {
     const empty = split(1, { avgHr: null });
-    expect(splitBarSpec("hr", "running").value(empty)).toBeNull();
-    expect(splitBarSpec("hr", "running").label(empty)).toBe("–");
+    expect(specOf("hr", "running").value(empty)).toBeNull();
+    expect(specOf("hr", "running").label(empty)).toBe("–");
   });
 
-  it("colors every metric with its own palette color", () => {
-    for (const palette of Object.values(CHART_PALETTES)) {
-      expect(splitBarSpec("pace", "running").color(palette)).toBe(palette.metric.speed);
-      expect(splitBarSpec("hr", "running").color(palette)).toBe(palette.metric.hr);
-      expect(splitBarSpec("power", "running").color(palette)).toBe(palette.metric.power);
-      expect(splitBarSpec("cadence", "running").color(palette)).toBe(palette.metric.cadence);
-    }
+  it("has no bars for a metric the sport does not record", () => {
+    expect(splitBarSpec("cadence", "racket")).toBeNull();
+    expect(splitBarSpec("pace", "swimming")).toBeNull();
   });
 
   describe("average", () => {
@@ -63,23 +66,23 @@ describe("splitBarSpec", () => {
         split(2, { avgHr: 160, durationS: 100 }),
         split(3, { avgHr: 200, durationS: 50, partial: true }),
       ];
-      expect(splitBarSpec("hr", "running").average(splits)).toEqual({ value: 145, label: "145 bpm" });
+      expect(specOf("hr", "running").average(splits)).toEqual({ value: 145, label: "145 bpm" });
     });
 
     it("skips splits without a value", () => {
       const splits = [split(1, { avgPower: null }), split(2, { avgPower: 200 })];
-      expect(splitBarSpec("power", "running").average(splits)?.value).toBe(200);
+      expect(specOf("power", "running").average(splits)?.value).toBe(200);
     });
 
     it("is null when no full split has a value", () => {
-      expect(splitBarSpec("cadence", "running").average([split(1, { avgCadence: null })])).toBeNull();
-      expect(splitBarSpec("hr", "running").average([split(1, { partial: true })])).toBeNull();
-      expect(splitBarSpec("hr", "running").average([])).toBeNull();
+      expect(specOf("cadence", "running").average([split(1, { avgCadence: null })])).toBeNull();
+      expect(specOf("hr", "running").average([split(1, { partial: true })])).toBeNull();
+      expect(specOf("hr", "running").average([])).toBeNull();
     });
 
     it("reports the pace of the full splits for the pace bars", () => {
       const splits = [split(1), split(2), split(3, { avgSpeedMps: 1, partial: true })];
-      const average = splitBarSpec("pace", "running").average(splits);
+      const average = specOf("pace", "running").average(splits);
       expect(average?.label).toBe("5:30 /km");
       expect(average?.value).toBeCloseTo((1000 / 330) * 3.6);
     });

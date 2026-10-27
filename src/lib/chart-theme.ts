@@ -26,8 +26,8 @@ export type ChartPalette = {
   health: { hrv: string; hrvAvg: string; spo2: string; respiration: string; battery: string; steps: string; weight: string };
   // Fitness, fatigue and form of the training load model.
   training: { fitness: string; fatigue: string; form: string };
-  // Categorical slots for comparing activities (selection order).
-  series: string[];
+  // Categorical slots for comparing activities (selection order), one per activity MAX_COMPARE allows.
+  series: [string, string, string];
   // Sleep stages are nominal: four hues that stay apart as stacked neighbours.
   sleep: { deep: string; light: string; rem: string; awake: string };
   // Stress levels are ordinal: one ramp, rest -> high (anchor flips in dark mode).
@@ -93,7 +93,7 @@ function build(mode: Mode): ChartPalette {
       weight: mark("blueGrey"),
     },
     training: { fitness: mark("indigo"), fatigue: mark("orange"), form: mark("teal") },
-    series: [mark("blue"), mark("deepOrange"), mark("green"), mark("amber")],
+    series: [mark("blue"), mark("deepOrange"), mark("green")],
     sleep: { deep: mark("indigo"), light: mark("lightBlue"), rem: mark("purple"), awake: mark("amber") },
     stress: ramp("orange", [200, 400, 700, 900], [900, 700, 400, 200]) as ChartPalette["stress"],
     phase: { taper, base, build: buildUp, peak },

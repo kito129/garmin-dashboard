@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CHART_PALETTES, type ChartPalette } from "./chart-theme";
-import { paletteVars } from "./palette-css";
+import { paletteColors } from "./palette-css";
 
 const modes = Object.entries(CHART_PALETTES) as [string, ChartPalette][];
 
@@ -46,7 +46,7 @@ const hueGap = (a: string, b: string) => {
 };
 
 describe.each(modes)("%s palette", (_mode, p) => {
-  const vars = paletteVars(p);
+  const vars = paletteColors(p);
 
   it("is made of hex colors", () => {
     for (const value of Object.values(vars)) expect(value).toMatch(/^#[0-9a-f]{6}$/i);
@@ -116,7 +116,7 @@ describe.each(modes)("%s palette", (_mode, p) => {
 
 describe("palette", () => {
   it("defines the same colors in both modes", () => {
-    expect(Object.keys(paletteVars(CHART_PALETTES.light))).toEqual(Object.keys(paletteVars(CHART_PALETTES.dark)));
+    expect(Object.keys(paletteColors(CHART_PALETTES.light))).toEqual(Object.keys(paletteColors(CHART_PALETTES.dark)));
   });
 
   it("gives each metric one color across the app", () => {

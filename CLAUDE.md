@@ -54,7 +54,7 @@ New route handlers or pages need `next typegen` (part of `npm run typecheck`) be
 **UI:**
 - `src/app/(app)/*` are the pages (dashboard, activities, compare, trends, health, plan, coach, settings); `src/components/ui` is shadcn.
 - Dashboard widgets are declared in `components/dashboard/registry.tsx` and typed by `lib/dashboard-layout.ts`; the layout is saved server-side.
-- Colors live in one place, `lib/chart-theme.ts` (Material hues from `lib/material.ts`, one hue per concept). ECharts draws on canvas and reads that palette directly; `<ColorTokens />` in the root layout turns the same palette into CSS variables (`--sport-running`, `--status-done`, ...), and `globals.css` maps them to Tailwind utilities (`bg-status-done`). Never write a hex or a Tailwind palette class (`bg-red-500`) for a data color: add it to the palette. Chart option builders (`components/charts/*-option.ts`, `splits-bars.ts`) are pure functions and are unit tested.
+- Colors live in one place, `lib/chart-theme.ts` (Material hues from `lib/material.ts`, one hue per concept). ECharts draws on canvas and reads that palette directly; `<ColorTokens />` in the root layout turns the groups HTML reads (sport, metric, series, intensity, status) into CSS variables (`--sport-running`, `--status-done`, ...), and `globals.css` maps them to Tailwind utilities (`bg-status-done`; `palette-css.test.ts` keeps that list complete). Never write a hex or a Tailwind palette class (`bg-red-500`) for a data color: add it to the palette. Chart option builders (`components/charts/*-option.ts`, `splits-bars.ts`) are pure functions and are unit tested.
 - Client data fetching goes through TanStack Query hooks in `src/hooks`.
 
 ## Conventions

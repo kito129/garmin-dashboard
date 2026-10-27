@@ -40,54 +40,50 @@ function durationWeightedMean(splits: Split[], pick: (s: Split) => number | null
   return time ? sum / time : null;
 }
 
-function streamSpec(
-  key: "hr" | "power" | "cadence",
-  sport: Sport,
-  pick: (s: Split) => number | null,
-  color: SplitBarSpec["color"],
-  name: string,
-): SplitBarSpec {
-  const format = metricsFor(sport).find((m) => m.key === key)?.format ?? ((v: number) => String(Math.round(v)));
+// Name, color and number format of a bar are those of the metric's stream panel (stream-panels.ts), so
+// a split chart and the panels of the same activity never disagree.
+const PICK: Record<Exclude<SplitBarMetric, "pace">, (s: Split) => number | null> = {
+  hr: (s) => s.avgHr,
+  power: (s) => s.avgPower,
+  cadence: (s) => s.avgCadence,
+};
+
+// Null when the sport has no such metric (no cadence for racket sports, no pace for swimming).
+export function splitBarSpec(metric: SplitBarMetric, sport: Sport): SplitBarSpec | null {
+  const panels = metricsFor(sport);
+  if (metric === "pace") {
+    const panel = panels.find((m) => m.key === "pace" || m.key === "speed");
+    if (!panel) return null;
+    return {
+      name: panel.label,
+      caption: `Average ${panel.label.toLowerCase()} per split · longer bar is faster`,
+      color: panel.color,
+      // Bar length is speed (km/h), so a longer bar is a faster split; the label shows pace for foot sports.
+      value: (s) => (s.avgSpeedMps === null ? null : s.avgSpeedMps * 3.6),
+      label: (s) => formatSportSpeed(sport, s.avgSpeedMps),
+      average: (splits) => {
+        const mps = averageSpeedMps(splits);
+        return mps === null ? null : { value: mps * 3.6, label: formatSportSpeed(sport, mps) };
+      },
+    };
+  }
+  const panel = panels.find((m) => m.key === metric);
+  if (!panel) return null;
+  const pick = PICK[metric];
   return {
-    name,
-    caption: `Average ${name.toLowerCase()} per split`,
-    color,
+    name: panel.label,
+    caption: `Average ${panel.label.toLowerCase()} per split`,
+    color: panel.color,
     value: pick,
     label: (s) => {
       const v = pick(s);
-      return v === null ? NO_VALUE : format(v);
+      return v === null ? NO_VALUE : panel.format(v);
     },
     average: (splits) => {
       const value = durationWeightedMean(splits, pick);
-      return value === null ? null : { value, label: format(value) };
+      return value === null ? null : { value, label: panel.format(value) };
     },
   };
-}
-
-export function splitBarSpec(metric: SplitBarMetric, sport: Sport): SplitBarSpec {
-  switch (metric) {
-    case "pace": {
-      const name = sport === "cycling" ? "Speed" : "Pace";
-      return {
-        name,
-        caption: `Average ${name.toLowerCase()} per split · longer bar is faster`,
-        color: (p) => p.metric.speed,
-        // Bar length is speed (km/h), so a longer bar is a faster split; the label shows pace for foot sports.
-        value: (s) => (s.avgSpeedMps === null ? null : s.avgSpeedMps * 3.6),
-        label: (s) => formatSportSpeed(sport, s.avgSpeedMps),
-        average: (splits) => {
-          const mps = averageSpeedMps(splits);
-          return mps === null ? null : { value: mps * 3.6, label: formatSportSpeed(sport, mps) };
-        },
-      };
-    }
-    case "hr":
-      return streamSpec("hr", sport, (s) => s.avgHr, (p) => p.metric.hr, "Heart rate");
-    case "power":
-      return streamSpec("power", sport, (s) => s.avgPower, (p) => p.metric.power, "Power");
-    case "cadence":
-      return streamSpec("cadence", sport, (s) => s.avgCadence, (p) => p.metric.cadence, "Cadence");
-  }
 }
 
 // The bars start below the smallest value so that a few percent between splits is still visible.
@@ -103,14 +99,12 @@ function splitTooltip(split: Split, splits: Split[], sport: Sport, palette: Char
   const delta = pace !== null && averageMps && sport !== "cycling" ? Math.round(pace - paceSeconds(averageMps)!) : null;
   const rows = BAR_METRICS.map((m) => {
     const spec = splitBarSpec(m, sport);
-    return spec.value(split) === null ? "" : tooltipRow(spec.color(palette), spec.name, spec.label(split), palette);
+    return !spec || spec.value(split) === null ? "" : tooltipRow(spec.color(palette), spec.name, spec.label(split), palette);
   }).join("");
-  const elevation = tooltipRow(
-    palette.metric.alt,
-    "Elevation",
-    `+${Math.round(split.elevGainM)} / −${Math.round(split.elevLossM)} m`,
-    palette,
-  );
+  const alt = metricsFor(sport).find((m) => m.key === "alt");
+  const elevation = alt
+    ? tooltipRow(alt.color(palette), alt.label, `+${Math.round(split.elevGainM)} / −${Math.round(split.elevLossM)} m`, palette)
+    : "";
   const note =
     delta !== null && delta !== 0
       ? `<div style="color:${palette.muted}">${delta > 0 ? "+" : "−"}${Math.abs(delta)}s vs average</div>`
@@ -132,8 +126,9 @@ export function splitBarsOption({
   metric: SplitBarMetric;
   palette: ChartPalette;
 }): EChartsOption {
-  const axis = axisStyle(palette);
   const spec = splitBarSpec(metric, sport);
+  if (!spec) return baseOption(palette);
+  const axis = axisStyle(palette);
   const color = spec.color(palette);
   const average = spec.average(splits);
   const labelled = splits.length <= MAX_LABELLED;

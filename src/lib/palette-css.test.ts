@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CHART_PALETTES } from "./chart-theme";
-import { paletteCss, paletteVars } from "./palette-css";
+import { paletteColors, paletteCss, paletteVars } from "./palette-css";
 
 const light = paletteVars(CHART_PALETTES.light);
+const everything = paletteColors(CHART_PALETTES.light);
 
 describe("paletteVars", () => {
   it("names a color after its group and key", () => {
@@ -13,14 +14,15 @@ describe("paletteVars", () => {
     expect(light["--intensity-low"]).toBe(CHART_PALETTES.light.intensity.low);
   });
 
-  it("writes camelCase keys in kebab case", () => {
-    expect(light["--health-hrv-avg"]).toBe(CHART_PALETTES.light.health.hrvAvg);
-  });
-
   it("numbers lists from 1", () => {
     expect(light["--series-1"]).toBe(CHART_PALETTES.light.series[0]);
-    expect(light["--stress-4"]).toBe(CHART_PALETTES.light.stress[3]);
-    expect(light["--heatmap-ramp-3"]).toBe(CHART_PALETTES.light.heatmap.ramp[2]);
+    expect(light["--series-3"]).toBe(CHART_PALETTES.light.series[2]);
+  });
+
+  it("only sets the groups that HTML reads; the others are drawn on canvas", () => {
+    expect(light["--health-hrv"]).toBeUndefined();
+    expect(light["--heatmap-ramp-1"]).toBeUndefined();
+    expect(Object.keys(everything).length).toBeGreaterThan(Object.keys(light).length);
   });
 
   it("leaves the card and text colors to the shadcn tokens", () => {
@@ -49,7 +51,9 @@ describe("globals.css", () => {
     }
   });
 
-  it("does not set palette colors by hand any more", () => {
-    for (const name of Object.keys(light)) expect(css, name).not.toMatch(new RegExp(`^\\s*${name}:`, "m"));
+  it("has no mapping for a variable that is not set", () => {
+    const mapped = [...css.matchAll(/--color-([a-z0-9-]+): var\(--\1\);/g)].map((m) => `--${m[1]}`);
+    const palette = mapped.filter((name) => name in everything);
+    for (const name of palette) expect(light, name).toHaveProperty([name]);
   });
 });

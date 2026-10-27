@@ -47,6 +47,8 @@ function SplitsPanel({
   const spec = splitBarSpec(bars, sport);
   const withProfile = profile !== null && hasProfile(profile, streams, sport);
 
+  if (!spec) return null;
+
   return (
     <>
       {withProfile && profileOption && (
@@ -85,7 +87,7 @@ export function SplitsCard({ streams, sport, distanceM }: { streams: Streams; sp
   // Elevation always has its tab (profile plus heart rate bars); power and cadence only when recorded.
   const profiles: SplitsMetric[] = ["alt", ...(["power", "cadence"] as const).filter((m) => hasProfile(m, streams, sport))];
   const tabs: SplitsTab[] = [
-    { key: "pace", label: splitBarSpec("pace", sport).name, profile: null, bars: "pace" },
+    { key: "pace", label: splitBarSpec("pace", sport)?.name ?? "Pace", profile: null, bars: "pace" },
     ...profiles.map((profile) => ({
       key: profile,
       label: profileLabel(profile, sport) ?? profile,

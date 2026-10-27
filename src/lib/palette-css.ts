@@ -5,9 +5,9 @@ const CHROME: (keyof ChartPalette)[] = ["surface", "text", "textSecondary", "mut
 
 const kebab = (key: string) => key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
-// Every palette color as a CSS variable: sport.running -> --sport-running, hrvAvg -> --health-hrv-avg,
+// Every palette color under a variable name: sport.running -> --sport-running, hrvAvg -> --health-hrv-avg,
 // and a list is numbered from 1 (series[0] -> --series-1, heatmap.ramp[2] -> --heatmap-ramp-3).
-export function paletteVars(palette: ChartPalette): Record<string, string> {
+export function paletteColors(palette: ChartPalette): Record<string, string> {
   const vars: Record<string, string> = {};
   const add = (name: string, value: unknown) => {
     if (typeof value === "string") vars[`--${name}`] = value;
@@ -20,6 +20,16 @@ export function paletteVars(palette: ChartPalette): Record<string, string> {
     if (!CHROME.includes(group as keyof ChartPalette)) add(kebab(group), value);
   }
   return vars;
+}
+
+// The groups HTML reads: sport icons and dots, the zone bars (--metric-*), compare marks, and the
+// status and intensity utilities (bg-status-done). The rest is only drawn on canvas.
+const EXPOSED = ["sport", "metric", "series", "intensity", "status"];
+
+export function paletteVars(palette: ChartPalette): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(paletteColors(palette)).filter(([name]) => EXPOSED.some((group) => name.startsWith(`--${group}-`))),
+  );
 }
 
 const block = (selector: string, vars: Record<string, string>) =>
