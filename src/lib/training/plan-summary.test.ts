@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { ActivityForSummary, PlannedForSummary } from "./compliance";
-import { calibrate } from "./estimate";
+import { calibrate } from "./vdot";
 import { phaseBands, summarizePlan, weekIndexAt, type PlanSummaryInput } from "./plan-summary";
-import type { PlanSkeleton, SkeletonWeek } from "./skeleton";
+import type { PlanSkeleton, SkeletonWeek } from "./plan-structure";
 
 const workout = (id: number, date: string, over: Partial<PlannedForSummary> = {}): PlannedForSummary => ({
   id,

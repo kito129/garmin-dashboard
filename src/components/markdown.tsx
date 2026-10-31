@@ -1,6 +1,6 @@
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 // Styles for model-written Markdown (no typography plugin in this project). Links open in a new tab.
 const components: Components = {

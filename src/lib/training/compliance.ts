@@ -1,5 +1,5 @@
 import type { Sport } from "../metrics/sport";
-import { type Calibration, estimateLoad, type Intensity } from "./estimate";
+import { type Calibration, estimateLoad, type Intensity } from "./vdot";
 import type { Match, MatchActivity, MatchPlanned } from "./match";
 
 export type WorkoutState = "done" | "partial" | "longer" | "missed" | "skipped" | "today" | "upcoming";

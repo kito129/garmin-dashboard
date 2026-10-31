@@ -6,8 +6,6 @@ import type { Db } from "../db";
 import { activities, healthDays } from "../db/schema";
 import { getState, setState } from "./state";
 
-export { addDays };
-
 export const HEALTH_KINDS = ["summary", "sleep", "hrv", "weight"] as const;
 export type HealthKind = (typeof HEALTH_KINDS)[number];
 

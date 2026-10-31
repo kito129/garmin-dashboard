@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 export type Stat = { label: string; value: string; sub?: string };
 

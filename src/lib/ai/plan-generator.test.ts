@@ -3,9 +3,8 @@ import { describe, expect, it } from "vitest";
 import { createDb, type Db } from "../db";
 import { createBuiltPlan, weekContext } from "../queries/plan-builder";
 import { getPlan, listWorkouts } from "../queries/plans";
-import { WEEKDAYS, type PlanInputs } from "../training/plan-schemas";
-import type { PlanSkeleton } from "../training/skeleton";
-import { templateWeek } from "../training/templates";
+import { WEEKDAYS, type PlanInputs } from "../training/schemas";
+import { type PlanSkeleton, templateWeek } from "../training/plan-structure";
 import { type GenerationState, generatePlan } from "./plan-generator";
 import type { PreparedModel } from "./provider";
 

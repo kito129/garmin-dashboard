@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createDb } from "../db";
 import { activities, healthDays } from "../db/schema";
-import { addDays, dateChunks, HEALTH_KINDS, type HealthFetcher, type HealthKind, syncHealth } from "./health";
+import { addDays } from "../dates";
+import { dateChunks, HEALTH_KINDS, type HealthFetcher, type HealthKind, syncHealth } from "./health";
 
 describe("dateChunks", () => {
   it("splits an inclusive range into windows of at most maxDays", () => {

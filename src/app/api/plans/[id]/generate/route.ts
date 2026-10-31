@@ -1,10 +1,12 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { aiErrorResponse } from "@/lib/ai/errors";
+import type { GenerationState } from "@/lib/ai/plan-generator";
 import { startPlanGeneration } from "@/lib/ai/plan-generator";
 import { busy, notFound, readBody, routeId } from "@/lib/http";
+import { cancelAiJob } from "@/lib/jobs/ai-job";
 import { fillPlanFromTemplate } from "@/lib/queries/plan-builder";
-import { getPlan } from "@/lib/queries/plans";
+import { getPlan, updatePlan } from "@/lib/queries/plans";
 
 const request = z.object({
   mode: z.enum(["template", "ai"]),
@@ -28,4 +30,16 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/plans/[id]/
   } catch (e) {
     return aiErrorResponse(e);
   }
+}
+
+// Stops an AI generation. The weeks already written stay; the rest can be resumed later.
+export async function DELETE(_request: NextRequest, ctx: RouteContext<"/api/plans/[id]/generate">) {
+  const id = await routeId(ctx);
+  const plan = getPlan(id);
+  if (!plan) return notFound("Plan");
+  const stopped = cancelAiJob(`plan:${id}`);
+  // A job that died with its process still says "running": mark it so the page offers Resume.
+  const generation = plan.generation as GenerationState | null;
+  if (!stopped && generation?.status === "running") updatePlan(id, { generation: { ...generation, status: "cancelled", finishedAt: Date.now() } });
+  return Response.json({ stopped });
 }

@@ -1,9 +1,9 @@
 import { aiErrorResponse } from "@/lib/ai/errors";
 import { startPlanGeneration } from "@/lib/ai/plan-generator";
-import { busy, notFound, readBody } from "@/lib/http";
+import { notFound, readBody } from "@/lib/http";
 import { createBuiltPlan, fillPlanFromTemplate } from "@/lib/queries/plan-builder";
 import { activatePlan, getGoal, getPlan } from "@/lib/queries/plans";
-import { buildRequest } from "@/lib/training/build-schemas";
+import { buildRequest } from "@/lib/training/schemas";
 
 // Creates a plan from the builder's answers and fills it from templates, or starts the AI coach
 // writing it in the background from the same skeleton.

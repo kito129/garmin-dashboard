@@ -3,7 +3,7 @@ import { badRequest, DATE_RE, notFound, readBody, routeId } from "@/lib/http";
 import { activityExists } from "@/lib/queries/annotations";
 import { resolveWorkout } from "@/lib/queries/planning";
 import { createWorkout, getPlan, listWorkouts } from "@/lib/queries/plans";
-import { workoutInput } from "@/lib/training/plan-schemas";
+import { workoutInput } from "@/lib/training/schemas";
 
 export async function GET(request: NextRequest, ctx: RouteContext<"/api/plans/[id]/workouts">) {
   const id = await routeId(ctx);

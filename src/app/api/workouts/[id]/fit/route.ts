@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { download, notFound, routeId } from "@/lib/http";
 import { planIsTrail } from "@/lib/queries/plan-builder";
 import { getPlan, getWorkout } from "@/lib/queries/plans";
-import { encodeWorkout, workoutFileName } from "@/lib/training/fit-export";
+import { encodeWorkout, workoutFileName } from "@/lib/training/export";
 
 export async function GET(_request: NextRequest, ctx: RouteContext<"/api/workouts/[id]/fit">) {
   const w = getWorkout(await routeId(ctx));

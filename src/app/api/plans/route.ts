@@ -2,7 +2,7 @@ import { z } from "zod";
 import { notFound, readBody } from "@/lib/http";
 import { planningOverview } from "@/lib/queries/planning";
 import { activatePlan, createPlan, getGoal } from "@/lib/queries/plans";
-import { planInput } from "@/lib/training/plan-schemas";
+import { planInput } from "@/lib/training/schemas";
 
 // The active plan, every plan and every goal.
 export async function GET() {

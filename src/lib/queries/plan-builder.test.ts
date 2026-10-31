@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createDb } from "../db";
-import type { PlanInputs } from "../training/plan-schemas";
-import type { PlanSkeleton } from "../training/skeleton";
+import type { PlanInputs } from "../training/schemas";
+import type { PlanSkeleton } from "../training/plan-structure";
 import { createBuiltPlan, fillPlanFromTemplate, fillWeekFromTemplate } from "./plan-builder";
 import { createGoal, createWorkout, getPlan, listWorkouts, updateWorkout } from "./plans";
 

@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { notFound, readBody, routeId } from "@/lib/http";
 import { deleteGoal, getGoal, updateGoal } from "@/lib/queries/plans";
-import { goalPatch } from "@/lib/training/plan-schemas";
+import { goalPatch } from "@/lib/training/schemas";
 
 export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/goals/[id]">) {
   const id = await routeId(ctx);

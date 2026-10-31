@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { PlanInputs } from "./plan-schemas";
-import type { SkeletonWeek } from "./skeleton";
+import type { PlanInputs } from "./schemas";
+import type { SkeletonWeek } from "./plan-structure";
 import { type DraftWorkout, validateWeek, type ValidationContext } from "./validate";
 
 const week: SkeletonWeek = {

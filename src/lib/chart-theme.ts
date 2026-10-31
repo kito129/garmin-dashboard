@@ -1,7 +1,7 @@
 import { MARK_TONES, MATERIAL, type Hue } from "./material";
 import type { Sport } from "./metrics/sport";
-import type { Intensity } from "./training/estimate";
-import type { Phase } from "./training/skeleton";
+import type { Intensity } from "./training/vdot";
+import type { Phase } from "./training/plan-structure";
 
 // The one place colors are decided. Charts draw on canvas and cannot read CSS variables, so they read
 // this palette directly; everything else gets the same values as CSS variables, generated from it by

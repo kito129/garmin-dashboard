@@ -18,8 +18,8 @@ import { fetchJson } from "@/lib/api";
 import { SPORT_LABELS, SPORTS, type Sport } from "@/lib/metrics/sport";
 import type { WeekActivity } from "@/lib/queries/planning";
 import type { PlannedWorkout } from "@/lib/queries/plans";
-import type { Intensity } from "@/lib/training/estimate";
-import { goalKind, type PlanGoal } from "@/lib/training/skeleton";
+import type { Intensity } from "@/lib/training/vdot";
+import { goalKind, type PlanGoal } from "@/lib/training/plan-structure";
 import { DEFAULT_INTENSITY, describeSteps, expandSpec, KIND_LABELS, KINDS, SPEC_ZONES, type SpecZone, type WorkoutSpec } from "@/lib/training/workout";
 
 const ZONE_LABELS: Record<SpecZone, string> = {

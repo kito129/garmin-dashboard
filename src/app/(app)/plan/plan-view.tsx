@@ -27,7 +27,7 @@ import { periodStart } from "@/lib/metrics/load";
 import { formatDate } from "@/lib/metrics/units";
 import type { PlanningOverview } from "@/lib/queries/planning";
 import type { Plan } from "@/lib/queries/plans";
-import type { PlanSkeleton } from "@/lib/training/skeleton";
+import type { PlanSkeleton } from "@/lib/training/plan-structure";
 import { PlanOverview } from "./plan-overview";
 
 const STATUS_LABEL: Record<Plan["status"], string> = { draft: "Draft", active: "Active", archived: "Archived" };
@@ -37,7 +37,9 @@ function usePlanAction() {
   const router = useRouter();
   return useMutation({
     mutationFn: ({ id, action }: { id: number; action: "activate" | "archive" | "delete" }) =>
-      fetchJson(action === "delete" ? `/api/plans/${id}` : `/api/plans/${id}/${action}`, { method: action === "delete" ? "DELETE" : "POST" }),
+      action === "delete"
+        ? fetchJson(`/api/plans/${id}`, { method: "DELETE" })
+        : fetchJson(`/api/plans/${id}`, { method: "PATCH", body: JSON.stringify({ action }) }),
     onSuccess: (_, { action }) => {
       refresh();
       if (action === "delete") router.push("/plan");

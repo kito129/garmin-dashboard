@@ -7,9 +7,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { todayLocal } from "@/lib/dates";
-import { INTENSITIES, INTENSITY_LABEL } from "@/lib/training/estimate";
+import { INTENSITIES, INTENSITY_LABEL } from "@/lib/training/vdot";
 import type { PlanSummary } from "@/lib/training/plan-summary";
-import { PHASE_LABEL, type Phase } from "@/lib/training/skeleton";
+import { PHASE_LABEL, type Phase } from "@/lib/training/plan-structure";
 
 const VIEWS = {
   volume: {

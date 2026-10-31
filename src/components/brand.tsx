@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 export const APP_NAME = "Risotto Racing Coach";
 export const APP_SHORT_NAME = "RRC";

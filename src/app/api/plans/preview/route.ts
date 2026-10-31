@@ -1,7 +1,7 @@
 import { notFound, readBody } from "@/lib/http";
 import { previewPlan } from "@/lib/queries/plan-builder";
 import { getGoal } from "@/lib/queries/plans";
-import { buildInput } from "@/lib/training/build-schemas";
+import { buildInput } from "@/lib/training/schemas";
 
 // The skeleton a plan would get, without saving anything.
 export async function POST(request: Request) {

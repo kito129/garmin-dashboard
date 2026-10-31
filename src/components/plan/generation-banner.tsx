@@ -11,7 +11,7 @@ import { isGenerating, useRefreshPlanning } from "@/hooks/use-planning";
 import type { GenerationState } from "@/lib/ai/plan-generator";
 import { ApiError, fetchJson } from "@/lib/api";
 import type { Plan } from "@/lib/queries/plans";
-import type { PlanSkeleton } from "@/lib/training/skeleton";
+import type { PlanSkeleton } from "@/lib/training/plan-structure";
 
 // Where the AI coach is with writing this plan, and what to do if it stopped.
 export function GenerationBanner({ plan }: { plan: Plan }) {
@@ -30,7 +30,7 @@ export function GenerationBanner({ plan }: { plan: Plan }) {
   const act = useMutation({
     mutationFn: (action: "resume" | "template" | "cancel") =>
       action === "cancel"
-        ? fetchJson(`/api/plans/${plan.id}/generate/cancel`, { method: "POST" })
+        ? fetchJson(`/api/plans/${plan.id}/generate`, { method: "DELETE" })
         : fetchJson(`/api/plans/${plan.id}/generate`, { method: "POST", body: JSON.stringify(action === "resume" ? { mode: "ai" } : { mode: "template", weeks: pending }) }),
     onSuccess: (_, action) => {
       refresh();

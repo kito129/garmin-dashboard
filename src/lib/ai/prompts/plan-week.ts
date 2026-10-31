@@ -1,6 +1,6 @@
 import { SPORT_LABELS, type Sport } from "../../metrics/sport";
 import { formatDuration } from "../../metrics/units";
-import { WEEKDAYS } from "../../training/plan-schemas";
+import { WEEKDAYS } from "../../training/schemas";
 import type { DraftWorkout } from "../../training/validate";
 import { KINDS, SPEC_ZONES } from "../../training/workout";
 import type { AthleteProfile } from "../profile";

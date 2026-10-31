@@ -20,7 +20,7 @@ import { toolLabel } from "@/lib/ai/tool-labels";
 import { fetchJson } from "@/lib/api";
 import { formatDate } from "@/lib/metrics/units";
 import type { Thread } from "@/lib/queries/coach";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { THREADS_KEY } from "../coach-view";
 
 type Part = UIMessage["parts"][number];

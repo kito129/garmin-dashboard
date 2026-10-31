@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { SPORTS, type Sport } from "../metrics/sport";
 import { formatDuration } from "../metrics/units";
-import type { Intensity } from "./estimate";
+import type { Intensity } from "./vdot";
 import { PACE_ZONES, type PaceZone, type Paces } from "./vdot";
 
 // How a planned workout is described. A compact spec ("5 × 3 min at I pace, 2 min easy") is what

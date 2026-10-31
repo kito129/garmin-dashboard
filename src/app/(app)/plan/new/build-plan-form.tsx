@@ -24,9 +24,8 @@ import { SPORT_LABELS, SPORTS, type Sport } from "@/lib/metrics/sport";
 import { formatMinutes } from "@/lib/metrics/units";
 import type { PlanningOverview } from "@/lib/queries/planning";
 import type { Plan } from "@/lib/queries/plans";
-import { buildInput } from "@/lib/training/build-schemas";
-import { type FixedSession, type PlanInputs, WEEKDAYS } from "@/lib/training/plan-schemas";
-import { PHASE_LABEL, type PlanSkeleton } from "@/lib/training/skeleton";
+import { buildInput, type FixedSession, type PlanInputs, WEEKDAYS } from "@/lib/training/schemas";
+import { PHASE_LABEL, type PlanSkeleton } from "@/lib/training/plan-structure";
 
 const SUPPORT_SPORTS: Sport[] = ["cycling", "swimming", "hiking", "running"];
 const nextMonday = () => addDays(periodStart(todayLocal(), "week"), 7);

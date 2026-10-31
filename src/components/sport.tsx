@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { SPORT_LABELS, type Sport } from "@/lib/metrics/sport";
 import { typeLabel } from "@/lib/metrics/sport";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 export const SPORT_ICONS: Record<Sport, LucideIcon> = {
   running: Footprints,

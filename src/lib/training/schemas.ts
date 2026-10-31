@@ -30,6 +30,7 @@ export const planInput = z
   })
   .refine((p) => p.endDate >= p.startDate, { message: "The plan must end after it starts", path: ["endDate"] });
 export const planPatch = z.object({
+  action: z.enum(["activate", "archive"]).optional(),
   name: z.string().trim().min(1).max(80).optional(),
   goalId: z.number().int().nullish(),
   startDate: DATE.optional(),
@@ -83,3 +84,15 @@ export const planInputs = z.object({
 
 export type FixedSession = z.infer<typeof fixedSession>;
 export type PlanInputs = z.infer<typeof planInputs>;
+
+// --- Build request (plan builder sends name, goal, dates + wizard answers) -----------------------
+
+// What the plan builder sends: the plan's name, goal and dates plus the wizard's answers.
+export const buildInput = planInput.and(z.object({ inputs: planInputs }));
+export const buildRequest = buildInput.and(
+  z.object({
+    mode: z.enum(["template", "ai"]),
+    activate: z.boolean().optional(),
+  }),
+);
+export type BuildInput = z.infer<typeof buildInput>;

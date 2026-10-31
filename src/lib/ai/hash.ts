@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 // JSON with sorted keys and without null/undefined values, so the same data always gives the same
 // string no matter how the object was built.
-export function stableStringify(value: unknown): string {
+function stableStringify(value: unknown): string {
   if (value === null || value === undefined) return "null";
   if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
   if (typeof value === "object") {

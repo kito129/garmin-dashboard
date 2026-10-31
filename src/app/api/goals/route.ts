@@ -1,6 +1,6 @@
 import { readBody } from "@/lib/http";
 import { createGoal, listGoals } from "@/lib/queries/plans";
-import { goalInput } from "@/lib/training/plan-schemas";
+import { goalInput } from "@/lib/training/schemas";
 
 export async function GET() {
   return Response.json(listGoals());

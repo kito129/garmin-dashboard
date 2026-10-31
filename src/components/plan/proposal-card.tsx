@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useRefreshPlanning } from "@/hooks/use-planning";
 import { fetchJson } from "@/lib/api";
 import type { ApplyResult, ProposalView } from "@/lib/queries/proposals";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 export const PROPOSALS_KEY = ["proposals"];
 
@@ -24,7 +24,7 @@ export function ProposalCard({ id, initial, compact = false }: { id: number; ini
     refresh();
   };
   const apply = useMutation({
-    mutationFn: () => fetchJson<ApplyResult>(`/api/proposals/${id}/apply`, { method: "POST" }),
+    mutationFn: () => fetchJson<ApplyResult>(`/api/proposals/${id}`, { method: "PATCH", body: JSON.stringify({ action: "apply" }) }),
     onSuccess: (r) => {
       done();
       if (r.skipped.length) toast.warning(`Applied ${r.applied} change${r.applied === 1 ? "" : "s"}; skipped ${r.skipped.length}`, { description: r.skipped.map((s) => `${s.change}: ${s.reason}`).join("\n") });
@@ -32,7 +32,7 @@ export function ProposalCard({ id, initial, compact = false }: { id: number; ini
     },
     onError: (e) => toast.error(e.message),
   });
-  const dismiss = useMutation({ mutationFn: () => fetchJson(`/api/proposals/${id}/dismiss`, { method: "POST" }), onSuccess: done });
+  const dismiss = useMutation({ mutationFn: () => fetchJson(`/api/proposals/${id}`, { method: "PATCH", body: JSON.stringify({ action: "dismiss" }) }), onSuccess: done });
 
   if (!p) return null;
   const pending = p.status === "pending";

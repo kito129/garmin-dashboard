@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { download, notFound, routeId } from "@/lib/http";
 import { getGoal, getPlan, listWorkouts } from "@/lib/queries/plans";
-import { planCalendar } from "@/lib/training/ics";
+import { planCalendar } from "@/lib/training/export";
 
 // A download rather than a subscription URL: calendar apps cannot get past the dashboard password.
 export async function GET(_request: NextRequest, ctx: RouteContext<"/api/plans/[id]/ics">) {

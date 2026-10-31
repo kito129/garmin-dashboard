@@ -13,7 +13,7 @@ import { planWeek } from "../queries/planning";
 import { getActivePlan, getGoal } from "../queries/plans";
 import { createProposal, describeChanges, unknownWorkouts } from "../queries/proposals";
 import { proposalChanges } from "../training/proposals";
-import type { PlanSkeleton } from "../training/skeleton";
+import type { PlanSkeleton } from "../training/plan-structure";
 import { describeSteps } from "../training/workout";
 import { buildActivityContext, summarizeActivity } from "./context/activity";
 import { athleteProfile } from "./profile";

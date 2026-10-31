@@ -3,7 +3,7 @@ import { addDays } from "../dates";
 import { getDb, type Db } from "../db";
 import { type PlannedWorkoutRow, plannedWorkouts, type TrainingGoalRow, type TrainingPlanRow, trainingGoals, trainingPlans } from "../db/schema";
 import type { Sport } from "../metrics/sport";
-import type { GoalInput, PlanInput, WorkoutInput } from "../training/plan-schemas";
+import type { GoalInput, PlanInput, WorkoutInput } from "../training/schemas";
 import type { WorkoutSpec, WorkoutStep } from "../training/workout";
 
 export type Goal = TrainingGoalRow;

@@ -3,7 +3,7 @@ import { notFound, readBody, routeId } from "@/lib/http";
 import { activityExists } from "@/lib/queries/annotations";
 import { resolveWorkout } from "@/lib/queries/planning";
 import { deleteWorkout, getPlan, getWorkout, updateWorkout } from "@/lib/queries/plans";
-import { workoutPatch } from "@/lib/training/plan-schemas";
+import { workoutPatch } from "@/lib/training/schemas";
 
 export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/workouts/[id]">) {
   const id = await routeId(ctx);

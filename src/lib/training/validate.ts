@@ -1,9 +1,9 @@
 import { addDays, daysBetween } from "../dates";
 import { SPORT_LABELS, type Sport } from "../metrics/sport";
-import type { Intensity } from "./estimate";
-import type { PlanInputs } from "./plan-schemas";
-import { WEEKDAYS } from "./plan-schemas";
-import type { SkeletonWeek } from "./skeleton";
+import type { Intensity } from "./vdot";
+import type { PlanInputs } from "./schemas";
+import { WEEKDAYS } from "./schemas";
+import type { SkeletonWeek } from "./plan-structure";
 import { type WorkoutSpec, type WorkoutStep, stepsSeconds } from "./workout";
 
 // Checks one generated week against the rules. Errors make the AI try again (and are sent back

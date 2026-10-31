@@ -5,7 +5,7 @@ import { badRequest, DATE_RE, download, notFound, routeId } from "@/lib/http";
 import { periodStart } from "@/lib/metrics/load";
 import { planIsTrail } from "@/lib/queries/plan-builder";
 import { getPlan, listWorkouts } from "@/lib/queries/plans";
-import { encodeWorkout, workoutFileName } from "@/lib/training/fit-export";
+import { encodeWorkout, workoutFileName } from "@/lib/training/export";
 
 // Every workout of a week that a watch can follow, as one zip of FIT files for GARMIN/NewFiles.
 export async function GET(request: NextRequest, ctx: RouteContext<"/api/plans/[id]/week/fit">) {

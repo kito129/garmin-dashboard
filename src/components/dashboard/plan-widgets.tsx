@@ -11,7 +11,7 @@ import { formatMinutes } from "@/lib/metrics/units";
 import type { WeekWorkout } from "@/lib/queries/planning";
 import type { WorkoutState } from "@/lib/training/compliance";
 import { describeSteps } from "@/lib/training/workout";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 function NoPlan() {
   return (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calibrate } from "./estimate";
+import { calibrate } from "./vdot";
 import { workoutState, weekSummary } from "./compliance";
 import { type MatchActivity, type MatchPlanned, matchWorkouts } from "./match";
 

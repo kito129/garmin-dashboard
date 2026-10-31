@@ -19,7 +19,7 @@ export const busy = (label?: string) =>
 
 export const notFound = (what: string) => Response.json({ error: `${what} not found` }, { status: 404 });
 
-export const idParam = (value: string) => {
+const idParam = (value: string) => {
   const id = Number(value);
   return Number.isInteger(id) && id > 0 ? id : null;
 };

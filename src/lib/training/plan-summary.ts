@@ -2,9 +2,9 @@ import { addDays } from "../dates";
 import { periodStart } from "../metrics/load";
 import type { Sport } from "../metrics/sport";
 import { type ActivityForSummary, type PlannedForSummary, type WeekSummary, weekSummary } from "./compliance";
-import { type Calibration, INTENSITIES, type Intensity } from "./estimate";
+import { type Calibration, INTENSITIES, type Intensity } from "./vdot";
 import { matchWorkouts } from "./match";
-import type { Phase, PlanSkeleton } from "./skeleton";
+import type { Phase, PlanSkeleton } from "./plan-structure";
 
 // The whole plan at a glance, week by week. The skeleton says what each week is for (phase,
 // cutback, target); the planned workouts say what is actually in it. Matching to real activities

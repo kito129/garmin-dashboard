@@ -15,7 +15,7 @@ import { fetchJson } from "@/lib/api";
 import { SPORT_LABELS } from "@/lib/metrics/sport";
 import { formatDuration } from "@/lib/metrics/units";
 import type { Goal } from "@/lib/queries/plans";
-import { GOAL_SPORTS, goalInput } from "@/lib/training/plan-schemas";
+import { GOAL_SPORTS, goalInput } from "@/lib/training/schemas";
 
 const sportLabel = (s: string) => (s === "multisport" ? "Multisport" : SPORT_LABELS[s as keyof typeof SPORT_LABELS]);
 

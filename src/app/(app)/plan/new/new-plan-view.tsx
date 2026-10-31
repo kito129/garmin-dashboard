@@ -21,7 +21,7 @@ import { addDays, todayLocal } from "@/lib/dates";
 import { periodStart } from "@/lib/metrics/load";
 import type { PlanningOverview } from "@/lib/queries/planning";
 import type { Plan } from "@/lib/queries/plans";
-import { planInput } from "@/lib/training/plan-schemas";
+import { planInput } from "@/lib/training/schemas";
 import { BuildPlanForm } from "./build-plan-form";
 
 const nextMonday = () => addDays(periodStart(todayLocal(), "week"), 7);

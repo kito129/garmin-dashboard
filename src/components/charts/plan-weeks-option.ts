@@ -3,9 +3,9 @@ import type { ChartPalette } from "@/lib/chart-theme";
 import { addDays } from "@/lib/dates";
 import { periodStart } from "@/lib/metrics/load";
 import { formatHours } from "@/lib/metrics/units";
-import { INTENSITIES, INTENSITY_LABEL } from "@/lib/training/estimate";
+import { INTENSITIES, INTENSITY_LABEL } from "@/lib/training/vdot";
 import { type PlanSummary, type PlanWeekRow, phaseBands, weekIndexAt } from "@/lib/training/plan-summary";
-import { PHASE_LABEL, type Phase } from "@/lib/training/skeleton";
+import { PHASE_LABEL, type Phase } from "@/lib/training/plan-structure";
 import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
 import { tooltipRow } from "./stream-panels";
 
