@@ -62,3 +62,22 @@ New route handlers or pages need `next typegen` (part of `npm run typecheck`) be
 - Tests sit next to the code as `*.test.ts` (node environment, `@` aliases `src`); there is no component test setup.
 - `drizzle/` migrations are generated, don't hand-edit them. Never commit `.env`, `data/` or `backups/`.
 - The `.gitignore` began as a Python template; its patterns are anchored to the repo root, but check `git status` for new untracked files before committing.
+
+## Working rules
+
+- Never create a git worktree in this repo. Features live on plain branches in this folder, where the owner runs the app. This overrides `superpowers:using-git-worktrees` and `feature-dev`. `.claude/settings.json` denies `git worktree add`.
+- One commit per logical step. Before each commit: `git branch --show-current` (other sessions can switch branches here), then `npm run check` gated on its own exit code (never piped through `tail` or `grep`), then `git status` for untracked files. Never stage `.env`, `data/` or `backups/`. Do not push unless asked.
+- See a change working on a copy of production data with the `run-prod-copy` skill. Never touch the production container.
+- Use the `db-migration` skill when editing `src/lib/db/schema.ts` and the `tranche-step` skill when continuing an approved multi-milestone plan.
+- Text written for people (commit messages, PR bodies, docs, memory files) follows the `unslop` skill.
+
+## Engineering principles
+
+Adapted from [andrej-karpathy-skills](https://github.com/forrestchang/andrej-karpathy-skills) (MIT).
+
+1. Think before coding. State assumptions. If a request has several readings, list them and ask instead of picking one silently.
+2. Simplicity first. Write the least code that solves the problem: no unrequested features, no abstraction for a single use, no configuration nobody asked for. Derived numbers here are pure functions in `lib/metrics` and `lib/training`, not classes or services.
+3. Surgical changes. Every changed line must trace to the request. Match the existing style. Mention unrelated dead code, don't delete it. Remove only the imports and helpers your own change orphaned.
+4. Verifiable goals. Turn a task into a check: a failing test first, then the fix. In a plan, give every step its own verification.
+
+These rules win over the skill-invocation reflex in superpowers for small work. A typo, a rename or a one-line fix skips brainstorming and goes straight to principle 4. The full process (brainstorming, then `feature-dev`) is for new features.
