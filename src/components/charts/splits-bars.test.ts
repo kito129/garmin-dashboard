@@ -56,7 +56,14 @@ describe("splitBarSpec", () => {
 
   it("has no bars for a metric the sport does not record", () => {
     expect(splitBarSpec("cadence", "racket")).toBeNull();
-    expect(splitBarSpec("pace", "swimming")).toBeNull();
+  });
+
+  it("labels a swim lap as pace per 100 m, per lap", () => {
+    const spec = specOf("pace", "swimming");
+    expect(spec.name).toBe("Pace");
+    expect(spec.caption).toContain("per lap");
+    expect(spec.label(split(1, { avgSpeedMps: 100 / 120 }))).toBe("2:00 /100m");
+    expect(spec.value(split(1, { avgSpeedMps: 1 }))).toBeCloseTo(3.6);
   });
 
   describe("average", () => {
@@ -124,5 +131,19 @@ describe("splitBarsOption", () => {
     const splits = [split(1), split(2, { partial: true })];
     const data = bars(splitBarsOption({ splits, sport: "running", metric: "hr", palette }));
     expect(data.map((d) => d.itemStyle.opacity)).toEqual([1, 0.45]);
+  });
+
+  it("describes a swim lap in meters, with the pace gap per 100 m", () => {
+    // 2:00 and 2:10 per 100 m; the average of the two is 2:05.
+    const splits = [
+      split(1, { distanceM: 100, durationS: 120, avgSpeedMps: 100 / 120, startM: 0, endM: 100 }),
+      split(3, { distanceM: 100, durationS: 130, avgSpeedMps: 100 / 130, startM: 100, endM: 200 }),
+    ];
+    const option = splitBarsOption({ splits, sport: "swimming", metric: "pace", palette });
+    const tooltip = option.tooltip as { formatter: (p: unknown) => string };
+    const text = tooltip.formatter({ dataIndex: 1 });
+    expect(text).toContain("Lap 3 · 100 – 200 m");
+    expect(text).toContain("+5s vs average");
+    expect(bars(option).map((d) => d.value)).toEqual([3, (100 / 130) * 3.6]);
   });
 });
