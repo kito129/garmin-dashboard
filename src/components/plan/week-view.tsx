@@ -9,7 +9,7 @@ import { SportIcon } from "@/components/sport";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAiStatus } from "@/hooks/use-data";
+import { useAiStatus } from "@/hooks/use-ai";
 import { usePlanWeek, useRefreshPlanning } from "@/hooks/use-planning";
 import { fetchJson } from "@/lib/api";
 import { addDays, todayLocal } from "@/lib/dates";

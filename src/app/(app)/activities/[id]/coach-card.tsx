@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { useAiStatus } from "@/hooks/use-data";
+import { useAiStatus } from "@/hooks/use-ai";
 import { useWaitingLabel } from "@/hooks/use-waiting-label";
 import { type AiProblem, parseAiError } from "@/lib/ai/client-errors";
 import type { InsightState } from "@/lib/ai/feedback";

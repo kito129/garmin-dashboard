@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAiStatus } from "@/hooks/use-data";
+import { useAiStatus } from "@/hooks/use-ai";
 import { useStartConversation } from "@/hooks/use-start-conversation";
 import { fetchJson } from "@/lib/api";
 import type { ThreadSummary } from "@/lib/queries/coach";

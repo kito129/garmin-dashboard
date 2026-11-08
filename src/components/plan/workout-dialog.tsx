@@ -19,7 +19,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { useActivities, useFitness } from "@/hooks/use-data";
+import { useActivities } from "@/hooks/use-activities";
+import { useFitness } from "@/hooks/use-fitness";
 import { usePlanning, useRefreshPlanning } from "@/hooks/use-planning";
 import { fetchJson } from "@/lib/api";
 import { addDays } from "@/lib/dates";

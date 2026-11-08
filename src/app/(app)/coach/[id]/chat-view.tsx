@@ -12,7 +12,7 @@ import { PageHeader } from "@/components/page-header";
 import { ProposalCard } from "@/components/plan/proposal-card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { useAiStatus } from "@/hooks/use-data";
+import { useAiStatus } from "@/hooks/use-ai";
 import { useStartConversation } from "@/hooks/use-start-conversation";
 import { useWaitingLabel } from "@/hooks/use-waiting-label";
 import { parseAiError } from "@/lib/ai/client-errors";

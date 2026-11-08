@@ -5,9 +5,8 @@ import { PageHeader } from "@/components/page-header";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { healthQuery } from "@/hooks/use-health";
 import { useLocalStorage } from "@/hooks/use-local-storage";
-import { fetchJson } from "@/lib/api";
-import type { HealthDay } from "@/lib/queries/health";
 import { ActivityBody } from "./health-activity";
 import { Heart } from "./health-heart";
 import { Hrv } from "./health-hrv";
@@ -21,15 +20,7 @@ type Range = keyof typeof RANGES;
 export function HealthView() {
   const [range, setRange] = useLocalStorage<Range>("health.range", "90");
   const [tab, setTab] = useLocalStorage<string>("health.tab", "overview");
-  const {
-    data = [],
-    isLoading,
-    isFetching,
-  } = useQuery({
-    queryKey: ["health", range],
-    queryFn: () => fetchJson<HealthDay[]>(`/api/health?days=${range}`),
-    placeholderData: (previous) => previous,
-  });
+  const { data = [], isLoading, isFetching } = useQuery(healthQuery(range));
 
   return (
     <>

@@ -16,7 +16,7 @@ import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { useAiStatus } from "@/hooks/use-data";
+import { useAiStatus } from "@/hooks/use-ai";
 import { useRefreshPlanning } from "@/hooks/use-planning";
 import { fetchJson } from "@/lib/api";
 import { addDays, daysBetween, todayLocal } from "@/lib/dates";

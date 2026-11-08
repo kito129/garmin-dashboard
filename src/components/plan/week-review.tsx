@@ -7,7 +7,7 @@ import { Markdown } from "@/components/markdown";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { AI_STATUS_KEY, useAiStatus } from "@/hooks/use-data";
+import { aiKeys, useAiStatus } from "@/hooks/use-ai";
 import type { ReviewState } from "@/lib/ai/review";
 import { fetchJson } from "@/lib/api";
 import { ProposalCard } from "./proposal-card";
@@ -26,7 +26,7 @@ export function WeekReview({ planId, weekStart }: { planId: number; weekStart: s
     mutationFn: () => fetchJson(`/api/plans/${planId}/review`, { method: "POST", body: JSON.stringify({ weekStart }) }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: key });
-      void queryClient.invalidateQueries({ queryKey: AI_STATUS_KEY });
+      void queryClient.invalidateQueries({ queryKey: aiKeys.all });
     },
   });
   const running = data?.running || start.isPending;

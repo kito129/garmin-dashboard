@@ -13,7 +13,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { fetchJson } from "@/lib/api";
+import { activitiesQuery } from "@/hooks/use-activities";
 import { findSimilar, MAX_COMPARE } from "@/lib/metrics/compare";
 import { formatDate, formatDistance } from "@/lib/metrics/units";
 import type { ActivityListItem } from "@/lib/queries/activities";
@@ -21,11 +21,7 @@ import type { CompareItem } from "@/lib/contract/activities";
 
 export function AddActivity({ items, onAdd }: { items: CompareItem[]; onAdd: (id: number) => void }) {
   const [open, setOpen] = useState(false);
-  const { data = [] } = useQuery({
-    queryKey: ["activities"],
-    queryFn: () => fetchJson<ActivityListItem[]>("/api/activities"),
-    enabled: open,
-  });
+  const { data = [] } = useQuery({ ...activitiesQuery(), enabled: open });
   const reference = data.find((a) => a.id === items[0]?.id);
   const taken = new Set(items.map((i) => i.id));
   const similar = reference ? findSimilar(reference, data).filter((a) => !taken.has(a.id)) : [];

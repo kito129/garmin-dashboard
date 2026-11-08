@@ -16,7 +16,7 @@ import { tooltipRow } from "@/components/charts/stream-panels";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { fetchJson } from "@/lib/api";
+import { healthDayQuery } from "@/hooks/use-health";
 import type { HealthDay } from "@/lib/queries/health";
 import { ChartCard, int, values } from "./health-helpers";
 
@@ -29,11 +29,7 @@ export type DayDetail = {
 
 export function IntradayHeart({ date }: { date: string }) {
   const palette = useChartPalette();
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["health-day", date],
-    queryFn: () => fetchJson<DayDetail>(`/api/health/day?date=${date}`),
-    staleTime: 10 * 60_000,
-  });
+  const { data, isLoading, error } = useQuery(healthDayQuery(date));
 
   const option = useMemo<EChartsOption | null>(() => {
     if (!data?.heartRate.length) return null;

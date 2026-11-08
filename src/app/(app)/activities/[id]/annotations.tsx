@@ -11,6 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { activityKeys } from "@/hooks/use-activities";
 import { fetchJson } from "@/lib/api";
 import { formatSets, type PadelSet, validateMatch } from "@/lib/metrics/padel";
 import type { PadelMatch } from "@/lib/queries/annotations";
@@ -22,7 +23,7 @@ function useAfterSave() {
   const queryClient = useQueryClient();
   return () => {
     router.refresh();
-    void queryClient.invalidateQueries({ queryKey: ["activities"] });
+    void queryClient.invalidateQueries({ queryKey: activityKeys.all });
   };
 }
 

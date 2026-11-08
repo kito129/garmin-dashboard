@@ -1,31 +1,20 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { DatabaseBackup } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { fetchJson } from "@/lib/api";
+import { backupsQuery, useCreateBackup } from "@/hooks/use-settings";
 import { Row } from "./row";
 
-type Backup = { name: string; bytes: number; createdAt: number };
-type BackupList = { dir: string; backups: Backup[] };
-
-const BACKUPS_KEY = ["backups"];
 const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
 export function BackupCard() {
-  const queryClient = useQueryClient();
-  const { data } = useQuery({ queryKey: BACKUPS_KEY, queryFn: () => fetchJson<BackupList>("/api/backup") });
-  const backup = useMutation({
-    mutationFn: () => fetchJson<Backup>("/api/backup", { method: "POST", body: "{}" }),
-    onSuccess: (saved) => {
-      toast.success("Backup saved", { description: `${saved.name} · ${mb(saved.bytes)}` });
-      void queryClient.invalidateQueries({ queryKey: BACKUPS_KEY });
-    },
-  });
+  const { data } = useQuery(backupsQuery());
+  const backup = useCreateBackup();
   const last = data?.backups[0];
 
   return (
@@ -38,7 +27,16 @@ export function BackupCard() {
             files are not included; Garmin sends them again when needed.
           </CardDescription>
         </div>
-        <Button size="sm" disabled={backup.isPending} onClick={() => backup.mutate()}>
+        <Button
+          size="sm"
+          disabled={backup.isPending}
+          onClick={() =>
+            backup.mutate(undefined, {
+              onSuccess: (saved) =>
+                toast.success("Backup saved", { description: `${saved.name} · ${mb(saved.bytes)}` }),
+            })
+          }
+        >
           <DatabaseBackup className={backup.isPending ? "animate-pulse" : undefined} />
           {backup.isPending ? "Saving…" : "Back up now"}
         </Button>

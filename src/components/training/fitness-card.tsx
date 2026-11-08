@@ -1,6 +1,5 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Pencil } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -19,8 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FITNESS_KEY, useFitness } from "@/hooks/use-data";
-import { fetchJson } from "@/lib/api";
+import { useClearVdot, useFitness, useSetVdot } from "@/hooks/use-fitness";
 import { todayLocal } from "@/lib/dates";
 import { formatDistance, formatDuration } from "@/lib/metrics/units";
 import type { FitnessSnapshot } from "@/lib/training/fitness";
@@ -42,26 +40,12 @@ const CONFIDENCE: Record<string, string> = {
 };
 
 function VdotDialog({ current }: { current: FitnessSnapshot["vdot"] }) {
-  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState(current ? current.value.toFixed(1) : "");
   const [note, setNote] = useState("");
-  const done = () => {
-    setOpen(false);
-    void queryClient.invalidateQueries({ queryKey: FITNESS_KEY });
-  };
-  const save = useMutation({
-    mutationFn: () =>
-      fetchJson("/api/settings/training.vdot", {
-        method: "PUT",
-        body: JSON.stringify({ value: { value: Number(value), note: note || null, setAt: todayLocal() } }),
-      }),
-    onSuccess: done,
-  });
-  const reset = useMutation({
-    mutationFn: () => fetchJson("/api/settings/training.vdot", { method: "DELETE" }),
-    onSuccess: done,
-  });
+  const done = () => setOpen(false);
+  const save = useSetVdot();
+  const reset = useClearVdot();
   const valid = Number(value) >= 25 && Number(value) <= 85;
 
   return (
@@ -107,11 +91,21 @@ function VdotDialog({ current }: { current: FitnessSnapshot["vdot"] }) {
         </div>
         <DialogFooter>
           {current?.manual && (
-            <Button variant="ghost" className="mr-auto" disabled={reset.isPending} onClick={() => reset.mutate()}>
+            <Button
+              variant="ghost"
+              className="mr-auto"
+              disabled={reset.isPending}
+              onClick={() => reset.mutate(undefined, { onSuccess: done })}
+            >
               Use the estimate again
             </Button>
           )}
-          <Button disabled={!valid || save.isPending} onClick={() => save.mutate()}>
+          <Button
+            disabled={!valid || save.isPending}
+            onClick={() =>
+              save.mutate({ value: Number(value), note: note || null, setAt: todayLocal() }, { onSuccess: done })
+            }
+          >
             Save
           </Button>
         </DialogFooter>

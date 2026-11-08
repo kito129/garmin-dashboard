@@ -1,6 +1,5 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { PageHeader } from "@/components/page-header";
 import { BestEffortsCard } from "@/components/training/best-efforts-card";
 import { FitnessCard } from "@/components/training/fitness-card";
@@ -12,23 +11,19 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useActivities } from "@/hooks/use-activities";
 import { useLocalStorage } from "@/hooks/use-local-storage";
-import { fetchJson } from "@/lib/api";
 import { todayLocal } from "@/lib/dates";
 import type { Period, VolumeMetric } from "@/lib/metrics/load";
 import { type RangeKey, rangeStart } from "@/lib/metrics/range";
 import { filterBySport, isSportFilter, SPORT_LABELS, sportsIn } from "@/lib/metrics/sport";
-import type { ActivityListItem } from "@/lib/queries/activities";
 
 export function TrendsView() {
   const [range, setRange] = useLocalStorage<RangeKey>("trends.range", "6");
   const [storedSport, setSport] = useLocalStorage<string>("trends.sport", "all");
   const [period, setPeriod] = useLocalStorage<Period>("trends.period", "week");
   const [metric, setMetric] = useLocalStorage<VolumeMetric>("trends.metric", "time");
-  const { data = [], isLoading } = useQuery({
-    queryKey: ["activities"],
-    queryFn: () => fetchJson<ActivityListItem[]>("/api/activities"),
-  });
+  const { data = [], isLoading } = useActivities();
 
   const from = rangeStart(range, data, todayLocal());
   const inRange = data.filter((a) => a.startLocal >= from);

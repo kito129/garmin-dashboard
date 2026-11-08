@@ -1,6 +1,5 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import {
   flexRender,
   getCoreRowModel,
@@ -18,21 +17,17 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useActivities } from "@/hooks/use-activities";
 import { useLocalStorage } from "@/hooks/use-local-storage";
-import { fetchJson } from "@/lib/api";
 import { MAX_COMPARE } from "@/lib/metrics/compare";
 import type { Sport } from "@/lib/metrics/sport";
-import type { ActivityListItem } from "@/lib/queries/activities";
 import { columns, DEFAULT_HIDDEN, NUMERIC } from "./activities-columns";
 import { ActivitiesFilters, type Range, rangeStart } from "./activities-filters";
 import { Totals } from "./activities-totals";
 
 export function ActivitiesExplorer() {
   const router = useRouter();
-  const { data = [], isLoading } = useQuery({
-    queryKey: ["activities"],
-    queryFn: () => fetchJson<ActivityListItem[]>("/api/activities"),
-  });
+  const { data = [], isLoading } = useActivities();
 
   const [search, setSearch] = useState("");
   const [sports, setSports] = useState<Sport[]>([]);

@@ -2,7 +2,7 @@
 
 import "react-grid-layout/css/styles.css";
 import "react-resizable/css/styles.css";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, CircleAlert, GripVertical, Plus, RotateCcw, Settings2, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -10,7 +10,6 @@ import ReactGridLayout, { type Layout, useContainerWidth } from "react-grid-layo
 import { toast } from "sonner";
 import { WIDGETS } from "@/components/dashboard/registry";
 import { PageHeader } from "@/components/page-header";
-import { SYNC_QUERY_KEY } from "@/components/sync-status";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,8 +22,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { fetchJson } from "@/lib/api";
-import type { SyncStatus } from "@/lib/sync/run";
+import { settingQuery, useClearSetting, useSaveSetting } from "@/hooks/use-settings";
+import { useSync } from "@/hooks/use-sync";
 import {
   DEFAULT_LAYOUT,
   DEFAULT_SIZE,
@@ -41,8 +40,9 @@ const ROW_HEIGHT = 56;
 const MARGIN = 16;
 const CHROME = 64; // widget header plus body padding
 
-const SETTING_URL = "/api/settings/dashboard.layout";
-const QUERY_KEY = ["settings", "dashboard.layout"];
+const LAYOUT_KEY = "dashboard.layout";
+
+const layoutFromSetting = (setting: { value: unknown }) => sanitizeLayout(setting.value);
 
 // Height in pixels available to a widget's chart for a given number of grid rows.
 const chartHeight = (rows: number) => rows * ROW_HEIGHT + (rows - 1) * MARGIN - CHROME;
@@ -116,7 +116,7 @@ function AddWidgetMenu({ items, onAdd }: { items: DashboardItem[]; onAdd: (type:
 
 // Shown when the last sync failed because Garmin rejected the API key (expired or revoked).
 function KeyProblem() {
-  const { data } = useQuery({ queryKey: SYNC_QUERY_KEY, queryFn: () => fetchJson<SyncStatus>("/api/sync") });
+  const { data } = useSync();
   if (!data?.last?.error || !/Token request failed with (401|403)/.test(data.last.error)) return null;
   return (
     <Alert variant="destructive" className="mb-4">
@@ -134,31 +134,27 @@ function KeyProblem() {
 }
 
 export function DashboardView() {
-  const queryClient = useQueryClient();
   const isMobile = useIsMobile();
   const { width, containerRef, mounted } = useContainerWidth();
-  const { data: saved, isLoading } = useQuery({
-    queryKey: QUERY_KEY,
-    queryFn: async () => sanitizeLayout((await fetchJson<{ value: unknown }>(SETTING_URL)).value),
-  });
+  const { data: saved, isLoading } = useQuery({ ...settingQuery(LAYOUT_KEY), select: layoutFromSetting });
   const [draft, setDraft] = useState<DashboardItem[] | null>(null);
   const editing = draft !== null;
   const items = draft ?? saved ?? DEFAULT_LAYOUT;
 
-  const save = useMutation({
-    mutationFn: (layout: DashboardItem[] | null) =>
-      fetchJson(
-        SETTING_URL,
-        layout ? { method: "PUT", body: JSON.stringify({ value: layout }) } : { method: "DELETE" },
-      ),
-    meta: { toast: false },
-    onSuccess: (_, layout) => {
-      queryClient.setQueryData(QUERY_KEY, layout);
-      setDraft(null);
-      toast.success("Dashboard saved");
-    },
-    onError: (error) => toast.error(`Could not save the dashboard: ${error.message}`),
-  });
+  const saveLayout = useSaveSetting(LAYOUT_KEY);
+  const clearLayout = useClearSetting(LAYOUT_KEY);
+  const saving = saveLayout.isPending || clearLayout.isPending;
+  const save = (layout: DashboardItem[] | null) => {
+    const options = {
+      onSuccess: () => {
+        setDraft(null);
+        toast.success("Dashboard saved");
+      },
+      onError: (error: Error) => toast.error(`Could not save the dashboard: ${error.message}`),
+    };
+    if (layout) saveLayout.mutate(layout, options);
+    else clearLayout.mutate(undefined, options);
+  };
 
   const onLayoutChange = (layout: Layout) => {
     if (!draft) return;
@@ -190,7 +186,7 @@ export function DashboardView() {
             <Button size="sm" variant="ghost" onClick={() => setDraft(null)}>
               Cancel
             </Button>
-            <Button size="sm" onClick={() => save.mutate(draft)} disabled={save.isPending}>
+            <Button size="sm" onClick={() => save(draft)} disabled={saving}>
               Done
             </Button>
           </>
