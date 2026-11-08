@@ -2,7 +2,7 @@ import { format } from "date-fns";
 import type { ChartPalette } from "@/lib/chart-theme";
 import { addDays } from "@/lib/dates";
 import { periodStart } from "@/lib/metrics/load";
-import { formatHours } from "@/lib/metrics/units";
+import { formatHours, formatPercent } from "@/lib/metrics/units";
 import { INTENSITIES, INTENSITY_LABEL } from "@/lib/training/estimate";
 import { splitTotal } from "@/lib/training/intensity";
 import { type PlanSummary, type PlanWeekRow, phaseBands, weekIndexAt } from "@/lib/training/plan-summary";
@@ -13,7 +13,6 @@ import { tooltipRow } from "./stream-panels";
 type Input = { summary: PlanSummary; palette: ChartPalette; today: string; raceName?: string };
 
 const hours = (seconds: number) => seconds / 3600;
-const pct = (x: number | null) => (x === null ? "–" : `${Math.round(x * 100)}%`);
 const day = (date: string) => format(new Date(`${date}T12:00:00`), "d MMM");
 
 // A phase's color, or a neutral blue when the plan has none (written by hand).
@@ -92,12 +91,6 @@ function chrome({ summary, palette }: Input, rows: (week: PlanWeekRow) => string
   };
 }
 
-// The shared chrome for a view that brings its own y axes.
-function chromeWithoutY(input: Input, rows: (week: PlanWeekRow) => string) {
-  const { yAxis: _yAxis, ...rest } = chrome(input, rows);
-  return rest;
-}
-
 function weekTitle(week: PlanWeekRow, palette: ChartPalette) {
   const tags = [week.phase ? PHASE_LABEL[week.phase] : null, week.cutback ? "easier week" : null, week.raceWeek ? "race week" : null].filter(Boolean);
   return `<div style="color:${palette.muted};margin-bottom:4px">Week ${week.index}${tags.length ? ` · ${tags.join(" · ")}` : ""}<br/>${day(week.weekStart)} – ${day(addDays(week.weekStart, 6))}</div>`;
@@ -110,23 +103,28 @@ export function planVolumeOption(input: Input): EChartsOption {
   const { weeks } = summary;
   const thisWeek = periodStart(today, "week");
   const hasTargets = weeks.some((w) => w.targetS !== null);
-  const base = chrome(input, () => "");
-  const hasExecution = weeks.some((w) => w.weekStart <= thisWeek && w.execution !== null);
+  const past = (w: PlanWeekRow) => w.weekStart <= thisWeek;
+  const hasExecution = weeks.some((w) => past(w) && w.execution !== null);
+  const base = chrome(input, (week) => {
+    const rows = [
+      tooltipRow(phaseColor(week.phase, palette), "Planned", formatHours(week.plannedS), palette),
+      week.targetS === null ? "" : tooltipRow(palette.text, "Target", formatHours(week.targetS), palette),
+      ...(past(week)
+        ? [
+            tooltipRow(palette.textSecondary, "Done", formatHours(week.doneS), palette),
+            week.adherence === null ? "" : tooltipRow(palette.textSecondary, "Adherence", formatPercent(week.adherence), palette),
+            week.execution === null ? "" : tooltipRow(palette.training.execution, "Execution", `${week.execution}%`, palette),
+            week.actualLoad > 0 ? tooltipRow(palette.textSecondary, "Load", `${week.actualLoad} of ${week.plannedLoad}${week.extraLoad ? ` (+${week.extraLoad} extra)` : ""}`, palette) : "",
+          ]
+        : []),
+    ].join("");
+    return week.sessions === 0 ? `${rows}<div style="color:${palette.muted}">Nothing planned yet</div>` : rows;
+  });
 
   return {
+    ...base,
     // A hidden 0-100 axis for the execution line.
     yAxis: [base.yAxis, { type: "value", min: 0, max: 100, show: false }],
-    ...chromeWithoutY(input, (week) => {
-      const rows = [
-        tooltipRow(phaseColor(week.phase, palette), "Planned", formatHours(week.plannedS), palette),
-        week.targetS === null ? "" : tooltipRow(palette.text, "Target", formatHours(week.targetS), palette),
-        week.weekStart <= thisWeek ? tooltipRow(palette.textSecondary, "Done", formatHours(week.doneS), palette) : "",
-        week.weekStart <= thisWeek && week.adherence !== null ? tooltipRow(palette.textSecondary, "Adherence", pct(week.adherence), palette) : "",
-        week.weekStart <= thisWeek && week.execution !== null ? tooltipRow(palette.series[1], "Execution", `${week.execution}%`, palette) : "",
-        week.weekStart <= thisWeek && week.actualLoad > 0 ? tooltipRow(palette.textSecondary, "Load", `${week.actualLoad} of ${week.plannedLoad}${week.extraLoad ? ` (+${week.extraLoad} extra)` : ""}`, palette) : "",
-      ].join("");
-      return week.sessions === 0 ? `${rows}<div style="color:${palette.muted}">Nothing planned yet</div>` : rows;
-    }),
     series: [
       {
         type: "bar",
@@ -154,7 +152,7 @@ export function planVolumeOption(input: Input): EChartsOption {
         barWidth: "30%",
         barGap: "-100%",
         z: 3,
-        data: weeks.map((w) => (w.weekStart <= thisWeek ? hours(w.doneS) : null)),
+        data: weeks.map((w) => (past(w) ? hours(w.doneS) : null)),
         itemStyle: { color: palette.text, opacity: 0.75, borderRadius: [2, 2, 0, 0] },
         emphasis: { disabled: true },
       },
@@ -165,11 +163,11 @@ export function planVolumeOption(input: Input): EChartsOption {
               name: "Execution",
               yAxisIndex: 1,
               z: 5,
-              data: weeks.map((w) => (w.weekStart <= thisWeek ? w.execution : null)),
+              data: weeks.map((w) => (past(w) ? w.execution : null)),
               connectNulls: false,
               symbolSize: 5,
-              lineStyle: { width: 1.5, color: palette.series[1] },
-              itemStyle: { color: palette.series[1] },
+              lineStyle: { width: 1.5, color: palette.training.execution },
+              itemStyle: { color: palette.training.execution },
               emphasis: { disabled: true },
             },
           ]
@@ -213,7 +211,7 @@ export function planIntensityOption(input: Input): EChartsOption {
         return tooltipRow(palette.intensity[k], INTENSITY_LABEL[k], `${planned}${done}`, palette);
       });
       const { planned, actual, target } = week.lowShare;
-      const easy = past(week) && actual !== null ? tooltipRow(palette.text, "Easy share", `${pct(actual)} done · ${pct(planned)} planned · aim ${pct(target)}`, palette) : "";
+      const easy = past(week) && actual !== null ? tooltipRow(palette.text, "Easy share", `${formatPercent(actual)} done · ${formatPercent(planned)} planned · aim ${formatPercent(target)}`, palette) : "";
       return rows.join("") + easy;
     }),
     series: [

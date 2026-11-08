@@ -2,7 +2,7 @@ import type { Sport } from "../metrics/sport";
 import { type Intensity, intensityOf } from "./estimate";
 import { zoneShares } from "./intensity";
 import { isQualityKind } from "./kinds";
-import { isSameSport } from "./match";
+import { climbPerKm, isSameSport } from "./match";
 
 // How well a planned workout was carried out, 0-100, from three parts:
 // - volume: time (or distance) against the plan; for a stand-in of another sport, training load;
@@ -42,7 +42,9 @@ export type Execution = {
   intensity: number | null; // 0-1, null when the sport has no meaningful intensity (padel, yoga)
   specificity: number; // 0-1
   ratio: number | null; // actual / planned volume
-  actualIntensity: Intensity | null;
+  // What stood in for the workout, when the activity is of another sport.
+  standIn: string | null;
+  // What cost points, most telling first.
   notes: string[];
 };
 
@@ -50,6 +52,12 @@ const WEIGHTS = { volume: 0.4, intensity: 0.4, specificity: 0.2 };
 // Sports whose sessions are not steered by heart rate.
 const NO_INTENSITY: Sport[] = ["racket", "strength", "mindbody"];
 const QUALITY_LABELS = ["LACTATE_THRESHOLD", "VO2MAX", "ANAEROBIC_CAPACITY", "SPEED"];
+// An activity with at least this share of its time in zones 4-5 was hard; with this share in
+// zones 1-2 it was easy.
+const HARD_SHARE = 0.25;
+const EASY_SHARE = 0.6;
+// Hill work climbs at least this many metres per kilometre.
+const HILLS_M_PER_KM = 15;
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const minutes = (s: number) => `${Math.round(s / 60)}'`;
@@ -59,8 +67,8 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 export function actualIntensity(a: Pick<ExecActivity, "zoneS" | "teLabel">): Intensity | null {
   const shares = zoneShares(a.zoneS);
   if (shares) {
-    if (shares.high >= 0.25) return "high";
-    if (shares.low >= 0.6) return "low";
+    if (shares.high >= HARD_SHARE) return "high";
+    if (shares.low >= EASY_SHARE) return "low";
     return "moderate";
   }
   return intensityOf(a.teLabel);
@@ -124,20 +132,20 @@ export function scoreExecution(p: ExecPlanned, a: ExecActivity, spec = 1): Execu
 
   // Specificity: the stand-in factor, the quality of a quality session, the climbing of a trail long.
   let specificity = spec;
-  if (spec < 1) notes.push(`Stand-in: ${a.name ?? a.sport} for a planned ${p.sport} ${p.kind} (${pct(spec)} specific)`);
-  if (sameSport && (isQualityKind(p.kind) || p.kind === "race") && p.intensity === "high" && a.teLabel) {
+  const standIn = spec < 1 ? `${a.name ?? a.sport} for a planned ${p.sport} ${p.kind} (${pct(spec)} specific)` : null;
+  // Without a rating (no heart-rate data) there is nothing to hold against the session.
+  if (sameSport && (isQualityKind(p.kind) || p.kind === "race") && p.intensity === "high" && a.teLabel && intensityOf(a.teLabel)) {
     const reached = QUALITY_LABELS.includes(a.teLabel) ? 1 : a.teLabel === "TEMPO" ? 0.6 : 0.3;
     if (reached < 1) notes.push(`Quality not reached: Garmin rated it ${a.teLabel.replace(/_/g, " ").toLowerCase()}`);
     specificity *= reached;
   }
-  if (p.kind === "hills" && sameSport && a.distanceM && a.distanceM > 0 && a.elevGainM !== undefined && a.elevGainM !== null) {
-    const perKm = a.elevGainM / (a.distanceM / 1000);
-    if (perKm < 15) {
-      notes.push(`Hills asked, ${Math.round(perKm)} m/km climbed`);
-      specificity *= 0.6;
-    }
+  const perKm = climbPerKm(a);
+  if (p.kind === "hills" && sameSport && perKm !== null && perKm < HILLS_M_PER_KM) {
+    notes.push(`Hills asked, ${Math.round(perKm)} m/km climbed`);
+    specificity *= 0.6;
   }
-  if (p.climbM && p.climbM > 0) {
+  // Indoor and watch-less sessions have no elevation: nothing to hold against them.
+  if (p.climbM && p.climbM > 0 && a.elevGainM != null) {
     const climbed = clamp01((a.elevGainM ?? 0) / p.climbM);
     if (climbed < 0.8) notes.push(`${Math.round(a.elevGainM ?? 0)} of ${Math.round(p.climbM)} m climbed`);
     specificity *= 0.5 + 0.5 * climbed;
@@ -152,7 +160,7 @@ export function scoreExecution(p: ExecPlanned, a: ExecActivity, spec = 1): Execu
     intensity: rated?.score ?? null,
     specificity,
     ratio,
-    actualIntensity: actualIntensity(a),
+    standIn,
     notes,
   };
 }

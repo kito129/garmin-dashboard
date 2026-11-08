@@ -15,7 +15,6 @@ describe("scoreExecution", () => {
     expect(e.intensity!).toBeLessThan(0.35);
     expect(e.score).toBeLessThan(75);
     expect(e.notes.join(" ")).toMatch(/Meant easy, done as tempo/);
-    expect(e.actualIntensity).toBe("high");
   });
 
   it("gives full marks to an easy run kept in zones 1-2", () => {
@@ -35,6 +34,12 @@ describe("scoreExecution", () => {
     expect(e.notes.join(" ")).toMatch(/Hills asked/);
   });
 
+  it("holds nothing against a quality session Garmin could not rate", () => {
+    const e = scoreExecution({ sport: "running", kind: "intervals", intensity: "high", durationS: min(50) }, { sport: "running", seconds: min(50), teLabel: "UNKNOWN" });
+    expect(e.specificity).toBe(1);
+    expect(e.notes).toEqual([]);
+  });
+
   it("does not punish a threshold session Garmin labels lactate threshold", () => {
     const e = scoreExecution({ sport: "running", kind: "threshold", intensity: "high", durationS: min(50) }, { sport: "running", seconds: min(50), teLabel: "LACTATE_THRESHOLD" });
     expect(e.score).toBe(100);
@@ -49,7 +54,8 @@ describe("scoreExecution", () => {
     expect(e.ratio).toBeCloseTo(106 / 84, 5);
     expect(e.volume).toBe(1);
     expect(e.specificity).toBe(0.7);
-    expect(e.notes[0]).toMatch(/Stand-in: Antrona Schieranco Hiking/);
+    expect(e.standIn).toMatch(/^Antrona Schieranco Hiking for a planned running long/);
+    expect(e.notes).toEqual([]);
   });
 
   it("leaves intensity out for padel and yoga", () => {

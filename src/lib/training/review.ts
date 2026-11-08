@@ -1,6 +1,8 @@
 import type { HealthDay } from "../queries/health";
 import type { PlanWeek } from "../queries/planning";
+import { activityLabel } from "../metrics/sport";
 import { isKeySession } from "./compliance";
+import { INTENSITIES } from "./estimate";
 
 // What the weekly review looks at, computed without AI: how the week went against the plan and
 // signs that the athlete needs an easier week.
@@ -52,8 +54,8 @@ export function weekForReview(week: PlanWeek) {
         plannedIntensity: w.intensity,
         fixed: w.fixed || undefined,
         state: w.state,
-        doneAs: w.match ? `${w.match.activity.name ?? w.match.activity.typeKey} on ${w.match.activity.date}` : undefined,
-        standIn: w.substitute ? `${w.match?.activity.sport} for a planned ${w.sport} ${w.kind}` : undefined,
+        doneAs: w.match ? `${activityLabel(w.match.activity)} on ${w.match.activity.date}` : undefined,
+        standIn: w.execution?.standIn ?? undefined,
         actualMin: minOf(w.match?.activity.seconds),
         actualIntensity: w.match?.activity.intensity ?? undefined,
         executionPct: w.execution?.score,
@@ -64,9 +66,10 @@ export function weekForReview(week: PlanWeek) {
       d.unplanned.map((a) => ({
         date: a.date,
         sport: a.sport,
-        what: a.name ?? a.typeKey,
+        what: activityLabel(a),
         min: minOf(a.seconds),
-        load: a.trainingLoad ? Math.round(a.trainingLoad) : undefined,
+        // An activity that counts for another week is in that week's load, not this one's.
+        load: a.trainingLoad && !a.countsToward ? Math.round(a.trainingLoad) : undefined,
         countsTowardWeekOf: a.countsToward,
       })),
     ),
@@ -76,6 +79,6 @@ export function weekForReview(week: PlanWeek) {
     loadCompletionPct: pctOf(s.loadCompletion),
     keySessions: `${s.keySessions.done}/${s.keySessions.total}`,
     trainingLoad: { planned: s.plannedLoad, actual: s.actualLoad, extraFromUnplanned: s.extraLoad },
-    actualIntensityMin: { low: Math.round(s.intensityActual.low / 60), moderate: Math.round(s.intensityActual.moderate / 60), high: Math.round(s.intensityActual.high / 60) },
+    actualIntensityMin: Object.fromEntries(INTENSITIES.map((k) => [k, Math.round(s.intensityActual[k] / 60)])),
   };
 }

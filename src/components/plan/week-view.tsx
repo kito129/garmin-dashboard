@@ -14,10 +14,11 @@ import { usePlanWeek, useRefreshPlanning } from "@/hooks/use-planning";
 import { ApiError, fetchJson } from "@/lib/api";
 import { addDays, todayLocal } from "@/lib/dates";
 import { periodStart } from "@/lib/metrics/load";
-import { SPORT_LABELS, type Sport } from "@/lib/metrics/sport";
+import { activityLabel, type Sport } from "@/lib/metrics/sport";
 import { formatMinutes } from "@/lib/metrics/units";
 import type { WeekActivity, WeekWorkout } from "@/lib/queries/planning";
 import type { WorkoutState } from "@/lib/training/compliance";
+import { INTENSITIES } from "@/lib/training/estimate";
 import { PHASE_LABEL, type PlanSkeleton, type SkeletonWeek } from "@/lib/training/skeleton";
 import { describeSteps } from "@/lib/training/workout";
 import { cn } from "@/lib/utils";
@@ -87,12 +88,10 @@ function WorkoutTile({ w, onOpen }: { w: WeekWorkout; onOpen: () => void }) {
       {w.substitute && w.match && (
         <span className="text-muted-foreground flex items-center gap-1 truncate">
           <SportIcon sport={w.match.activity.sport} className="size-3" />
-          {w.match.activity.name ?? SPORT_LABELS[w.match.activity.sport]}
+          {activityLabel(w.match.activity)}
         </span>
       )}
-      {w.execution?.notes.find((n) => !n.startsWith("Stand-in")) && (
-        <span className="text-muted-foreground line-clamp-2">{w.execution.notes.find((n) => !n.startsWith("Stand-in"))}</span>
-      )}
+      {w.execution?.notes[0] && <span className="text-muted-foreground line-clamp-2">{w.execution.notes[0]}</span>}
     </button>
   );
 }
@@ -102,7 +101,7 @@ function UnplannedTile({ a }: { a: WeekActivity }) {
     <Link href={`/activities/${a.id}`} className="hover:bg-muted/50 flex flex-col gap-1 rounded-md border border-dashed p-2 text-xs">
       <span className="flex items-center gap-1.5">
         <SportIcon sport={a.sport} />
-        <span className="min-w-0 flex-1 truncate font-medium">{a.name ?? SPORT_LABELS[a.sport]}</span>
+        <span className="min-w-0 flex-1 truncate font-medium">{activityLabel(a)}</span>
       </span>
       <span className="text-muted-foreground">
         {a.countsToward ? `Counts for the week of ${format(new Date(`${a.countsToward}T12:00:00`), "d MMM")}` : "Extra"} · {formatMinutes(a.seconds)}
@@ -274,7 +273,7 @@ export function WeekView({
 
       <p className="text-muted-foreground flex flex-wrap items-center gap-3 text-xs">
         Intensity:
-        {(["low", "moderate", "high"] as const).map((i) => (
+        {INTENSITIES.map((i) => (
           <span key={i} className="inline-flex items-center gap-1">
             <span className={cn("size-2 rounded-full", INTENSITY_DOT[i])} aria-hidden />
             {i}

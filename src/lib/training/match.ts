@@ -1,5 +1,6 @@
 import { periodStart } from "../metrics/load";
 import type { Sport } from "../metrics/sport";
+import { daysBetween } from "../dates";
 import { isEbike } from "./estimate";
 import { isQualityKind } from "./kinds";
 
@@ -55,13 +56,17 @@ const AEROBIC: Sport[] = ["running", "cycling", "hiking", "swimming", "racket", 
 // A hike climbing at least this much stands in for a long run however long it lasted.
 const LONG_HIKE_CLIMB_M = 300;
 // Metres of climbing per kilometre that make a hike count as hill work.
-const STEEP_M_PER_KM = 80;
+export const STEEP_M_PER_KM = 80;
 // A manual link always counts, but linking padel to a run does not make it a run.
 const MANUAL_FLOOR = 0.5;
 
 const isEbikeActivity = (a: Pick<MatchActivity, "typeKey">) => Boolean(a.typeKey && isEbike(a.typeKey));
-const steep = (a: Pick<MatchActivity, "elevGainM" | "distanceM">) =>
-  Boolean(a.elevGainM && a.distanceM && a.distanceM > 0 && a.elevGainM / (a.distanceM / 1000) >= STEEP_M_PER_KM);
+
+// Metres climbed per kilometre, or null without both numbers.
+export function climbPerKm(a: Pick<MatchActivity, "elevGainM" | "distanceM">): number | null {
+  return a.elevGainM != null && a.distanceM ? a.elevGainM / (a.distanceM / 1000) : null;
+}
+const steep = (a: Pick<MatchActivity, "elevGainM" | "distanceM">) => (climbPerKm(a) ?? 0) >= STEEP_M_PER_KM;
 
 // How well an activity stands in for a planned workout: 1 is the real thing, null means it does
 // not count at all. The same sport is always 1.
@@ -73,9 +78,10 @@ export function specificity(
   const ebike = isEbikeActivity(a);
   if (p.kind === "cross") return AEROBIC.includes(a.sport) && !ebike ? 1 : null;
   if (p.sport === a.sport) return 1;
+  // A motor does the work a run, hike or swim is meant to do; its load still counts elsewhere.
+  if (ebike) return null;
   switch (p.sport) {
     case "running": {
-      if (ebike) return null; // a motor does the work a run is meant to do
       if (p.kind === "long") {
         if (a.sport === "hiking") {
           const longEnough = Boolean(a.seconds && p.durationS && a.seconds >= p.durationS);
@@ -88,13 +94,12 @@ export function specificity(
       return null; // tempo, intervals and the like need running
     }
     case "hiking":
-      if (ebike) return null;
       return a.sport === "running" ? 0.8 : a.sport === "cycling" ? 0.6 : null;
     case "cycling":
       if (isQualityKind(p.kind) || p.kind === "race" || p.kind === "brick") return null;
       return ["running", "hiking", "swimming"].includes(a.sport) ? 0.6 : null;
     case "swimming":
-      if (p.kind === "intervals" || ebike) return null;
+      if (p.kind === "intervals") return null;
       return ["running", "cycling", "hiking"].includes(a.sport) ? 0.5 : null;
     case "strength":
       return a.typeKey === "pilates" ? 0.5 : null;
@@ -122,7 +127,8 @@ function offBy(p: MatchPlanned, a: MatchActivity): number {
   return actual >= planned ? OVER_WEIGHT * Math.log(actual / planned) : Math.log(planned / actual);
 }
 
-const dayDiff = (a: string, b: string) => Math.round((Date.parse(`${a}T12:00:00Z`) - Date.parse(`${b}T12:00:00Z`)) / 86_400_000);
+// Days from the planned date to the activity's: negative when it was done early.
+const shiftOf = (p: Pick<MatchPlanned, "date">, a: Pick<MatchActivity, "date">) => daysBetween(p.date, a.date);
 
 export function matchWorkouts(
   planned: MatchPlanned[],
@@ -136,13 +142,15 @@ export function matchWorkouts(
   const byId = new Map(activities.map((a) => [a.id, a]));
   const open = planned.filter((p) => p.status === "planned");
 
+  const link = (p: MatchPlanned, a: MatchActivity, spec: number, manual: boolean) => {
+    matches.push({ plannedId: p.id, activityId: a.id, shiftDays: shiftOf(p, a), manual, specificity: spec });
+    usedPlanned.add(p.id);
+    usedActivities.add(a.id);
+  };
+
   for (const p of open) {
-    if (p.activityId && byId.has(p.activityId) && !usedActivities.has(p.activityId)) {
-      const a = byId.get(p.activityId)!;
-      matches.push({ plannedId: p.id, activityId: p.activityId, shiftDays: dayDiff(a.date, p.date), manual: true, specificity: specificity(p, a, options) ?? MANUAL_FLOOR });
-      usedPlanned.add(p.id);
-      usedActivities.add(p.activityId);
-    }
+    const a = p.activityId ? byId.get(p.activityId) : undefined;
+    if (a && !usedActivities.has(a.id)) link(p, a, specificity(p, a, options) ?? MANUAL_FLOOR, true);
   }
 
   type Pair = { p: MatchPlanned; a: MatchActivity; c: number; spec: number };
@@ -150,10 +158,7 @@ export function matchWorkouts(
   const assign = (pairs: Pair[]) => {
     pairs.sort((x, y) => x.c - y.c || x.p.slot - y.p.slot || x.a.startUtc - y.a.startUtc);
     for (const { p, a, spec } of pairs) {
-      if (usedPlanned.has(p.id) || usedActivities.has(a.id)) continue;
-      matches.push({ plannedId: p.id, activityId: a.id, shiftDays: dayDiff(a.date, p.date), manual: false, specificity: spec });
-      usedPlanned.add(p.id);
-      usedActivities.add(a.id);
+      if (!usedPlanned.has(p.id) && !usedActivities.has(a.id)) link(p, a, spec, false);
     }
   };
 
@@ -165,14 +170,14 @@ export function matchWorkouts(
       const off = offBy(p, a);
       if (off > MAX_COST) return [];
       const substitute = isSameSport(p, a) ? 0 : SUBSTITUTE_COST + SPECIFICITY_COST * (1 - spec);
-      return [{ p, a, spec, c: off + substitute + SHIFT_COST_PER_DAY * Math.abs(dayDiff(a.date, p.date)) }];
+      return [{ p, a, spec, c: off + substitute + SHIFT_COST_PER_DAY * Math.abs(shiftOf(p, a)) }];
     });
 
   // An activity a few days off still counts for a past session, within the same week.
   const nearby = (p: MatchPlanned, a: MatchActivity) => {
     if (a.date === p.date) return true;
     if (p.date >= today) return false;
-    return Math.abs(dayDiff(a.date, p.date)) <= MAX_SHIFT_DAYS && periodStart(a.date, "week") === periodStart(p.date, "week");
+    return Math.abs(shiftOf(p, a)) <= MAX_SHIFT_DAYS && periodStart(a.date, "week") === periodStart(p.date, "week");
   };
   const stillOpen = () => open.filter((p) => !usedPlanned.has(p.id));
 

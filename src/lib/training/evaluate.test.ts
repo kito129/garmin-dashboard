@@ -104,7 +104,7 @@ describe("planEvaluator on two real weeks", () => {
     const ev = evaluator().week("2026-11-02");
     const r = ratesOf(ev.due);
     // Due: mobility, hills, strength, swim, easy run (Sunday's are today). Strength was not done.
-    expect(ev.due.due).toBe(5);
+    expect(ev.due.dueCount).toBe(5);
     expect(r.adherence).toBeCloseTo(4 / 5, 5);
     expect(r.execution).toBeGreaterThan(50);
     expect(r.execution).toBeLessThan(90);

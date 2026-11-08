@@ -2,7 +2,7 @@ import { format } from "date-fns";
 import { type Stat, StatTiles } from "@/components/stat-tiles";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { SPORT_LABELS } from "@/lib/metrics/sport";
-import { formatDate, formatHours, formatMinutes } from "@/lib/metrics/units";
+import { formatDate, formatHours, formatMinutes, formatPercent } from "@/lib/metrics/units";
 import type { PlanSummary } from "@/lib/training/plan-summary";
 
 const shortDate = (date: string) => format(new Date(`${date}T12:00:00`), "d MMM");
@@ -29,19 +29,17 @@ function planStats({ totals }: PlanSummary, weekCount: number): Stat[] {
   ];
 }
 
-const percent = (x: number | null) => (x === null ? "–" : `${Math.round(x * 100)}%`);
-
 function soFarStats({ totals }: PlanSummary): Stat[] {
   const t = totals.toDate;
-  const nothingDue = t.due === 0;
+  const nothingDue = t.dueCount === 0;
   return [
-    { label: "Adherence", value: percent(t.adherence), sub: nothingDue ? "nothing due yet" : `${t.done + t.substituted + t.partial} of ${plural(t.due, "session")} due` },
+    { label: "Adherence", value: formatPercent(t.adherence), sub: nothingDue ? "nothing due yet" : `${t.attended} of ${plural(t.dueCount, "session")} due` },
     { label: "Execution", value: t.execution === null ? "–" : `${t.execution}%`, sub: "how well the done sessions went" },
-    { label: "Load completed", value: percent(t.loadCompletion), sub: `${t.actualLoad} of ${t.plannedLoad} planned, ${t.extraLoad} from extras` },
+    { label: "Load completed", value: formatPercent(t.loadCompletion), sub: `${t.actualLoad} of ${t.plannedLoad} planned, ${t.extraLoad} from extras` },
     { label: "Done", value: formatHours(t.doneS), sub: `of ${formatHours(t.plannedS)} due so far` },
     {
       label: "Sessions",
-      value: `${t.done}/${t.due}`,
+      value: `${t.done}/${t.dueCount}`,
       sub: [t.substituted && `${t.substituted} stood in`, t.partial && `${t.partial} partial`, t.missed && `${t.missed} missed`].filter(Boolean).join(" · ") || "all done",
     },
     { label: "Key sessions", value: `${t.keySessions.done}/${t.keySessions.total}`, sub: "due so far" },

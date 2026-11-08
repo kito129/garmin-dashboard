@@ -50,6 +50,9 @@ const KEYWORDS: [RegExp, Sport][] = [
   [/yoga|pilates|breath|meditat/, "mindbody"],
 ];
 
+// How an activity is named on screen: its own name, else its sport.
+export const activityLabel = (a: { name?: string | null; sport: Sport }) => a.name ?? SPORT_LABELS[a.sport];
+
 export function sportFromTypeKey(typeKey: string): Sport {
   const key = typeKey.toLowerCase();
   if (key in BY_TYPE_KEY) return BY_TYPE_KEY[key];

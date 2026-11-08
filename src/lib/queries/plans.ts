@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lte, ne, sql } from "drizzle-orm";
 import { addDays } from "../dates";
 import { getDb, type Db } from "../db";
 import { type PlannedWorkoutRow, plannedWorkouts, type TrainingGoalRow, type TrainingPlanRow, trainingGoals, trainingPlans } from "../db/schema";
@@ -155,6 +155,13 @@ export function updateWorkout(id: number, patch: Partial<WorkoutInput>, db: Db =
   if (!current) return null;
   const edits = Object.keys(patch).some((key) => key !== "activityId");
   const excluded = patch.activityId ? current.excludedActivityIds.filter((a) => a !== patch.activityId) : current.excludedActivityIds;
+  // An activity counts for one workout: linking it here takes it from any other of the plan.
+  if (patch.activityId) {
+    db.update(plannedWorkouts)
+      .set({ activityId: null, updatedAt: Date.now() })
+      .where(and(eq(plannedWorkouts.planId, current.planId), eq(plannedWorkouts.activityId, patch.activityId), ne(plannedWorkouts.id, id)))
+      .run();
+  }
   const row = db
     .update(plannedWorkouts)
     .set({

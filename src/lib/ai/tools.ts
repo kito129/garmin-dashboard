@@ -168,7 +168,7 @@ export function coachTools({ db, today, threadId }: ToolContext) {
 
     getPlanWeek: tool({
       description:
-        "One week (Monday to Sunday, default this week) of the athlete's active training plan: each planned workout with its id, date, sport, type, minutes, structure, whether it was done (or stood in for by another sport) and how well (execution % with notes), unplanned activities with their training load, and the week's adherence, execution, volume and load completion. Use the ids to propose changes.",
+        "One week (Monday to Sunday, default this week) of the athlete's active training plan: each planned workout with its id, date, sport, type, minutes, structure, whether it was done (or stood in for by another sport) and how well (execution % with notes), unplanned activities with their training load (one with countsTowardWeekOf belongs to that other week and is not in this week's load), and the week's adherence, execution, volume and load completion. Use the ids to propose changes.",
       inputSchema: z.object({ weekStart: DATE.optional().describe("any date in the week") }),
       execute: async ({ weekStart }) => {
         const plan = getActivePlan(db);

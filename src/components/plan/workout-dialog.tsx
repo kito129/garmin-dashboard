@@ -16,7 +16,8 @@ import { useActivities, useFitness } from "@/hooks/use-data";
 import { usePlanning, useRefreshPlanning } from "@/hooks/use-planning";
 import { fetchJson } from "@/lib/api";
 import { addDays } from "@/lib/dates";
-import { SPORT_LABELS, SPORTS, type Sport } from "@/lib/metrics/sport";
+import { formatPercent } from "@/lib/metrics/units";
+import { activityLabel, SPORT_LABELS, SPORTS, type Sport } from "@/lib/metrics/sport";
 import type { WeekActivity, WeekWorkout } from "@/lib/queries/planning";
 import type { PlannedWorkout } from "@/lib/queries/plans";
 import type { Intensity } from "@/lib/training/estimate";
@@ -40,10 +41,11 @@ const STRUCTURED: Sport[] = ["running", "cycling", "swimming"];
 // How far from the planned day an activity can be picked as "done as".
 const LINK_WINDOW_DAYS = 14;
 
-const pct = (x: number | null) => (x === null ? "–" : `${Math.round(x * 100)}%`);
-
 // How well the session went, part by part, with what cost it points.
-function ExecutionBreakdown({ w }: { w: Partial<Pick<WeekWorkout, "execution" | "match" | "substitute">> }) {
+// What the week payload says about how a workout went.
+type WorkoutOutcome = Partial<Pick<WeekWorkout, "execution" | "match" | "substitute">>;
+
+function ExecutionBreakdown({ w }: { w: WorkoutOutcome }) {
   const e = w.execution;
   if (!e || !w.match) return null;
   return (
@@ -51,11 +53,11 @@ function ExecutionBreakdown({ w }: { w: Partial<Pick<WeekWorkout, "execution" | 
       <div className="flex flex-wrap items-baseline gap-x-3">
         <span className="font-medium">Execution {e.score}%</span>
         <span className="text-muted-foreground text-xs">
-          volume {pct(e.volume)} · intensity {pct(e.intensity)} · specificity {pct(e.specificity)}
+          volume {formatPercent(e.volume)} · intensity {formatPercent(e.intensity)} · specificity {formatPercent(e.specificity)}
         </span>
       </div>
       <span className="text-muted-foreground text-xs">
-        {w.substitute ? "Stood in for by" : "Done as"} {w.match.activity.name ?? w.match.activity.typeKey} on {w.match.activity.date}
+        {w.substitute ? "Stood in for by" : "Done as"} {activityLabel(w.match.activity)} on {w.match.activity.date}
         {w.match.manual ? " (linked by hand)" : ""}
       </span>
       {e.notes.length > 0 && (
@@ -136,7 +138,7 @@ export function WorkoutDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   date: string;
-  workout?: PlannedWorkout & Partial<Pick<WeekWorkout, "execution" | "match" | "substitute">>;
+  workout?: PlannedWorkout & WorkoutOutcome;
   candidates?: WeekActivity[];
 }) {
   const refresh = useRefreshPlanning();
@@ -187,6 +189,7 @@ export function WorkoutDialog({
   const toggleSkip = useMutation({
     mutationFn: () => fetchJson(`/api/workouts/${workout!.id}`, { method: "PATCH", body: JSON.stringify({ status: workout!.status === "skipped" ? "planned" : "skipped" }) }),
     onSuccess: () => done(workout!.status === "skipped" ? "Workout restored" : "Workout skipped"),
+    onError: (e) => toast.error(e.message),
   });
   const unlink = useMutation({
     mutationFn: (activityId: number) => fetchJson(`/api/workouts/${workout!.id}`, { method: "PATCH", body: JSON.stringify({ excludeActivityId: activityId }) }),
@@ -209,6 +212,7 @@ export function WorkoutDialog({
   const remove = useMutation({
     mutationFn: () => fetchJson(`/api/workouts/${workout!.id}`, { method: "DELETE" }),
     onSuccess: () => done("Workout deleted"),
+    onError: (e) => toast.error(e.message),
   });
 
   return (

@@ -1,7 +1,7 @@
 import { addDays } from "../dates";
 import { periodStart } from "../metrics/load";
 import type { Sport } from "../metrics/sport";
-import { emptyTally, mergeTallies, type PlanEvaluator, type TallyWithRates, withRates } from "./evaluate";
+import { emptyTally, mergeTallies, type PlanEvaluator, type TallyWithRates, weekOf, withRates } from "./evaluate";
 import type { Intensity } from "./estimate";
 import type { Split } from "./intensity";
 import type { Phase, PlanSkeleton } from "./skeleton";
@@ -67,7 +67,6 @@ export type PlanTotals = {
 
 export type PlanSummary = { weeks: PlanWeekRow[]; totals: PlanTotals };
 
-const weekOf = (date: string) => periodStart(date, "week");
 
 // Every Monday from the plan's first week to its last. A workout dated outside the plan extends
 // the axis rather than being dropped, so the weeks always add up to the totals.

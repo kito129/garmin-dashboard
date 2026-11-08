@@ -14,8 +14,9 @@ export const TARGET_LOW_SHARE = 0.8;
 // Gym and mat sessions are not endurance time and are not steered by heart rate.
 const NOT_ENDURANCE: Sport[] = ["strength", "mindbody"];
 
-const MODERATE_ZONES = ["M", "Z3"];
-const HIGH_ZONES = ["T", "I", "R", "Z4", "Z5", "hills"];
+// Zones of a structured session's main set, by how hard they are.
+export const MODERATE_ZONES = ["M", "Z3"];
+export const HIGH_ZONES = ["T", "I", "R", "Z4", "Z5", "hills"];
 
 export const emptySplit = (): Split => ({ low: 0, moderate: 0, high: 0 });
 

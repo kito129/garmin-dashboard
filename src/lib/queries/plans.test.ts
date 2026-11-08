@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createDb } from "../db";
+import { toActivityRow, upsertActivities } from "../sync/activities";
 import { trainingPlans } from "../db/schema";
 import {
   activatePlan,
@@ -10,6 +11,7 @@ import {
   deleteGoal,
   deletePlan,
   getActivePlan,
+  getWorkout,
   getPlan,
   listWorkouts,
   replaceWeek,
@@ -85,5 +87,17 @@ describe("plans", () => {
   it("reads a patch without filling in defaults it did not send", () => {
     expect(workoutPatch.parse({ activityId: 5 })).toEqual({ activityId: 5 });
     expect(workoutPatch.parse({ excludeActivityId: 7 })).toEqual({ excludeActivityId: 7 });
+  });
+
+  it("gives an activity to one workout: linking it again takes it from the first", () => {
+    const db = createDb(":memory:");
+    upsertActivities(db, [toActivityRow({ activityId: 7, activityName: "Run", activityType: { typeKey: "running" }, startTimeLocal: "2026-10-27 18:00:00", startTimeGMT: "2026-10-27 16:00:00", beginTimestamp: Date.parse("2026-10-27T16:00:00Z"), duration: 2700 }, 0)!]);
+    const p = createPlan(plan, db);
+    const a = createWorkout(p.id, easy("2026-10-27"), db);
+    const b = createWorkout(p.id, easy("2026-10-28"), db);
+    updateWorkout(a.id, { activityId: 7 }, db);
+    updateWorkout(b.id, { activityId: 7 }, db);
+    expect(getWorkout(a.id, db)?.activityId).toBeNull();
+    expect(getWorkout(b.id, db)?.activityId).toBe(7);
   });
 });

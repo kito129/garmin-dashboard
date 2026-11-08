@@ -3,7 +3,8 @@ import { SPORT_LABELS, type Sport } from "../metrics/sport";
 import type { Intensity } from "./estimate";
 import type { PlanInputs } from "./plan-schemas";
 import { WEEKDAYS } from "./plan-schemas";
-import { intensityDistribution, lowShare, TARGET_LOW_SHARE, workMinutes as specWorkMinutes } from "./intensity";
+import { isKeySession } from "./compliance";
+import { HIGH_ZONES, intensityDistribution, lowShare, TARGET_LOW_SHARE, workMinutes } from "./intensity";
 import { isQualityKind } from "./kinds";
 import type { SkeletonWeek } from "./skeleton";
 import { type WorkoutSpec, type WorkoutStep, stepsSeconds } from "./workout";
@@ -40,10 +41,10 @@ const minutes = (w: DraftWorkout) => (w.durationS ?? 0) / 60;
 const label = (w: DraftWorkout) => `"${w.title}"`;
 
 export const isQuality = (w: DraftWorkout) => isQualityKind(w.kind) || Boolean(w.spec?.work);
-const isHardRun = (w: DraftWorkout, goalSport: Sport | null) => w.sport === goalSport && (w.intensity === "high" || w.kind === "long" || w.kind === "race" || isQuality(w));
+const isHardRun = (w: DraftWorkout, goalSport: Sport | null) => w.sport === goalSport && (isKeySession(w) || isQuality(w));
 
-// Minutes at one pace zone in a session's main set.
-const workMinutes = (w: DraftWorkout, zones: string[]) => specWorkMinutes(w.spec, zones);
+// Minutes in a session's main set within some zones.
+const mainSetMinutes = (w: DraftWorkout, zones: string[]) => workMinutes(w.spec, zones);
 
 export function validateWeek(workouts: DraftWorkout[], ctx: ValidationContext): Validation {
   const { week, inputs, goalSport } = ctx;
@@ -120,7 +121,7 @@ export function validateWeek(workouts: DraftWorkout[], ctx: ValidationContext): 
     for (const w of workouts) {
       const daysOut = daysBetween(w.date, race);
       if (daysOut <= 0 || daysOut > 10 || w.kind === "race") continue;
-      const hard = workMinutes(w, ["M", "T", "I", "R", "Z4", "Z5", "hills"]);
+      const hard = mainSetMinutes(w, ["M", ...HIGH_ZONES]);
       if (hard > 20) errors.push(`${label(w)} has ${Math.round(hard)} min of hard work ${daysOut} days before the race (at most 20).`);
       if (daysOut === 1 && (w.intensity === "high" || isQuality(w))) (w.fixed ? warnings : errors).push(`${label(w)} is hard the day before the race.`);
       if (w.sport === "racket" && daysOut <= 4) warnings.push(`${label(w)} is ${daysOut === 1 ? "the day" : `${daysOut} days`} before the race.`);
@@ -139,7 +140,7 @@ export function validateWeek(workouts: DraftWorkout[], ctx: ValidationContext): 
         [["R"], Math.max(8, goalMin * 0.05), "repetition"],
       ];
       for (const [zones, max, name] of limits) {
-        const at = workMinutes(w, zones);
+        const at = mainSetMinutes(w, zones);
         if (at > max) errors.push(`${label(w)} has ${Math.round(at)} min at ${name} pace; at most ${Math.round(max)} this week.`);
       }
     }

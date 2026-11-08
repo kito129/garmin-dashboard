@@ -5,7 +5,7 @@ import { isKeySession, type WorkoutState, workoutState } from "./compliance";
 import { type Calibration, estimateLoad, type Intensity } from "./estimate";
 import { type ExecActivity, type Execution, scoreExecution } from "./execution";
 import { addSplits, emptySplit, intensityDistribution, lowShare, type Split, TARGET_LOW_SHARE } from "./intensity";
-import { type MatchActivity, type MatchPlanned, matchWorkouts } from "./match";
+import { isSameSport, type Match, type MatchActivity, type MatchPlanned, matchWorkouts } from "./match";
 import type { WorkoutSpec } from "./workout";
 
 // How a plan went, week by week. The one place that matches planned workouts to activities,
@@ -31,7 +31,7 @@ export type Outcome = {
   state: WorkoutState;
   // Done by an activity of another sport (a hike for the long run).
   substitute: boolean;
-  match: { activityId: number; shiftDays: number; manual: boolean; specificity: number } | null;
+  match: Omit<Match, "plannedId"> | null;
   execution: Execution | null;
   estLoad: number | null;
   // Counts toward the rates: dated before today, or already done.
@@ -49,7 +49,8 @@ export type Tally = {
   doneS: number;
   // Training load of every activity of the week, planned or not: padel, yoga, e-bike included.
   actualLoad: number;
-  due: number;
+  // Workouts due so far (dated before today, or already done), and how they went.
+  dueCount: number;
   done: number;
   substituted: number;
   partial: number;
@@ -70,7 +71,9 @@ export type Tally = {
 };
 
 export type Rates = {
-  // Sessions turned up for (done, stood in for or partly done) of those due.
+  // Sessions turned up for: done, stood in for or partly done.
+  attended: number;
+  // Of those due.
   adherence: number | null;
   // How well they were done, 0-100.
   execution: number | null;
@@ -91,7 +94,7 @@ export const emptyTally = (): Tally => ({
   plannedLoad: 0,
   doneS: 0,
   actualLoad: 0,
-  due: 0,
+  dueCount: 0,
   done: 0,
   substituted: 0,
   partial: 0,
@@ -107,7 +110,7 @@ export const emptyTally = (): Tally => ({
   unratedS: 0,
 });
 
-const NUMERIC = ["sessions", "plannedS", "plannedLoad", "doneS", "actualLoad", "due", "done", "substituted", "partial", "missed", "keyDue", "keyDone", "scoreSum", "scoreWeight", "unratedS"] as const;
+const NUMERIC = ["sessions", "plannedS", "plannedLoad", "doneS", "actualLoad", "dueCount", "done", "substituted", "partial", "missed", "keyDue", "keyDone", "scoreSum", "scoreWeight", "unratedS"] as const;
 
 export function mergeTallies(a: Tally, b: Tally): Tally {
   const out = emptyTally();
@@ -134,7 +137,8 @@ const ratio = (a: number, b: number) => (b > 0 ? a / b : null);
 
 export function ratesOf(t: Tally, target = TARGET_LOW_SHARE): Rates {
   return {
-    adherence: ratio(t.done + t.substituted + t.partial, t.due),
+    attended: t.done + t.substituted + t.partial,
+    adherence: ratio(t.done + t.substituted + t.partial, t.dueCount),
     execution: t.scoreWeight > 0 ? Math.round(t.scoreSum / t.scoreWeight) : null,
     volume: ratio(t.doneS, t.plannedS),
     loadCompletion: ratio(t.actualLoad, t.plannedLoad),
@@ -174,7 +178,7 @@ export type EvaluatorInput = {
 
 export type PlanEvaluator = { week(weekStart: string): WeekEvaluation; activity(id: number): EvalActivity | undefined };
 
-const weekOf = (date: string) => periodStart(date, "week");
+export const weekOf = (date: string) => periodStart(date, "week");
 // Weight of a workout planned without a duration, for the execution mean only.
 const DEFAULT_WEIGHT_S = 30 * 60;
 
@@ -210,7 +214,7 @@ export function planEvaluator(input: EvaluatorInput): PlanEvaluator {
       return {
         plannedId: w.id,
         state: workoutState(w, execution?.ratio, Boolean(m), today),
-        substitute: Boolean(m && a && a.sport !== w.sport && w.kind !== "cross"),
+        substitute: Boolean(a && !isSameSport(w, a)),
         match: m ? { activityId: m.activityId, shiftDays: m.shiftDays, manual: m.manual, specificity: m.specificity } : null,
         execution,
         estLoad: w.estLoad,
@@ -220,9 +224,8 @@ export function planEvaluator(input: EvaluatorInput): PlanEvaluator {
 
     const tally = (only: (o: Outcome) => boolean): Tally => {
       const t = emptyTally();
-      const counted = workouts.filter((w, i) => w.status === "planned" && only(outcomes[i]));
-      for (const w of counted) {
-        const o = outcomes[workouts.indexOf(w)];
+      const counted = workouts.map((w, i) => ({ w, o: outcomes[i] })).filter(({ w, o }) => w.status === "planned" && only(o));
+      for (const { w, o } of counted) {
         const s = w.durationS ?? 0;
         t.sessions++;
         t.plannedS += s;
@@ -230,7 +233,7 @@ export function planEvaluator(input: EvaluatorInput): PlanEvaluator {
         (t.bySport[w.sport] ??= { plannedS: 0, actualS: 0 }).plannedS += s;
         if (o.execution) t.doneS += s * Math.min(1, o.execution.ratio ?? 1);
         if (o.due) {
-          t.due++;
+          t.dueCount++;
           if (o.match && o.substitute) t.substituted++;
           else if (o.state === "partial") t.partial++;
           else if (o.match) t.done++;
@@ -247,7 +250,7 @@ export function planEvaluator(input: EvaluatorInput): PlanEvaluator {
         }
       }
       t.plannedLoad = Math.round(t.plannedLoad);
-      t.intensityPlanned = intensityDistribution(counted.map((w) => ({ ...w, seconds: w.durationS }))).split;
+      t.intensityPlanned = intensityDistribution(counted.map(({ w }) => ({ ...w, seconds: w.durationS }))).split;
 
       // Every activity the week counts, planned or not.
       for (const a of pool) {

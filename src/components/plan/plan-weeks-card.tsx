@@ -105,7 +105,7 @@ export function PlanWeeksCard({ summary, raceName }: { summary: PlanSummary; rac
                   {!phases.length && <LegendItem swatch={<Swatch color={phaseColor(null, palette)} />}>Planned</LegendItem>}
                   <LegendItem swatch={<Swatch color={palette.text} kind="bar" />}>Done</LegendItem>
                   {weeks.some((w) => w.targetS !== null) && <LegendItem swatch={<Swatch color={palette.text} kind="line" />}>Target</LegendItem>}
-                  {weeks.some((w) => w.execution !== null) && <LegendItem swatch={<Swatch color={palette.series[1]} kind="solid-line" />}>Execution %</LegendItem>}
+                  {weeks.some((w) => w.execution !== null) && <LegendItem swatch={<Swatch color={palette.training.execution} kind="solid-line" />}>Execution %</LegendItem>}
                   {weeks.some((w) => w.cutback) && (
                     <LegendItem swatch={<Swatch color={palette.textSecondary} kind="dashed-box" />}>Easier week</LegendItem>
                   )}

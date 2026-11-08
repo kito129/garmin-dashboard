@@ -5,6 +5,7 @@ import type { WorkoutState } from "../training/compliance";
 import { calibrate, estimateLoad, type Intensity, sessionSeconds } from "../training/estimate";
 import { type EvalActivity, type EvalHints, planEvaluator, type TallyWithRates, withRates } from "../training/evaluate";
 import { actualIntensity, type Execution } from "../training/execution";
+import type { Match } from "../training/match";
 import { type PlanSummary, summarizePlan } from "../training/plan-summary";
 import type { PlanSkeleton } from "../training/skeleton";
 import type { WorkoutInput } from "../training/plan-schemas";
@@ -54,7 +55,7 @@ export type WeekWorkout = PlannedWorkout & {
   // Done by an activity of another sport.
   substitute: boolean;
   execution: Execution | null;
-  match: { activity: WeekActivity; shiftDays: number; manual: boolean; specificity: number } | null;
+  match: (Omit<Match, "plannedId"> & { activity: WeekActivity }) | null;
 };
 
 export type PlanWeek = {
@@ -109,7 +110,7 @@ function loadEvaluator(planId: number, today: string, db: Db) {
   const calibration = calibrate(all);
   const workouts = listWorkouts(planId, {}, db);
   const evaluator = planEvaluator({ workouts, activities: all.map(toEvalActivity), calibration, today, hints: planHints(plan) });
-  return { plan, workouts, evaluator, calibration, all };
+  return { plan, workouts, evaluator };
 }
 
 export function planWeek(planId: number, start: string, today: string, db: Db = getDb()): PlanWeek {
@@ -134,7 +135,7 @@ export function planWeek(planId: number, start: string, today: string, db: Db = 
           estLoad: o.estLoad,
           substitute: o.substitute,
           execution: o.execution,
-          match: o.match && activity ? { activity: toWeekActivity(activity), shiftDays: o.match.shiftDays, manual: o.match.manual, specificity: o.match.specificity } : null,
+          match: o.match && activity ? { ...o.match, activity: toWeekActivity(activity) } : null,
         };
       }),
     // Activities of the day that matched nothing here: unplanned extras, or done for another week.
