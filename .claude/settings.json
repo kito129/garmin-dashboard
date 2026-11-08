@@ -9,5 +9,12 @@
       "Bash(git branch --show-current)"
     ],
     "deny": ["Bash(git worktree add*)", "EnterWorktree", "Read(./.env)"]
+  },
+  "attribution": {
+    "name": "",
+    "version": "",
+    "author": "",
+    "commit": "",
+    "pr": ""
   }
 }
