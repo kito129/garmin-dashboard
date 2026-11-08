@@ -109,5 +109,17 @@ describe("plan builder", () => {
     expect(season.endDate).toBe("2027-08-01");
     expect(listWorkouts(plan.id, { from: "2027-08-02" }, db)).toEqual([]);
   });
+
+  it("carries on from the last full week of the plan instead of restarting the ramp", () => {
+    const db = createDb(":memory:");
+    const half = createGoal({ name: "Half", sport: "running", eventDate: "2027-03-14", distanceM: 21_100, priority: "A" }, db);
+    const trail = createGoal({ name: "Mountain race", sport: "running", eventDate: "2027-07-18", distanceM: 20_000, elevGainM: 1800, priority: "A" }, db);
+    const plan = createBuiltPlan({ name: "Toward the half", goalId: half.id, startDate: "2027-01-04", endDate: "2027-03-14", inputs }, "template", db);
+    const old = (getPlan(plan.id, db)!.skeleton as PlanSkeleton).weeks;
+    const lastFull = old.filter((w) => w.weekStart < "2027-02-01" && !w.cutback && w.phase !== "taper").at(-1)!;
+    const season = convertToSeason(plan.id, [half.id, trail.id], db, "2027-01-27").skeleton as PlanSkeleton;
+    const first = season.weeks.find((w) => w.weekStart === "2027-02-01")!;
+    expect(first.targets.goalMin).toBeGreaterThanOrEqual(lastFull.targets.goalMin);
+  });
 });
 

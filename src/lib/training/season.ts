@@ -32,12 +32,15 @@ export function buildSeason({
   endDate,
   inputs,
   fitness,
+  carry: startCarry,
 }: {
   goals: SeasonGoal[];
   startDate: string;
   endDate?: string;
   inputs: PlanInputs;
   fitness: FitnessSnapshot;
+  // Where the first week starts when the season continues a plan that is already running.
+  carry?: Carry;
 }): PlanSkeleton {
   const firstWeek = periodStart(startDate, "week");
   const races = goals
@@ -48,7 +51,7 @@ export function buildSeason({
   const weeks: SkeletonWeek[] = [];
   const warnings: string[] = [];
   let cursor = firstWeek;
-  let carry: Carry | undefined;
+  let carry: Carry | undefined = startCarry;
   let first: PlanSkeleton | null = null;
 
   for (const goal of races) {

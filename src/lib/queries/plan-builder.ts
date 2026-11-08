@@ -100,7 +100,10 @@ export function convertToSeason(planId: number, goalIds: number[], db: Db = getD
   if (!goals.length) throw new Error("Choose at least one goal that is still ahead");
   const nextWeek = addDays(periodStart(today, "week"), 7);
   const fitness = currentFitness(today, db);
-  const season = buildSeason({ goals, startDate: nextWeek, inputs, fitness });
+  // The season carries on from the last full week of the plan, not from the volume it started at.
+  const lastFull = old.weeks.filter((w) => w.weekStart < nextWeek && !w.cutback && !w.recovery && w.phase !== "taper").at(-1);
+  const carry = lastFull ? { mainMin: lastFull.targets.goalMin, longMin: lastFull.targets.longMin } : undefined;
+  const season = buildSeason({ goals, startDate: nextWeek, inputs, fitness, carry });
 
   // What has happened stays; it is shown as working toward the race it was built for.
   const planGoal = plan.goalId ? getGoal(plan.goalId, db) : null;
