@@ -166,11 +166,9 @@ export function ChatView({
     void fetchJson(`/api/coach/${thread.id}/stop`, { method: "POST" }).catch(() => {});
   };
 
-  const remove = async () => {
+  const remove = () => {
     if (!window.confirm("Delete this conversation?")) return;
-    await fetchJson(`/api/coach/${thread.id}`, { method: "DELETE" });
-    void queryClient.invalidateQueries({ queryKey: coachKeys.all });
-    router.push("/coach");
+    deleteThread.mutate(thread.id, { onSuccess: () => router.push("/coach") });
   };
 
   return (
