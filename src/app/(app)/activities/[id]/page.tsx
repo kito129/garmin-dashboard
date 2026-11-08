@@ -176,7 +176,7 @@ export default async function ActivityPage({ params }: PageProps<"/activities/[i
         )}
 
         {streams ? (
-          <ActivityCharts streams={streams} sport={sport} distanceM={a.distanceM} />
+          <ActivityCharts streams={streams} sport={sport} typeKey={a.typeKey} distanceM={a.distanceM} />
         ) : (
           <Card>
             <CardContent className="text-muted-foreground py-6 text-sm">

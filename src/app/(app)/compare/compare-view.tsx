@@ -7,17 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { EChart, useChartPalette, type EChartsOption } from "@/components/charts/echart";
-import {
-  formatXFor,
-  metricsFor,
-  PANEL_HEIGHT,
-  type Panel,
-  stackedOption,
-  tooltipRow,
-  xAxisFor,
-  type XMode,
-  ZOOM_BAND,
-} from "@/components/charts/stream-panels";
+import { PANEL_HEIGHT, type Panel, stackedOption, tooltipRow, ZOOM_BAND } from "@/components/charts/stream-panels";
 import { PageHeader } from "@/components/page-header";
 import { SportIcon } from "@/components/sport";
 import { Button } from "@/components/ui/button";
@@ -35,6 +25,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { fetchJson } from "@/lib/api";
 import type { Streams } from "@/lib/fit/parse";
+import { formatXFor, metricsFor, xAxisFor, type XMode } from "@/lib/metrics/stream-metrics";
 import { deltaPercent, findSimilar, MAX_COMPARE } from "@/lib/metrics/compare";
 import { hasRoute, type Sport } from "@/lib/metrics/sport";
 import type { Split } from "@/lib/metrics/splits";

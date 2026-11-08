@@ -22,6 +22,10 @@
   --color-metric-power: var(--metric-power);
   --color-metric-cadence: var(--metric-cadence);
   --color-metric-alt: var(--metric-alt);
+  --color-metric-vo: var(--metric-vo);
+  --color-metric-gct: var(--metric-gct);
+  --color-metric-vr: var(--metric-vr);
+  --color-metric-stride: var(--metric-stride);
   --color-series-1: var(--series-1);
   --color-series-2: var(--series-2);
   --color-series-3: var(--series-3);

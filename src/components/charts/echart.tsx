@@ -37,6 +37,7 @@ echarts.use([
 ]);
 
 export type EChartsOption = echarts.EChartsCoreOption;
+export type EChartsInstance = echarts.ECharts;
 type EventHandlers = Record<string, (params: unknown, chart: echarts.ECharts) => void>;
 
 export function useChartPalette(): ChartPalette {
@@ -77,11 +78,14 @@ export function EChart({
   option,
   height,
   onEvents,
+  onReady,
   className,
 }: {
   option: EChartsOption;
   height: number;
   onEvents?: EventHandlers;
+  // The chart instance, for driving it from outside (e.g. moving the cursor from the route map).
+  onReady?: (chart: EChartsInstance) => void;
   className?: string;
 }) {
   return (
@@ -91,6 +95,7 @@ export function EChart({
       notMerge
       lazyUpdate
       onEvents={onEvents}
+      onChartReady={onReady}
       style={{ height, width: "100%" }}
       className={className}
       opts={{ renderer: "canvas" }}
