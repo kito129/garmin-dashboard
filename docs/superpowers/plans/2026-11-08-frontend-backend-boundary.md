@@ -2,8 +2,6 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Continue tranche by tranche with the `tranche-step` skill: stop after each tranche.
 
-After approval, copy this file to `docs/superpowers/plans/2026-11-08-frontend-backend-boundary.md` in the first commit of T0.
-
 **Goal:** Make the HTTP API the only path between the browser and the server code, so a later step can move `src/lib` and `src/app/api` into a separate backend without touching the UI.
 
 **Architecture:** Today the UI reaches server logic three ways. Three server pages read SQLite directly, about 20 client components run whole-dataset computations, and about 30 queries and mutations are written inline in components. The Next 16 data-security guide (`node_modules/next/dist/docs/01-app/02-guides/data-security.md`) says to pick one data access approach and not mix them. This plan picks HTTP APIs. Route handlers become the only entry point and share one error shape and zod validation. Response types live in one contract folder. The client goes through TanStack Query `queryOptions` factories, one hook file per resource. Server Components never `fetch` their own route handlers: the Next 16 backend-for-frontend guide (`02-guides/backend-for-frontend.md`, "Caveats") says that is slower and breaks prerendering. The three server pages therefore become thin shells around client views, like every other page.
@@ -60,7 +58,7 @@ Branch `chore/refactor-t0-split-views`. On `main`, these three files changed aft
 - [ ] **Step 1:** Move the code into the three files, keeping gerrix's export names (`git show origin/gerrix-refactoring:'src/app/(app)/activities/activities-columns.tsx'` and the others).
 - [ ] **Step 2:** Run `npm run check`. Expected: exit 0.
 - [ ] **Step 3:** Use `run-prod-copy` and open `/activities`. Filters, sort, totals and compare selection should work as before.
-- [ ] **Step 4:** Commit with the message "Split the activities explorer into columns, filters and totals". Also add this plan under `docs/superpowers/plans/`.
+- [ ] **Step 4:** Commit with the message "Split the activities explorer into columns, filters and totals".
 
 ### Task 0.2: Split `compare-view.tsx`
 
