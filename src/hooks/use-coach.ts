@@ -1,8 +1,22 @@
-import { useMutation } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { fetchJson } from "@/lib/api";
-import type { Thread } from "@/lib/queries/coach";
+import type { Thread, ThreadSummary } from "@/lib/queries/coach";
+
+export const coachKeys = {
+  all: ["coach-threads"] as const,
+};
+
+export const threadsQuery = () =>
+  queryOptions({
+    queryKey: coachKeys.all,
+    queryFn: () => fetchJson<ThreadSummary[]>("/api/coach"),
+  });
+
+export function useThreads() {
+  return useQuery(threadsQuery());
+}
 
 // Creates a conversation (optionally about an activity) and opens it; a question passed along is
 // sent as soon as the page loads. A POST, never a link: link prefetching would create threads.
@@ -18,5 +32,13 @@ export function useStartConversation() {
       router.push(`/coach/${thread.id}${question ? `?q=${encodeURIComponent(question)}` : ""}`),
     onError: (e) => toast.error(`Could not start a conversation: ${e.message}`),
     meta: { toast: false },
+  });
+}
+
+export function useDeleteThread() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => fetchJson(`/api/coach/${id}`, { method: "DELETE" }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: coachKeys.all }),
   });
 }

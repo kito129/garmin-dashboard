@@ -13,7 +13,7 @@ import { ProposalCard } from "@/components/plan/proposal-card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useAiStatus } from "@/hooks/use-ai";
-import { useStartConversation } from "@/hooks/use-start-conversation";
+import { coachKeys, useDeleteThread, useStartConversation } from "@/hooks/use-coach";
 import { useWaitingLabel } from "@/hooks/use-waiting-label";
 import { parseAiError } from "@/lib/ai/client-errors";
 import { toolLabel } from "@/lib/ai/tool-labels";
@@ -21,7 +21,6 @@ import { fetchJson } from "@/lib/api";
 import { formatDate } from "@/lib/metrics/units";
 import type { Thread } from "@/lib/queries/coach";
 import { cn } from "@/lib/utils";
-import { THREADS_KEY } from "../coach-view";
 
 type Part = UIMessage["parts"][number];
 type ToolPart = {
@@ -103,6 +102,7 @@ export function ChatView({
   const queryClient = useQueryClient();
   const { data: ai } = useAiStatus();
   const start = useStartConversation();
+  const deleteThread = useDeleteThread();
   const [input, setInput] = useState("");
   const bottom = useRef<HTMLDivElement>(null);
   const sentInitial = useRef(false);
@@ -120,7 +120,7 @@ export function ChatView({
     id: thread.id,
     messages: thread.messages,
     transport,
-    onFinish: () => void queryClient.invalidateQueries({ queryKey: THREADS_KEY }),
+    onFinish: () => void queryClient.invalidateQueries({ queryKey: coachKeys.all }),
   });
 
   const busy = status === "submitted" || status === "streaming";
@@ -169,7 +169,7 @@ export function ChatView({
   const remove = async () => {
     if (!window.confirm("Delete this conversation?")) return;
     await fetchJson(`/api/coach/${thread.id}`, { method: "DELETE" });
-    void queryClient.invalidateQueries({ queryKey: THREADS_KEY });
+    void queryClient.invalidateQueries({ queryKey: coachKeys.all });
     router.push("/coach");
   };
 

@@ -1,6 +1,5 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { Activity, MessageSquarePlus, MessagesSquare, Trash2 } from "lucide-react";
 import Link from "next/link";
@@ -10,11 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAiStatus } from "@/hooks/use-ai";
-import { useStartConversation } from "@/hooks/use-start-conversation";
-import { fetchJson } from "@/lib/api";
-import type { ThreadSummary } from "@/lib/queries/coach";
-
-export const THREADS_KEY = ["coach-threads"];
+import { useDeleteThread, useStartConversation, useThreads } from "@/hooks/use-coach";
 
 const SUGGESTIONS = [
   "How did my last week of training go?",
@@ -24,17 +19,10 @@ const SUGGESTIONS = [
 ];
 
 export function CoachView() {
-  const queryClient = useQueryClient();
   const { data: ai } = useAiStatus();
-  const { data: threads, isLoading } = useQuery({
-    queryKey: THREADS_KEY,
-    queryFn: () => fetchJson<ThreadSummary[]>("/api/coach"),
-  });
+  const { data: threads, isLoading } = useThreads();
   const start = useStartConversation();
-  const remove = useMutation({
-    mutationFn: (id: string) => fetchJson(`/api/coach/${id}`, { method: "DELETE" }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: THREADS_KEY }),
-  });
+  const remove = useDeleteThread();
   const chatOff = ai && !ai.features.chat;
 
   return (

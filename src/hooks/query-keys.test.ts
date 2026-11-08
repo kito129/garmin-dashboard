@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { activitiesQuery } from "./use-activities";
+import { threadsQuery } from "./use-coach";
 import { healthQuery } from "./use-health";
 import { planningQuery, planWeekQuery } from "./use-plans";
 import { planProposalsQuery, proposalQuery } from "./use-proposals";
@@ -37,5 +38,9 @@ describe("query keys", () => {
   it("proposalsQuery keys start with proposals", () => {
     expect(proposalQuery(3).queryKey).toEqual(["proposals", 3]);
     expect(planProposalsQuery(5).queryKey).toEqual(["proposals", "plan", 5]);
+  });
+
+  it("threadsQuery uses the coach-threads key", () => {
+    expect(threadsQuery().queryKey).toEqual(["coach-threads"]);
   });
 });
