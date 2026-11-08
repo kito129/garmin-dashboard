@@ -589,8 +589,9 @@ On the prod copy, every page must answer 200 with no server errors. The owner th
 - skip a workout;
 - dismiss a proposal;
 - save a note and a padel score;
-- save the dashboard layout, then reset it;
-- start a sync from Settings while one is running, which should show the info toast.
+- save the dashboard layout, then reset it.
+
+Do not press Sync on the copy: it would start a real sync against Garmin.
 
 ### T4. Thin server pages and an enforced boundary (`chore/refactor-t4-thin-pages`)
 
