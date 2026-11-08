@@ -24,10 +24,20 @@ import { cn } from "@/lib/utils";
 import { THREADS_KEY } from "../coach-view";
 
 type Part = UIMessage["parts"][number];
-type ToolPart = { type: string; state: string; output?: Record<string, unknown>; errorText?: string; toolName?: string };
+type ToolPart = {
+  type: string;
+  state: string;
+  output?: Record<string, unknown>;
+  errorText?: string;
+  toolName?: string;
+};
 
 const toolNameOf = (part: Part) =>
-  part.type === "dynamic-tool" ? (part as ToolPart).toolName ?? "tool" : part.type.startsWith("tool-") ? part.type.slice(5) : null;
+  part.type === "dynamic-tool"
+    ? ((part as ToolPart).toolName ?? "tool")
+    : part.type.startsWith("tool-")
+      ? part.type.slice(5)
+      : null;
 
 function ToolChip({ part }: { part: Part }) {
   const p = part as ToolPart;
@@ -36,12 +46,16 @@ function ToolChip({ part }: { part: Part }) {
   return (
     <span
       className={cn(
-        "text-muted-foreground inline-flex w-fit items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs",
+        "inline-flex w-fit items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs text-muted-foreground",
         state === "error" && "border-destructive/40 text-destructive",
       )}
       title={state === "error" ? p.errorText : undefined}
     >
-      {state === "running" ? <Loader2 className="size-3 animate-spin" aria-hidden /> : <Search className="size-3" aria-hidden />}
+      {state === "running" ? (
+        <Loader2 className="size-3 animate-spin" aria-hidden />
+      ) : (
+        <Search className="size-3" aria-hidden />
+      )}
       {toolLabel(name, state, p.output)}
     </span>
   );
@@ -50,11 +64,11 @@ function ToolChip({ part }: { part: Part }) {
 function Message({ message }: { message: UIMessage }) {
   if (message.role === "user") {
     const text = message.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
-    return <div className="bg-muted ml-auto max-w-[85%] rounded-lg px-3 py-2 text-sm whitespace-pre-wrap">{text}</div>;
+    return <div className="ml-auto max-w-[85%] rounded-lg bg-muted px-3 py-2 text-sm whitespace-pre-wrap">{text}</div>;
   }
   return (
     <div className="flex gap-2">
-      <Sparkles className="text-brand mt-1 size-4 shrink-0" aria-hidden />
+      <Sparkles className="mt-1 size-4 shrink-0 text-brand" aria-hidden />
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         {message.parts.map((part, i) =>
           part.type === "text" ? (
@@ -64,9 +78,10 @@ function Message({ message }: { message: UIMessage }) {
           ) : toolNameOf(part) ? (
             <div key={i} className="flex flex-col gap-2">
               <ToolChip part={part} />
-              {toolNameOf(part) === "proposePlanChanges" && typeof (part as ToolPart).output?.proposalId === "number" && (
-                <ProposalCard id={(part as ToolPart).output!.proposalId as number} compact />
-              )}
+              {toolNameOf(part) === "proposePlanChanges" &&
+                typeof (part as ToolPart).output?.proposalId === "number" && (
+                  <ProposalCard id={(part as ToolPart).output!.proposalId as number} compact />
+                )}
             </div>
           ) : null,
         )}
@@ -110,7 +125,11 @@ export function ChatView({
 
   const busy = status === "submitted" || status === "streaming";
   const last = messages.at(-1);
-  const waiting = status === "submitted" || (status === "streaming" && last?.role === "assistant" && !last.parts.some((p) => p.type === "text" || toolNameOf(p)));
+  const waiting =
+    status === "submitted" ||
+    (status === "streaming" &&
+      last?.role === "assistant" &&
+      !last.parts.some((p) => p.type === "text" || toolNameOf(p)));
   const waitingLabel = useWaitingLabel(waiting);
   const unavailable =
     ai && !ai.features.chat
@@ -185,24 +204,26 @@ export function ChatView({
 
       <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 p-4">
         {messages.length === 0 && !busy && (
-          <p className="text-muted-foreground py-8 text-center text-sm">
-            {activity ? "Ask anything about this activity, or about your training around it." : "Ask about your training, recovery or fitness."}
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            {activity
+              ? "Ask anything about this activity, or about your training around it."
+              : "Ask about your training, recovery or fitness."}
           </p>
         )}
         {messages.map((m) => (
           <Message key={m.id} message={m} />
         ))}
         {waiting && (
-          <p className="text-muted-foreground flex items-center gap-2 text-sm">
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="size-4 animate-spin" aria-hidden /> {waitingLabel}
           </p>
         )}
         {problem && (
-          <div className="text-destructive flex items-start gap-2 text-sm">
+          <div className="flex items-start gap-2 text-sm text-destructive">
             <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span className="flex-1">
               {problem.message}
-              {problem.hint && <span className="text-muted-foreground block">{problem.hint}</span>}
+              {problem.hint && <span className="block text-muted-foreground">{problem.hint}</span>}
             </span>
             {last?.role === "user" && (
               <Button size="sm" variant="outline" onClick={() => void regenerate()}>
@@ -214,7 +235,7 @@ export function ChatView({
         <div ref={bottom} />
       </div>
 
-      <div className="bg-background/95 sticky bottom-0 border-t backdrop-blur">
+      <div className="sticky bottom-0 border-t bg-background/95 backdrop-blur">
         <form
           className="mx-auto flex w-full max-w-3xl items-end gap-2 p-3"
           onSubmit={(e) => {
@@ -249,7 +270,7 @@ export function ChatView({
           )}
         </form>
         {unavailable && (
-          <p className="text-muted-foreground mx-auto max-w-3xl px-3 pb-3 text-xs">
+          <p className="mx-auto max-w-3xl px-3 pb-3 text-xs text-muted-foreground">
             <Link href="/settings" className="underline underline-offset-2">
               Settings › AI coach
             </Link>{" "}

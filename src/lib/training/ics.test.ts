@@ -25,7 +25,9 @@ describe("planCalendar", () => {
     expect(ics.startsWith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n")).toBe(true);
     expect(ics.endsWith("END:VCALENDAR\r\n")).toBe(true);
     expect(ics).not.toMatch(/[^\r]\n/);
-    expect(ics).toContain("UID:workout-12@rrc\r\nDTSTAMP:20261024T093000Z\r\nDTSTART;VALUE=DATE:20261105\r\nDTEND;VALUE=DATE:20261106");
+    expect(ics).toContain(
+      "UID:workout-12@rrc\r\nDTSTAMP:20261024T093000Z\r\nDTSTART;VALUE=DATE:20261105\r\nDTEND;VALUE=DATE:20261106",
+    );
     expect(ics).toContain("SUMMARY:Running · Intervals 5×3' · 55 min");
     expect(ics).toContain("UID:goal-3@rrc");
     expect(ics).toContain("DTSTART;VALUE=DATE:20270418");

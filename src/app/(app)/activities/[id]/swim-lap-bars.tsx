@@ -1,10 +1,7 @@
 "use client";
 
 import { SplitsBarChart } from "./splits-bar-chart";
-import {
-  splitBarSpec,
-  type SplitBarMetric,
-} from "@/components/charts/splits-bars";
+import { splitBarSpec, type SplitBarMetric } from "@/components/charts/splits-bars";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Split } from "@/lib/metrics/splits";
 
@@ -16,9 +13,7 @@ const TABS: SplitBarMetric[] = ["pace", "hr"];
 export function SwimLapBars({ laps }: { laps: Split[] }) {
   const tabs = TABS.flatMap((metric) => {
     const spec = splitBarSpec(metric, "swimming");
-    return spec && laps.some((lap) => spec.value(lap) !== null)
-      ? [{ metric, spec }]
-      : [];
+    return spec && laps.some((lap) => spec.value(lap) !== null) ? [{ metric, spec }] : [];
   });
   if (!tabs.length) return null;
 
@@ -33,9 +28,7 @@ export function SwimLapBars({ laps }: { laps: Split[] }) {
       </TabsList>
       {tabs.map(({ metric, spec }) => (
         <TabsContent key={metric} value={metric}>
-          <p className="text-muted-foreground mb-1 text-xs font-medium">
-            {spec.caption}
-          </p>
+          <p className="mb-1 text-xs font-medium text-muted-foreground">{spec.caption}</p>
           <SplitsBarChart splits={laps} sport="swimming" metric={metric} />
         </TabsContent>
       ))}

@@ -20,7 +20,10 @@ const goalFields = z.object({
   referenceActivityId: z.number().int().nullish(),
   dateStatus: z.enum(["confirmed", "tentative"]),
 });
-export const goalInput = goalFields.extend({ priority: goalFields.shape.priority.default("A"), dateStatus: goalFields.shape.dateStatus.default("confirmed") });
+export const goalInput = goalFields.extend({
+  priority: goalFields.shape.priority.default("A"),
+  dateStatus: goalFields.shape.dateStatus.default("confirmed"),
+});
 // A patch states only what changes: defaults inside .partial() would reset priority and date status.
 export const goalPatch = goalFields.partial();
 export type GoalInput = z.input<typeof goalInput>;

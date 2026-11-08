@@ -56,13 +56,24 @@ export function learnHabits(activities: HabitActivity[], today: string, weeks = 
   for (const [typeKey, list] of byType) {
     const weekdays = new Array<number>(7).fill(0);
     for (const a of list) weekdays[weekdayIndex(a.startLocal)]++;
-    const places = [...Map.groupBy(list.filter((a) => a.locationName), (a) => a.locationName!)]
+    const places = [
+      ...Map.groupBy(
+        list.filter((a) => a.locationName),
+        (a) => a.locationName!,
+      ),
+    ]
       .map(([name, group]) => ({ name, share: group.length / list.length }))
       .filter((p) => p.share >= PLACE_SHARE)
       .sort((a, b) => b.share - a.share);
     const split = list.reduce<Split>(
       (sum, a) => {
-        const s = itemSplit({ sport: a.sport, kind: "", seconds: a.movingS ?? a.durationS, zoneS: a.zoneS, teLabel: a.teLabel });
+        const s = itemSplit({
+          sport: a.sport,
+          kind: "",
+          seconds: a.movingS ?? a.durationS,
+          zoneS: a.zoneS,
+          teLabel: a.teLabel,
+        });
         return s ? { low: sum.low + s.low, moderate: sum.moderate + s.moderate, high: sum.high + s.high } : sum;
       },
       { low: 0, moderate: 0, high: 0 },
@@ -81,7 +92,8 @@ export function learnHabits(activities: HabitActivity[], today: string, weeks = 
         .map(({ day }) => day),
       typicalMin: Math.round(median(list.map((a) => (a.durationS ?? a.movingS ?? 0) / 60)) ?? 0),
       places: places.slice(0, 3),
-      intensity: total > 0 ? { low: split.low / total, moderate: split.moderate / total, high: split.high / total } : null,
+      intensity:
+        total > 0 ? { low: split.low / total, moderate: split.moderate / total, high: split.high / total } : null,
     });
   }
   return habits.sort((a, b) => b.sessions - a.sessions);
@@ -92,7 +104,13 @@ export function learnHabits(activities: HabitActivity[], today: string, weeks = 
 export function longRunDay(activities: HabitActivity[], today: string, weeks = HABIT_WEEKS): number {
   const from = addDays(today, -weeks * 7);
   const runs = activities
-    .filter((a) => a.sport === "running" && a.startLocal.slice(0, 10) > from && a.startLocal.slice(0, 10) <= today && (a.durationS ?? 0) > 0)
+    .filter(
+      (a) =>
+        a.sport === "running" &&
+        a.startLocal.slice(0, 10) > from &&
+        a.startLocal.slice(0, 10) <= today &&
+        (a.durationS ?? 0) > 0,
+    )
     .sort((a, b) => b.durationS! - a.durationS!)
     .slice(0, 5);
   if (!runs.length) return 6;
@@ -113,7 +131,12 @@ export type PlanPreferences = {
   supportPlace: Partial<Record<Sport, string>>;
 };
 
-export const emptyPreferences = (): PlanPreferences => ({ qualityDays: [], qualityPlace: null, supportDays: {}, supportPlace: {} });
+export const emptyPreferences = (): PlanPreferences => ({
+  qualityDays: [],
+  qualityPlace: null,
+  supportDays: {},
+  supportPlace: {},
+});
 
 // Sports a plan can place on preferred days.
 const SUPPORT_SPORTS: Sport[] = ["swimming", "hiking", "cycling"];
@@ -130,7 +153,9 @@ export function preferencesFrom(recent: Habit[], year: Habit[] = recent): PlanPr
   }
   for (const sport of SUPPORT_SPORTS) {
     // The biggest habit of the sport, e-bike rides apart.
-    const h = habits.filter((x) => x.sport === sport && !isEbike(x.typeKey) && x.sessions >= MIN_SESSIONS).sort((a, b) => b.sessions - a.sessions)[0];
+    const h = habits
+      .filter((x) => x.sport === sport && !isEbike(x.typeKey) && x.sessions >= MIN_SESSIONS)
+      .sort((a, b) => b.sessions - a.sessions)[0];
     if (!h) continue;
     if (h.days.length) prefs.supportDays[sport] = h.days;
     if (h.places[0]) prefs.supportPlace[sport] = h.places[0].name;

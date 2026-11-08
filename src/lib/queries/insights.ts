@@ -5,7 +5,13 @@ import { type AiInsight, aiInsights } from "../db/schema";
 export type InsightScope = AiInsight["scope"];
 
 export function getInsight(scope: InsightScope, ref: string, db: Db = getDb()): AiInsight | null {
-  return db.select().from(aiInsights).where(and(eq(aiInsights.scope, scope), eq(aiInsights.ref, ref))).get() ?? null;
+  return (
+    db
+      .select()
+      .from(aiInsights)
+      .where(and(eq(aiInsights.scope, scope), eq(aiInsights.ref, ref)))
+      .get() ?? null
+  );
 }
 
 export function saveInsight(insight: Omit<AiInsight, "createdAt">, db: Db = getDb()): AiInsight {
@@ -18,5 +24,7 @@ export function saveInsight(insight: Omit<AiInsight, "createdAt">, db: Db = getD
 }
 
 export function deleteInsight(scope: InsightScope, ref: string, db: Db = getDb()) {
-  db.delete(aiInsights).where(and(eq(aiInsights.scope, scope), eq(aiInsights.ref, ref))).run();
+  db.delete(aiInsights)
+    .where(and(eq(aiInsights.scope, scope), eq(aiInsights.ref, ref)))
+    .run();
 }

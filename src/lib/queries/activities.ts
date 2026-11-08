@@ -71,7 +71,9 @@ export function searchActivities(q: ActivitySearch, db: Db = getDb()): { total: 
     q.from ? gte(activities.startLocal, q.from) : undefined,
     q.to ? lte(activities.startLocal, `${q.to} 23:59:59`) : undefined,
     q.raceOnly ? eq(activities.eventType, "race") : undefined,
-    text ? or(like(activities.name, text), like(activities.locationName, text), like(activityNotes.text, text)) : undefined,
+    text
+      ? or(like(activities.name, text), like(activities.locationName, text), like(activityNotes.text, text))
+      : undefined,
   );
   const limit = Math.min(Math.max(q.limit ?? 20, 1), MAX_SEARCH);
   const rows = listQuery(db)

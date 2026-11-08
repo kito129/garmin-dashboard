@@ -68,7 +68,11 @@ describe("periodStart", () => {
 describe("volumeByPeriod", () => {
   it("totals each sport per week, keeping empty weeks", () => {
     const { periods, bySport } = volumeByPeriod(
-      [run("2026-10-05 08:00:00"), run("2026-10-06 08:00:00"), run("2026-10-20 08:00:00", { sport: "cycling", movingS: 7200 })],
+      [
+        run("2026-10-05 08:00:00"),
+        run("2026-10-06 08:00:00"),
+        run("2026-10-20 08:00:00", { sport: "cycling", movingS: 7200 }),
+      ],
       "week",
       "time",
       "2026-10-05",
@@ -107,7 +111,6 @@ describe("projectLoadSeries", () => {
     ]);
   });
 });
-
 
 describe("weekdayIndex", () => {
   it("counts from Monday", () => {

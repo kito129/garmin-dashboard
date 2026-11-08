@@ -32,7 +32,10 @@ function run(id: number, date: string, extra: Partial<ActivitySummary> = {}): Ac
 }
 
 function seed(db: Db, summaries: ActivitySummary[]) {
-  upsertActivities(db, summaries.map((s) => toActivityRow(s, 0)!));
+  upsertActivities(
+    db,
+    summaries.map((s) => toActivityRow(s, 0)!),
+  );
 }
 
 // 3.5 km at a steady 3 m/s, one sample per second, climbing 1 m every 100 m.
@@ -49,7 +52,13 @@ function detailOf(db: Db, id: number, streams = steadyStreams()): ActivityDetail
     streams,
     laps: [],
     session: { avgTemperature: 18.6, workoutRpe: 40, workoutFeel: 75 },
-    timeInZone: [{ referenceMesg: "session", timeInHrZone: [0, 100, 600, 400, 50, 0], hrZoneHighBoundary: [99, 115, 137, 158, 178, 198] }],
+    timeInZone: [
+      {
+        referenceMesg: "session",
+        timeInHrZone: [0, 100, 600, 400, 50, 0],
+        hrZoneHighBoundary: [99, 115, 137, 158, 178, 198],
+      },
+    ],
     lengths: [],
   };
 }
@@ -97,7 +106,12 @@ describe("buildActivityContext", () => {
     db.insert(healthDays)
       .values([
         { kind: "summary", date: "2026-10-20", raw: { heartRate: { restingValue: 55 } }, syncedAt: 0 },
-        { kind: "hrv", date: "2026-10-20", raw: { lastNightAvg: 48, baseline: { balancedLow: 52, balancedUpper: 70 }, status: "UNBALANCED" }, syncedAt: 0 },
+        {
+          kind: "hrv",
+          date: "2026-10-20",
+          raw: { lastNightAvg: 48, baseline: { balancedLow: 52, balancedUpper: 70 }, status: "UNBALANCED" },
+          syncedAt: 0,
+        },
         { kind: "summary", date: "2026-10-21", raw: { heartRate: { restingValue: 70 } }, syncedAt: 0 },
       ])
       .run();
@@ -106,7 +120,12 @@ describe("buildActivityContext", () => {
 
     expect(before.similarEarlier?.map((s) => s.date)).toEqual(["2026-10-17", "2026-10-10"]);
     expect(before.previous7Days?.map((s) => s.daysBefore)).toEqual([3]);
-    expect(before.recovery).toMatchObject({ restingHr: 55, hrvLastNightMs: 48, hrvBaselineMs: "52-70", hrvStatus: "unbalanced" });
+    expect(before.recovery).toMatchObject({
+      restingHr: 55,
+      hrvLastNightMs: 48,
+      hrvBaselineMs: "52-70",
+      hrvStatus: "unbalanced",
+    });
     expect(before.trainingLoad?.fitnessCtl).toBeGreaterThan(0);
 
     // A later run, a later health day and a note on another activity change nothing.
@@ -118,8 +137,27 @@ describe("buildActivityContext", () => {
 
   it("describes a padel match by its score instead of pace", () => {
     const db = createDb(":memory:");
-    seed(db, [run(7, "2026-10-21", { activityType: { typeKey: "paddelball" }, distance: 940, movingDuration: 1_620, duration: 5_520 })]);
-    savePadel(7, { sets: [{ us: 6, them: 4 }, { us: 3, them: 6 }, { us: 10, them: 8, superTiebreak: true }], partner: "Luca", opponents: null }, db);
+    seed(db, [
+      run(7, "2026-10-21", {
+        activityType: { typeKey: "paddelball" },
+        distance: 940,
+        movingDuration: 1_620,
+        duration: 5_520,
+      }),
+    ]);
+    savePadel(
+      7,
+      {
+        sets: [
+          { us: 6, them: 4 },
+          { us: 3, them: 6 },
+          { us: 10, them: 8, superTiebreak: true },
+        ],
+        partner: "Luca",
+        opponents: null,
+      },
+      db,
+    );
     const ctx = buildActivityContext(detailOf(db, 7, { t: [0] } as never), { all: listActivities(db), db });
 
     expect(ctx.activity.durationMin).toBe(92); // the whole match, not the 27 "moving" minutes

@@ -32,11 +32,33 @@ import { PHASE_LABEL, type PlanSkeleton } from "@/lib/training/skeleton";
 const SUPPORT_SPORTS: Sport[] = ["cycling", "swimming", "hiking", "running"];
 const nextMonday = () => addDays(periodStart(todayLocal(), "week"), 7);
 
-function NumberField({ id, label, value, onChange, min = 0, max }: { id: string; label: string; value: number; onChange: (n: number) => void; min?: number; max?: number }) {
+function NumberField({
+  id,
+  label,
+  value,
+  onChange,
+  min = 0,
+  max,
+}: {
+  id: string;
+  label: string;
+  value: number;
+  onChange: (n: number) => void;
+  min?: number;
+  max?: number;
+}) {
   return (
     <div className="grid gap-1.5">
       <Label htmlFor={id}>{label}</Label>
-      <Input id={id} type="number" inputMode="numeric" min={min} max={max} value={value} onChange={(e) => onChange(Math.max(min, Math.min(max ?? 1e6, Math.round(Number(e.target.value) || 0))))} />
+      <Input
+        id={id}
+        type="number"
+        inputMode="numeric"
+        min={min}
+        max={max}
+        value={value}
+        onChange={(e) => onChange(Math.max(min, Math.min(max ?? 1e6, Math.round(Number(e.target.value) || 0))))}
+      />
     </div>
   );
 }
@@ -44,12 +66,12 @@ function NumberField({ id, label, value, onChange, min = 0, max }: { id: string;
 function SkeletonPreview({ skeleton }: { skeleton: PlanSkeleton }) {
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-muted-foreground text-sm">
+      <p className="text-sm text-muted-foreground">
         {skeleton.weeks.length} weeks
         {skeleton.trail ? " · planned as a trail race: hills and heart-rate targets, climbing in the long runs" : ""}.
       </p>
       {skeleton.warnings.map((w) => (
-        <p key={w} className="text-destructive text-sm">
+        <p key={w} className="text-sm text-destructive">
           {w}
         </p>
       ))}
@@ -60,7 +82,9 @@ function SkeletonPreview({ skeleton }: { skeleton: PlanSkeleton }) {
               <TableHead>Week</TableHead>
               <TableHead>Phase</TableHead>
               <TableHead className="text-right">Total</TableHead>
-              <TableHead className="text-right">{skeleton.goalSport ? SPORT_LABELS[skeleton.goalSport] : "Main"}</TableHead>
+              <TableHead className="text-right">
+                {skeleton.goalSport ? SPORT_LABELS[skeleton.goalSport] : "Main"}
+              </TableHead>
               <TableHead className="text-right">Long</TableHead>
               <TableHead className="text-right">Quality</TableHead>
             </TableRow>
@@ -80,7 +104,9 @@ function SkeletonPreview({ skeleton }: { skeleton: PlanSkeleton }) {
                 <TableCell className="text-right tabular-nums">{formatMinutes(w.targets.goalMin * 60)}</TableCell>
                 <TableCell className="text-right tabular-nums">
                   {w.targets.longMin ? formatMinutes(w.targets.longMin * 60) : "–"}
-                  {w.targets.longClimbM ? <span className="text-muted-foreground"> +{w.targets.longClimbM} m</span> : null}
+                  {w.targets.longClimbM ? (
+                    <span className="text-muted-foreground"> +{w.targets.longClimbM} m</span>
+                  ) : null}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">{w.targets.quality}</TableCell>
               </TableRow>
@@ -96,11 +122,28 @@ function SkeletonPreview({ skeleton }: { skeleton: PlanSkeleton }) {
 const SEASON_DAYS = 430;
 
 // Weekday chips: the days a kind of session usually happens on.
-function DaysRow({ label, days, onChange, extra }: { label: string; days: number[]; onChange: (days: number[]) => void; extra?: React.ReactNode }) {
+function DaysRow({
+  label,
+  days,
+  onChange,
+  extra,
+}: {
+  label: string;
+  days: number[];
+  onChange: (days: number[]) => void;
+  extra?: React.ReactNode;
+}) {
   return (
     <div className="flex flex-wrap items-center gap-3 text-sm">
       <span className="w-28 shrink-0">{label}</span>
-      <ToggleGroup type="multiple" variant="outline" size="sm" value={days.map(String)} onValueChange={(v) => onChange(v.map(Number).sort((a, b) => a - b))} aria-label={`${label}: usual days`}>
+      <ToggleGroup
+        type="multiple"
+        variant="outline"
+        size="sm"
+        value={days.map(String)}
+        onValueChange={(v) => onChange(v.map(Number).sort((a, b) => a - b))}
+        aria-label={`${label}: usual days`}
+      >
         {WEEKDAYS.map((day, i) => (
           <ToggleGroupItem key={day} value={String(i)} aria-label={day}>
             {day}
@@ -116,7 +159,10 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
   const router = useRouter();
   const refresh = useRefreshPlanning();
   const { data: ai } = useAiStatus();
-  const { data: suggested } = useQuery({ queryKey: ["plan-suggest"], queryFn: () => fetchJson<PlanInputs>("/api/plans/suggest") });
+  const { data: suggested } = useQuery({
+    queryKey: ["plan-suggest"],
+    queryFn: () => fetchJson<PlanInputs>("/api/plans/suggest"),
+  });
   const goals = data.goals.filter((g) => g.eventDate > todayLocal());
   const initialGoal = goals.find((g) => g.id === goalId) ?? goals[0] ?? null;
   const [plan, setPlan] = useState(() => ({
@@ -132,31 +178,43 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
   const [seasonChoice, setSeasonChoice] = useState<number[] | null>(null);
   // C races are training sessions: they set no phases, so a season leaves them out.
   const seasonCandidates = goals.filter((g) => g.priority !== "C");
-  const seasonIds = seasonChoice ?? seasonCandidates.filter((g) => daysBetween(todayLocal(), g.eventDate) <= SEASON_DAYS).map((g) => g.id);
+  const seasonIds =
+    seasonChoice ??
+    seasonCandidates.filter((g) => daysBetween(todayLocal(), g.eventDate) <= SEASON_DAYS).map((g) => g.id);
   const [answers, setAnswers] = useState<PlanInputs | null>(null);
   const inputs = answers ?? suggested ?? null;
   const setInputs = (patch: Partial<PlanInputs>) => inputs && setAnswers({ ...inputs, ...patch });
 
   const season = seasonOn && seasonIds.length > 0;
-  const chosenRaces = season ? goals.filter((g) => seasonIds.includes(g.id)).sort((a, b) => a.eventDate.localeCompare(b.eventDate)) : [];
+  const chosenRaces = season
+    ? goals.filter((g) => seasonIds.includes(g.id)).sort((a, b) => a.eventDate.localeCompare(b.eventDate))
+    : [];
   const nextRace = chosenRaces[0] ?? null;
   const payload = inputs && {
     name: plan.name,
     goalId: nextRace ? nextRace.id : plan.goalId === "none" ? null : Number(plan.goalId),
     startDate: plan.startDate,
     // A season ends where its last race does, whatever the end date field held.
-    endDate: season ? (chosenRaces.at(-1)!.eventDate > plan.startDate ? chosenRaces.at(-1)!.eventDate : plan.startDate) : plan.endDate,
+    endDate: season
+      ? chosenRaces.at(-1)!.eventDate > plan.startDate
+        ? chosenRaces.at(-1)!.eventDate
+        : plan.startDate
+      : plan.endDate,
     inputs: season ? { ...inputs, goalIds: seasonIds } : { ...inputs, goalIds: undefined },
   };
   const parsed = payload ? buildInput.safeParse(payload) : null;
 
   const preview = useMutation({
-    mutationFn: () => fetchJson<{ skeleton: PlanSkeleton }>("/api/plans/preview", { method: "POST", body: JSON.stringify(payload) }),
+    mutationFn: () =>
+      fetchJson<{ skeleton: PlanSkeleton }>("/api/plans/preview", { method: "POST", body: JSON.stringify(payload) }),
     onError: (e) => toast.error(e.message),
   });
   const create = useMutation({
     mutationFn: (mode: "template" | "ai") =>
-      fetchJson<Plan & { warning?: string }>("/api/plans/build", { method: "POST", body: JSON.stringify({ ...payload, mode, activate: plan.activate }) }),
+      fetchJson<Plan & { warning?: string }>("/api/plans/build", {
+        method: "POST",
+        body: JSON.stringify({ ...payload, mode, activate: plan.activate }),
+      }),
     onSuccess: (created) => {
       refresh();
       if (created.warning) toast.warning(`The plan was created, but the AI coach could not start: ${created.warning}`);
@@ -167,17 +225,37 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
 
   const chooseGoal = (value: string) => {
     const goal = goals.find((g) => String(g.id) === value);
-    setPlan((p) => ({ ...p, goalId: value, ...(goal ? { endDate: goal.eventDate, name: `Toward ${goal.name}` } : { name: "Base fitness" }) }));
+    setPlan((p) => ({
+      ...p,
+      goalId: value,
+      ...(goal ? { endDate: goal.eventDate, name: `Toward ${goal.name}` } : { name: "Base fitness" }),
+    }));
     preview.reset();
   };
-  const setFixed = (i: number, patch: Partial<FixedSession>) => inputs && setInputs({ fixed: inputs.fixed.map((f, k) => (k === i ? { ...f, ...patch } : f)) });
+  const setFixed = (i: number, patch: Partial<FixedSession>) =>
+    inputs && setInputs({ fixed: inputs.fixed.map((f, k) => (k === i ? { ...f, ...patch } : f)) });
   const setPreferences = (patch: Partial<NonNullable<PlanInputs["preferences"]>>) =>
-    inputs && setInputs({ preferences: { qualityDays: [], qualityPlace: null, supportDays: {}, supportPlace: {}, ...inputs.preferences, ...patch } });
+    inputs &&
+    setInputs({
+      preferences: {
+        qualityDays: [],
+        qualityPlace: null,
+        supportDays: {},
+        supportPlace: {},
+        ...inputs.preferences,
+        ...patch,
+      },
+    });
   const supportOf = (sport: Sport) => inputs?.support.find((s) => s.sport === sport);
   const toggleSupport = (sport: Sport, on: boolean) =>
-    inputs && setInputs({ support: on ? [...inputs.support, { sport, sessionsPerWeek: 1 }] : inputs.support.filter((s) => s.sport !== sport) });
+    inputs &&
+    setInputs({
+      support: on
+        ? [...inputs.support, { sport, sessionsPerWeek: 1 }]
+        : inputs.support.filter((s) => s.sport !== sport),
+    });
 
-  if (!inputs) return <p className="text-muted-foreground text-sm">Reading your recent training…</p>;
+  if (!inputs) return <p className="text-sm text-muted-foreground">Reading your recent training…</p>;
 
   return (
     <div className="grid gap-4 xl:grid-cols-2">
@@ -185,14 +263,20 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
         <CardHeader>
           <CardTitle>Build a plan</CardTitle>
           <CardDescription>
-            Answers are pre-filled from your last eight weeks. The plan builds on your current fitness and ramps up at most 10% a week.
+            Answers are pre-filled from your last eight weeks. The plan builds on your current fitness and ramps up at
+            most 10% a week.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="grid gap-1.5 sm:col-span-2">
               <Label htmlFor="b-name">Name</Label>
-              <Input id="b-name" maxLength={80} value={plan.name} onChange={(e) => setPlan((p) => ({ ...p, name: e.target.value }))} />
+              <Input
+                id="b-name"
+                maxLength={80}
+                value={plan.name}
+                onChange={(e) => setPlan((p) => ({ ...p, name: e.target.value }))}
+              />
             </div>
             <div className="grid gap-1.5 sm:col-span-2">
               <Label>Goal</Label>
@@ -222,7 +306,10 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
                       <label key={g.id} className="flex items-center gap-2">
                         <Checkbox
                           checked={seasonIds.includes(g.id)}
-                          onCheckedChange={(on) => (setSeasonChoice(on === true ? [...seasonIds, g.id] : seasonIds.filter((id) => id !== g.id)), preview.reset())}
+                          onCheckedChange={(on) => (
+                            setSeasonChoice(on === true ? [...seasonIds, g.id] : seasonIds.filter((id) => id !== g.id)),
+                            preview.reset()
+                          )}
                         />
                         {g.name} · {g.eventDate} · {g.priority}
                       </label>
@@ -233,14 +320,24 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
             )}
             <div className="grid gap-1.5">
               <Label htmlFor="b-start">Starts</Label>
-              <Input id="b-start" type="date" value={plan.startDate} onChange={(e) => setPlan((p) => ({ ...p, startDate: e.target.value }))} />
+              <Input
+                id="b-start"
+                type="date"
+                value={plan.startDate}
+                onChange={(e) => setPlan((p) => ({ ...p, startDate: e.target.value }))}
+              />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="b-end">Ends</Label>
               {season ? (
-                <p className="text-muted-foreground flex h-9 items-center text-sm">Two weeks after the last race</p>
+                <p className="flex h-9 items-center text-sm text-muted-foreground">Two weeks after the last race</p>
               ) : (
-                <Input id="b-end" type="date" value={plan.endDate} onChange={(e) => setPlan((p) => ({ ...p, endDate: e.target.value }))} />
+                <Input
+                  id="b-end"
+                  type="date"
+                  value={plan.endDate}
+                  onChange={(e) => setPlan((p) => ({ ...p, endDate: e.target.value }))}
+                />
               )}
             </div>
           </div>
@@ -249,7 +346,14 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
             <Label>Time you have each day (minutes, 0 = not available)</Label>
             <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
               {WEEKDAYS.map((day, i) => (
-                <NumberField key={day} id={`b-day-${i}`} label={day} value={inputs.availability[i]} max={600} onChange={(n) => setInputs({ availability: inputs.availability.map((v, k) => (k === i ? n : v)) })} />
+                <NumberField
+                  key={day}
+                  id={`b-day-${i}`}
+                  label={day}
+                  value={inputs.availability[i]}
+                  max={600}
+                  onChange={(n) => setInputs({ availability: inputs.availability.map((v, k) => (k === i ? n : v)) })}
+                />
               ))}
             </div>
           </div>
@@ -270,8 +374,20 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
                 </SelectContent>
               </Select>
             </div>
-            <NumberField id="b-strength" label="Strength / week" value={inputs.strength} max={3} onChange={(n) => setInputs({ strength: n })} />
-            <NumberField id="b-mobility" label="Mobility / week" value={inputs.mobility} max={5} onChange={(n) => setInputs({ mobility: n })} />
+            <NumberField
+              id="b-strength"
+              label="Strength / week"
+              value={inputs.strength}
+              max={3}
+              onChange={(n) => setInputs({ strength: n })}
+            />
+            <NumberField
+              id="b-mobility"
+              label="Mobility / week"
+              value={inputs.mobility}
+              max={5}
+              onChange={(n) => setInputs({ mobility: n })}
+            />
           </div>
 
           <div className="grid gap-2">
@@ -281,7 +397,11 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
                 const s = supportOf(sport);
                 return (
                   <div key={sport} className="flex items-center gap-2 text-sm">
-                    <Checkbox id={`b-sup-${sport}`} checked={Boolean(s)} onCheckedChange={(on) => toggleSupport(sport, on === true)} />
+                    <Checkbox
+                      id={`b-sup-${sport}`}
+                      checked={Boolean(s)}
+                      onCheckedChange={(on) => toggleSupport(sport, on === true)}
+                    />
                     <Label htmlFor={`b-sup-${sport}`}>{SPORT_LABELS[sport]}</Label>
                     {s && (
                       <Input
@@ -291,7 +411,15 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
                         className="h-7 w-14"
                         aria-label={`${SPORT_LABELS[sport]} sessions a week`}
                         value={s.sessionsPerWeek}
-                        onChange={(e) => setInputs({ support: inputs.support.map((x) => (x.sport === sport ? { ...x, sessionsPerWeek: Math.max(1, Math.min(7, Number(e.target.value) || 1)) } : x)) })}
+                        onChange={(e) =>
+                          setInputs({
+                            support: inputs.support.map((x) =>
+                              x.sport === sport
+                                ? { ...x, sessionsPerWeek: Math.max(1, Math.min(7, Number(e.target.value) || 1)) }
+                                : x,
+                            ),
+                          })
+                        }
                       />
                     )}
                   </div>
@@ -302,7 +430,10 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
 
           <div className="grid gap-2">
             <Label>Where sessions go</Label>
-            <p className="text-muted-foreground text-xs">From your last 16 weeks. The plan puts each kind of session on these days when they are free; change or clear them.</p>
+            <p className="text-xs text-muted-foreground">
+              From your last 16 weeks. The plan puts each kind of session on these days when they are free; change or
+              clear them.
+            </p>
             <DaysRow
               label="Hard sessions"
               days={inputs.preferences?.qualityDays ?? []}
@@ -322,7 +453,9 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
                 key={s.sport}
                 label={SPORT_LABELS[s.sport]}
                 days={inputs.preferences?.supportDays[s.sport] ?? []}
-                onChange={(days) => setPreferences({ supportDays: { ...inputs.preferences?.supportDays, [s.sport]: days } })}
+                onChange={(days) =>
+                  setPreferences({ supportDays: { ...inputs.preferences?.supportDays, [s.sport]: days } })
+                }
               />
             ))}
           </div>
@@ -343,7 +476,12 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
                     ))}
                   </SelectContent>
                 </Select>
-                <Input aria-label="Title" maxLength={60} value={f.title} onChange={(e) => setFixed(i, { title: e.target.value })} />
+                <Input
+                  aria-label="Title"
+                  maxLength={60}
+                  value={f.title}
+                  onChange={(e) => setFixed(i, { title: e.target.value })}
+                />
                 <Select value={f.sport} onValueChange={(v) => setFixed(i, { sport: v as Sport })}>
                   <SelectTrigger className="w-full" aria-label="Sport">
                     <SelectValue />
@@ -356,8 +494,21 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
                     ))}
                   </SelectContent>
                 </Select>
-                <Input aria-label="Minutes" type="number" min={10} max={300} value={f.minutes} onChange={(e) => setFixed(i, { minutes: Math.max(10, Math.min(300, Number(e.target.value) || 10)) })} />
-                <Button size="icon" variant="ghost" className="size-8" aria-label="Remove" onClick={() => setInputs({ fixed: inputs.fixed.filter((_, k) => k !== i) })}>
+                <Input
+                  aria-label="Minutes"
+                  type="number"
+                  min={10}
+                  max={300}
+                  value={f.minutes}
+                  onChange={(e) => setFixed(i, { minutes: Math.max(10, Math.min(300, Number(e.target.value) || 10)) })}
+                />
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="size-8"
+                  aria-label="Remove"
+                  onClick={() => setInputs({ fixed: inputs.fixed.filter((_, k) => k !== i) })}
+                >
                   <Trash2 />
                 </Button>
               </div>
@@ -367,7 +518,14 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
               variant="outline"
               className="w-fit"
               disabled={inputs.fixed.length >= 10}
-              onClick={() => setInputs({ fixed: [...inputs.fixed, { day: 1, sport: "racket", kind: "match", title: "Padel", minutes: 90, intensity: "high" }] })}
+              onClick={() =>
+                setInputs({
+                  fixed: [
+                    ...inputs.fixed,
+                    { day: 1, sport: "racket", kind: "match", title: "Padel", minutes: 90, intensity: "high" },
+                  ],
+                })
+              }
             >
               <Plus />
               Add a commitment
@@ -387,10 +545,14 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
           </div>
 
           <label className="flex items-center gap-2 text-sm">
-            <Switch size="sm" checked={plan.activate} onCheckedChange={(activate) => setPlan((p) => ({ ...p, activate }))} />
+            <Switch
+              size="sm"
+              checked={plan.activate}
+              onCheckedChange={(activate) => setPlan((p) => ({ ...p, activate }))}
+            />
             Make it the active plan{data.active ? ` (archives “${data.active.name}”)` : ""}
           </label>
-          {parsed && !parsed.success && <p className="text-destructive text-sm">{parsed.error.issues[0]?.message}</p>}
+          {parsed && !parsed.success && <p className="text-sm text-destructive">{parsed.error.issues[0]?.message}</p>}
 
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" disabled={!parsed?.success || preview.isPending} onClick={() => preview.mutate()}>
@@ -400,7 +562,11 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
               <Wand2 />
               Create from templates
             </Button>
-            <Button variant="outline" disabled={!parsed?.success || create.isPending || !ai?.features.feedback} onClick={() => create.mutate("ai")}>
+            <Button
+              variant="outline"
+              disabled={!parsed?.success || create.isPending || !ai?.features.feedback}
+              onClick={() => create.mutate("ai")}
+            >
               <Sparkles />
               Create with the AI coach
             </Button>
@@ -417,7 +583,9 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
           {preview.data ? (
             <SkeletonPreview skeleton={preview.data.skeleton} />
           ) : (
-            <p className="text-muted-foreground text-sm">Preview the weeks to see how the plan builds up before creating it.</p>
+            <p className="text-sm text-muted-foreground">
+              Preview the weeks to see how the plan builds up before creating it.
+            </p>
           )}
         </CardContent>
       </Card>

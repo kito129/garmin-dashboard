@@ -8,10 +8,6 @@
       "Bash(git log*)",
       "Bash(git branch --show-current)"
     ],
-    "deny": [
-      "Bash(git worktree add*)",
-      "EnterWorktree",
-      "Read(./.env)"
-    ]
+    "deny": ["Bash(git worktree add*)", "EnterWorktree", "Read(./.env)"]
   }
 }

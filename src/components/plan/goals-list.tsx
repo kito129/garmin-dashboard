@@ -20,12 +20,13 @@ function countdown(date: string): string {
 }
 
 export function GoalsList({ goals, withPlanLink = false }: { goals: Goal[]; withPlanLink?: boolean }) {
-  if (!goals.length) return <p className="text-muted-foreground text-sm">No goals yet. Add a race or event to train for.</p>;
+  if (!goals.length)
+    return <p className="text-sm text-muted-foreground">No goals yet. Add a race or event to train for.</p>;
   return (
     <ul className="flex flex-col divide-y text-sm">
       {goals.map((g) => (
         <li key={g.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-          <Flag className="text-brand size-4 shrink-0" aria-hidden />
+          <Flag className="size-4 shrink-0 text-brand" aria-hidden />
           <span className="font-medium">{g.name}</span>
           <Badge variant={g.priority === "A" ? "default" : "secondary"}>{g.priority}</Badge>
           {g.dateStatus === "tentative" && <Badge variant="outline">date to be decided</Badge>}

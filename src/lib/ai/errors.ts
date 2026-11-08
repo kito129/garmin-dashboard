@@ -66,7 +66,11 @@ export function describeAiError(error: unknown, model?: string): AiErrorInfo {
     return { code: "capability", message, hint: "Choose a model with that capability in Settings." };
   }
   if (status === 401 || status === 403 || /unauthorized/i.test(message)) {
-    return { code: "cloud-auth", message: "Ollama Cloud refused the request", hint: "Run `ollama signin` on the machine running Ollama." };
+    return {
+      code: "cloud-auth",
+      message: "Ollama Cloud refused the request",
+      hint: "Run `ollama signin` on the machine running Ollama.",
+    };
   }
   if (status === 404 || /not found/i.test(message)) {
     return { code: "model-missing", message: `Model${name} is not installed`, hint: `Run \`ollama pull${name}\`.` };

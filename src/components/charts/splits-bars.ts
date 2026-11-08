@@ -94,7 +94,8 @@ export function splitBarSpec(metric: SplitBarMetric, sport: Sport): SplitBarSpec
 }
 
 // The bars start below the smallest value so that a few percent between splits is still visible.
-export const barAxisMin = (values: number[]) => (values.length ? Math.max(0, Math.floor(Math.min(...values) * 0.8)) : 0);
+export const barAxisMin = (values: number[]) =>
+  values.length ? Math.max(0, Math.floor(Math.min(...values) * 0.8)) : 0;
 
 const BAR_METRICS: SplitBarMetric[] = ["pace", "hr", "power", "cadence"];
 
@@ -106,14 +107,22 @@ function splitTooltip(split: Split, splits: Split[], sport: Sport, palette: Char
   // Pace is per 100 m in the pool, per km on foot.
   const per = swim ? 100 : 1000;
   const pace = paceSeconds(split.avgSpeedMps, per);
-  const delta = pace !== null && averageMps && sport !== "cycling" ? Math.round(pace - paceSeconds(averageMps, per)!) : null;
+  const delta =
+    pace !== null && averageMps && sport !== "cycling" ? Math.round(pace - paceSeconds(averageMps, per)!) : null;
   const rows = BAR_METRICS.map((m) => {
     const spec = splitBarSpec(m, sport);
-    return !spec || spec.value(split) === null ? "" : tooltipRow(spec.color(palette), spec.name, spec.label(split), palette);
+    return !spec || spec.value(split) === null
+      ? ""
+      : tooltipRow(spec.color(palette), spec.name, spec.label(split), palette);
   }).join("");
   const alt = metricsFor(sport).find((m) => m.key === "alt");
   const elevation = alt
-    ? tooltipRow(alt.color(palette), alt.label, `+${Math.round(split.elevGainM)} / −${Math.round(split.elevLossM)} m`, palette)
+    ? tooltipRow(
+        alt.color(palette),
+        alt.label,
+        `+${Math.round(split.elevGainM)} / −${Math.round(split.elevLossM)} m`,
+        palette,
+      )
     : "";
   const note =
     delta !== null && delta !== 0
@@ -190,7 +199,13 @@ export function splitBarsOption({
               symbol: "none",
               lineStyle: { color: palette.muted, type: "solid", width: 1 },
               // The y axis is inverted (split 1 on top), so "start" puts the label above the chart.
-              label: { position: "start", rotate: 0, color: palette.muted, fontSize: 11, formatter: `avg ${average.label}` },
+              label: {
+                position: "start",
+                rotate: 0,
+                color: palette.muted,
+                fontSize: 11,
+                formatter: `avg ${average.label}`,
+              },
               data: [{ xAxis: average.value }],
             }
           : undefined,

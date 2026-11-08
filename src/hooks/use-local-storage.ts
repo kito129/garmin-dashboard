@@ -31,7 +31,11 @@ export function useLocalStorage<T>(key: string, initial: T): [T, (value: T) => v
     [key],
   );
 
-  const raw = useSyncExternalStore(subscribe, () => read(key), () => null);
+  const raw = useSyncExternalStore(
+    subscribe,
+    () => read(key),
+    () => null,
+  );
 
   const value = useMemo(() => {
     try {

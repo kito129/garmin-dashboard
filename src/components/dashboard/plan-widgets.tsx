@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 
 function NoPlan() {
   return (
-    <p className="text-muted-foreground text-sm">
+    <p className="text-sm text-muted-foreground">
       No active plan.{" "}
       <Link href="/plan" className="underline underline-offset-2">
         Create one
@@ -30,7 +30,12 @@ function useActiveWeeks() {
   const thisWeek = periodStart(todayLocal(), "week");
   const current = usePlanWeek(plan?.id ?? null, thisWeek);
   const next = usePlanWeek(plan?.id ?? null, addDays(thisWeek, 7));
-  return { plan, loading: isLoading || (plan !== null && (current.isLoading || next.isLoading)), current: current.data, next: next.data };
+  return {
+    plan,
+    loading: isLoading || (plan !== null && (current.isLoading || next.isLoading)),
+    current: current.data,
+    next: next.data,
+  };
 }
 
 const OPEN: WorkoutState[] = ["today", "upcoming"];
@@ -39,13 +44,17 @@ export function NextWorkoutWidget() {
   const { plan, loading, current, next } = useActiveWeeks();
   if (loading) return <Skeleton className="h-full min-h-24 w-full" />;
   if (!plan) return <NoPlan />;
-  const upcoming = [...(current?.days ?? []), ...(next?.days ?? [])].flatMap((d) => d.workouts).filter((w) => OPEN.includes(w.state));
+  const upcoming = [...(current?.days ?? []), ...(next?.days ?? [])]
+    .flatMap((d) => d.workouts)
+    .filter((w) => OPEN.includes(w.state));
   const [first, ...rest] = upcoming;
-  if (!first) return <p className="text-muted-foreground text-sm">Nothing planned in the next two weeks.</p>;
+  if (!first) return <p className="text-sm text-muted-foreground">Nothing planned in the next two weeks.</p>;
   return (
     <div className="flex flex-col gap-2 text-sm">
       <div>
-        <div className="text-muted-foreground text-xs">{first.state === "today" ? "Today" : format(new Date(`${first.date}T12:00:00`), "EEEE d MMM")}</div>
+        <div className="text-xs text-muted-foreground">
+          {first.state === "today" ? "Today" : format(new Date(`${first.date}T12:00:00`), "EEEE d MMM")}
+        </div>
         <div className="flex items-center gap-2 text-lg font-semibold">
           <SportIcon sport={first.sport} />
           <span className="truncate">{first.title}</span>
@@ -56,7 +65,7 @@ export function NextWorkoutWidget() {
         </div>
       </div>
       {rest.length > 0 && (
-        <ul className="text-muted-foreground flex flex-col gap-0.5 border-t pt-2">
+        <ul className="flex flex-col gap-0.5 border-t pt-2 text-muted-foreground">
           {rest.slice(0, 3).map((w) => (
             <li key={w.id} className="flex items-center gap-2 truncate">
               <SportIcon sport={w.sport} className="size-3.5" />
@@ -78,11 +87,15 @@ const STATE_STYLE: Partial<Record<WorkoutState, string>> = {
 };
 
 function DayDots({ workouts }: { workouts: WeekWorkout[] }) {
-  if (!workouts.length) return <span className="text-muted-foreground text-xs">rest</span>;
+  if (!workouts.length) return <span className="text-xs text-muted-foreground">rest</span>;
   return (
     <span className="flex flex-wrap justify-center gap-1">
       {workouts.map((w) => (
-        <span key={w.id} title={`${w.title}: ${w.state}`} className={cn("size-2.5 rounded-full border", STATE_STYLE[w.state] ?? "bg-background")} />
+        <span
+          key={w.id}
+          title={`${w.title}: ${w.state}`}
+          className={cn("size-2.5 rounded-full border", STATE_STYLE[w.state] ?? "bg-background")}
+        />
       ))}
     </span>
   );
@@ -99,31 +112,38 @@ export function PlanWeekWidget() {
     <div className="flex flex-col gap-3 text-sm">
       <div className="grid grid-cols-3 gap-3">
         <div>
-          <div className="text-muted-foreground text-xs">Adherence</div>
-          <div className="text-lg font-semibold">{s.adherence === null ? "–" : `${Math.round(s.adherence * 100)}%`}</div>
-          <div className="text-muted-foreground text-xs">{s.execution === null ? `of ${formatMinutes(s.plannedS)} planned` : `executed ${s.execution}%`}</div>
+          <div className="text-xs text-muted-foreground">Adherence</div>
+          <div className="text-lg font-semibold">
+            {s.adherence === null ? "–" : `${Math.round(s.adherence * 100)}%`}
+          </div>
+          <div className="text-xs text-muted-foreground">
+            {s.execution === null ? `of ${formatMinutes(s.plannedS)} planned` : `executed ${s.execution}%`}
+          </div>
         </div>
         <div>
-          <div className="text-muted-foreground text-xs">Key sessions</div>
+          <div className="text-xs text-muted-foreground">Key sessions</div>
           <div className="text-lg font-semibold">
             {s.keySessions.done}/{s.keySessions.total}
           </div>
         </div>
         <div>
-          <div className="text-muted-foreground text-xs">Load</div>
+          <div className="text-xs text-muted-foreground">Load</div>
           <div className="text-lg font-semibold">{current.summary.actualLoad}</div>
-          <div className="text-muted-foreground text-xs">of {current.summary.plannedLoad} planned</div>
+          <div className="text-xs text-muted-foreground">of {current.summary.plannedLoad} planned</div>
         </div>
       </div>
       <div className="grid grid-cols-7 gap-1 text-center">
         {current.days.map((d) => (
-          <div key={d.date} className={cn("flex flex-col items-center gap-1 rounded py-1", d.date === today && "bg-muted")}>
-            <span className="text-muted-foreground text-xs">{format(new Date(`${d.date}T12:00:00`), "EEEEE")}</span>
+          <div
+            key={d.date}
+            className={cn("flex flex-col items-center gap-1 rounded py-1", d.date === today && "bg-muted")}
+          >
+            <span className="text-xs text-muted-foreground">{format(new Date(`${d.date}T12:00:00`), "EEEEE")}</span>
             <DayDots workouts={d.workouts} />
           </div>
         ))}
       </div>
-      <p className="text-muted-foreground flex flex-wrap gap-2 text-xs">
+      <p className="flex flex-wrap gap-2 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1">
           <span className="size-2 rounded-full bg-status-done" /> done
         </span>
@@ -134,7 +154,7 @@ export function PlanWeekWidget() {
           <span className="size-2 rounded-full bg-status-missed" /> missed
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="bg-background size-2 rounded-full border" /> to do
+          <span className="size-2 rounded-full border bg-background" /> to do
         </span>
       </p>
     </div>

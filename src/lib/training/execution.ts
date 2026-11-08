@@ -84,7 +84,11 @@ function volumeScore(ratio: number): number {
 
 const LEVEL: Record<Intensity, number> = { low: 0, moderate: 1, high: 2 };
 
-function intensityScore(planned: Intensity, kind: string, a: ExecActivity): { score: number; note: string | null } | null {
+function intensityScore(
+  planned: Intensity,
+  kind: string,
+  a: ExecActivity,
+): { score: number; note: string | null } | null {
   const shares = zoneShares(a.zoneS);
   const label = a.teLabel && a.teLabel !== "UNKNOWN" ? a.teLabel.replace(/_/g, " ").toLowerCase() : null;
   if (shares) {
@@ -93,12 +97,16 @@ function intensityScore(planned: Intensity, kind: string, a: ExecActivity): { sc
       const score = clamp01((shares.low + 0.5 * shares.moderate) / 0.8);
       // Garmin's label only helps when it agrees that the session was not easy.
       const hardLabel = label && intensityOf(a.teLabel) !== "low" ? `as ${label}` : "harder";
-      const note = score < 0.8 ? `Meant easy, done ${hardLabel}: ${pct(shares.low)} in Z1-2, ${minutes(hardS)} in Z4-5` : null;
+      const note =
+        score < 0.8 ? `Meant easy, done ${hardLabel}: ${pct(shares.low)} in Z1-2, ${minutes(hardS)} in Z4-5` : null;
       return { score, note };
     }
     if (planned === "moderate") {
       const score = clamp01((shares.moderate + shares.high) / 0.4) - Math.max(0, shares.high - 0.6);
-      return { score: clamp01(score), note: score < 0.8 ? `Meant steady, ${pct(shares.moderate + shares.high)} at Z3 or above` : null };
+      return {
+        score: clamp01(score),
+        note: score < 0.8 ? `Meant steady, ${pct(shares.moderate + shares.high)} at Z3 or above` : null,
+      };
     }
     const score = clamp01(shares.high / 0.15);
     return { score, note: score < 0.8 ? `Meant hard, only ${minutes(hardS)} in Z4-5` : null };
@@ -107,7 +115,12 @@ function intensityScore(planned: Intensity, kind: string, a: ExecActivity): { sc
   if (!actual) return null;
   // Garmin calls threshold work "lactate threshold" or "tempo", which estimate.ts files as
   // moderate; for a planned threshold or tempo session that is exactly right.
-  if (planned === "high" && (kind === "threshold" || kind === "tempo") && (a.teLabel === "LACTATE_THRESHOLD" || a.teLabel === "TEMPO")) return { score: 1, note: null };
+  if (
+    planned === "high" &&
+    (kind === "threshold" || kind === "tempo") &&
+    (a.teLabel === "LACTATE_THRESHOLD" || a.teLabel === "TEMPO")
+  )
+    return { score: 1, note: null };
   const steps = Math.abs(LEVEL[actual] - LEVEL[planned]);
   const score = [1, 0.5, 0.2][steps];
   return { score, note: steps ? `Meant ${planned}, Garmin rated it ${label ?? actual}` : null };
@@ -123,7 +136,12 @@ export function scoreExecution(p: ExecPlanned, a: ExecActivity, spec = 1): Execu
   else if (p.durationS && a.seconds) ratio = a.seconds / p.durationS;
   else if (p.distanceM && a.distanceM) ratio = a.distanceM / p.distanceM;
   const volume = ratio === null ? 1 : volumeScore(ratio);
-  if (ratio !== null && volume < 0.9) notes.push(ratio < 1 ? `${pct(ratio)} of the planned ${sameSport ? "time" : "load"}` : `${pct(ratio)} of the planned ${sameSport ? "time" : "load"}, well over`);
+  if (ratio !== null && volume < 0.9)
+    notes.push(
+      ratio < 1
+        ? `${pct(ratio)} of the planned ${sameSport ? "time" : "load"}`
+        : `${pct(ratio)} of the planned ${sameSport ? "time" : "load"}, well over`,
+    );
 
   // Intensity, for sports steered by heart rate.
   const steered = !NO_INTENSITY.includes(p.sport) && !NO_INTENSITY.includes(a.sport);
@@ -134,7 +152,13 @@ export function scoreExecution(p: ExecPlanned, a: ExecActivity, spec = 1): Execu
   let specificity = spec;
   const standIn = spec < 1 ? `${a.name ?? a.sport} for a planned ${p.sport} ${p.kind} (${pct(spec)} specific)` : null;
   // Without a rating (no heart-rate data) there is nothing to hold against the session.
-  if (sameSport && (isQualityKind(p.kind) || p.kind === "race") && p.intensity === "high" && a.teLabel && intensityOf(a.teLabel)) {
+  if (
+    sameSport &&
+    (isQualityKind(p.kind) || p.kind === "race") &&
+    p.intensity === "high" &&
+    a.teLabel &&
+    intensityOf(a.teLabel)
+  ) {
     const reached = QUALITY_LABELS.includes(a.teLabel) ? 1 : a.teLabel === "TEMPO" ? 0.6 : 0.3;
     if (reached < 1) notes.push(`Quality not reached: Garmin rated it ${a.teLabel.replace(/_/g, " ").toLowerCase()}`);
     specificity *= reached;

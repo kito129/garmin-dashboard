@@ -37,7 +37,8 @@ export const GROUPS = {
 
 const parseGroups = (what) => {
   const names = what.includes("all") ? Object.keys(GROUPS) : what;
-  for (const name of names) if (!(name in GROUPS)) throw new Error(`Unknown group "${name}" (use ${Object.keys(GROUPS).join(", ")} or all)`);
+  for (const name of names)
+    if (!(name in GROUPS)) throw new Error(`Unknown group "${name}" (use ${Object.keys(GROUPS).join(", ")} or all)`);
   return Object.keys(GROUPS).filter((name) => names.includes(name));
 };
 
@@ -69,7 +70,8 @@ export function copyData({ src, dst, what, srcFit, dstFit }) {
     db.pragma("foreign_keys = OFF");
     db.prepare("ATTACH DATABASE ? AS src").run(src);
 
-    const migrations = (schema) => db.prepare(`SELECT hash FROM ${schema}.__drizzle_migrations ORDER BY rowid`).pluck().all();
+    const migrations = (schema) =>
+      db.prepare(`SELECT hash FROM ${schema}.__drizzle_migrations ORDER BY rowid`).pluck().all();
     const [mine, theirs] = [migrations("main"), migrations("src")];
     if (JSON.stringify(mine) !== JSON.stringify(theirs)) {
       throw new Error(
@@ -77,7 +79,11 @@ export function copyData({ src, dst, what, srcFit, dstFit }) {
       );
     }
 
-    const count = (t) => db.prepare(`SELECT count(*) FROM main.${t.table}${where(t)}`).pluck().get();
+    const count = (t) =>
+      db
+        .prepare(`SELECT count(*) FROM main.${t.table}${where(t)}`)
+        .pluck()
+        .get();
     const unlinked = { plannedWorkouts: 0, goals: 0, painLogs: 0, proposalThreads: 0 };
 
     const replace = db.transaction(() => {
@@ -87,7 +93,10 @@ export function copyData({ src, dst, what, srcFit, dstFit }) {
         const before = parts.map(count);
         for (const t of [...parts].reverse()) db.prepare(`DELETE FROM main.${t.table}${where(t)}`).run();
         for (const t of parts) {
-          const cols = db.pragma(`main.table_info(${t.table})`).map((c) => `"${c.name}"`).join(", ");
+          const cols = db
+            .pragma(`main.table_info(${t.table})`)
+            .map((c) => `"${c.name}"`)
+            .join(", ");
           db.prepare(`INSERT INTO main.${t.table} (${cols}) SELECT ${cols} FROM src.${t.table}${where(t)}`).run();
         }
         parts.forEach((t, i) => tables.push({ group, table: t.table, before: before[i], after: count(t) }));
@@ -96,29 +105,41 @@ export function copyData({ src, dst, what, srcFit, dstFit }) {
       // What ON DELETE SET NULL would have done, but only for links that really are dangling now.
       if (groups.includes("plan") || groups.includes("activities")) {
         unlinked.plannedWorkouts = db
-          .prepare("UPDATE planned_workouts SET activity_id = NULL WHERE activity_id IS NOT NULL AND activity_id NOT IN (SELECT id FROM main.activities)")
+          .prepare(
+            "UPDATE planned_workouts SET activity_id = NULL WHERE activity_id IS NOT NULL AND activity_id NOT IN (SELECT id FROM main.activities)",
+          )
           .run().changes;
         unlinked.goals = db
-          .prepare("UPDATE training_goals SET result_activity_id = NULL WHERE result_activity_id IS NOT NULL AND result_activity_id NOT IN (SELECT id FROM main.activities)")
+          .prepare(
+            "UPDATE training_goals SET result_activity_id = NULL WHERE result_activity_id IS NOT NULL AND result_activity_id NOT IN (SELECT id FROM main.activities)",
+          )
           .run().changes;
         unlinked.goals += db
-          .prepare("UPDATE training_goals SET reference_activity_id = NULL WHERE reference_activity_id IS NOT NULL AND reference_activity_id NOT IN (SELECT id FROM main.activities)")
+          .prepare(
+            "UPDATE training_goals SET reference_activity_id = NULL WHERE reference_activity_id IS NOT NULL AND reference_activity_id NOT IN (SELECT id FROM main.activities)",
+          )
           .run().changes;
       }
       if (groups.includes("health") || groups.includes("activities")) {
         unlinked.painLogs = db
-          .prepare("UPDATE pain_logs SET activity_id = NULL WHERE activity_id IS NOT NULL AND activity_id NOT IN (SELECT id FROM main.activities)")
+          .prepare(
+            "UPDATE pain_logs SET activity_id = NULL WHERE activity_id IS NOT NULL AND activity_id NOT IN (SELECT id FROM main.activities)",
+          )
           .run().changes;
       }
       if (groups.includes("plan") || groups.includes("coach")) {
         unlinked.proposalThreads = db
-          .prepare("UPDATE plan_proposals SET thread_id = NULL WHERE thread_id IS NOT NULL AND thread_id NOT IN (SELECT id FROM main.coach_threads)")
+          .prepare(
+            "UPDATE plan_proposals SET thread_id = NULL WHERE thread_id IS NOT NULL AND thread_id NOT IN (SELECT id FROM main.coach_threads)",
+          )
           .run().changes;
       }
 
       const broken = db.pragma("foreign_key_check");
       if (broken.length) {
-        throw new Error(`Foreign key check failed (${broken.length} broken reference${broken.length > 1 ? "s" : ""}, first in ${broken[0].table}); nothing was changed.`);
+        throw new Error(
+          `Foreign key check failed (${broken.length} broken reference${broken.length > 1 ? "s" : ""}, first in ${broken[0].table}); nothing was changed.`,
+        );
       }
       return tables;
     });
@@ -134,15 +155,25 @@ export function copyData({ src, dst, what, srcFit, dstFit }) {
 function main() {
   const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, "").split(/=(.*)/s).slice(0, 2)));
   if (!args.src || !args.dst || !args.what) {
-    console.error("Usage: copy-data.mjs --src=FILE --dst=FILE --what=plan,activities,health,coach|all [--src-fit=DIR --dst-fit=DIR]");
+    console.error(
+      "Usage: copy-data.mjs --src=FILE --dst=FILE --what=plan,activities,health,coach|all [--src-fit=DIR --dst-fit=DIR]",
+    );
     process.exit(2);
   }
   try {
-    const report = copyData({ src: args.src, dst: args.dst, what: args.what.split(","), srcFit: args["src-fit"], dstFit: args["dst-fit"] });
+    const report = copyData({
+      src: args.src,
+      dst: args.dst,
+      what: args.what.split(","),
+      srcFit: args["src-fit"],
+      dstFit: args["dst-fit"],
+    });
     for (const t of report.tables) console.log(`  ${t.table.padEnd(18)} ${String(t.before).padStart(6)} -> ${t.after}`);
     const { plannedWorkouts, goals, painLogs, proposalThreads } = report.unlinked;
     if (plannedWorkouts + goals + painLogs + proposalThreads) {
-      console.log(`  unlinked: ${plannedWorkouts} workouts, ${goals} goals, ${painLogs} pain logs, ${proposalThreads} proposals (their activity or chat is not in the target)`);
+      console.log(
+        `  unlinked: ${plannedWorkouts} workouts, ${goals} goals, ${painLogs} pain logs, ${proposalThreads} proposals (their activity or chat is not in the target)`,
+      );
     }
     if (report.fit) console.log(`  FIT files: ${report.fit.copied} copied, ${report.fit.skipped} already there`);
   } catch (error) {

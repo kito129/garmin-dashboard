@@ -10,9 +10,16 @@ export const AI_JOB_KEY = "ai_job";
 const TTL_MS = 2 * 60_000;
 const HEARTBEAT_MS = 30_000;
 
-export type AiJobInfo = { kind: "plan" | "review" | "feedback"; ref: string; label: string; startedAt: number; progress?: { done: number; total: number } };
+export type AiJobInfo = {
+  kind: "plan" | "review" | "feedback";
+  ref: string;
+  label: string;
+  startedAt: number;
+  progress?: { done: number; total: number };
+};
 
-const controllers = ((globalThis as typeof globalThis & { __aiJobs?: Map<string, AbortController> }).__aiJobs ??= new Map());
+const controllers = ((globalThis as typeof globalThis & { __aiJobs?: Map<string, AbortController> }).__aiJobs ??=
+  new Map());
 
 export function aiJobStatus(db: Db = getDb()): Lease<AiJobInfo> | null {
   return readLease<AiJobInfo>(db, AI_JOB_KEY);

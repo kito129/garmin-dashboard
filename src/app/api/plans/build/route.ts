@@ -19,7 +19,11 @@ export async function POST(request: Request) {
     // The plan exists either way; if the coach cannot start, the page offers templates instead.
     try {
       const started = await startPlanGeneration(plan.id);
-      if (!started.started) return Response.json({ ...getPlan(plan.id), warning: `The coach is busy (${started.current?.label}); try again later.` }, { status: 201 });
+      if (!started.started)
+        return Response.json(
+          { ...getPlan(plan.id), warning: `The coach is busy (${started.current?.label}); try again later.` },
+          { status: 201 },
+        );
     } catch (e) {
       const response = aiErrorResponse(e);
       return Response.json({ ...getPlan(plan.id), warning: (await response.json()).error }, { status: 201 });

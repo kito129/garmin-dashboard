@@ -89,7 +89,7 @@ function Delta({ value, reference }: { value: number | null; reference: number |
   const pct = deltaPercent(value, reference);
   if (pct === null || Math.abs(pct) < 0.05) return null;
   return (
-    <span className="text-muted-foreground ml-1.5 text-xs">
+    <span className="ml-1.5 text-xs text-muted-foreground">
       {pct > 0 ? "+" : "−"}
       {Math.abs(pct).toFixed(1)}%
     </span>
@@ -102,7 +102,7 @@ function PaceDelta({ value, reference }: { value: number | null; reference: numb
   const b = paceSeconds(reference);
   if (a === null || b === null || Math.abs(a - b) < 1) return null;
   return (
-    <span className="text-muted-foreground ml-1.5 text-xs">
+    <span className="ml-1.5 text-xs text-muted-foreground">
       {a > b ? "+" : "−"}
       {Math.round(Math.abs(a - b))}s
     </span>
@@ -133,7 +133,7 @@ function AddActivity({ items, onAdd }: { items: CompareItem[]; onAdd: (id: numbe
     >
       <SportIcon sport={a.sport} />
       <span className="truncate">{a.name || "Untitled"}</span>
-      <span className="text-muted-foreground ml-auto shrink-0 text-xs">
+      <span className="ml-auto shrink-0 text-xs text-muted-foreground">
         {formatDate(a.startLocal)} · {formatDistance(a.distanceM)}
       </span>
     </CommandItem>
@@ -157,7 +157,17 @@ function AddActivity({ items, onAdd }: { items: CompareItem[]; onAdd: (id: numbe
   );
 }
 
-function OverlayChart({ items, colors, sport, mode }: { items: CompareItem[]; colors: string[]; sport: Sport; mode: XMode }) {
+function OverlayChart({
+  items,
+  colors,
+  sport,
+  mode,
+}: {
+  items: CompareItem[];
+  colors: string[];
+  sport: Sport;
+  mode: XMode;
+}) {
   const palette = useChartPalette();
   const formatX = formatXFor(mode);
 
@@ -182,18 +192,25 @@ function OverlayChart({ items, colors, sport, mode }: { items: CompareItem[]; co
       palette,
       formatX,
       tooltip: (params) => {
-        const list = params as { seriesIndex: number; seriesName: string; color: string; value: [number, number | null] }[];
+        const list = params as {
+          seriesIndex: number;
+          seriesName: string;
+          color: string;
+          value: [number, number | null];
+        }[];
         if (!list.length) return "";
         const metric = panelOf[list[0].seriesIndex]?.metric;
         const rows = list
-          .map((p) => (p.value[1] === null ? "" : tooltipRow(p.color, p.seriesName, metric.format(p.value[1]), palette)))
+          .map((p) =>
+            p.value[1] === null ? "" : tooltipRow(p.color, p.seriesName, metric.format(p.value[1]), palette),
+          )
           .join("");
         return `<div style="min-width:200px"><div style="color:${palette.muted};margin-bottom:4px">${metric.label} at ${formatX(list[0].value[0])}</div>${rows}</div>`;
       },
     });
   }, [panels, palette, formatX]);
 
-  if (!panels.length) return <p className="text-muted-foreground text-sm">No time series to compare.</p>;
+  if (!panels.length) return <p className="text-sm text-muted-foreground">No time series to compare.</p>;
   return <EChart option={option} height={panels.length * PANEL_HEIGHT + ZOOM_BAND} />;
 }
 
@@ -218,7 +235,7 @@ function ZonesCompare({ items, colors }: { items: CompareItem[]; colors: string[
                 const value = share(item, zone);
                 return (
                   <div key={item.id} className="grid grid-cols-[1fr_3rem] items-center gap-2">
-                    <div className="bg-muted h-2 rounded-sm">
+                    <div className="h-2 rounded-sm bg-muted">
                       <div
                         className="h-2 rounded-r-sm"
                         style={{ width: `${value * 100}%`, background: colors[i], minWidth: value > 0 ? 2 : 0 }}
@@ -236,7 +253,17 @@ function ZonesCompare({ items, colors }: { items: CompareItem[]; colors: string[
   );
 }
 
-function SplitsCompare({ items, colors, sport, every }: { items: CompareItem[]; colors: string[]; sport: Sport; every: number }) {
+function SplitsCompare({
+  items,
+  colors,
+  sport,
+  every,
+}: {
+  items: CompareItem[];
+  colors: string[];
+  sport: Sport;
+  every: number;
+}) {
   const count = Math.max(...items.map((i) => i.splits.length));
   if (count < 2) return null;
   const reference = items[0].splits;
@@ -266,7 +293,12 @@ function SplitsCompare({ items, colors, sport, every }: { items: CompareItem[]; 
                 <TableCell>{k + 1}</TableCell>
                 {items.map((item, i) => {
                   const split = item.splits[k];
-                  if (!split) return <TableCell key={item.id} className="text-right">–</TableCell>;
+                  if (!split)
+                    return (
+                      <TableCell key={item.id} className="text-right">
+                        –
+                      </TableCell>
+                    );
                   const ref = reference[k];
                   // Seconds per km (or per split) faster/slower than the reference, for foot sports.
                   const diff =
@@ -277,12 +309,12 @@ function SplitsCompare({ items, colors, sport, every }: { items: CompareItem[]; 
                     <TableCell key={item.id} className="text-right">
                       {formatSportSpeed(sport, split.avgSpeedMps)}
                       {diff !== null && Math.abs(diff) >= 1 && (
-                        <span className="text-muted-foreground ml-1.5 text-xs">
+                        <span className="ml-1.5 text-xs text-muted-foreground">
                           {diff > 0 ? "+" : "−"}
                           {Math.round(Math.abs(diff))}s
                         </span>
                       )}
-                      <div className="text-muted-foreground text-xs">{formatNumber(split.avgHr, 0, " bpm")}</div>
+                      <div className="text-xs text-muted-foreground">{formatNumber(split.avgHr, 0, " bpm")}</div>
                     </TableCell>
                   );
                 })}
@@ -351,14 +383,14 @@ export function CompareView({ items, sport, splitEvery }: { items: CompareItem[]
       <div className="flex flex-col gap-4 p-4">
         <ul className="flex flex-wrap gap-2" aria-label="Activities in this comparison">
           {items.map((item, i) => (
-            <li key={item.id} className="bg-card flex items-center gap-2 rounded-lg border py-1.5 pr-1 pl-3 text-sm">
+            <li key={item.id} className="flex items-center gap-2 rounded-lg border bg-card py-1.5 pr-1 pl-3 text-sm">
               <Key color={colors[i]} />
               <SportIcon sport={item.sport} />
               <Link href={`/activities/${item.id}`} className="font-medium hover:underline">
                 {item.name}
               </Link>
               <span className="text-muted-foreground">{formatDate(item.startLocal)}</span>
-              {i === 0 && <span className="text-muted-foreground text-xs">(reference)</span>}
+              {i === 0 && <span className="text-xs text-muted-foreground">(reference)</span>}
               <Button
                 size="icon"
                 variant="ghost"
@@ -373,7 +405,7 @@ export function CompareView({ items, sport, splitEvery }: { items: CompareItem[]
         </ul>
 
         {items.length < 2 ? (
-          <p className="text-muted-foreground text-sm">Add at least one more activity to compare.</p>
+          <p className="text-sm text-muted-foreground">Add at least one more activity to compare.</p>
         ) : (
           <>
             <Card>

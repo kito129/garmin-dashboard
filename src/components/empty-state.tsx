@@ -11,9 +11,9 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 px-4 py-24 text-center">
-      <Icon className="text-muted-foreground size-10" />
+      <Icon className="size-10 text-muted-foreground" />
       <h2 className="font-semibold">{title}</h2>
-      {children && <div className="text-muted-foreground max-w-md text-sm">{children}</div>}
+      {children && <div className="max-w-md text-sm text-muted-foreground">{children}</div>}
     </div>
   );
 }

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { coordsBetween, defaultRouteView, gradientExpression, gradientStops, nearestSample, routePoints } from "./route-gradient";
+import {
+  coordsBetween,
+  defaultRouteView,
+  gradientExpression,
+  gradientStops,
+  nearestSample,
+  routePoints,
+} from "./route-gradient";
 
 // Along the equator 0.001° of longitude is about 111 m.
 const lat = [0, 0, null, 0, 0];
@@ -63,15 +70,16 @@ describe("gradientStops", () => {
 
 describe("gradientExpression", () => {
   it("interpolates over line-progress, with the missing color where there is no value", () => {
-    expect(gradientExpression([[0.25, 0], [0.75, null]], ["#000000", "#ffffff"], "#888888")).toEqual([
-      "interpolate",
-      ["linear"],
-      ["line-progress"],
-      0.25,
-      "#000000",
-      0.75,
-      "#888888",
-    ]);
+    expect(
+      gradientExpression(
+        [
+          [0.25, 0],
+          [0.75, null],
+        ],
+        ["#000000", "#ffffff"],
+        "#888888",
+      ),
+    ).toEqual(["interpolate", ["linear"], ["line-progress"], 0.25, "#000000", 0.75, "#888888"]);
   });
 
   it("is null without stops", () => {
@@ -98,7 +106,10 @@ describe("nearestSample and coordsBetween", () => {
 describe("defaultRouteView", () => {
   it("colors a run by pace and a ride by speed, flat", () => {
     expect(defaultRouteView("running", "running", ["pace", "hr"])).toEqual({ colorBy: "pace", terrain: false });
-    expect(defaultRouteView("cycling", "road_biking", ["speed", "power"])).toEqual({ colorBy: "speed", terrain: false });
+    expect(defaultRouteView("cycling", "road_biking", ["speed", "power"])).toEqual({
+      colorBy: "speed",
+      terrain: false,
+    });
   });
 
   it("opens hikes, trail runs and mountain rides in 3D", () => {

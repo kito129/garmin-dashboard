@@ -27,7 +27,10 @@ const row = (index: number, weekStart: string, over: Partial<PlanWeekRow> = {}):
   ...over,
 });
 
-const summary = { weeks: [row(1, "2026-10-26"), row(2, "2026-11-02"), row(3, "2026-11-09", { execution: null, adherence: null })], totals: {} } as unknown as PlanSummary;
+const summary = {
+  weeks: [row(1, "2026-10-26"), row(2, "2026-11-02"), row(3, "2026-11-09", { execution: null, adherence: null })],
+  totals: {},
+} as unknown as PlanSummary;
 const input = { summary, palette: CHART_PALETTES.light, today: "2026-11-04" };
 
 type Series = { name: string; stack?: string; data: unknown[]; yAxisIndex?: number };
@@ -54,12 +57,18 @@ describe("planVolumeOption", () => {
 
 describe("a season", () => {
   it("draws a line for every race, each with its own name", () => {
-    const weeks = [row(1, "2026-10-26"), row(2, "2026-11-02"), row(3, "2026-11-09", { raceWeek: true, goalName: "Half" }), row(4, "2026-11-16", { raceWeek: true, goalName: "VBS" })];
+    const weeks = [
+      row(1, "2026-10-26"),
+      row(2, "2026-11-02"),
+      row(3, "2026-11-09", { raceWeek: true, goalName: "Half" }),
+      row(4, "2026-11-16", { raceWeek: true, goalName: "VBS" }),
+    ];
     const option = planVolumeOption({ ...input, summary: { weeks, totals: {} } as unknown as PlanSummary });
-    const planned = (option.series as { markLine?: { data: { xAxis: string; label: { formatter: () => string } }[] } }[])[0];
+    const planned = (
+      option.series as { markLine?: { data: { xAxis: string; label: { formatter: () => string } }[] } }[]
+    )[0];
     const lines = planned.markLine!.data.map((l) => [l.xAxis, l.label.formatter()]);
     expect(lines).toContainEqual(["2026-11-09", "Half"]);
     expect(lines).toContainEqual(["2026-11-16", "VBS"]);
   });
 });
-

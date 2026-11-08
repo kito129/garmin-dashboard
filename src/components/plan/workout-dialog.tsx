@@ -5,7 +5,14 @@ import { Download, Unlink } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -22,7 +29,16 @@ import type { WeekActivity, WeekWorkout } from "@/lib/queries/planning";
 import type { PlannedWorkout } from "@/lib/queries/plans";
 import type { Intensity } from "@/lib/training/estimate";
 import { goalKind, type PlanGoal } from "@/lib/training/skeleton";
-import { DEFAULT_INTENSITY, describeSteps, expandSpec, KIND_LABELS, KINDS, SPEC_ZONES, type SpecZone, type WorkoutSpec } from "@/lib/training/workout";
+import {
+  DEFAULT_INTENSITY,
+  describeSteps,
+  expandSpec,
+  KIND_LABELS,
+  KINDS,
+  SPEC_ZONES,
+  type SpecZone,
+  type WorkoutSpec,
+} from "@/lib/training/workout";
 
 const ZONE_LABELS: Record<SpecZone, string> = {
   E: "E · easy pace",
@@ -49,19 +65,20 @@ function ExecutionBreakdown({ w }: { w: WorkoutOutcome }) {
   const e = w.execution;
   if (!e || !w.match) return null;
   return (
-    <div className="bg-muted/40 grid gap-1.5 rounded-md border p-3 text-sm sm:col-span-2">
+    <div className="grid gap-1.5 rounded-md border bg-muted/40 p-3 text-sm sm:col-span-2">
       <div className="flex flex-wrap items-baseline gap-x-3">
         <span className="font-medium">Execution {e.score}%</span>
-        <span className="text-muted-foreground text-xs">
-          volume {formatPercent(e.volume)} · intensity {formatPercent(e.intensity)} · specificity {formatPercent(e.specificity)}
+        <span className="text-xs text-muted-foreground">
+          volume {formatPercent(e.volume)} · intensity {formatPercent(e.intensity)} · specificity{" "}
+          {formatPercent(e.specificity)}
         </span>
       </div>
-      <span className="text-muted-foreground text-xs">
+      <span className="text-xs text-muted-foreground">
         {w.substitute ? "Stood in for by" : "Done as"} {activityLabel(w.match.activity)} on {w.match.activity.date}
         {w.match.manual ? " (linked by hand)" : ""}
       </span>
       {e.notes.length > 0 && (
-        <ul className="text-muted-foreground list-disc pl-4 text-xs">
+        <ul className="list-disc pl-4 text-xs text-muted-foreground">
           {e.notes.map((n) => (
             <li key={n}>{n}</li>
           ))}
@@ -113,7 +130,11 @@ function initialForm(workout: PlannedWorkout | undefined, date: string): Form {
 }
 
 const defaultTitle = (sport: Sport, kind: string) =>
-  sport === "running" ? `${KIND_LABELS[kind] ?? kind} run` : sport === "cycling" ? `${KIND_LABELS[kind] ?? kind} ride` : (KIND_LABELS[kind] ?? SPORT_LABELS[sport]);
+  sport === "running"
+    ? `${KIND_LABELS[kind] ?? kind} run`
+    : sport === "cycling"
+      ? `${KIND_LABELS[kind] ?? kind} ride`
+      : (KIND_LABELS[kind] ?? SPORT_LABELS[sport]);
 
 function specOf(f: Form): WorkoutSpec | null {
   const min = Math.round(Number(f.minutes));
@@ -121,7 +142,12 @@ function specOf(f: Form): WorkoutSpec | null {
   const value = Number(f.workValue);
   const work =
     f.structured && STRUCTURED.includes(f.sport) && value > 0
-      ? { reps: Math.max(1, Math.round(Number(f.reps) || 1)), [f.workBy]: value, zone: f.zone, ...(Number(f.recMin) > 0 ? { recMin: Number(f.recMin) } : {}) }
+      ? {
+          reps: Math.max(1, Math.round(Number(f.reps) || 1)),
+          [f.workBy]: value,
+          zone: f.zone,
+          ...(Number(f.recMin) > 0 ? { recMin: Number(f.recMin) } : {}),
+        }
       : undefined;
   return { sport: f.sport, kind: f.kind, min, ...(work ? { work: work as WorkoutSpec["work"] } : {}) };
 }
@@ -152,10 +178,19 @@ export function WorkoutDialog({
   const goalId = planning?.plans.find((p) => p.id === planId)?.goalId;
   const goal = planning?.goals.find((g) => g.id === goalId) ?? null;
   const trail = goalKind(goal as PlanGoal | null).trail;
-  const preview = spec ? describeSteps(expandSpec(spec, { paces: fitness?.paces ?? null, hrBounds: fitness?.zones?.hrBounds ?? null, trail })) : null;
+  const preview = spec
+    ? describeSteps(
+        expandSpec(spec, { paces: fitness?.paces ?? null, hrBounds: fitness?.zones?.hrBounds ?? null, trail }),
+      )
+    : null;
 
   const changeKind = (kind: string, sport = form.sport) =>
-    set({ kind, sport, intensity: DEFAULT_INTENSITY[kind] ?? "low", title: form.title && form.title !== defaultTitle(form.sport, form.kind) ? form.title : defaultTitle(sport, kind) });
+    set({
+      kind,
+      sport,
+      intensity: DEFAULT_INTENSITY[kind] ?? "low",
+      title: form.title && form.title !== defaultTitle(form.sport, form.kind) ? form.title : defaultTitle(sport, kind),
+    });
 
   const payload = () => ({
     date: form.date,
@@ -187,12 +222,20 @@ export function WorkoutDialog({
     onError: (e) => toast.error(e.message),
   });
   const toggleSkip = useMutation({
-    mutationFn: () => fetchJson(`/api/workouts/${workout!.id}`, { method: "PATCH", body: JSON.stringify({ status: workout!.status === "skipped" ? "planned" : "skipped" }) }),
+    mutationFn: () =>
+      fetchJson(`/api/workouts/${workout!.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: workout!.status === "skipped" ? "planned" : "skipped" }),
+      }),
     onSuccess: () => done(workout!.status === "skipped" ? "Workout restored" : "Workout skipped"),
     onError: (e) => toast.error(e.message),
   });
   const unlink = useMutation({
-    mutationFn: (activityId: number) => fetchJson(`/api/workouts/${workout!.id}`, { method: "PATCH", body: JSON.stringify({ excludeActivityId: activityId }) }),
+    mutationFn: (activityId: number) =>
+      fetchJson(`/api/workouts/${workout!.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ excludeActivityId: activityId }),
+      }),
     onSuccess: () => done("Unlinked: that activity no longer counts for this workout"),
     onError: (e) => toast.error(e.message),
   });
@@ -206,7 +249,9 @@ export function WorkoutDialog({
       })
       .map((a) => ({ id: a.id, date: a.startLocal.slice(0, 10), label: a.name ?? a.typeKey }));
     const seen = new Set(near.map((a) => a.id));
-    const extra = candidates.filter((a) => !seen.has(a.id)).map((a) => ({ id: a.id, date: a.date, label: a.name ?? a.typeKey }));
+    const extra = candidates
+      .filter((a) => !seen.has(a.id))
+      .map((a) => ({ id: a.id, date: a.date, label: a.name ?? a.typeKey }));
     return [...near, ...extra].sort((a, b) => b.date.localeCompare(a.date));
   })();
   const remove = useMutation({
@@ -221,7 +266,9 @@ export function WorkoutDialog({
         <DialogHeader>
           <DialogTitle>{workout ? "Edit workout" : "Add a workout"}</DialogTitle>
           <DialogDescription>
-            {workout?.source && workout.source !== "manual" ? "Edited workouts are kept when the plan is regenerated." : "Paces and heart rates come from your current fitness."}
+            {workout?.source && workout.source !== "manual"
+              ? "Edited workouts are kept when the plan is regenerated."
+              : "Paces and heart rates come from your current fitness."}
           </DialogDescription>
         </DialogHeader>
 
@@ -266,15 +313,37 @@ export function WorkoutDialog({
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="w-min">Duration (min)</Label>
-            <Input id="w-min" type="number" inputMode="numeric" min={5} max={600} value={form.minutes} onChange={(e) => set({ minutes: e.target.value })} />
+            <Input
+              id="w-min"
+              type="number"
+              inputMode="numeric"
+              min={5}
+              max={600}
+              value={form.minutes}
+              onChange={(e) => set({ minutes: e.target.value })}
+            />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="w-km">Distance (km, optional)</Label>
-            <Input id="w-km" type="number" inputMode="decimal" min={0} step="0.1" value={form.distanceKm} onChange={(e) => set({ distanceKm: e.target.value })} />
+            <Input
+              id="w-km"
+              type="number"
+              inputMode="decimal"
+              min={0}
+              step="0.1"
+              value={form.distanceKm}
+              onChange={(e) => set({ distanceKm: e.target.value })}
+            />
           </div>
           <div className="grid gap-1.5 sm:col-span-2">
             <Label>Intensity</Label>
-            <ToggleGroup type="single" variant="outline" size="sm" value={form.intensity} onValueChange={(v) => v && set({ intensity: v as Intensity })}>
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              size="sm"
+              value={form.intensity}
+              onValueChange={(v) => v && set({ intensity: v as Intensity })}
+            >
               <ToggleGroupItem value="low">Low</ToggleGroupItem>
               <ToggleGroupItem value="moderate">Moderate</ToggleGroupItem>
               <ToggleGroupItem value="high">High</ToggleGroupItem>
@@ -282,7 +351,7 @@ export function WorkoutDialog({
           </div>
 
           {STRUCTURED.includes(form.sport) && (
-            <div className="bg-muted/40 grid gap-3 rounded-lg border p-3 sm:col-span-2">
+            <div className="grid gap-3 rounded-lg border bg-muted/40 p-3 sm:col-span-2">
               <label className="flex items-center gap-2 text-sm font-medium">
                 <Switch size="sm" checked={form.structured} onCheckedChange={(structured) => set({ structured })} />
                 Main set (intervals, tempo, hills)
@@ -291,13 +360,34 @@ export function WorkoutDialog({
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-[5rem_1fr_1fr_6rem]">
                   <div className="grid gap-1.5">
                     <Label htmlFor="w-reps">Repeats</Label>
-                    <Input id="w-reps" type="number" min={1} max={30} value={form.reps} onChange={(e) => set({ reps: e.target.value })} />
+                    <Input
+                      id="w-reps"
+                      type="number"
+                      min={1}
+                      max={30}
+                      value={form.reps}
+                      onChange={(e) => set({ reps: e.target.value })}
+                    />
                   </div>
                   <div className="grid gap-1.5">
                     <Label htmlFor="w-work">Each</Label>
                     <div className="flex gap-1">
-                      <Input id="w-work" type="number" min={0} step="0.25" className="min-w-14 flex-1" value={form.workValue} onChange={(e) => set({ workValue: e.target.value })} />
-                      <ToggleGroup type="single" variant="outline" size="sm" value={form.workBy} onValueChange={(v) => v && set({ workBy: v as "min" | "km" })}>
+                      <Input
+                        id="w-work"
+                        type="number"
+                        min={0}
+                        step="0.25"
+                        className="min-w-14 flex-1"
+                        value={form.workValue}
+                        onChange={(e) => set({ workValue: e.target.value })}
+                      />
+                      <ToggleGroup
+                        type="single"
+                        variant="outline"
+                        size="sm"
+                        value={form.workBy}
+                        onValueChange={(v) => v && set({ workBy: v as "min" | "km" })}
+                      >
                         <ToggleGroupItem value="min">min</ToggleGroupItem>
                         <ToggleGroupItem value="km">km</ToggleGroupItem>
                       </ToggleGroup>
@@ -320,17 +410,31 @@ export function WorkoutDialog({
                   </div>
                   <div className="grid gap-1.5">
                     <Label htmlFor="w-rec">Recovery (min)</Label>
-                    <Input id="w-rec" type="number" min={0} max={15} step="0.5" value={form.recMin} onChange={(e) => set({ recMin: e.target.value })} />
+                    <Input
+                      id="w-rec"
+                      type="number"
+                      min={0}
+                      max={15}
+                      step="0.5"
+                      value={form.recMin}
+                      onChange={(e) => set({ recMin: e.target.value })}
+                    />
                   </div>
                 </div>
               )}
-              {preview && <p className="text-muted-foreground text-xs">{preview}</p>}
+              {preview && <p className="text-xs text-muted-foreground">{preview}</p>}
             </div>
           )}
 
           <div className="grid gap-1.5 sm:col-span-2">
             <Label htmlFor="w-desc">Notes</Label>
-            <Textarea id="w-desc" rows={2} maxLength={1000} value={form.description} onChange={(e) => set({ description: e.target.value })} />
+            <Textarea
+              id="w-desc"
+              rows={2}
+              maxLength={1000}
+              value={form.description}
+              onChange={(e) => set({ description: e.target.value })}
+            />
           </div>
           <label className="flex items-center gap-2 text-sm sm:col-span-2">
             <Switch size="sm" checked={form.fixed} onCheckedChange={(fixed) => set({ fixed })} />
@@ -340,7 +444,10 @@ export function WorkoutDialog({
           {workout && linkable.length > 0 && (
             <div className="grid gap-1.5 sm:col-span-2">
               <Label>Done as</Label>
-              <Select value={form.activityId || "auto"} onValueChange={(v) => set({ activityId: v === "auto" ? "" : v })}>
+              <Select
+                value={form.activityId || "auto"}
+                onValueChange={(v) => set({ activityId: v === "auto" ? "" : v })}
+              >
                 <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
@@ -360,7 +467,12 @@ export function WorkoutDialog({
         <DialogFooter className="gap-2">
           {workout && (
             <div className="mr-auto flex gap-2">
-              <Button variant="ghost" className="text-destructive" disabled={remove.isPending} onClick={() => remove.mutate()}>
+              <Button
+                variant="ghost"
+                className="text-destructive"
+                disabled={remove.isPending}
+                onClick={() => remove.mutate()}
+              >
                 Delete
               </Button>
               <Button variant="outline" disabled={toggleSkip.isPending} onClick={() => toggleSkip.mutate()}>
@@ -395,7 +507,10 @@ export function WorkoutDialog({
   );
 }
 
-export function WorkoutDialogTrigger({ children, ...props }: Omit<Parameters<typeof WorkoutDialog>[0], "open" | "onOpenChange"> & { children: (open: () => void) => ReactNode }) {
+export function WorkoutDialogTrigger({
+  children,
+  ...props
+}: Omit<Parameters<typeof WorkoutDialog>[0], "open" | "onOpenChange"> & { children: (open: () => void) => ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <>

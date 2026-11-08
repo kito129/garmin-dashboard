@@ -9,11 +9,14 @@ export const PLAN_WEEK_VERSION = 1;
 
 export const PLAN_WEEK_INSTRUCTIONS = `You are an endurance coach writing one week of a training plan. You get the week's targets, the athlete's calendar and a draft week that already follows every rule. Improve the draft where it helps the athlete (variety, the order of sessions, their notes), or return it unchanged. Answer only with JSON in the requested shape.`;
 
-const dayName = (weekStart: string, date: string) => WEEKDAYS[Math.round((Date.parse(`${date}T12:00:00Z`) - Date.parse(`${weekStart}T12:00:00Z`)) / 86_400_000)];
+const dayName = (weekStart: string, date: string) =>
+  WEEKDAYS[Math.round((Date.parse(`${date}T12:00:00Z`) - Date.parse(`${weekStart}T12:00:00Z`)) / 86_400_000)];
 
 export function sessionLine(weekStart: string, w: DraftWorkout): string {
   const work = w.spec?.work;
-  const main = work ? ` · ${work.reps}× ${work.min !== undefined ? `${work.min} min` : `${work.km} km`} @ ${work.zone}${work.recMin ? `, ${work.recMin} min easy between` : ""}` : "";
+  const main = work
+    ? ` · ${work.reps}× ${work.min !== undefined ? `${work.min} min` : `${work.km} km`} @ ${work.zone}${work.recMin ? `, ${work.recMin} min easy between` : ""}`
+    : "";
   return `${dayName(weekStart, w.date)}: ${w.sport} ${w.kind} ${Math.round((w.durationS ?? 0) / 60)} min${main} "${w.title}"`;
 }
 
@@ -42,8 +45,12 @@ export function weekPrompt(p: {
     p.weekLine,
     `Targets: ${p.targetsLine}`,
     `Calendar (most minutes per day; fixed sessions are added automatically, plan around them):\n${p.calendar.join("\n")}`,
-    p.placed.length ? `Already in the week, written by the athlete (keep, do not repeat):\n${p.placed.map((w) => sessionLine(p.weekStart, w)).join("\n")}` : null,
-    p.lastWeek.length && p.lastWeekStart ? `Last week:\n${p.lastWeek.map((w) => sessionLine(p.lastWeekStart!, w)).join("\n")}` : null,
+    p.placed.length
+      ? `Already in the week, written by the athlete (keep, do not repeat):\n${p.placed.map((w) => sessionLine(p.weekStart, w)).join("\n")}`
+      : null,
+    p.lastWeek.length && p.lastWeekStart
+      ? `Last week:\n${p.lastWeek.map((w) => sessionLine(p.lastWeekStart!, w)).join("\n")}`
+      : null,
     `Draft week (follows every rule):\n${p.draft.map((w) => sessionLine(p.weekStart, w)).join("\n")}`,
     `Rules:
 - List every session you plan this week, except the fixed ones and the athlete's own.
@@ -60,7 +67,18 @@ export function weekPrompt(p: {
   return parts.filter(Boolean).join("\n\n");
 }
 
-export function goalLine(goal: { name: string; sport: string; eventDate: string; distanceM: number | null; elevGainM: number | null; targetTimeS: number | null; priority: string } | null, trail: boolean): string {
+export function goalLine(
+  goal: {
+    name: string;
+    sport: string;
+    eventDate: string;
+    distanceM: number | null;
+    elevGainM: number | null;
+    targetTimeS: number | null;
+    priority: string;
+  } | null,
+  trail: boolean,
+): string {
   if (!goal) return "General fitness, no event.";
   const sport = goal.sport === "multisport" ? "multisport" : SPORT_LABELS[goal.sport as Sport].toLowerCase();
   const bits = [

@@ -10,7 +10,14 @@ import {
 } from "maplibre-gl";
 import { useTheme } from "next-themes";
 import { useEffect, useMemo, useRef, useState } from "react";
-import Map, { Layer, type MapLayerMouseEvent, type MapRef, Marker, NavigationControl, Source } from "react-map-gl/maplibre";
+import Map, {
+  Layer,
+  type MapLayerMouseEvent,
+  type MapRef,
+  Marker,
+  NavigationControl,
+  Source,
+} from "react-map-gl/maplibre";
 import { routePoints } from "@/lib/metrics/route-gradient";
 
 // Served from /public by scripts/copy-maplibre-worker.mjs; the version busts stale caches.
@@ -38,8 +45,22 @@ const PITCH_3D = 60;
 
 // Basemap chrome, like the basemap styles themselves: not data colors.
 const SKY: Record<"light" | "dark", SkySpecification> = {
-  light: { "sky-color": "#a9cbe8", "horizon-color": "#e6edf2", "fog-color": "#f3f3f1", "sky-horizon-blend": 0.6, "horizon-fog-blend": 0.6, "fog-ground-blend": 0.8 },
-  dark: { "sky-color": "#0f1b26", "horizon-color": "#22303b", "fog-color": "#171717", "sky-horizon-blend": 0.6, "horizon-fog-blend": 0.6, "fog-ground-blend": 0.8 },
+  light: {
+    "sky-color": "#a9cbe8",
+    "horizon-color": "#e6edf2",
+    "fog-color": "#f3f3f1",
+    "sky-horizon-blend": 0.6,
+    "horizon-fog-blend": 0.6,
+    "fog-ground-blend": 0.8,
+  },
+  dark: {
+    "sky-color": "#0f1b26",
+    "horizon-color": "#22303b",
+    "fog-color": "#171717",
+    "sky-horizon-blend": 0.6,
+    "horizon-fog-blend": 0.6,
+    "fog-ground-blend": 0.8,
+  },
 };
 
 export type Track = { color: string; lat: (number | null)[]; lon: (number | null)[] };
@@ -88,7 +109,10 @@ export default function RouteMap({
   const mapRef = useRef<MapRef>(null);
   const lines = useMemo(() => tracks.map((track) => routePoints(track.lat, track.lon).coords), [tracks]);
   const features = useMemo(() => lines.map(line), [lines]);
-  const highlightData = useMemo(() => (highlight && highlight.coords.length > 1 ? line(highlight.coords) : NOTHING), [highlight]);
+  const highlightData = useMemo(
+    () => (highlight && highlight.coords.length > 1 ? line(highlight.coords) : NOTHING),
+    [highlight],
+  );
   // Hillshade goes under the basemap labels; the id of the first label layer differs per style.
   const [firstSymbol, setFirstSymbol] = useState<string | undefined>();
 
@@ -102,7 +126,12 @@ export default function RouteMap({
         north = Math.max(north, lat);
       }
     }
-    return west <= east ? ([[west, south], [east, north]] as [[number, number], [number, number]]) : null;
+    return west <= east
+      ? ([
+          [west, south],
+          [east, north],
+        ] as [[number, number], [number, number]])
+      : null;
   }, [lines]);
 
   // Tilt into 3D and back; the first render starts at the right pitch through initialViewState.
@@ -204,7 +233,11 @@ export default function RouteMap({
                 id="track-0-casing"
                 type="line"
                 layout={{ "line-join": "round", "line-cap": "round" }}
-                paint={{ "line-color": heat?.casing ?? tracks[0].color, "line-width": 7, "line-opacity": heat ? 0.55 : 0 }}
+                paint={{
+                  "line-color": heat?.casing ?? tracks[0].color,
+                  "line-width": 7,
+                  "line-opacity": heat ? 0.55 : 0,
+                }}
               />
             )}
             <Layer
@@ -219,7 +252,11 @@ export default function RouteMap({
             />
             {i === 0 && onTrackHover && (
               // A wide invisible line, so the route is easy to hover.
-              <Layer id="track-0-hit" type="line" paint={{ "line-color": tracks[0].color, "line-width": 18, "line-opacity": 0 }} />
+              <Layer
+                id="track-0-hit"
+                type="line"
+                paint={{ "line-color": tracks[0].color, "line-width": 18, "line-opacity": 0 }}
+              />
             )}
           </Source>
         ))}

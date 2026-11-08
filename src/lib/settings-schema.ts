@@ -23,7 +23,10 @@ export function isSettingKey(key: string): key is SettingKey {
   return Object.hasOwn(SETTING_SCHEMAS, key);
 }
 
-export function parseSetting(key: SettingKey, value: unknown): { ok: true; value: unknown } | { ok: false; error: string } {
+export function parseSetting(
+  key: SettingKey,
+  value: unknown,
+): { ok: true; value: unknown } | { ok: false; error: string } {
   const result = SETTING_SCHEMAS[key].safeParse(value);
   if (!result.success) return { ok: false, error: result.error.issues.map((i) => i.message).join("; ") };
   return { ok: true, value: result.data ?? null };

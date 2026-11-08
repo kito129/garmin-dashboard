@@ -58,7 +58,9 @@ export function latestWatchZones(sport: Sport, db: Db = getDb()): WatchZones | n
     .all();
   for (const { timeInZone } of rows) {
     const session = (timeInZone as Record<string, unknown>[] | null)?.find((z) => z.referenceMesg === "session");
-    const bounds = Array.isArray(session?.hrZoneHighBoundary) ? (session.hrZoneHighBoundary as unknown[]).filter((v) => typeof v === "number") : [];
+    const bounds = Array.isArray(session?.hrZoneHighBoundary)
+      ? (session.hrZoneHighBoundary as unknown[]).filter((v) => typeof v === "number")
+      : [];
     if (bounds.length < 3) continue;
     return {
       hrBounds: bounds as number[],

@@ -1,7 +1,9 @@
 services:
   rrc:
     build: .
-    image: risotto-racing-coach
+    # `make deploy` sets APP_VERSION and runs a release built from a git tag. Without it this is the
+    # image `make compose-up` builds from the working tree.
+    image: risotto-racing-coach:${APP_VERSION:-latest}
     container_name: risotto-racing-coach
     restart: unless-stopped
     ports:

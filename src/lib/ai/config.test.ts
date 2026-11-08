@@ -26,7 +26,11 @@ describe("aiConfig", () => {
     vi.stubEnv("AI_MODEL", "qwen3.6:27b");
     vi.stubEnv("AI_NUM_CTX", "32768");
     const db = createDb(":memory:");
-    expect(aiConfig(db)).toMatchObject({ baseUrl: "http://host.docker.internal:11434", model: "qwen3.6:27b", numCtx: 32768 });
+    expect(aiConfig(db)).toMatchObject({
+      baseUrl: "http://host.docker.internal:11434",
+      model: "qwen3.6:27b",
+      numCtx: 32768,
+    });
 
     setSetting("ai.model", "gemma3:27b", db);
     setSetting("ai.allowCloud", true, db);

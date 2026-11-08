@@ -24,7 +24,11 @@ export function currentInjury(db: Db = getDb()): Injury | null {
 
 export function createInjury(input: InjuryInput, db: Db = getDb()): Injury {
   const now = Date.now();
-  return db.insert(injuries).values({ ...input, createdAt: now, updatedAt: now }).returning().get();
+  return db
+    .insert(injuries)
+    .values({ ...input, createdAt: now, updatedAt: now })
+    .returning()
+    .get();
 }
 
 export function updateInjury(id: number, patch: Partial<InjuryInput>, db: Db = getDb()): Injury | null {
@@ -54,17 +58,32 @@ export function deleteInjury(id: number, db: Db = getDb()) {
 export function addPain(injuryId: number, input: PainInput, db: Db = getDb()): PainLog {
   return db
     .insert(painLogs)
-    .values({ injuryId, date: input.date, during: input.during ?? null, nextMorning: input.nextMorning ?? null, activityId: input.activityId ?? null, note: input.note ?? null, createdAt: Date.now() })
+    .values({
+      injuryId,
+      date: input.date,
+      during: input.during ?? null,
+      nextMorning: input.nextMorning ?? null,
+      activityId: input.activityId ?? null,
+      note: input.note ?? null,
+      createdAt: Date.now(),
+    })
     .returning()
     .get();
 }
 
 export function listPain(injuryId: number, db: Db = getDb()): PainLog[] {
-  return db.select().from(painLogs).where(eq(painLogs.injuryId, injuryId)).orderBy(desc(painLogs.date), desc(painLogs.id)).all();
+  return db
+    .select()
+    .from(painLogs)
+    .where(eq(painLogs.injuryId, injuryId))
+    .orderBy(desc(painLogs.date), desc(painLogs.id))
+    .all();
 }
 
 export function deletePain(id: number, injuryId: number, db: Db = getDb()) {
-  db.delete(painLogs).where(and(eq(painLogs.id, id), eq(painLogs.injuryId, injuryId))).run();
+  db.delete(painLogs)
+    .where(and(eq(painLogs.id, id), eq(painLogs.injuryId, injuryId)))
+    .run();
 }
 
 export type InjuryOverview = { injuries: (Injury & { pain: PainLog[] })[]; risk: RiskReport };
@@ -76,9 +95,10 @@ export function injuryOverview(today: string, db: Db = getDb()): InjuryOverview 
   const risk = assessRisk({
     activities: trainingActivities(db),
     injuries: all.map((i) => ({ ...i, side: i.side ?? null })),
-    pain: withPain.flatMap((i) => i.pain.map((p) => ({ injuryId: i.id, date: p.date, during: p.during, nextMorning: p.nextMorning }))),
+    pain: withPain.flatMap((i) =>
+      i.pain.map((p) => ({ injuryId: i.id, date: p.date, during: p.during, nextMorning: p.nextMorning })),
+    ),
     today,
   });
   return { injuries: withPain, risk };
 }
-

@@ -16,7 +16,8 @@ const hours = (seconds: number) => seconds / 3600;
 const day = (date: string) => format(new Date(`${date}T12:00:00`), "d MMM");
 
 // A phase's color, or a neutral blue when the plan has none (written by hand).
-export const phaseColor = (phase: Phase | null, palette: ChartPalette) => (phase ? palette.phase[phase] : palette.series[0]);
+export const phaseColor = (phase: Phase | null, palette: ChartPalette) =>
+  phase ? palette.phase[phase] : palette.series[0];
 
 // Phase bands behind the bars and lines for today and race week, shared by both views. They go on
 // the first series, which must be a bar: on a category axis a bar's band spans whole categories.
@@ -42,7 +43,14 @@ function annotations({ summary, palette, today, raceName }: Input) {
   const line = (index: number, name: string, color: string, type: "dashed" | "solid") => ({
     xAxis: dates[index],
     lineStyle: { color, type, width: 1.5 },
-    label: { formatter: () => name, color: palette.textSecondary, fontSize: 11, position: "end", align: "right", padding: [0, 4, 0, 0] },
+    label: {
+      formatter: () => name,
+      color: palette.textSecondary,
+      fontSize: 11,
+      position: "end",
+      align: "right",
+      padding: [0, 4, 0, 0],
+    },
   });
   const raceOnToday = races.find((r) => r.index === todayIndex);
   const lines = [
@@ -91,7 +99,11 @@ function chrome({ summary, palette }: Input, rows: (week: PlanWeekRow) => string
 }
 
 function weekTitle(week: PlanWeekRow, palette: ChartPalette) {
-  const tags = [week.phase ? PHASE_LABEL[week.phase] : null, week.cutback ? "easier week" : null, week.raceWeek ? "race week" : null].filter(Boolean);
+  const tags = [
+    week.phase ? PHASE_LABEL[week.phase] : null,
+    week.cutback ? "easier week" : null,
+    week.raceWeek ? "race week" : null,
+  ].filter(Boolean);
   return `<div style="color:${palette.muted};margin-bottom:4px">Week ${week.index}${tags.length ? ` · ${tags.join(" · ")}` : ""}<br/>${day(week.weekStart)} – ${day(addDays(week.weekStart, 6))}</div>`;
 }
 
@@ -111,9 +123,20 @@ export function planVolumeOption(input: Input): EChartsOption {
       ...(past(week)
         ? [
             tooltipRow(palette.textSecondary, "Done", formatHours(week.doneS), palette),
-            week.adherence === null ? "" : tooltipRow(palette.textSecondary, "Adherence", formatPercent(week.adherence), palette),
-            week.execution === null ? "" : tooltipRow(palette.training.execution, "Execution", `${week.execution}%`, palette),
-            week.actualLoad > 0 ? tooltipRow(palette.textSecondary, "Load", `${week.actualLoad} of ${week.plannedLoad}${week.extraLoad ? ` (+${week.extraLoad} extra)` : ""}`, palette) : "",
+            week.adherence === null
+              ? ""
+              : tooltipRow(palette.textSecondary, "Adherence", formatPercent(week.adherence), palette),
+            week.execution === null
+              ? ""
+              : tooltipRow(palette.training.execution, "Execution", `${week.execution}%`, palette),
+            week.actualLoad > 0
+              ? tooltipRow(
+                  palette.textSecondary,
+                  "Load",
+                  `${week.actualLoad} of ${week.plannedLoad}${week.extraLoad ? ` (+${week.extraLoad} extra)` : ""}`,
+                  palette,
+                )
+              : "",
           ]
         : []),
     ].join("");
@@ -206,11 +229,21 @@ export function planIntensityOption(input: Input): EChartsOption {
       const doneTotal = splitTotal(week.actualIntensityS);
       const rows = [...INTENSITIES].reverse().map((k) => {
         const planned = `${formatHours(week.intensityS[k])}${share(week.intensityS[k], plannedTotal)}`;
-        const done = past(week) ? ` · done ${formatHours(week.actualIntensityS[k])}${share(week.actualIntensityS[k], doneTotal)}` : "";
+        const done = past(week)
+          ? ` · done ${formatHours(week.actualIntensityS[k])}${share(week.actualIntensityS[k], doneTotal)}`
+          : "";
         return tooltipRow(palette.intensity[k], INTENSITY_LABEL[k], `${planned}${done}`, palette);
       });
       const { planned, actual, target } = week.lowShare;
-      const easy = past(week) && actual !== null ? tooltipRow(palette.text, "Easy share", `${formatPercent(actual)} done · ${formatPercent(planned)} planned · aim ${formatPercent(target)}`, palette) : "";
+      const easy =
+        past(week) && actual !== null
+          ? tooltipRow(
+              palette.text,
+              "Easy share",
+              `${formatPercent(actual)} done · ${formatPercent(planned)} planned · aim ${formatPercent(target)}`,
+              palette,
+            )
+          : "";
       return rows.join("") + easy;
     }),
     series: [

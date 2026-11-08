@@ -12,6 +12,7 @@ export async function POST(_request: NextRequest, ctx: RouteContext<"/api/plans/
   const stopped = cancelAiJob(`plan:${id}`);
   // A job that died with its process still says "running": mark it so the page offers Resume.
   const generation = plan.generation as GenerationState | null;
-  if (!stopped && generation?.status === "running") updatePlan(id, { generation: { ...generation, status: "cancelled", finishedAt: Date.now() } });
+  if (!stopped && generation?.status === "running")
+    updatePlan(id, { generation: { ...generation, status: "cancelled", finishedAt: Date.now() } });
   return Response.json({ stopped });
 }

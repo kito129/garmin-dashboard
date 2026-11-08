@@ -18,7 +18,10 @@ type Input = { all: ActivityListItem[]; db?: Db; language: AiLanguage };
 
 export function activityFeedbackInput(detail: ActivityDetail, { all, db = getDb(), language }: Input) {
   const { startUtc, startLocal } = detail.activity;
-  const context = { ...buildActivityContext(detail, { all, db }), athlete: athleteProfileBefore(startUtc, startLocal.slice(0, 10), db) };
+  const context = {
+    ...buildActivityContext(detail, { all, db }),
+    athlete: athleteProfileBefore(startUtc, startLocal.slice(0, 10), db),
+  };
   return { context, inputHash: hashOf({ v: ACTIVITY_FEEDBACK_VERSION, lang: language, ctx: context }) };
 }
 
@@ -34,11 +37,15 @@ export function activityInsightState(detail: ActivityDetail, input: Input): Insi
 // Errors travel inside the stream as JSON, so the card can show the hint as well as the message.
 export const streamErrorText = (error: unknown, model: string) => JSON.stringify(describeAiError(error, model));
 
-export function streamActivityFeedback(detail: ActivityDetail, input: Input & { prepared: PreparedModel; cfg: AiConfig }): Response {
+export function streamActivityFeedback(
+  detail: ActivityDetail,
+  input: Input & { prepared: PreparedModel; cfg: AiConfig },
+): Response {
   const id = detail.activity.id;
   const key = `activity:${id}`;
   const controller = beginRun(key);
-  if (!controller) return Response.json({ error: "Feedback for this activity is already being written" }, { status: 409 });
+  if (!controller)
+    return Response.json({ error: "Feedback for this activity is already being written" }, { status: 409 });
 
   const { context, inputHash } = activityFeedbackInput(detail, input);
   const result = streamText({
@@ -51,7 +58,14 @@ export function streamActivityFeedback(detail: ActivityDetail, input: Input & { 
       endRun(key, controller);
       if (text.trim() && (finishReason === "stop" || finishReason === "length")) {
         saveInsight(
-          { scope: "activity", ref: String(id), content: text.trim(), model: input.prepared.name, promptVersion: ACTIVITY_FEEDBACK_VERSION, inputHash },
+          {
+            scope: "activity",
+            ref: String(id),
+            content: text.trim(),
+            model: input.prepared.name,
+            promptVersion: ACTIVITY_FEEDBACK_VERSION,
+            inputHash,
+          },
           input.db,
         );
       }
@@ -62,6 +76,10 @@ export function streamActivityFeedback(detail: ActivityDetail, input: Input & { 
   // Keep generating (and save the result) even if the browser navigates away.
   void result.consumeStream();
   return createUIMessageStreamResponse({
-    stream: toUIMessageStream({ stream: result.stream, sendReasoning: false, onError: (e) => streamErrorText(e, input.prepared.name) }),
+    stream: toUIMessageStream({
+      stream: result.stream,
+      sendReasoning: false,
+      onError: (e) => streamErrorText(e, input.prepared.name),
+    }),
   });
 }

@@ -11,16 +11,40 @@ const usage = {
   outputTokens: { total: 5, text: 5, reasoning: undefined },
 };
 const answering = (text: string) =>
-  new MockLanguageModelV4({ doGenerate: async () => ({ content: [{ type: "text", text }], finishReason: { unified: "stop", raw: undefined }, usage, warnings: [] }) });
+  new MockLanguageModelV4({
+    doGenerate: async () => ({
+      content: [{ type: "text", text }],
+      finishReason: { unified: "stop", raw: undefined },
+      usage,
+      warnings: [],
+    }),
+  });
 
 describe("weekly review", () => {
   it("saves the summary and turns valid changes to next week into proposals", async () => {
     const db = createDb(":memory:");
     const plan = createPlan({ name: "Base", startDate: "2026-10-19", endDate: "2026-12-20" }, db);
     const base = { sport: "running" as const, fixed: false, status: "planned" as const };
-    createWorkout(plan.id, { ...base, date: "2026-10-22", kind: "intervals", title: "Intervals", durationS: 3000, intensity: "high" }, db);
-    const next = createWorkout(plan.id, { ...base, date: "2026-10-29", kind: "threshold", title: "Threshold", durationS: 3000, intensity: "high" }, db);
-    db.insert(healthDays).values(["2026-10-20", "2026-10-21", "2026-10-22"].map((date) => ({ kind: "hrv" as const, date, raw: { lastNightAvg: 40, status: "LOW" }, syncedAt: 0 }))).run();
+    createWorkout(
+      plan.id,
+      { ...base, date: "2026-10-22", kind: "intervals", title: "Intervals", durationS: 3000, intensity: "high" },
+      db,
+    );
+    const next = createWorkout(
+      plan.id,
+      { ...base, date: "2026-10-29", kind: "threshold", title: "Threshold", durationS: 3000, intensity: "high" },
+      db,
+    );
+    db.insert(healthDays)
+      .values(
+        ["2026-10-20", "2026-10-21", "2026-10-22"].map((date) => ({
+          kind: "hrv" as const,
+          date,
+          raw: { lastNightAvg: 40, status: "LOW" },
+          syncedAt: 0,
+        })),
+      )
+      .run();
 
     const answer = JSON.stringify({
       summary: "**Summary** You missed the intervals and HRV is low.",
@@ -30,7 +54,16 @@ describe("weekly review", () => {
         { summary: "Bad shape", changes: [{ op: "teleport" }] },
       ],
     });
-    await runReview(plan.id, "2026-10-19", { prepared: { model: answering(answer), name: "mock:1b", capabilities: [] }, signal: new AbortController().signal, today: "2026-10-26" }, db);
+    await runReview(
+      plan.id,
+      "2026-10-19",
+      {
+        prepared: { model: answering(answer), name: "mock:1b", capabilities: [] },
+        signal: new AbortController().signal,
+        today: "2026-10-26",
+      },
+      db,
+    );
 
     const state = reviewState(plan.id, "2026-10-21", db, "2026-10-26");
     expect(state.insight?.content).toMatch(/missed the intervals/);

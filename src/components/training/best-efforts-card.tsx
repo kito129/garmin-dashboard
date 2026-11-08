@@ -41,14 +41,17 @@ export function BestEffortsCard({ activities }: { activities: ActivityListItem[]
         <div className="flex min-w-[16rem] flex-1 flex-col gap-1.5">
           <CardTitle>Running best efforts</CardTitle>
           <CardDescription>
-            Each dot is a run&apos;s fastest stretch over that distance; the line is the best so far, counting runs before the period too.
+            Each dot is a run&apos;s fastest stretch over that distance; the line is the best so far, counting runs
+            before the period too.
           </CardDescription>
         </div>
         <RangeSelect value={range} onChange={setRange} label="Best efforts period" />
       </CardHeader>
       <CardContent className="grid gap-6 lg:grid-cols-2">
         {!anyInWindow && (
-          <p className="text-muted-foreground text-sm lg:col-span-2">No best efforts in this period. Try a longer one.</p>
+          <p className="text-sm text-muted-foreground lg:col-span-2">
+            No best efforts in this period. Try a longer one.
+          </p>
         )}
         {rows.map(({ effort, series }) => (
           <div key={effort.key} className="min-w-0">
@@ -57,7 +60,7 @@ export function BestEffortsCard({ activities }: { activities: ActivityListItem[]
               <span className="text-muted-foreground">
                 {series.best ? (
                   <>
-                    Best <span className="text-foreground font-semibold">{formatDuration(series.best.seconds)}</span> (
+                    Best <span className="font-semibold text-foreground">{formatDuration(series.best.seconds)}</span> (
                     {formatPace(effort.meters / series.best.seconds)}) ·{" "}
                     <Link href={`/activities/${series.best.id}`} className="hover:underline">
                       {formatDate(series.best.startLocal)}
@@ -66,7 +69,7 @@ export function BestEffortsCard({ activities }: { activities: ActivityListItem[]
                 ) : (
                   <>
                     No effort in this period · best before{" "}
-                    <span className="text-foreground font-semibold">{formatDuration(series.carryIn)}</span>
+                    <span className="font-semibold text-foreground">{formatDuration(series.carryIn)}</span>
                   </>
                 )}
               </span>

@@ -18,12 +18,47 @@ const fitness = {
   daysSinceLastRun: 2,
   longestRunGap90d: 5,
 } as unknown as FitnessSnapshot;
-const inputs: PlanInputs = { availability: [60, 150, 60, 90, 60, 150, 180], longDay: 6, support: [{ sport: "swimming", sessionsPerWeek: 1 }], strength: 2, mobility: 1, fixed: [], constraints: "" };
+const inputs: PlanInputs = {
+  availability: [60, 150, 60, 90, 60, 150, 180],
+  longDay: 6,
+  support: [{ sport: "swimming", sessionsPerWeek: 1 }],
+  strength: 2,
+  mobility: 1,
+  fixed: [],
+  constraints: "",
+};
 
 // The goals of the real athlete: a half marathon in March, then the two mountain races of summer 2027.
-const HALF: SeasonGoal = { id: 1, name: "PB Half Marathon", sport: "running", eventDate: "2027-03-01", distanceM: 21_142, elevGainM: 200, targetTimeS: 5580, priority: "A" };
-const VBS: SeasonGoal = { id: 3, name: "VBS 2027", sport: "running", eventDate: "2027-07-25", distanceM: 20_230, elevGainM: 1855, targetTimeS: 13_200, priority: "A" };
-const SGAMELAA: SeasonGoal = { id: 2, name: "Sgamelaa 2027", sport: "running", eventDate: "2027-08-29", distanceM: 26_000, elevGainM: 530, targetTimeS: 7800, priority: "A" };
+const HALF: SeasonGoal = {
+  id: 1,
+  name: "PB Half Marathon",
+  sport: "running",
+  eventDate: "2027-03-01",
+  distanceM: 21_142,
+  elevGainM: 200,
+  targetTimeS: 5580,
+  priority: "A",
+};
+const VBS: SeasonGoal = {
+  id: 3,
+  name: "VBS 2027",
+  sport: "running",
+  eventDate: "2027-07-25",
+  distanceM: 20_230,
+  elevGainM: 1855,
+  targetTimeS: 13_200,
+  priority: "A",
+};
+const SGAMELAA: SeasonGoal = {
+  id: 2,
+  name: "Sgamelaa 2027",
+  sport: "running",
+  eventDate: "2027-08-29",
+  distanceM: 26_000,
+  elevGainM: 530,
+  targetTimeS: 7800,
+  priority: "A",
+};
 const season = () => buildSeason({ goals: [SGAMELAA, HALF, VBS], startDate: "2026-11-09", inputs, fitness });
 
 describe("buildSeason", () => {
@@ -32,14 +67,25 @@ describe("buildSeason", () => {
     expect(weeks[0].weekStart).toBe("2026-11-09");
     weeks.forEach((w, i) => {
       expect(w.index).toBe(i + 1);
-      if (i) expect(w.weekStart).toBe(new Date(Date.parse(`${weeks[i - 1].weekStart}T12:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10));
+      if (i)
+        expect(w.weekStart).toBe(
+          new Date(Date.parse(`${weeks[i - 1].weekStart}T12:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10),
+        );
     });
     const names = weeks.map((w) => w.goal!.name);
     expect(names[0]).toBe("PB Half Marathon");
     expect(names.at(-1)).toBe("Sgamelaa 2027");
     expect([...new Set(names)]).toEqual(["PB Half Marathon", "VBS 2027", "Sgamelaa 2027"]);
     // Never going back to an earlier race.
-    expect(names.join()).toBe([...names].sort((a, b) => ["PB Half Marathon", "VBS 2027", "Sgamelaa 2027"].indexOf(a) - ["PB Half Marathon", "VBS 2027", "Sgamelaa 2027"].indexOf(b)).join());
+    expect(names.join()).toBe(
+      [...names]
+        .sort(
+          (a, b) =>
+            ["PB Half Marathon", "VBS 2027", "Sgamelaa 2027"].indexOf(a) -
+            ["PB Half Marathon", "VBS 2027", "Sgamelaa 2027"].indexOf(b),
+        )
+        .join(),
+    );
   });
 
   it("puts the race week of each goal in its own week, and the taper before it", () => {
@@ -56,9 +102,17 @@ describe("buildSeason", () => {
   it("recovers after each race with easy weeks and no quality, then builds again from less", () => {
     const { weeks } = season();
     const recovery = weeks.filter((w) => w.recovery);
-    expect(recovery.map((w) => w.weekStart)).toEqual(["2027-03-08", "2027-03-15", "2027-07-26", "2027-08-02", "2027-08-30", "2027-09-06"]);
+    expect(recovery.map((w) => w.weekStart)).toEqual([
+      "2027-03-08",
+      "2027-03-15",
+      "2027-07-26",
+      "2027-08-02",
+      "2027-08-30",
+      "2027-09-06",
+    ]);
     expect(recovery.every((w) => w.targets.quality === 0 && w.cutback)).toBe(true);
-    const peak = (name: string) => Math.max(...weeks.filter((w) => w.goal!.name === name && !w.recovery).map((w) => w.targets.goalMin));
+    const peak = (name: string) =>
+      Math.max(...weeks.filter((w) => w.goal!.name === name && !w.recovery).map((w) => w.targets.goalMin));
     const firstOfVbs = weeks.find((w) => w.goal!.name === "VBS 2027" && !w.recovery)!;
     expect(firstOfVbs.targets.goalMin).toBeLessThan(peak("PB Half Marathon"));
   });
@@ -102,17 +156,33 @@ describe("buildSeason", () => {
     const monday = (iso: string) => iso;
     for (const gapDays of [7, 14, 21, 28]) {
       const first: SeasonGoal = { ...HALF, id: 1, eventDate: "2027-03-07" }; // Sunday of the week of 1 March
-      const second: SeasonGoal = { ...VBS, id: 2, priority: "B", eventDate: new Date(Date.parse("2027-03-07T12:00:00Z") + gapDays * 86_400_000).toISOString().slice(0, 10) };
+      const second: SeasonGoal = {
+        ...VBS,
+        id: 2,
+        priority: "B",
+        eventDate: new Date(Date.parse("2027-03-07T12:00:00Z") + gapDays * 86_400_000).toISOString().slice(0, 10),
+      };
       const { weeks } = buildSeason({ goals: [first, second], startDate: "2026-11-09", inputs, fitness });
       weeks.forEach((w, i) => {
-        if (i) expect(Date.parse(`${w.weekStart}T12:00:00Z`) - Date.parse(`${weeks[i - 1].weekStart}T12:00:00Z`), `${monday(w.weekStart)} for a ${gapDays}-day gap`).toBe(7 * 86_400_000);
+        if (i)
+          expect(
+            Date.parse(`${w.weekStart}T12:00:00Z`) - Date.parse(`${weeks[i - 1].weekStart}T12:00:00Z`),
+            `${monday(w.weekStart)} for a ${gapDays}-day gap`,
+          ).toBe(7 * 86_400_000);
       });
       expect(weeks.filter((w) => w.raceWeek)).toHaveLength(2);
     }
   });
 
   it("knows the sport of each segment, a multisport race having none", () => {
-    const ride: SeasonGoal = { ...VBS, id: 5, name: "Gran fondo", sport: "cycling", elevGainM: 1500, eventDate: "2027-09-12" };
+    const ride: SeasonGoal = {
+      ...VBS,
+      id: 5,
+      name: "Gran fondo",
+      sport: "cycling",
+      elevGainM: 1500,
+      eventDate: "2027-09-12",
+    };
     const multi: SeasonGoal = { ...VBS, id: 6, name: "Triathlon", sport: "multisport", eventDate: "2028-01-23" };
     const { weeks } = buildSeason({ goals: [HALF, ride, multi], startDate: "2026-11-09", inputs, fitness });
     const sports = new Map(weeks.map((w) => [w.goal!.name, w.goal!.sport]));
@@ -121,4 +191,3 @@ describe("buildSeason", () => {
     expect(sports.get("Triathlon")).toBeNull();
   });
 });
-

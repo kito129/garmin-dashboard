@@ -5,7 +5,13 @@ import { toActivityRow, upsertActivities } from "../sync/activities";
 import { planSummary, planWeek, resolveWorkout } from "./planning";
 import { createPlan, createWorkout } from "./plans";
 
-const activity = (id: number, date: string, typeKey: string, minutes: number, extra: Partial<ActivitySummary> = {}): ActivitySummary => ({
+const activity = (
+  id: number,
+  date: string,
+  typeKey: string,
+  minutes: number,
+  extra: Partial<ActivitySummary> = {},
+): ActivitySummary => ({
   activityId: id,
   activityName: `${typeKey} ${id}`,
   activityType: { typeKey },
@@ -23,11 +29,20 @@ const activity = (id: number, date: string, typeKey: string, minutes: number, ex
 describe("planWeek", () => {
   it("lays out a Monday-to-Sunday week with matches, states, unplanned activities and totals", () => {
     const db = createDb(":memory:");
-    upsertActivities(db, [activity(1, "2026-10-27", "running", 50), activity(2, "2026-10-31", "paddelball", 90, { distance: 900 })].map((a) => toActivityRow(a, 0)!));
+    upsertActivities(
+      db,
+      [activity(1, "2026-10-27", "running", 50), activity(2, "2026-10-31", "paddelball", 90, { distance: 900 })].map(
+        (a) => toActivityRow(a, 0)!,
+      ),
+    );
     const plan = createPlan({ name: "Base", startDate: "2026-10-26", endDate: "2026-12-20" }, db);
     const base = { sport: "running" as const, intensity: "low" as const, fixed: false, status: "planned" as const };
     createWorkout(plan.id, { ...base, date: "2026-10-27", kind: "easy", title: "Easy", durationS: 2700 }, db);
-    createWorkout(plan.id, { ...base, date: "2026-10-29", kind: "intervals", title: "Intervals", durationS: 3300, intensity: "high" }, db);
+    createWorkout(
+      plan.id,
+      { ...base, date: "2026-10-29", kind: "intervals", title: "Intervals", durationS: 3300, intensity: "high" },
+      db,
+    );
     createWorkout(plan.id, { ...base, date: "2026-11-01", kind: "long", title: "Long", durationS: 5400 }, db);
 
     const week = planWeek(plan.id, "2026-10-29", "2026-10-30", db);
@@ -46,7 +61,20 @@ describe("planWeek", () => {
 
   it("expands a spec into steps and a duration", () => {
     const db = createDb(":memory:");
-    const resolved = resolveWorkout({ sport: "running" as const, kind: "intervals", spec: { sport: "running" as const, kind: "intervals", min: 50, work: { reps: 4, min: 4, zone: "Z4" as const, recMin: 2 } } }, null, db);
+    const resolved = resolveWorkout(
+      {
+        sport: "running" as const,
+        kind: "intervals",
+        spec: {
+          sport: "running" as const,
+          kind: "intervals",
+          min: 50,
+          work: { reps: 4, min: 4, zone: "Z4" as const, recMin: 2 },
+        },
+      },
+      null,
+      db,
+    );
     expect(resolved.durationS).toBe(3000);
     expect(resolved.steps?.map((s) => s.kind)).toEqual(["warmup", "repeat", "cooldown"]);
   });
@@ -67,12 +95,28 @@ describe("planSummary", () => {
     const plan = createPlan({ name: "Base", startDate: "2026-10-26", endDate: "2026-11-15" }, db);
     const base = { sport: "running" as const, intensity: "low" as const, fixed: false, status: "planned" as const };
     createWorkout(plan.id, { ...base, date: "2026-10-27", kind: "easy", title: "Easy", durationS: 2700 }, db);
-    createWorkout(plan.id, { ...base, date: "2026-10-29", kind: "intervals", title: "Intervals", durationS: 3300, intensity: "high" }, db);
+    createWorkout(
+      plan.id,
+      { ...base, date: "2026-10-29", kind: "intervals", title: "Intervals", durationS: 3300, intensity: "high" },
+      db,
+    );
     createWorkout(plan.id, { ...base, date: "2026-11-01", kind: "long", title: "Long", durationS: 5400 }, db);
     createWorkout(plan.id, { ...base, date: "2026-11-02", kind: "easy", title: "Easy 2", durationS: 3000 }, db);
-    createWorkout(plan.id, { ...base, date: "2026-11-05", kind: "intervals", title: "Intervals 2", durationS: 3600, intensity: "high" }, db);
-    createWorkout(plan.id, { ...base, date: "2026-11-07", kind: "easy", title: "Skipped", durationS: 1800, status: "skipped" }, db);
-    createWorkout(plan.id, { ...base, sport: "cycling", date: "2026-11-06", kind: "cross", title: "Ride", durationS: 4200 }, db);
+    createWorkout(
+      plan.id,
+      { ...base, date: "2026-11-05", kind: "intervals", title: "Intervals 2", durationS: 3600, intensity: "high" },
+      db,
+    );
+    createWorkout(
+      plan.id,
+      { ...base, date: "2026-11-07", kind: "easy", title: "Skipped", durationS: 1800, status: "skipped" },
+      db,
+    );
+    createWorkout(
+      plan.id,
+      { ...base, sport: "cycling", date: "2026-11-06", kind: "cross", title: "Ride", durationS: 4200 },
+      db,
+    );
     return { db, plan };
   };
 

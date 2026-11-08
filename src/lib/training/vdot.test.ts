@@ -38,7 +38,11 @@ describe("VDOT equations", () => {
 
 describe("detraining", () => {
   it("finds the longest gap between runs, including the open one up to today", () => {
-    expect(longestRunGap(["2026-08-21", "2026-09-10"], "2026-08-21", "2026-10-22")).toEqual({ days: 42, start: "2026-09-10", end: "2026-10-22" });
+    expect(longestRunGap(["2026-08-21", "2026-09-10"], "2026-08-21", "2026-10-22")).toEqual({
+      days: 42,
+      start: "2026-09-10",
+      end: "2026-10-22",
+    });
     expect(longestRunGap(["2026-10-01", "2026-10-03"], "2026-10-01", "2026-10-04").days).toBe(2);
   });
 
@@ -56,7 +60,13 @@ describe("detraining", () => {
   });
 });
 
-const effort = (date: string, kind: EffortCandidate["kind"], distanceM: number, timeS: number, activityId = 1): EffortCandidate => ({
+const effort = (
+  date: string,
+  kind: EffortCandidate["kind"],
+  distanceM: number,
+  timeS: number,
+  activityId = 1,
+): EffortCandidate => ({
   activityId,
   name: null,
   date,
@@ -69,11 +79,25 @@ describe("pickVdot", () => {
   const runs = ["2026-08-21", "2026-09-10", "2026-10-22"];
 
   it("takes the best recent effort and adjusts it for time off running", () => {
-    const est = pickVdot([effort("2026-08-21", "split", 5000, 23 * 60 + 55), effort("2026-03-22", "race", 21_097.5, 6016)], {
-      today: "2026-10-24",
-      runDates: runs,
-      crossDates: ["2026-09-15", "2026-09-18", "2026-09-22", "2026-09-26", "2026-10-01", "2026-10-04", "2026-10-06", "2026-10-10", "2026-10-13", "2026-10-17"],
-    })!;
+    const est = pickVdot(
+      [effort("2026-08-21", "split", 5000, 23 * 60 + 55), effort("2026-03-22", "race", 21_097.5, 6016)],
+      {
+        today: "2026-10-24",
+        runDates: runs,
+        crossDates: [
+          "2026-09-15",
+          "2026-09-18",
+          "2026-09-22",
+          "2026-09-26",
+          "2026-10-01",
+          "2026-10-04",
+          "2026-10-06",
+          "2026-10-10",
+          "2026-10-13",
+          "2026-10-17",
+        ],
+      },
+    )!;
     expect(est.source?.date).toBe("2026-08-21"); // the March half is outside the 120-day window
     expect(est.confidence).toBe("medium");
     expect(est.measured).toBeCloseTo(40.4, 1); // 5 km in 23:55
@@ -82,14 +106,26 @@ describe("pickVdot", () => {
   });
 
   it("prefers races, flags old data as low confidence and ignores a lone glitchy split", () => {
-    expect(pickVdot([effort("2026-10-01", "race", 10_000, 45 * 60)], { today: "2026-10-05", runDates: ["2026-10-04"], crossDates: [] })!.confidence).toBe("high");
-    expect(pickVdot([effort("2026-03-22", "race", 21_097.5, 6016)], { today: "2026-10-24", runDates: [], crossDates: [] })!.confidence).toBe("low");
+    expect(
+      pickVdot([effort("2026-10-01", "race", 10_000, 45 * 60)], {
+        today: "2026-10-05",
+        runDates: ["2026-10-04"],
+        crossDates: [],
+      })!.confidence,
+    ).toBe("high");
+    expect(
+      pickVdot([effort("2026-03-22", "race", 21_097.5, 6016)], { today: "2026-10-24", runDates: [], crossDates: [] })!
+        .confidence,
+    ).toBe("low");
 
-    const est = pickVdot([effort("2026-10-01", "split", 5000, 17 * 60, 1), effort("2026-10-02", "split", 5000, 22 * 60, 2)], {
-      today: "2026-10-03",
-      runDates: ["2026-10-02"],
-      crossDates: [],
-    })!;
+    const est = pickVdot(
+      [effort("2026-10-01", "split", 5000, 17 * 60, 1), effort("2026-10-02", "split", 5000, 22 * 60, 2)],
+      {
+        today: "2026-10-03",
+        runDates: ["2026-10-02"],
+        crossDates: [],
+      },
+    )!;
     expect(est.source?.activityId).toBe(2);
   });
 

@@ -143,7 +143,11 @@ const EMPTY = Object.fromEntries(
 
 // Every calendar day in [from, to], with nulls where Garmin has nothing, so charts keep gaps.
 export function healthRange(from: string, to: string, db: Db = getDb()): HealthDay[] {
-  const rows = db.select().from(healthDays).where(and(between(healthDays.date, from, to))).all();
+  const rows = db
+    .select()
+    .from(healthDays)
+    .where(and(between(healthDays.date, from, to)))
+    .all();
   const byDate = new Map<string, HealthDay>();
   for (let d = new Date(`${from}T12:00:00Z`); d.toISOString().slice(0, 10) <= to; d.setUTCDate(d.getUTCDate() + 1)) {
     const date = d.toISOString().slice(0, 10);

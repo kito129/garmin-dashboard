@@ -22,7 +22,8 @@ const CARRY_SHARE = 0.65;
 
 const segmentSport = (goal: SeasonGoal): Sport | null => (goal.sport === "multisport" ? null : goal.sport);
 
-const peakOf = (weeks: SkeletonWeek[], pick: (w: SkeletonWeek) => number) => Math.max(0, ...weeks.filter((w) => w.phase !== "taper" && !w.cutback).map(pick));
+const peakOf = (weeks: SkeletonWeek[], pick: (w: SkeletonWeek) => number) =>
+  Math.max(0, ...weeks.filter((w) => w.phase !== "taper" && !w.cutback).map(pick));
 
 // The season's weeks, from `startDate` to a week after the last race. Goals before the start date
 // or after `endDate` are left out. Races of priority C do not start a segment.
@@ -46,7 +47,8 @@ export function buildSeason({
   const races = goals
     .filter((g) => g.eventDate >= startDate && g.priority !== "C" && (!endDate || g.eventDate <= endDate))
     .sort((a, b) => a.eventDate.localeCompare(b.eventDate));
-  if (!races.length) return buildSkeleton({ goal: null, startDate, endDate: endDate ?? addDays(startDate, 83), inputs, fitness });
+  if (!races.length)
+    return buildSkeleton({ goal: null, startDate, endDate: endDate ?? addDays(startDate, 83), inputs, fitness });
 
   const weeks: SkeletonWeek[] = [];
   const warnings: string[] = [];
@@ -57,7 +59,14 @@ export function buildSeason({
   for (const goal of races) {
     const { kind, trail } = goalKind(goal);
     // What each week of the segment works toward; a multisport race has no single sport.
-    const weekGoal = { goalId: goal.id, name: goal.name, eventDate: goal.eventDate, kind, trail, sport: segmentSport(goal) };
+    const weekGoal = {
+      goalId: goal.id,
+      name: goal.name,
+      eventDate: goal.eventDate,
+      kind,
+      trail,
+      sport: segmentSport(goal),
+    };
     // Racing again within a week or two of the last race leaves no room for a segment.
     const segmentStart = cursor <= goal.eventDate ? cursor : periodStart(goal.eventDate, "week");
     const segment = buildSkeleton({ goal, startDate: segmentStart, endDate: goal.eventDate, inputs, fitness, carry });
@@ -66,7 +75,8 @@ export function buildSeason({
     for (const w of segment.weeks) weeks.push({ ...w, goal: weekGoal });
 
     // A segment of only taper weeks (races close together) has no build: its biggest week stands in.
-    const biggest = (pick: (w: SkeletonWeek) => number) => peakOf(segment.weeks, pick) || Math.max(0, ...segment.weeks.map(pick));
+    const biggest = (pick: (w: SkeletonWeek) => number) =>
+      peakOf(segment.weeks, pick) || Math.max(0, ...segment.weeks.map(pick));
     const peakMain = biggest((w) => w.targets.goalMin);
     const peakLong = biggest((w) => w.targets.longMin);
     carry = { mainMin: peakMain * CARRY_SHARE, longMin: peakLong * CARRY_SHARE };
@@ -83,7 +93,12 @@ export function buildSeason({
       if (next && periodStart(next.eventDate, "week") <= weekStart) break;
       recoveryWeeks++;
       const strength = { sessions: Math.min(1, last.targets.strength.sessions), min: 30 };
-      const support = Object.fromEntries(Object.entries(last.targets.support).map(([sport, min]) => [sport, Math.round(((min ?? 0) * RECOVERY_LOAD) / 5) * 5]));
+      const support = Object.fromEntries(
+        Object.entries(last.targets.support).map(([sport, min]) => [
+          sport,
+          Math.round(((min ?? 0) * RECOVERY_LOAD) / 5) * 5,
+        ]),
+      );
       const goalMin = Math.round((peakMain * RECOVERY_LOAD) / 5) * 5;
       weeks.push({
         ...last,
@@ -104,7 +119,12 @@ export function buildSeason({
           strength,
           support,
           // The fixed commitments (padel) and the mobility do not shrink: only the rest does.
-          totalMin: goalMin + strength.sessions * strength.min + last.targets.mobility.sessions * last.targets.mobility.min + Object.values(support).reduce((a, b) => a + b, 0) + last.targets.fixedMin,
+          totalMin:
+            goalMin +
+            strength.sessions * strength.min +
+            last.targets.mobility.sessions * last.targets.mobility.min +
+            Object.values(support).reduce((a, b) => a + b, 0) +
+            last.targets.fixedMin,
         },
         goal: weekGoal,
       });

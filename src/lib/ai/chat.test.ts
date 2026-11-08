@@ -25,7 +25,12 @@ function toolThenAnswer(): { prepared: PreparedModel; prompts: unknown[] } {
         step++ === 0
           ? [
               { type: "stream-start", warnings: [] },
-              { type: "tool-call", toolCallId: "c1", toolName: "findActivities", input: JSON.stringify({ sport: "running" }) },
+              {
+                type: "tool-call",
+                toolCallId: "c1",
+                toolName: "findActivities",
+                input: JSON.stringify({ sport: "running" }),
+              },
               finish("tool-calls"),
             ]
           : [
@@ -68,7 +73,12 @@ describe("streamCoachReply", () => {
     const db = seed();
     const thread = createThread({ activityId: 7 }, db);
     const { prepared, prompts } = toolThenAnswer();
-    const res = await streamCoachReply(thread, question("How many runs this week?"), { prepared, numCtx: 8192, today: "2026-10-24", db });
+    const res = await streamCoachReply(thread, question("How many runs this week?"), {
+      prepared,
+      numCtx: 8192,
+      today: "2026-10-24",
+      db,
+    });
 
     const body = await res.text();
     expect(body).toContain('"type":"tool-output-available"');
@@ -79,7 +89,10 @@ describe("streamCoachReply", () => {
     expect(saved.title).toBe("How many runs this week?");
     const answer = saved.messages[1];
     expect(answer.role).toBe("assistant");
-    const toolPart = answer.parts.find((p) => p.type === "tool-findActivities") as { state: string; output: { total: number } };
+    const toolPart = answer.parts.find((p) => p.type === "tool-findActivities") as {
+      state: string;
+      output: { total: number };
+    };
     expect(toolPart).toMatchObject({ state: "output-available", output: { total: 1 } });
     expect(answer.parts.at(-1)).toMatchObject({ type: "text", text: "You ran once, on 20 October." });
 
@@ -92,12 +105,20 @@ describe("streamCoachReply", () => {
   it("finishes and saves the answer when the browser disconnects", async () => {
     const db = seed();
     const thread = createThread({}, db);
-    const res = await streamCoachReply(thread, question("Runs?"), { prepared: toolThenAnswer().prepared, numCtx: 8192, today: "2026-10-24", db });
+    const res = await streamCoachReply(thread, question("Runs?"), {
+      prepared: toolThenAnswer().prepared,
+      numCtx: 8192,
+      today: "2026-10-24",
+      db,
+    });
     const reader = res.body!.getReader();
     await reader.read();
     await reader.cancel();
     await settle(() => (getThread(thread.id, db)?.messages.length ?? 0) === 2);
-    expect(getThread(thread.id, db)?.messages[1].parts.at(-1)).toMatchObject({ type: "text", text: "You ran once, on 20 October." });
+    expect(getThread(thread.id, db)?.messages[1].parts.at(-1)).toMatchObject({
+      type: "text",
+      text: "You ran once, on 20 October.",
+    });
   });
 
   it("keeps the question when the model fails", async () => {
@@ -119,8 +140,14 @@ describe("streamCoachReply", () => {
   });
 
   it("accepts only a text question from the browser", () => {
-    expect(incomingMessage.safeParse({ id: "a", role: "user", parts: [{ type: "text", text: "Hi" }] }).success).toBe(true);
-    expect(incomingMessage.safeParse({ id: "a", role: "assistant", parts: [{ type: "text", text: "Hi" }] }).success).toBe(false);
-    expect(incomingMessage.safeParse({ id: "a", role: "user", parts: [{ type: "text", text: " " }] }).success).toBe(false);
+    expect(incomingMessage.safeParse({ id: "a", role: "user", parts: [{ type: "text", text: "Hi" }] }).success).toBe(
+      true,
+    );
+    expect(
+      incomingMessage.safeParse({ id: "a", role: "assistant", parts: [{ type: "text", text: "Hi" }] }).success,
+    ).toBe(false);
+    expect(incomingMessage.safeParse({ id: "a", role: "user", parts: [{ type: "text", text: " " }] }).success).toBe(
+      false,
+    );
   });
 });

@@ -8,7 +8,15 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -70,18 +78,33 @@ function VdotDialog({ current }: { current: FitnessSnapshot["vdot"] }) {
         <DialogHeader>
           <DialogTitle>Set your VDOT</DialogTitle>
           <DialogDescription>
-            Use it when the estimate is off, for example after a race on the trails or a long break. Paces, predictions and
-            training plans then use this value.
+            Use it when the estimate is off, for example after a race on the trails or a long break. Paces, predictions
+            and training plans then use this value.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-3">
           <div className="grid gap-1.5">
             <Label htmlFor="vdot-value">VDOT (25–85)</Label>
-            <Input id="vdot-value" type="number" inputMode="decimal" step="0.5" min={25} max={85} value={value} onChange={(e) => setValue(e.target.value)} />
+            <Input
+              id="vdot-value"
+              type="number"
+              inputMode="decimal"
+              step="0.5"
+              min={25}
+              max={85}
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+            />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="vdot-note">Note (optional)</Label>
-            <Input id="vdot-note" maxLength={200} placeholder="e.g. from the Warsaw half, March" value={note} onChange={(e) => setNote(e.target.value)} />
+            <Input
+              id="vdot-note"
+              maxLength={200}
+              placeholder="e.g. from the Warsaw half, March"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
           </div>
         </div>
         <DialogFooter>
@@ -109,7 +132,8 @@ export function FitnessCard() {
         <div>
           <CardTitle>Running fitness</CardTitle>
           <CardDescription>
-            VDOT from your best recent race or flat-road best split, with Jack Daniels&apos; race predictions and training paces.
+            VDOT from your best recent race or flat-road best split, with Jack Daniels&apos; race predictions and
+            training paces.
           </CardDescription>
         </div>
         {data && <VdotDialog current={vdot} />}
@@ -118,7 +142,7 @@ export function FitnessCard() {
         {isLoading || !data ? (
           <Skeleton className="h-48 w-full" />
         ) : !vdot ? (
-          <p className="text-muted-foreground text-sm">
+          <p className="text-sm text-muted-foreground">
             No race or flat run with a best split in the last year. Set a VDOT to get paces and predictions.
           </p>
         ) : (
@@ -126,9 +150,11 @@ export function FitnessCard() {
             <div className="flex flex-col gap-1">
               <div className="flex items-baseline gap-2">
                 <span className="text-4xl font-semibold tabular-nums">{vdot.value.toFixed(1)}</span>
-                <Badge variant={vdot.manual ? "default" : "secondary"}>{vdot.manual ? "set by you" : vdot.confidence}</Badge>
+                <Badge variant={vdot.manual ? "default" : "secondary"}>
+                  {vdot.manual ? "set by you" : vdot.confidence}
+                </Badge>
               </div>
-              <p className="text-muted-foreground text-sm">
+              <p className="text-sm text-muted-foreground">
                 {vdot.manual ? (
                   "Set manually."
                 ) : vdot.source ? (
@@ -137,47 +163,58 @@ export function FitnessCard() {
                     <Link href={`/activities/${vdot.source.activityId}`} className="text-foreground hover:underline">
                       {vdot.source.name ?? "run"}
                     </Link>{" "}
-                    on {vdot.source.date}, {formatDistance(vdot.source.distanceM)} in {formatDuration(vdot.source.timeS)}.
+                    on {vdot.source.date}, {formatDistance(vdot.source.distanceM)} in{" "}
+                    {formatDuration(vdot.source.timeS)}.
                   </>
                 ) : null}
               </p>
               {vdot.detraining && (
-                <p className="text-muted-foreground text-sm">
+                <p className="text-sm text-muted-foreground">
                   Lowered from {vdot.measured.toFixed(1)} after {vdot.detraining.gapDays} days without running.
                 </p>
               )}
               {data.zones && (
-                <p className="text-muted-foreground mt-2 text-xs">
-                  Watch HR zones: {data.zones.hrBounds.slice(0, -1).map((b, i) => `Z${i + 1} ${b}`).join(" · ")} · max {data.zones.maxHr ?? "–"}
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Watch HR zones:{" "}
+                  {data.zones.hrBounds
+                    .slice(0, -1)
+                    .map((b, i) => `Z${i + 1} ${b}`)
+                    .join(" · ")}{" "}
+                  · max {data.zones.maxHr ?? "–"}
                   {data.zones.thresholdHr ? ` · threshold ${data.zones.thresholdHr}` : ""} bpm
                 </p>
               )}
             </div>
 
             <dl className="grid grid-cols-[auto_1fr] content-start gap-x-4 gap-y-1.5 text-sm">
-              <dt className="text-muted-foreground col-span-2 text-xs font-medium tracking-wide uppercase">Race predictions</dt>
+              <dt className="col-span-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                Race predictions
+              </dt>
               {data.predictions.map((p) => (
                 <div key={p.label} className="contents">
                   <dt className="text-muted-foreground">{p.label}</dt>
                   <dd className="font-medium tabular-nums">
-                    {formatDuration(p.timeS)} <span className="text-muted-foreground font-normal">({pace(p.meters / p.timeS)} /km)</span>
+                    {formatDuration(p.timeS)}{" "}
+                    <span className="font-normal text-muted-foreground">({pace(p.meters / p.timeS)} /km)</span>
                   </dd>
                 </div>
               ))}
             </dl>
 
             <dl className="grid grid-cols-[auto_auto_1fr] content-start gap-x-4 gap-y-1.5 text-sm">
-              <dt className="text-muted-foreground col-span-3 text-xs font-medium tracking-wide uppercase">Training paces /km</dt>
+              <dt className="col-span-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                Training paces /km
+              </dt>
               {data.paces &&
                 PACE_ZONES.map((zone) => (
                   <div key={zone} className="contents">
                     <dt className="font-medium">
-                      {zone} <span className="text-muted-foreground font-normal">{PACE_LABELS[zone].name}</span>
+                      {zone} <span className="font-normal text-muted-foreground">{PACE_LABELS[zone].name}</span>
                     </dt>
                     <dd className="tabular-nums">
                       {pace(data.paces![zone].slowMps)}–{pace(data.paces![zone].fastMps)}
                     </dd>
-                    <dd className="text-muted-foreground truncate">{PACE_LABELS[zone].use}</dd>
+                    <dd className="truncate text-muted-foreground">{PACE_LABELS[zone].use}</dd>
                   </div>
                 ))}
             </dl>

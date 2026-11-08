@@ -14,13 +14,19 @@ const LOW_HRV = new Set(["LOW", "UNBALANCED", "POOR"]);
 export function readinessFlags(week: PlanWeek, health: HealthDay[], tsb: number | null): ReadinessFlag[] {
   const flags: ReadinessFlag[] = [];
   const missed = week.days.flatMap((d) => d.workouts).filter((w) => w.state === "missed" && isKeySession(w));
-  if (missed.length) flags.push({ code: "missed-key", message: `Missed key session${missed.length > 1 ? "s" : ""}: ${missed.map((w) => w.title).join(", ")}.` });
+  if (missed.length)
+    flags.push({
+      code: "missed-key",
+      message: `Missed key session${missed.length > 1 ? "s" : ""}: ${missed.map((w) => w.title).join(", ")}.`,
+    });
 
   const lastWeek = health.slice(-7);
   const lowDays = lastWeek.filter((d) => d.hrvStatus && LOW_HRV.has(d.hrvStatus.toUpperCase())).length;
-  if (lowDays >= 3) flags.push({ code: "hrv-low", message: `HRV was low or unbalanced on ${lowDays} of the last 7 days.` });
+  if (lowDays >= 3)
+    flags.push({ code: "hrv-low", message: `HRV was low or unbalanced on ${lowDays} of the last 7 days.` });
 
-  if (tsb !== null && tsb < -30) flags.push({ code: "tsb-low", message: `Form (TSB) is ${Math.round(tsb)}: heavy fatigue.` });
+  if (tsb !== null && tsb < -30)
+    flags.push({ code: "tsb-low", message: `Form (TSB) is ${Math.round(tsb)}: heavy fatigue.` });
 
   const rest = (days: HealthDay[]) => {
     const v = days.map((d) => d.restingHr).filter((x): x is number => x !== null);
@@ -29,7 +35,10 @@ export function readinessFlags(week: PlanWeek, health: HealthDay[], tsb: number 
   const recent = rest(health.slice(-3));
   const baseline = rest(health.slice(0, -3));
   if (recent !== null && baseline !== null && recent - baseline > 5) {
-    flags.push({ code: "resting-hr-up", message: `Resting heart rate is ${Math.round(recent - baseline)} bpm above its usual ${Math.round(baseline)}.` });
+    flags.push({
+      code: "resting-hr-up",
+      message: `Resting heart rate is ${Math.round(recent - baseline)} bpm above its usual ${Math.round(baseline)}.`,
+    });
   }
   return flags;
 }

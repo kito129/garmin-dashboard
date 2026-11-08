@@ -12,7 +12,8 @@ Risotto Racing Coach: a self-hosted Next.js 16 (App Router, React 19) dashboard 
 
 ```bash
 npm run dev            # dev server on :3000 (predev copies the maplibre worker)
-npm run check          # typecheck + lint + tests; run before committing
+npm run check          # typecheck + lint + format check + tests; run before committing
+npm run format         # Prettier over the whole repo (the pre-commit hook formats staged files)
 npm test               # vitest run (all of src/**/*.test.ts)
 npx vitest run src/lib/metrics/load.test.ts          # one test file
 npx vitest run src/lib/metrics/load.test.ts -t "name" # one test by name
@@ -26,7 +27,7 @@ npm run db:generate    # new migration after editing src/lib/db/schema.ts
 npm run gen:api        # regenerate src/lib/garmin/schema.d.ts from openapi/garmin-personal.json
 ```
 
-`make` lists the Docker targets (`make up`, `make dev-up` for live reload on :3001, `make backup`, `make ai-model`). Node 24+ is required. Config comes from `.env` (see `.env.example`); `GARMIN_API_KEY` is the only required variable.
+`make` lists the Docker targets (`make deploy`, `make compose-dev-up` for live reload on :3001, `make compose-backup`, `make ai-model`). Node 24+ is required. Config comes from `.env` (see `.env.example`); `GARMIN_API_KEY` is the only required variable.
 
 New route handlers or pages need `next typegen` (part of `npm run typecheck`) before `tsc` knows their types.
 
@@ -35,6 +36,7 @@ New route handlers or pages need `next typegen` (part of `npm run typecheck`) be
 **Data flow:** Garmin API → `src/lib/sync` → SQLite + FIT files in `DATA_DIR` (default `./data`) → server components / route handlers → browser. Pages read from the local cache, never from Garmin.
 
 **Startup hooks** (easy to miss because nothing imports them):
+
 - `src/instrumentation.ts` starts the background sync scheduler (`src/lib/sync/scheduler.ts`, every `SYNC_INTERVAL_MINUTES`, skipped during `next build`).
 - `src/proxy.ts` is the Next 16 replacement for middleware: when `DASHBOARD_PASSWORD` is set it redirects pages to `/login` and returns 401 for `/api/*` without a valid session cookie (`src/lib/auth.ts`).
 - `src/lib/db/index.ts` opens the DB lazily (a `globalThis` singleton) and runs the `drizzle/` migrations on open, so schema changes need only `db:generate`, not a manual migrate step. Tests use `createDb(":memory:")`.
@@ -46,12 +48,14 @@ New route handlers or pages need `next typegen` (part of `npm run typecheck`) be
 **FIT streams:** the FIT file is the only source of second-by-second data. The stream `t` is wall-clock elapsed time and includes pauses, so route sports should use distance as the x-axis.
 
 **AI coach (`src/lib/ai`):** Ollama only, via `ai` v7 (Vercel AI SDK) and `ai-sdk-ollama`.
+
 - Every model call goes through `prepareModel` in `provider.ts`, which keeps `num_ctx` identical between requests (a different value makes Ollama reload the model), refuses `:cloud` models unless the `ai.allowCloud` setting is on, and checks capabilities (chat and plans need tool calling, e.g. gpt-oss; gemma3 can only write feedback).
 - Chat uses the AI SDK data stream protocol (not plain text) so mid-stream errors reach the UI.
 - The model never writes plan rows: it creates proposals (`queries/proposals.ts`) that the user applies.
 - Background AI work (plan generation, reviews, automatic feedback) runs one job at a time through the lease in `jobs/ai-job.ts`.
 
 **UI:**
+
 - `src/app/(app)/*` are the pages (dashboard, activities, compare, trends, health, plan, coach, settings); `src/components/ui` is shadcn.
 - Dashboard widgets are declared in `components/dashboard/registry.tsx` and typed by `lib/dashboard-layout.ts`; the layout is saved server-side.
 - Colors live in one place, `lib/chart-theme.ts` (Material hues from `lib/material.ts`, one hue per concept). ECharts draws on canvas and reads that palette directly; `<ColorTokens />` in the root layout turns the groups HTML reads (sport, metric, series, intensity, status) into CSS variables (`--sport-running`, `--status-done`, ...), and `globals.css` maps them to Tailwind utilities (`bg-status-done`; `palette-css.test.ts` keeps that list complete). Never write a hex or a Tailwind palette class (`bg-red-500`) for a data color: add it to the palette. Chart option builders (`components/charts/*-option.ts`, `splits-bars.ts`) are pure functions and are unit tested.
@@ -70,6 +74,14 @@ New route handlers or pages need `next typegen` (part of `npm run typecheck`) be
 - See a change working on a copy of production data with the `run-prod-copy` skill. Never touch the production container.
 - Use the `db-migration` skill when editing `src/lib/db/schema.ts` and the `tranche-step` skill when continuing an approved multi-milestone plan.
 - Text written for people (commit messages, PR bodies, docs, memory files) follows the `unslop` skill.
+
+## Pull requests, releases and deploys
+
+- Branches are `feat/…`, `fix/…` or `chore/…`, cut from `main`. Commits on a branch stay plain sentences. The pull request title must be a Conventional Commit (`feat(plan): …`, `fix: …`, `chore: …`, with `!` or a `BREAKING CHANGE:` line for a breaking change). The repo squash-merges, so the title becomes the commit on `main` and release-please reads it to choose the next version.
+- `.github/workflows/ci.yml` runs `npm run check`, `npm run build` and the production image build on every pull request, and `pr-title.yml` checks the title. Husky and lint-staged run ESLint and Prettier (120 columns) on staged files at commit time. Do not skip the hook with `--no-verify`.
+- Pushing and opening a pull request leave this machine, so do them only when asked. With the `github` plugin loaded, use its tools to open pull requests, read check results and answer reviews, and fall back to `gh` otherwise. The plugin reads `GITHUB_PERSONAL_ACCESS_TOKEN` from the environment. Never ask for that token or write it anywhere.
+- release-please keeps one "chore(main): release x.y.z" pull request open. Merging it bumps `package.json`, writes `CHANGELOG.md` and creates the tag `vX.Y.Z`. Do not edit the version or the changelog by hand. GitHub does not start workflows for pull requests opened with the Actions token, so that pull request shows no CI run.
+- `make deploy VERSION=x.y.z` builds the image from the tag with `git archive` and starts it after a snapshot of the database. `make deploy-status` shows what runs, and `make rollback VERSION=x.y.z` starts an older release, which does not undo migrations. `make compose-up` builds the working tree and is not a release. `make compose-restart` keeps the running release. As with every production command, run them only when the owner asks.
 
 ## Engineering principles
 

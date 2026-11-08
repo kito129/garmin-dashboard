@@ -7,12 +7,7 @@ import { FitnessCard } from "@/components/training/fitness-card";
 import { RangeSelect } from "@/components/training/range-select";
 import { SportSelect } from "@/components/training/sport-select";
 import { WorkoutFrequency } from "@/components/training/workout-frequency";
-import {
-  FitnessCharts,
-  TrainingCalendar,
-  VOLUME_METRICS,
-  VolumeChart,
-} from "@/components/training/charts";
+import { FitnessCharts, TrainingCalendar, VOLUME_METRICS, VolumeChart } from "@/components/training/charts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -49,7 +44,14 @@ export function TrendsView() {
         <div className="flex flex-wrap items-center gap-2">
           <RangeSelect value={range} onChange={setRange} />
           <SportSelect value={sport} onChange={setSport} sports={sportsIn(data)} />
-          <ToggleGroup type="single" variant="outline" size="sm" value={period} onValueChange={(v) => v && setPeriod(v as Period)} aria-label="Group by">
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            size="sm"
+            value={period}
+            onValueChange={(v) => v && setPeriod(v as Period)}
+            aria-label="Group by"
+          >
             <ToggleGroupItem value="week">Weekly</ToggleGroupItem>
             <ToggleGroupItem value="month">Monthly</ToggleGroupItem>
           </ToggleGroup>
@@ -88,7 +90,8 @@ export function TrendsView() {
                 <CardHeader>
                   <CardTitle>Fitness, fatigue and form</CardTitle>
                   <CardDescription>
-                    42-day and 7-day weighted averages of Garmin&apos;s training load across all sports; form is yesterday&apos;s fitness minus fatigue.
+                    42-day and 7-day weighted averages of Garmin&apos;s training load across all sports; form is
+                    yesterday&apos;s fitness minus fatigue.
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -101,7 +104,11 @@ export function TrendsView() {
                   <CardDescription>Daily training load, darker is more; how often you train, below.</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-4">
-                  <TrainingCalendar activities={scoped} from={from} height={range === "all" || range === "12" ? 220 : 180} />
+                  <TrainingCalendar
+                    activities={scoped}
+                    from={from}
+                    height={range === "all" || range === "12" ? 220 : 180}
+                  />
                   <WorkoutFrequency activities={scoped} from={from} />
                 </CardContent>
               </Card>

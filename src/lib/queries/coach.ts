@@ -7,12 +7,32 @@ import { type CoachThreadContext, coachThreads } from "../db/schema";
 export const NEW_THREAD_TITLE = "New conversation";
 const TITLE_CHARS = 80;
 
-export type ThreadSummary = { id: string; title: string; context: CoachThreadContext; updatedAt: number; messages: number };
-export type Thread = { id: string; title: string; context: CoachThreadContext; messages: UIMessage[]; createdAt: number; updatedAt: number };
+export type ThreadSummary = {
+  id: string;
+  title: string;
+  context: CoachThreadContext;
+  updatedAt: number;
+  messages: number;
+};
+export type Thread = {
+  id: string;
+  title: string;
+  context: CoachThreadContext;
+  messages: UIMessage[];
+  createdAt: number;
+  updatedAt: number;
+};
 
 export function createThread(context: CoachThreadContext = {}, db: Db = getDb()): Thread {
   const now = Date.now();
-  const thread = { id: randomUUID(), title: NEW_THREAD_TITLE, context, messages: [] as UIMessage[], createdAt: now, updatedAt: now };
+  const thread = {
+    id: randomUUID(),
+    title: NEW_THREAD_TITLE,
+    context,
+    messages: [] as UIMessage[],
+    createdAt: now,
+    updatedAt: now,
+  };
   db.insert(coachThreads).values(thread).run();
   return thread;
 }
@@ -50,7 +70,10 @@ export function saveMessages(id: string, messages: UIMessage[], db: Db = getDb()
 }
 
 export function renameThread(id: string, title: string, db: Db = getDb()) {
-  db.update(coachThreads).set({ title: title.trim().slice(0, TITLE_CHARS) || NEW_THREAD_TITLE }).where(eq(coachThreads.id, id)).run();
+  db.update(coachThreads)
+    .set({ title: title.trim().slice(0, TITLE_CHARS) || NEW_THREAD_TITLE })
+    .where(eq(coachThreads.id, id))
+    .run();
 }
 
 export function deleteThread(id: string, db: Db = getDb()) {

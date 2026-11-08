@@ -53,15 +53,15 @@ function SplitsPanel({
     <>
       {withProfile && profileOption && (
         <>
-          <p className="text-muted-foreground mb-1 text-xs font-medium">{profileTitle(profile, sport)}</p>
+          <p className="mb-1 text-xs font-medium text-muted-foreground">{profileTitle(profile, sport)}</p>
           <EChart option={profileOption} height={splitsChartHeight()} />
         </>
       )}
-      <p className={`text-muted-foreground mb-1 text-xs font-medium ${withProfile ? "mt-3" : ""}`}>{spec.caption}</p>
+      <p className={`mb-1 text-xs font-medium text-muted-foreground ${withProfile ? "mt-3" : ""}`}>{spec.caption}</p>
       {splits.some((s) => spec.value(s) !== null) ? (
         <SplitsBarChart splits={splits} sport={sport} metric={bars} />
       ) : (
-        <p className="text-muted-foreground py-6 text-center text-xs">No {spec.name.toLowerCase()} recorded</p>
+        <p className="py-6 text-center text-xs text-muted-foreground">No {spec.name.toLowerCase()} recorded</p>
       )}
     </>
   );
@@ -75,7 +75,15 @@ function pickSplitLength(distanceM: number | null, stored: SplitDistance, fallba
   return options.includes(stored) ? stored : options.includes(fallback) ? fallback : options.at(-1);
 }
 
-export function SplitsCard({ streams, sport, distanceM }: { streams: Streams; sport: Sport; distanceM: number | null }) {
+export function SplitsCard({
+  streams,
+  sport,
+  distanceM,
+}: {
+  streams: Streams;
+  sport: Sport;
+  distanceM: number | null;
+}) {
   const fallback: SplitDistance = sport === "cycling" ? 5000 : 1000;
   const [stored, setStored] = useLocalStorage<SplitDistance>(`splits.${sport}`, fallback);
   const options = optionsFor(distanceM);
@@ -85,7 +93,10 @@ export function SplitsCard({ streams, sport, distanceM }: { streams: Streams; sp
 
   if (!every || splits.length < 2) return null;
   // Elevation always has its tab (profile plus heart rate bars); power and cadence only when recorded.
-  const profiles: SplitsMetric[] = ["alt", ...(["power", "cadence"] as const).filter((m) => hasProfile(m, streams, sport))];
+  const profiles: SplitsMetric[] = [
+    "alt",
+    ...(["power", "cadence"] as const).filter((m) => hasProfile(m, streams, sport)),
+  ];
   const tabs: SplitsTab[] = [
     { key: "pace", label: splitBarSpec("pace", sport)?.name ?? "Pace", profile: null, bars: "pace" },
     ...profiles.map((profile) => ({

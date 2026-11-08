@@ -58,33 +58,30 @@ export function StreamsChart({
     [panels, palette, formatX, xs],
   );
 
-  const onEvents = useMemo(
-    () => {
-      const report = (index: number | null) => {
-        setHover(index === null ? null : { xs, index });
-        onHover?.(index);
-      };
-      return {
-        updateAxisPointer: (event: unknown) => {
-          const value = (event as { axesInfo?: { axisDim: string; value: number }[] }).axesInfo?.find(
-            (a) => a.axisDim === "x",
-          )?.value;
-          report(value === undefined ? null : nearestIndex(xs, value));
-        },
-        globalout: () => report(null),
-        datazoom: (_event: unknown, instance: EChartsInstance) => {
-          if (!onRange) return;
-          // Read the window from the option: the slider and the wheel report it differently.
-          const zoom = (instance.getOption() as { dataZoom?: { start?: number; end?: number }[] }).dataZoom?.[0];
-          const [start, end] = [zoom?.start ?? 0, zoom?.end ?? 100];
-          if (start <= 0 && end >= 100) return onRange(null);
-          const xMax = xs.at(-1) ?? 0;
-          onRange([nearestIndex(xs, (xMax * start) / 100), nearestIndex(xs, (xMax * end) / 100)]);
-        },
-      };
-    },
-    [onHover, onRange, xs],
-  );
+  const onEvents = useMemo(() => {
+    const report = (index: number | null) => {
+      setHover(index === null ? null : { xs, index });
+      onHover?.(index);
+    };
+    return {
+      updateAxisPointer: (event: unknown) => {
+        const value = (event as { axesInfo?: { axisDim: string; value: number }[] }).axesInfo?.find(
+          (a) => a.axisDim === "x",
+        )?.value;
+        report(value === undefined ? null : nearestIndex(xs, value));
+      },
+      globalout: () => report(null),
+      datazoom: (_event: unknown, instance: EChartsInstance) => {
+        if (!onRange) return;
+        // Read the window from the option: the slider and the wheel report it differently.
+        const zoom = (instance.getOption() as { dataZoom?: { start?: number; end?: number }[] }).dataZoom?.[0];
+        const [start, end] = [zoom?.start ?? 0, zoom?.end ?? 100];
+        if (start <= 0 && end >= 100) return onRange(null);
+        const xMax = xs.at(-1) ?? 0;
+        onRange([nearestIndex(xs, (xMax * start) / 100), nearestIndex(xs, (xMax * end) / 100)]);
+      },
+    };
+  }, [onHover, onRange, xs]);
 
   // The route map moves the cursor: show the tooltip at that x in the first panel. Its
   // updateAxisPointer then reports the sample like a mouse would, updating the readout too.
@@ -112,14 +109,15 @@ export function StreamsChart({
     hover?.xs === xs ? hover.index : null,
   );
 
-  if (!panels.length) return <p className="text-muted-foreground text-sm">No time series recorded for this activity.</p>;
+  if (!panels.length)
+    return <p className="text-sm text-muted-foreground">No time series recorded for this activity.</p>;
 
   return (
     <>
       <dl className="mb-2 grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-x-4 gap-y-2 border-b pb-3">
         {cells.map((cell) => (
           <div key={cell.key}>
-            <dt className="text-muted-foreground flex items-center gap-1.5 text-xs">
+            <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <span className="inline-block h-0.5 w-3" style={{ background: cell.color }} aria-hidden />
               {cell.label}
             </dt>

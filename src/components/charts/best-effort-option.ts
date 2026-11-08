@@ -46,7 +46,11 @@ export function bestEffortOption({
       max: at(`${window.to} 23:59:59`),
       ...axis,
       splitLine: { show: false },
-      axisLabel: { ...axis.axisLabel, hideOverlap: true, formatter: { year: "{yyyy}", month: "{MMM}", day: "{d} {MMM}" } },
+      axisLabel: {
+        ...axis.axisLabel,
+        hideOverlap: true,
+        formatter: { year: "{yyyy}", month: "{MMM}", day: "{d} {MMM}" },
+      },
     },
     yAxis: {
       type: "value",

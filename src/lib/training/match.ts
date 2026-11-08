@@ -89,7 +89,8 @@ export function specificity(
         }
         return a.sport === "cycling" ? 0.5 : null;
       }
-      if (p.kind === "easy" || p.kind === "recovery") return ["cycling", "hiking", "swimming"].includes(a.sport) ? 0.6 : null;
+      if (p.kind === "easy" || p.kind === "recovery")
+        return ["cycling", "hiking", "swimming"].includes(a.sport) ? 0.6 : null;
       if (p.kind === "hills") return a.sport === "hiking" && steep(a) ? 0.5 : null;
       return null; // tempo, intervals and the like need running
     }
@@ -111,7 +112,8 @@ export function specificity(
 }
 
 // The real thing rather than a stand-in.
-export const isSameSport = (p: Pick<MatchPlanned, "sport" | "kind">, a: Pick<MatchActivity, "sport">) => p.sport === a.sport || p.kind === "cross";
+export const isSameSport = (p: Pick<MatchPlanned, "sport" | "kind">, a: Pick<MatchActivity, "sport">) =>
+  p.sport === a.sport || p.kind === "cross";
 
 // How far an activity is from what was planned, before any shift in days. The same sport compares
 // time; a stand-in compares training load (time means little between a hike and a run), and doing
@@ -121,7 +123,12 @@ function offBy(p: MatchPlanned, a: MatchActivity): number {
     if (!p.durationS || !a.seconds) return NO_DURATION_COST;
     return Math.abs(Math.log(a.seconds / p.durationS));
   }
-  const pair = p.estLoad && a.trainingLoad ? [a.trainingLoad, p.estLoad] : p.durationS && a.seconds ? [a.seconds, p.durationS] : null;
+  const pair =
+    p.estLoad && a.trainingLoad
+      ? [a.trainingLoad, p.estLoad]
+      : p.durationS && a.seconds
+        ? [a.seconds, p.durationS]
+        : null;
   if (!pair) return NO_DURATION_COST;
   const [actual, planned] = pair;
   return actual >= planned ? OVER_WEIGHT * Math.log(actual / planned) : Math.log(planned / actual);

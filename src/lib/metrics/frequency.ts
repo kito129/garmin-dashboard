@@ -18,7 +18,11 @@ const monthDate = (month: string) => new Date(`${month}T12:00:00`);
 // Sessions per weekday and per month over a range, as bars. The longer the range, the less room per
 // month label: the year is spelled out for a year or less, shortened up to two years, and past that
 // only the Januaries are marked, by year.
-export function workoutFrequency(activities: VolumeInput[], from: string, to: string): { weekdays: CountBar[]; months: CountBar[] } {
+export function workoutFrequency(
+  activities: VolumeInput[],
+  from: string,
+  to: string,
+): { weekdays: CountBar[]; months: CountBar[] } {
   const weekdays = countByWeekday(activities).map((value, i) => ({
     label: WEEKDAY_NAMES[i].slice(0, 3),
     title: WEEKDAY_NAMES[i],

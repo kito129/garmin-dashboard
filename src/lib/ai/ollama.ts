@@ -40,8 +40,9 @@ export async function ollamaVersion(baseUrl: string): Promise<string> {
 }
 
 type ShowInfo = { capabilities: string[]; contextLength: number | null };
-const showCache = (globalThis as typeof globalThis & { __ollamaShow?: Map<string, { at: number; info: ShowInfo }> })
-  .__ollamaShow ??= new Map();
+const showCache = ((
+  globalThis as typeof globalThis & { __ollamaShow?: Map<string, { at: number; info: ShowInfo }> }
+).__ollamaShow ??= new Map());
 
 // Capabilities (completion, tools, thinking, vision…) come from /api/show. Cached briefly because
 // every AI request checks them before it starts.
@@ -49,7 +50,11 @@ export async function showModel(baseUrl: string, model: string): Promise<ShowInf
   const key = `${baseUrl}|${model}`;
   const cached = showCache.get(key);
   if (cached && Date.now() - cached.at < SHOW_TTL_MS) return cached.info;
-  const body = await getJson<ShowResponse>(`${baseUrl}/api/show`, { method: "POST", body: JSON.stringify({ model }) }, 5_000);
+  const body = await getJson<ShowResponse>(
+    `${baseUrl}/api/show`,
+    { method: "POST", body: JSON.stringify({ model }) },
+    5_000,
+  );
   const contextKey = Object.keys(body.model_info ?? {}).find((k) => k.endsWith(".context_length"));
   const contextLength = contextKey ? Number(body.model_info![contextKey]) || null : null;
   const info = { capabilities: body.capabilities ?? [], contextLength };

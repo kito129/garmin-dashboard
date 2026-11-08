@@ -77,8 +77,10 @@ const WEEK_JSON_SCHEMA: JSONSchema7 = {
 
 // The answer is read leniently: numbers as strings, different capitalisation, extra keys.
 const lower = (v: unknown) => (typeof v === "string" ? v.trim().toLowerCase() : v);
-const dayOf = (v: unknown) => (typeof v === "string" ? WEEKDAYS.find((d) => d.toLowerCase() === v.trim().slice(0, 3).toLowerCase()) : v);
-const zoneOf = (v: unknown) => (typeof v === "string" ? SPEC_ZONES.find((z) => z.toLowerCase() === v.trim().toLowerCase()) : v);
+const dayOf = (v: unknown) =>
+  typeof v === "string" ? WEEKDAYS.find((d) => d.toLowerCase() === v.trim().slice(0, 3).toLowerCase()) : v;
+const zoneOf = (v: unknown) =>
+  typeof v === "string" ? SPEC_ZONES.find((z) => z.toLowerCase() === v.trim().toLowerCase()) : v;
 const sessionSchema = z.object({
   day: z.preprocess(dayOf, z.enum(WEEKDAYS)),
   sport: z.preprocess(lower, z.enum(SPORTS)),
@@ -97,7 +99,10 @@ const sessionSchema = z.object({
     .nullish()
     .catch(null),
 });
-export const weekAnswer = z.object({ sessions: z.array(sessionSchema).max(16), note: z.string().max(400).optional().catch(undefined) });
+export const weekAnswer = z.object({
+  sessions: z.array(sessionSchema).max(16),
+  note: z.string().max(400).optional().catch(undefined),
+});
 export type WeekAnswer = z.infer<typeof weekAnswer>;
 
 const QUALITY_INTENSITY = "high" as const;
@@ -105,7 +110,12 @@ const QUALITY_INTENSITY = "high" as const;
 export function answerToDrafts(answer: WeekAnswer, c: WeekContext): DraftWorkout[] {
   return answer.sessions.map((s) => {
     const work = s.work ?? undefined;
-    const spec: WorkoutSpec = { sport: s.sport, kind: s.kind, min: Math.min(600, Math.max(5, s.min)), ...(work ? { work } : {}) };
+    const spec: WorkoutSpec = {
+      sport: s.sport,
+      kind: s.kind,
+      min: Math.min(600, Math.max(5, s.min)),
+      ...(work ? { work } : {}),
+    };
     return {
       date: addDays(c.week.weekStart, WEEKDAYS.indexOf(s.day)),
       sport: s.sport,
@@ -124,18 +134,34 @@ function promptFor(c: WeekContext, draft: DraftWorkout[], violations: string[], 
   const goalSport = c.skeleton.goalSport;
   const previous = c.skeleton.weeks[c.index - 1];
   const lastWeek = previous
-    ? listWorkouts(c.plan.id, { from: previous.weekStart, to: addDays(previous.weekStart, 6) }, db).map((w) => ({ ...w, steps: w.steps }) as DraftWorkout)
+    ? listWorkouts(c.plan.id, { from: previous.weekStart, to: addDays(previous.weekStart, 6) }, db).map(
+        (w) => ({ ...w, steps: w.steps }) as DraftWorkout,
+      )
     : [];
-  const fixedLines = (day: number) => c.inputs.fixed.filter((f) => f.day === day).map((f) => `fixed: ${f.title} ${f.minutes} min (${f.intensity === "high" ? "hard" : f.intensity})`);
-  const sports = [...new Set<Sport>([...(goalSport ? [goalSport] : []), ...c.inputs.support.map((s) => s.sport), ...(c.inputs.strength ? ["strength" as Sport] : []), ...(c.inputs.mobility ? ["mindbody" as Sport] : [])])];
-  const support = Object.entries(t.support).map(([sport, min]) => `${SPORT_LABELS[sport as Sport].toLowerCase()} ${min} min`);
+  const fixedLines = (day: number) =>
+    c.inputs.fixed
+      .filter((f) => f.day === day)
+      .map((f) => `fixed: ${f.title} ${f.minutes} min (${f.intensity === "high" ? "hard" : f.intensity})`);
+  const sports = [
+    ...new Set<Sport>([
+      ...(goalSport ? [goalSport] : []),
+      ...c.inputs.support.map((s) => s.sport),
+      ...(c.inputs.strength ? ["strength" as Sport] : []),
+      ...(c.inputs.mobility ? ["mindbody" as Sport] : []),
+    ]),
+  ];
+  const support = Object.entries(t.support).map(
+    ([sport, min]) => `${SPORT_LABELS[sport as Sport].toLowerCase()} ${min} min`,
+  );
   const flexible = draft.filter((d) => !d.fixed && d.kind !== "race");
   return weekPrompt({
     profile: athleteProfile(c.fitness),
     goalLine: goalLine(c.goal, c.template.trail),
     weekLine: `Week ${c.week.index} of ${c.skeleton.weeks.length}, ${c.week.phase} phase${c.week.cutback ? ", an easier week" : ""}${c.week.raceWeek ? ", race week (the race is added automatically)" : ""}, starting ${c.week.weekStart}.`,
     targetsLine: [
-      goalSport ? `${SPORT_LABELS[goalSport].toLowerCase()} ${t.goalMin} min, long session ${t.longMin} min${t.longClimbM ? ` with about ${t.longClimbM} m of climbing` : ""}` : null,
+      goalSport
+        ? `${SPORT_LABELS[goalSport].toLowerCase()} ${t.goalMin} min, long session ${t.longMin} min${t.longClimbM ? ` with about ${t.longClimbM} m of climbing` : ""}`
+        : null,
       `${t.quality} quality session${t.quality === 1 ? "" : "s"}`,
       t.strength.sessions ? `strength ${t.strength.sessions}×${t.strength.min} min` : null,
       t.mobility.sessions ? `mobility ${t.mobility.sessions}×${t.mobility.min} min` : null,
@@ -143,7 +169,10 @@ function promptFor(c: WeekContext, draft: DraftWorkout[], violations: string[], 
     ]
       .filter(Boolean)
       .join(", "),
-    calendar: WEEKDAYS.map((day, i) => `${day}: ${c.inputs.availability[i] ? `≤${c.inputs.availability[i]} min` : "not available"}${fixedLines(i).length ? ` · ${fixedLines(i).join(" · ")}` : ""}`),
+    calendar: WEEKDAYS.map(
+      (day, i) =>
+        `${day}: ${c.inputs.availability[i] ? `≤${c.inputs.availability[i]} min` : "not available"}${fixedLines(i).length ? ` · ${fixedLines(i).join(" · ")}` : ""}`,
+    ),
     placed: (c.template.placed ?? []).filter((p) => !p.fixed),
     lastWeek,
     lastWeekStart: previous?.weekStart ?? null,
@@ -179,7 +208,10 @@ export async function generateWeek(c: WeekContext, prepared: PreparedModel, sign
     const parsed = result ? weekAnswer.safeParse(result.output) : null;
     if (!parsed?.success) {
       violations = ["The answer was not valid JSON in the requested shape."];
-      console.warn(`[plan] week ${c.week.weekStart}, attempt ${attempt + 1}: unusable answer`, parsed?.error?.issues.slice(0, 3) ?? "no output");
+      console.warn(
+        `[plan] week ${c.week.weekStart}, attempt ${attempt + 1}: unusable answer`,
+        parsed?.error?.issues.slice(0, 3) ?? "no output",
+      );
       continue;
     }
     const drafts = [...automatic, ...answerToDrafts(parsed.data, c)];
@@ -195,13 +227,22 @@ export async function generateWeek(c: WeekContext, prepared: PreparedModel, sign
 function setGeneration(planId: number, patch: Partial<GenerationState>, db: Db) {
   const plan = getPlan(planId, db);
   if (!plan) return;
-  updatePlan(planId, { generation: { ...(plan.generation as GenerationState | null), ...patch, heartbeat: Date.now() } }, db);
+  updatePlan(
+    planId,
+    { generation: { ...(plan.generation as GenerationState | null), ...patch, heartbeat: Date.now() } },
+    db,
+  );
 }
 
 async function writeRationale(planId: number, prepared: PreparedModel, signal: AbortSignal, db: Db) {
   const plan = getPlan(planId, db)!;
   const skeleton = plan.skeleton as PlanSkeleton;
-  const phases = skeleton.weeks.map((w) => `${w.index}:${w.phase}${w.cutback ? "(easier)" : ""} ${formatMinutes(w.targets.totalMin * 60)} long ${w.targets.longMin}`).join("; ");
+  const phases = skeleton.weeks
+    .map(
+      (w) =>
+        `${w.index}:${w.phase}${w.cutback ? "(easier)" : ""} ${formatMinutes(w.targets.totalMin * 60)} long ${w.targets.longMin}`,
+    )
+    .join("; ");
   const goal = weekContext(plan, skeleton.weeks[0].weekStart, db).goal;
   const summary = `Plan "${plan.name}" toward ${goalLine(goal, skeleton.trail)} Weeks: ${phases}. Fixed: ${(plan.inputs as { fixed: { title: string; day: number }[] }).fixed.map((f) => `${f.title} on ${WEEKDAYS[f.day]}`).join(", ") || "none"}.`;
   const result = await generateText({
@@ -216,13 +257,33 @@ async function writeRationale(planId: number, prepared: PreparedModel, signal: A
 // Generates the given weeks (default: every week not written yet) in order.
 export async function generatePlan(
   planId: number,
-  { prepared, signal, weeks, progress }: { prepared: PreparedModel; signal: AbortSignal; weeks?: string[]; progress?: (done: number, total: number) => void },
+  {
+    prepared,
+    signal,
+    weeks,
+    progress,
+  }: {
+    prepared: PreparedModel;
+    signal: AbortSignal;
+    weeks?: string[];
+    progress?: (done: number, total: number) => void;
+  },
   db: Db = getDb(),
 ) {
   const plan = getPlan(planId, db)!;
   const skeleton = plan.skeleton as PlanSkeleton;
-  const todo = skeleton.weeks.filter((w) => (weeks ? weeks.includes(w.weekStart) : w.gen === "pending")).map((w) => w.weekStart);
-  const state: GenerationState = { status: "running", done: 0, total: todo.length, model: prepared.name, startedAt: Date.now(), heartbeat: Date.now(), fallbacks: 0 };
+  const todo = skeleton.weeks
+    .filter((w) => (weeks ? weeks.includes(w.weekStart) : w.gen === "pending"))
+    .map((w) => w.weekStart);
+  const state: GenerationState = {
+    status: "running",
+    done: 0,
+    total: todo.length,
+    model: prepared.name,
+    startedAt: Date.now(),
+    heartbeat: Date.now(),
+    fallbacks: 0,
+  };
   setGeneration(planId, state, db);
   try {
     for (const weekStart of todo) {
@@ -235,12 +296,21 @@ export async function generatePlan(
       setGeneration(planId, { done: state.done, fallbacks: state.fallbacks }, db);
       progress?.(state.done, state.total);
     }
-    if (!weeks) await writeRationale(planId, prepared, signal, db).catch((e) => console.warn("[plan] rationale failed:", e));
+    if (!weeks)
+      await writeRationale(planId, prepared, signal, db).catch((e) => console.warn("[plan] rationale failed:", e));
     setGeneration(planId, { status: "done", finishedAt: Date.now() }, db);
   } catch (e) {
     const cancelled = signal.aborted;
     const info = describeAiError(e, prepared.name);
-    setGeneration(planId, { status: cancelled ? "cancelled" : "error", finishedAt: Date.now(), ...(cancelled ? {} : { error: info.message, hint: info.hint }) }, db);
+    setGeneration(
+      planId,
+      {
+        status: cancelled ? "cancelled" : "error",
+        finishedAt: Date.now(),
+        ...(cancelled ? {} : { error: info.message, hint: info.hint }),
+      },
+      db,
+    );
   }
 }
 

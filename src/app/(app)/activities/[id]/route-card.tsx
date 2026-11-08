@@ -150,8 +150,8 @@ export function RouteCard({
 
 function Legend({ label, ramp, low, high }: { label: string; ramp: readonly string[]; low: string; high: string }) {
   return (
-    <div className="text-muted-foreground flex items-center gap-2 text-xs tabular-nums">
-      <span className="text-foreground font-medium">{label}</span>
+    <div className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
+      <span className="font-medium text-foreground">{label}</span>
       <span>{low}</span>
       <span
         className="h-2 max-w-64 flex-1 rounded-full"

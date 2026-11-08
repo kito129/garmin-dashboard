@@ -15,20 +15,27 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   if (!authEnabled()) redirect(next);
 
   return (
-    <main className="bg-brand-ink flex min-h-svh items-center justify-center p-4">
-      <div className="bg-card w-full max-w-sm overflow-hidden rounded-xl border shadow-xl">
-        <Image src="/brand/rrc-logo.jpg" alt="Risotto Racing Club" width={1536} height={1024} priority className="h-auto w-full" />
+    <main className="flex min-h-svh items-center justify-center bg-brand-ink p-4">
+      <div className="w-full max-w-sm overflow-hidden rounded-xl border bg-card shadow-xl">
+        <Image
+          src="/brand/rrc-logo.jpg"
+          alt="Risotto Racing Club"
+          width={1536}
+          height={1024}
+          priority
+          className="h-auto w-full"
+        />
         {/* A plain form post: signing in works even before JavaScript loads. */}
         <form action="/api/login" method="post" className="flex flex-col gap-4 p-6">
           <div>
             <h1 className="text-lg font-semibold">{APP_NAME}</h1>
-            <p className="text-muted-foreground text-sm">Enter the dashboard password to continue.</p>
+            <p className="text-sm text-muted-foreground">Enter the dashboard password to continue.</p>
           </div>
           <input type="hidden" name="next" value={next} />
           <div className="flex flex-col gap-2">
             <Label htmlFor="password">Password</Label>
             <Input id="password" name="password" type="password" autoComplete="current-password" required autoFocus />
-            {params.error && <p className="text-destructive text-sm">Wrong password, try again.</p>}
+            {params.error && <p className="text-sm text-destructive">Wrong password, try again.</p>}
           </div>
           <Button type="submit">Sign in</Button>
         </form>

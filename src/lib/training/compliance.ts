@@ -8,7 +8,12 @@ const DONE_HIGH = 1.25;
 
 // `ratio` is how much was done against the plan: time for the same sport, load for a stand-in
 // (execution.ts), null when it cannot be told.
-export function workoutState(p: Pick<MatchPlanned, "date" | "status">, ratio: number | null | undefined, matched: boolean, today: string): WorkoutState {
+export function workoutState(
+  p: Pick<MatchPlanned, "date" | "status">,
+  ratio: number | null | undefined,
+  matched: boolean,
+  today: string,
+): WorkoutState {
   if (p.status === "skipped") return "skipped";
   if (matched) {
     if (ratio === null || ratio === undefined) return "done";
@@ -18,4 +23,5 @@ export function workoutState(p: Pick<MatchPlanned, "date" | "status">, ratio: nu
 }
 
 // Key sessions are the ones a week is built around.
-export const isKeySession = (p: { kind: string; intensity: Intensity }) => p.intensity === "high" || p.kind === "long" || p.kind === "race";
+export const isKeySession = (p: { kind: string; intensity: Intensity }) =>
+  p.intensity === "high" || p.kind === "long" || p.kind === "race";

@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { type HabitActivity, learnHabits, longRunDay, preferencesFrom } from "./habits";
 
-const act = (date: string, typeKey: string, sport: HabitActivity["sport"], minutes: number, locationName: string | null = null, over: Partial<HabitActivity> = {}): HabitActivity => ({
+const act = (
+  date: string,
+  typeKey: string,
+  sport: HabitActivity["sport"],
+  minutes: number,
+  locationName: string | null = null,
+  over: Partial<HabitActivity> = {},
+): HabitActivity => ({
   startLocal: `${date} 18:00:00`,
   sport,
   typeKey,
@@ -66,7 +73,11 @@ describe("preferencesFrom", () => {
   });
 
   it("reads the track over a year, since it is a rare habit", () => {
-    const old = [act("2025-12-23", "track_running", "running", 43, "Domodossola"), act("2026-01-22", "track_running", "running", 41, "Domodossola"), act("2026-04-30", "track_running", "running", 50, "Domodossola")];
+    const old = [
+      act("2025-12-23", "track_running", "running", 43, "Domodossola"),
+      act("2026-01-22", "track_running", "running", 41, "Domodossola"),
+      act("2026-04-30", "track_running", "running", 50, "Domodossola"),
+    ];
     const recentOnly = preferencesFrom(learnHabits(old, TODAY));
     expect(recentOnly.qualityDays).toEqual([]);
     const withYear = preferencesFrom(learnHabits(old, TODAY), learnHabits(old, TODAY, 52));

@@ -10,6 +10,12 @@ export async function GET(_request: NextRequest, ctx: RouteContext<"/api/plans/[
   if (!plan) return notFound("Plan");
   const workouts = listWorkouts(id).filter((w) => w.status !== "skipped");
   const goal = plan.goalId ? getGoal(plan.goalId) : null;
-  const name = `RRC-${plan.name.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "plan"}.ics`;
+  const name = `RRC-${
+    plan.name
+      .normalize("NFKD")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "plan"
+  }.ics`;
   return download(planCalendar(plan, workouts, goal), name, "text/calendar; charset=utf-8");
 }

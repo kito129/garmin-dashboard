@@ -12,7 +12,17 @@ import type { WorkoutInput } from "../training/plan-schemas";
 import { expandSpec } from "../training/workout";
 import { planZones } from "./plan-builder";
 import { currentFitness } from "./fitness";
-import { type Goal, getActivePlan, getGoal, getPlan, listGoals, listPlans, listWorkouts, type Plan, type PlannedWorkout } from "./plans";
+import {
+  type Goal,
+  getActivePlan,
+  getGoal,
+  getPlan,
+  listGoals,
+  listPlans,
+  listWorkouts,
+  type Plan,
+  type PlannedWorkout,
+} from "./plans";
 import { type TrainingActivity, trainingActivities } from "./training";
 
 export type PlanningOverview = { active: Plan | null; plans: Plan[]; goals: Goal[] };
@@ -100,7 +110,10 @@ export const toEvalActivity = (a: TrainingActivity): EvalActivity => ({
 function planHints(plan: Plan | null): (weekStart: string) => EvalHints {
   const skeleton = plan?.skeleton as PlanSkeleton | null;
   const byWeek = new Map(skeleton?.weeks.map((w) => [w.weekStart, w]));
-  return (weekStart) => ({ trail: byWeek.get(weekStart)?.goal?.trail ?? skeleton?.trail ?? false, longClimbM: byWeek.get(weekStart)?.targets.longClimbM ?? null });
+  return (weekStart) => ({
+    trail: byWeek.get(weekStart)?.goal?.trail ?? skeleton?.trail ?? false,
+    longClimbM: byWeek.get(weekStart)?.targets.longClimbM ?? null,
+  });
 }
 
 // The whole plan and every activity, loaded and calibrated once.
@@ -109,7 +122,13 @@ function loadEvaluator(planId: number, today: string, db: Db) {
   const all = trainingActivities(db);
   const calibration = calibrate(all);
   const workouts = listWorkouts(planId, {}, db);
-  const evaluator = planEvaluator({ workouts, activities: all.map(toEvalActivity), calibration, today, hints: planHints(plan) });
+  const evaluator = planEvaluator({
+    workouts,
+    activities: all.map(toEvalActivity),
+    calibration,
+    today,
+    hints: planHints(plan),
+  });
   return { plan, workouts, evaluator };
 }
 
@@ -151,7 +170,12 @@ export function planWeek(planId: number, start: string, today: string, db: Db = 
   return { weekStart, weekEnd, days, summary: withRates(ev.week), due: withRates(ev.due) };
 }
 
-export type PlanProjection = { days: ProjectedDay[]; until: string; raceDay: ProjectedDay | null; lastPlanned: string | null };
+export type PlanProjection = {
+  days: ProjectedDay[];
+  until: string;
+  raceDay: ProjectedDay | null;
+  lastPlanned: string | null;
+};
 
 // Fitness, fatigue and form from six weeks ago to the end of the plan, with planned load estimated
 // from your own history after today. Race-day numbers only when the race falls within the plan.

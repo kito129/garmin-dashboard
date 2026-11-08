@@ -143,13 +143,17 @@ export const trainingGoals = sqliteTable(
     distanceM: real("distance_m"),
     elevGainM: real("elev_gain_m"),
     targetTimeS: real("target_time_s"),
-    priority: text("priority", { enum: ["A", "B", "C"] }).notNull().default("A"),
+    priority: text("priority", { enum: ["A", "B", "C"] })
+      .notNull()
+      .default("A"),
     notes: text("notes"),
     resultActivityId: integer("result_activity_id").references(() => activities.id, { onDelete: "set null" }),
     // The earlier edition (or best similar race) this goal is measured against.
     referenceActivityId: integer("reference_activity_id").references(() => activities.id, { onDelete: "set null" }),
     // "tentative": the race is still to be chosen; the date only places the phases of the season.
-    dateStatus: text("date_status", { enum: ["confirmed", "tentative"] }).notNull().default("confirmed"),
+    dateStatus: text("date_status", { enum: ["confirmed", "tentative"] })
+      .notNull()
+      .default("confirmed"),
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),
   },
@@ -164,8 +168,12 @@ export const trainingPlans = sqliteTable(
     name: text("name").notNull(),
     startDate: text("start_date").notNull(),
     endDate: text("end_date").notNull(),
-    status: text("status", { enum: ["draft", "active", "archived"] }).notNull().default("draft"),
-    source: text("source", { enum: ["manual", "template", "ai"] }).notNull().default("manual"),
+    status: text("status", { enum: ["draft", "active", "archived"] })
+      .notNull()
+      .default("draft"),
+    source: text("source", { enum: ["manual", "template", "ai"] })
+      .notNull()
+      .default("manual"),
     inputs: text("inputs", { mode: "json" }), // the answers given when the plan was generated
     skeleton: text("skeleton", { mode: "json" }), // weeks with phase and targets
     rationale: text("rationale"),
@@ -175,7 +183,11 @@ export const trainingPlans = sqliteTable(
     updatedAt: integer("updated_at").notNull(),
   },
   // Only one plan can be active.
-  (t) => [uniqueIndex("training_plans_one_active").on(t.status).where(sql`status = 'active'`)],
+  (t) => [
+    uniqueIndex("training_plans_one_active")
+      .on(t.status)
+      .where(sql`status = 'active'`),
+  ],
 );
 
 export const plannedWorkouts = sqliteTable(
@@ -195,14 +207,20 @@ export const plannedWorkouts = sqliteTable(
     steps: text("steps", { mode: "json" }), // steps as exported to the watch
     durationS: real("duration_s"),
     distanceM: real("distance_m"),
-    intensity: text("intensity", { enum: ["low", "moderate", "high"] }).notNull().default("low"),
+    intensity: text("intensity", { enum: ["low", "moderate", "high"] })
+      .notNull()
+      .default("low"),
     fixed: integer("fixed", { mode: "boolean" }).notNull().default(false), // a commitment, e.g. a padel match
-    source: text("source", { enum: ["manual", "template", "ai"] }).notNull().default("manual"),
+    source: text("source", { enum: ["manual", "template", "ai"] })
+      .notNull()
+      .default("manual"),
     edited: integer("edited", { mode: "boolean" }).notNull().default(false), // changed by hand: never regenerated
     activityId: integer("activity_id").references(() => activities.id, { onDelete: "set null" }), // linked by hand
     // Activities unlinked by hand: never matched to this workout again.
     excludedActivityIds: text("excluded_activity_ids", { mode: "json" }).$type<number[]>(),
-    status: text("status", { enum: ["planned", "skipped"] }).notNull().default("planned"),
+    status: text("status", { enum: ["planned", "skipped"] })
+      .notNull()
+      .default("planned"),
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),
   },
@@ -222,7 +240,9 @@ export const planProposals = sqliteTable("plan_proposals", {
   baseRevision: integer("base_revision").notNull(),
   summary: text("summary").notNull(),
   changes: text("changes", { mode: "json" }).notNull(),
-  status: text("status", { enum: ["pending", "applied", "dismissed"] }).notNull().default("pending"),
+  status: text("status", { enum: ["pending", "applied", "dismissed"] })
+    .notNull()
+    .default("pending"),
   createdAt: integer("created_at").notNull(),
   resolvedAt: integer("resolved_at"),
 });
@@ -236,7 +256,9 @@ export const injuries = sqliteTable("injuries", {
   kind: text("kind").notNull(), // e.g. iliotibial band syndrome
   startDate: text("start_date").notNull(), // YYYY-MM-DD
   endDate: text("end_date"),
-  status: text("status", { enum: ["active", "returning", "resolved"] }).notNull().default("active"),
+  status: text("status", { enum: ["active", "returning", "resolved"] })
+    .notNull()
+    .default("active"),
   notes: text("notes"),
   createdAt: integer("created_at").notNull(),
   updatedAt: integer("updated_at").notNull(),

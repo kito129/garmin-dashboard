@@ -23,7 +23,8 @@ export function GoalComparison({ goal }: { goal: Goal }) {
   const { data: c } = useGoalComparison(goal.id);
   const refresh = useRefreshPlanning();
   const setGoal = useMutation({
-    mutationFn: (patch: Record<string, number | null>) => fetchJson(`/api/goals/${goal.id}`, { method: "PATCH", body: JSON.stringify(patch) }),
+    mutationFn: (patch: Record<string, number | null>) =>
+      fetchJson(`/api/goals/${goal.id}`, { method: "PATCH", body: JSON.stringify(patch) }),
     onSuccess: () => refresh(),
     onError: (e) => toast.error(e.message),
   });
@@ -31,10 +32,10 @@ export function GoalComparison({ goal }: { goal: Goal }) {
 
   const { reference: r, target, form } = c;
   return (
-    <div className="text-muted-foreground bg-muted/30 flex w-full flex-col gap-1 rounded-md border px-3 py-2 text-xs">
+    <div className="flex w-full flex-col gap-1 rounded-md border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
       {r && c.source ? (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="text-foreground font-medium">{SOURCE_LABEL[c.source]}:</span>
+          <span className="font-medium text-foreground">{SOURCE_LABEL[c.source]}:</span>
           <span>
             {r.name ?? "Race"} · {formatDate(r.date)} · <b className="text-foreground">{formatDuration(r.timeS)}</b>
             {r.distanceM ? ` · ${formatDistance(r.distanceM)}` : ""}
@@ -43,7 +44,13 @@ export function GoalComparison({ goal }: { goal: Goal }) {
           </span>
           {c.source === "suggested" && c.reasons.length > 0 && <span className="italic">({c.reasons.join(", ")})</span>}
           {c.source !== "chosen" && (
-            <Button size="sm" variant="outline" className="h-6 px-2 text-xs" disabled={setGoal.isPending} onClick={() => setGoal.mutate({ referenceActivityId: r.activityId })}>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-6 px-2 text-xs"
+              disabled={setGoal.isPending}
+              onClick={() => setGoal.mutate({ referenceActivityId: r.activityId })}
+            >
               Use as reference
             </Button>
           )}
@@ -69,16 +76,24 @@ export function GoalComparison({ goal }: { goal: Goal }) {
       )}
       {form && (
         <span>
-          Form then: fitness {form.then.ctl ?? "–"}, VDOT {form.then.vdot ?? "–"} · now: fitness {form.now.ctl ?? "–"}, VDOT {form.now.vdot ?? "–"}
+          Form then: fitness {form.then.ctl ?? "–"}, VDOT {form.then.vdot ?? "–"} · now: fitness {form.now.ctl ?? "–"},
+          VDOT {form.now.vdot ?? "–"}
         </span>
       )}
       {c.resultSuggestion && (
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="secondary">Race over</Badge>
           <span>
-            {c.resultSuggestion.name ?? "Activity"} on {formatDate(c.resultSuggestion.startLocal)} looks like the result.
+            {c.resultSuggestion.name ?? "Activity"} on {formatDate(c.resultSuggestion.startLocal)} looks like the
+            result.
           </span>
-          <Button size="sm" variant="outline" className="h-6 px-2 text-xs" disabled={setGoal.isPending} onClick={() => setGoal.mutate({ resultActivityId: c.resultSuggestion!.id })}>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-6 px-2 text-xs"
+            disabled={setGoal.isPending}
+            onClick={() => setGoal.mutate({ resultActivityId: c.resultSuggestion!.id })}
+          >
             Link as the result
           </Button>
         </div>

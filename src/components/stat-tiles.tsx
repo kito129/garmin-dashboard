@@ -7,10 +7,10 @@ export function StatTiles({ stats, className }: { stats: Stat[]; className?: str
   return (
     <dl className={cn("grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6", className)}>
       {stats.map((stat) => (
-        <div key={stat.label} className="bg-card rounded-lg border p-3">
-          <dt className="text-muted-foreground text-xs">{stat.label}</dt>
+        <div key={stat.label} className="rounded-lg border bg-card p-3">
+          <dt className="text-xs text-muted-foreground">{stat.label}</dt>
           <dd className="mt-1 text-xl font-semibold">{stat.value}</dd>
-          {stat.sub && <dd className="text-muted-foreground mt-0.5 text-xs">{stat.sub}</dd>}
+          {stat.sub && <dd className="mt-0.5 text-xs text-muted-foreground">{stat.sub}</dd>}
         </div>
       ))}
     </dl>

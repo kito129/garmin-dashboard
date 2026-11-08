@@ -18,15 +18,23 @@ describe("describeAiError", () => {
   });
 
   it("recognises memory, version, capability and cloud sign-in problems", () => {
-    expect(describeAiError(new Error("model requires more system memory (15 GiB) than is available")).code).toBe("memory");
+    expect(describeAiError(new Error("model requires more system memory (15 GiB) than is available")).code).toBe(
+      "memory",
+    );
     expect(describeAiError(withStatus("this model requires a newer version of Ollama", 412)).code).toBe("outdated");
-    expect(describeAiError(new Error("registry.ollama.ai/library/gemma3:27b does not support tools")).code).toBe("capability");
+    expect(describeAiError(new Error("registry.ollama.ai/library/gemma3:27b does not support tools")).code).toBe(
+      "capability",
+    );
     expect(describeAiError(withStatus("unauthorized", 401)).code).toBe("cloud-auth");
   });
 
   it("passes through errors raised by our own checks", () => {
     const error = new AiUnavailableError("x is an Ollama Cloud model", "cloud-disabled", "Allow it in Settings");
-    expect(describeAiError(error)).toEqual({ code: "cloud-disabled", message: "x is an Ollama Cloud model", hint: "Allow it in Settings" });
+    expect(describeAiError(error)).toEqual({
+      code: "cloud-disabled",
+      message: "x is an Ollama Cloud model",
+      hint: "Allow it in Settings",
+    });
   });
 
   it("answers preflight failures with JSON and a matching status", async () => {

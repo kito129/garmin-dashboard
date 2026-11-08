@@ -50,7 +50,11 @@ export function trimForModel(
       ? m
       : {
           ...m,
-          parts: m.parts.map((p) => (toolNameOf(p) && (p as { state: string }).state === "output-available" ? ({ ...p, output: OMITTED } as Part) : p)),
+          parts: m.parts.map((p) =>
+            toolNameOf(p) && (p as { state: string }).state === "output-available"
+              ? ({ ...p, output: OMITTED } as Part)
+              : p,
+          ),
         },
   );
 

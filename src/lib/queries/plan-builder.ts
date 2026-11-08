@@ -17,9 +17,26 @@ import { currentInjury } from "./injuries";
 import { learnHabits, longRunDay, preferencesFrom, TRACK_WEEKS } from "../training/habits";
 import { runCapMinutes } from "../training/injury-risk";
 import { trainingActivities } from "./training";
-import { createPlan, deleteGeneratedAfter, getGoal, getPlan, type Goal, listWorkouts, type NewWorkout, type Plan, replaceWeek, updatePlan } from "./plans";
+import {
+  createPlan,
+  deleteGeneratedAfter,
+  getGoal,
+  getPlan,
+  type Goal,
+  listWorkouts,
+  type NewWorkout,
+  type Plan,
+  replaceWeek,
+  updatePlan,
+} from "./plans";
 
-export type BuildRequest = { name: string; goalId: number | null; startDate: string; endDate: string; inputs: PlanInputs };
+export type BuildRequest = {
+  name: string;
+  goalId: number | null;
+  startDate: string;
+  endDate: string;
+  inputs: PlanInputs;
+};
 
 export function planGoalOf(goal: Goal | null): PlanGoal | null {
   if (!goal) return null;
@@ -65,20 +82,42 @@ function seasonGoals(ids: number[], db: Db): SeasonGoal[] {
 }
 
 // The race a season works toward first: the goal of its first week that is not a recovery.
-const nextRaceId = (skeleton: PlanSkeleton) => skeleton.weeks.find((w) => !w.recovery && w.goal?.goalId)?.goal?.goalId ?? null;
+const nextRaceId = (skeleton: PlanSkeleton) =>
+  skeleton.weeks.find((w) => !w.recovery && w.goal?.goalId)?.goal?.goalId ?? null;
 
 const endOfLastWeek = (skeleton: PlanSkeleton, fallback: string) => {
   const last = skeleton.weeks.at(-1);
   return last ? addDays(last.weekStart, 6) : fallback;
 };
 
-export function previewPlan(req: BuildRequest, db: Db = getDb(), today = todayLocal()): { skeleton: PlanSkeleton; fitness: FitnessSnapshot } {
+export function previewPlan(
+  req: BuildRequest,
+  db: Db = getDb(),
+  today = todayLocal(),
+): { skeleton: PlanSkeleton; fitness: FitnessSnapshot } {
   const fitness = currentFitness(today, db);
   if (req.inputs.goalIds?.length) {
-    return { skeleton: buildSeason({ goals: seasonGoals(req.inputs.goalIds, db), startDate: req.startDate, inputs: req.inputs, fitness }), fitness };
+    return {
+      skeleton: buildSeason({
+        goals: seasonGoals(req.inputs.goalIds, db),
+        startDate: req.startDate,
+        inputs: req.inputs,
+        fitness,
+      }),
+      fitness,
+    };
   }
   const goal = req.goalId ? getGoal(req.goalId, db) : null;
-  return { skeleton: buildSkeleton({ goal: planGoalOf(goal), startDate: req.startDate, endDate: req.endDate, inputs: req.inputs, fitness }), fitness };
+  return {
+    skeleton: buildSkeleton({
+      goal: planGoalOf(goal),
+      startDate: req.startDate,
+      endDate: req.endDate,
+      inputs: req.inputs,
+      fitness,
+    }),
+    fitness,
+  };
 }
 
 export function createBuiltPlan(req: BuildRequest, source: "template" | "ai", db: Db = getDb()): Plan {
@@ -86,7 +125,10 @@ export function createBuiltPlan(req: BuildRequest, source: "template" | "ai", db
   // A season runs to a week after its last race, whatever end date the form had.
   const endDate = req.inputs.goalIds?.length ? endOfLastWeek(skeleton, req.endDate) : req.endDate;
   const goalId = req.inputs.goalIds?.length ? (nextRaceId(skeleton) ?? req.goalId) : req.goalId;
-  return createPlan({ name: req.name, goalId, startDate: req.startDate, endDate, source, inputs: req.inputs, skeleton }, db);
+  return createPlan(
+    { name: req.name, goalId, startDate: req.startDate, endDate, source, inputs: req.inputs, skeleton },
+    db,
+  );
 }
 
 // Turns a plan toward one race into a season over several: weeks up to this one stay as they are,
@@ -101,7 +143,9 @@ export function convertToSeason(planId: number, goalIds: number[], db: Db = getD
   const nextWeek = addDays(periodStart(today, "week"), 7);
   const fitness = currentFitness(today, db);
   // The season carries on from the last full week of the plan, not from the volume it started at.
-  const lastFull = old.weeks.filter((w) => w.weekStart < nextWeek && !w.cutback && !w.recovery && w.phase !== "taper").at(-1);
+  const lastFull = old.weeks
+    .filter((w) => w.weekStart < nextWeek && !w.cutback && !w.recovery && w.phase !== "taper")
+    .at(-1);
   const carry = lastFull ? { mainMin: lastFull.targets.goalMin, longMin: lastFull.targets.longMin } : undefined;
   const season = buildSeason({ goals, startDate: nextWeek, inputs, fitness, carry });
 
@@ -110,7 +154,18 @@ export function convertToSeason(planId: number, goalIds: number[], db: Db = getD
   const past = old.weeks
     .filter((w) => w.weekStart < nextWeek)
     .map((w): SkeletonWeek =>
-      planGoal && !w.goal ? { ...w, goal: { goalId: planGoal.id, name: planGoal.name, eventDate: planGoal.eventDate, sport: old.goalSport, ...goalKind(planGoalOf(planGoal)) } } : w,
+      planGoal && !w.goal
+        ? {
+            ...w,
+            goal: {
+              goalId: planGoal.id,
+              name: planGoal.name,
+              eventDate: planGoal.eventDate,
+              sport: old.goalSport,
+              ...goalKind(planGoalOf(planGoal)),
+            },
+          }
+        : w,
     );
   const weeks = [...past, ...season.weeks].map((w, i) => ({ ...w, index: i + 1 }));
   const skeleton: PlanSkeleton = { ...season, weeks };
@@ -119,7 +174,11 @@ export function convertToSeason(planId: number, goalIds: number[], db: Db = getD
   updatePlan(planId, { inputs, skeleton, endDate, goalId: nextRaceId(season) ?? plan.goalId }, db);
   // Generated workouts beyond the new end are left from the old plan: remove them.
   deleteGeneratedAfter(planId, endDate, db);
-  fillPlanFromTemplate(planId, db, season.weeks.map((w) => w.weekStart));
+  fillPlanFromTemplate(
+    planId,
+    db,
+    season.weeks.map((w) => w.weekStart),
+  );
   return getPlan(planId, db)!;
 }
 
@@ -141,14 +200,28 @@ export function weekContext(plan: Plan, weekStart: string, db: Db = getDb()) {
   const existing = listWorkouts(plan.id, { from: weekStart, to: addDays(weekStart, 6) }, db);
   const kept = existing.filter((w) => w.source === "manual" || w.edited || w.fixed);
   const longOf = (from: string) =>
-    Math.max(0, ...listWorkouts(plan.id, { from, to: addDays(from, 6) }, db).filter((w) => w.kind === "long").map((w) => (w.durationS ?? 0) / 60));
+    Math.max(
+      0,
+      ...listWorkouts(plan.id, { from, to: addDays(from, 6) }, db)
+        .filter((w) => w.kind === "long")
+        .map((w) => (w.durationS ?? 0) / 60),
+    );
   // The last full week of the same race: not an easier, recovery or taper week, whose long session
   // is smaller on purpose and would make the next one look like a jump.
   const sameRace = (w: SkeletonWeek) => (w.goal?.goalId ?? null) === (week.goal?.goalId ?? null);
-  const previous = skeleton.weeks.slice(0, index).reverse().find((w) => sameRace(w) && !w.cutback && !w.recovery && w.phase !== "taper");
+  const previous = skeleton.weeks
+    .slice(0, index)
+    .reverse()
+    .find((w) => sameRace(w) && !w.cutback && !w.recovery && w.phase !== "taper");
   // Set while an injury is active or returning.
   const injuryRunCapMin = currentInjury(db) ? runCapMinutes(trainingActivities(db), todayLocal()) : null;
-  const peakLong = Math.max(0, ...skeleton.weeks.slice(0, index).filter(sameRace).map((w) => longOf(w.weekStart)));
+  const peakLong = Math.max(
+    0,
+    ...skeleton.weeks
+      .slice(0, index)
+      .filter(sameRace)
+      .map((w) => longOf(w.weekStart)),
+  );
   const template: TemplateContext = {
     inputs,
     goal,
@@ -157,7 +230,17 @@ export function weekContext(plan: Plan, weekStart: string, db: Db = getDb()) {
     trail,
     raceTimeS: expectedRaceSeconds(goal, fitness),
     injuryRunCapMin,
-    placed: kept.map((w) => ({ date: w.date, sport: w.sport, kind: w.kind, title: w.title, durationS: w.durationS, intensity: w.intensity, fixed: w.fixed, spec: w.spec, steps: w.steps })),
+    placed: kept.map((w) => ({
+      date: w.date,
+      sport: w.sport,
+      kind: w.kind,
+      title: w.title,
+      durationS: w.durationS,
+      intensity: w.intensity,
+      fixed: w.fixed,
+      spec: w.spec,
+      steps: w.steps,
+    })),
   };
   return {
     plan,
@@ -170,7 +253,8 @@ export function weekContext(plan: Plan, weekStart: string, db: Db = getDb()) {
     fitness,
     zones,
     template,
-    previousLongMin: previous && !week.cutback && !week.recovery && week.phase !== "taper" ? longOf(previous.weekStart) || null : null,
+    previousLongMin:
+      previous && !week.cutback && !week.recovery && week.phase !== "taper" ? longOf(previous.weekStart) || null : null,
     peakLongMin: peakLong || null,
     injuryRunCapMin,
   };
@@ -208,8 +292,19 @@ export function validateDrafts(drafts: DraftWorkout[], c: WeekContext): Validati
 }
 
 // Saves a week's new workouts and records how it was made (and what is still wrong with it).
-export function saveWeek(c: WeekContext, drafts: DraftWorkout[], gen: SkeletonWeek["gen"], violations: string[], db: Db = getDb()) {
-  replaceWeek(c.plan.id, c.week.weekStart, drafts.map((d) => draftToWorkout(d, gen === "ai" ? "ai" : "template", c.zones)), db);
+export function saveWeek(
+  c: WeekContext,
+  drafts: DraftWorkout[],
+  gen: SkeletonWeek["gen"],
+  violations: string[],
+  db: Db = getDb(),
+) {
+  replaceWeek(
+    c.plan.id,
+    c.week.weekStart,
+    drafts.map((d) => draftToWorkout(d, gen === "ai" ? "ai" : "template", c.zones)),
+    db,
+  );
   const fresh = getPlan(c.plan.id, db)!;
   const skeleton = fresh.skeleton as PlanSkeleton;
   skeleton.weeks[c.index] = { ...skeleton.weeks[c.index], gen, violations: violations.length ? violations : undefined };
@@ -225,7 +320,11 @@ export function fillWeekFromTemplate(planId: number, weekStart: string, db: Db =
 }
 
 // Fills the given weeks (all by default) in order, since each week looks at the one before.
-export function fillPlanFromTemplate(planId: number, db: Db = getDb(), weeks?: string[]): { weeks: number; errors: number } {
+export function fillPlanFromTemplate(
+  planId: number,
+  db: Db = getDb(),
+  weeks?: string[],
+): { weeks: number; errors: number } {
   const plan = getPlan(planId, db);
   if (!plan?.skeleton) throw new Error("This plan has no skeleton to fill");
   let errors = 0;
@@ -250,7 +349,14 @@ export function suggestInputs(db: Db = getDb(), today = todayLocal()): PlanInput
     const sessions = racket.filter((a) => weekdayIndex(a.startLocal.slice(0, 10)) === day);
     if (sessions.length >= 3) {
       const minutes = Math.round((median(sessions.map((a) => (sessionSeconds(a) ?? 5400) / 60)) ?? 90) / 5) * 5;
-      fixed.push({ day, sport: "racket", kind: "match", title: "Padel", minutes: Math.min(300, Math.max(10, minutes)), intensity: "high" });
+      fixed.push({
+        day,
+        sport: "racket",
+        kind: "match",
+        title: "Padel",
+        minutes: Math.min(300, Math.max(10, minutes)),
+        intensity: "high",
+      });
     }
   }
 

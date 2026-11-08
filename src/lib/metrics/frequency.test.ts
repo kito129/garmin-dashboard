@@ -14,7 +14,11 @@ const run = (startLocal: string): VolumeInput => ({
 
 describe("workoutFrequency weekdays", () => {
   it("has a bar for each day, Monday first, with the full name for the tooltip", () => {
-    const { weekdays } = workoutFrequency([run("2026-10-19 07:00:00"), run("2026-10-19 18:00:00"), run("2026-10-25 07:00:00")], "2026-10-01", "2026-10-31");
+    const { weekdays } = workoutFrequency(
+      [run("2026-10-19 07:00:00"), run("2026-10-19 18:00:00"), run("2026-10-25 07:00:00")],
+      "2026-10-01",
+      "2026-10-31",
+    );
     expect(weekdays.map((b) => b.label)).toEqual(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
     expect(weekdays.map((b) => b.value)).toEqual([2, 0, 0, 0, 0, 0, 1]);
     expect(weekdays[0].title).toBe("Monday");
@@ -52,7 +56,11 @@ describe("workoutFrequency months", () => {
   });
 
   it("names the month in full for the tooltip and flags the months a range cuts short", () => {
-    const { months } = workoutFrequency([run("2026-10-20 07:00:00"), run("2026-12-01 07:00:00")], "2026-10-15", "2026-12-10");
+    const { months } = workoutFrequency(
+      [run("2026-10-20 07:00:00"), run("2026-12-01 07:00:00")],
+      "2026-10-15",
+      "2026-12-10",
+    );
     expect(months.map((m) => [m.title, m.value])).toEqual([
       ["October 2026", 1],
       ["November 2026", 0],

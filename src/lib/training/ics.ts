@@ -16,7 +16,8 @@ export type CalendarWorkout = {
   steps: WorkoutStep[] | null;
 };
 
-const escape = (text: string) => text.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+const escape = (text: string) =>
+  text.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 
 // Lines longer than 75 octets continue on the next line after a space, never splitting a character.
 export function fold(line: string): string {
@@ -60,9 +61,17 @@ export function planCalendar(
   goal: { id: number; name: string; eventDate: string } | null,
   now = new Date(),
 ): string {
-  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Risotto Racing Coach//Training plan//EN", "CALSCALE:GREGORIAN", `X-WR-CALNAME:${escape(plan.name)}`];
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Risotto Racing Coach//Training plan//EN",
+    "CALSCALE:GREGORIAN",
+    `X-WR-CALNAME:${escape(plan.name)}`,
+  ];
   for (const w of workouts) {
-    const summary = [SPORT_LABELS[w.sport], w.title, w.durationS ? formatMinutes(w.durationS) : null].filter(Boolean).join(" · ");
+    const summary = [SPORT_LABELS[w.sport], w.title, w.durationS ? formatMinutes(w.durationS) : null]
+      .filter(Boolean)
+      .join(" · ");
     const description = [w.steps?.length ? describeSteps(w.steps) : null, w.description].filter(Boolean).join("\n\n");
     lines.push(...event(`workout-${w.id}@rrc`, w.date, summary, description, now));
   }

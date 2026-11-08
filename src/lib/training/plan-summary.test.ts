@@ -33,18 +33,47 @@ const week = (index: number, weekStart: string, over: Partial<SkeletonWeek> = {}
   phase: "base",
   cutback: false,
   raceWeek: false,
-  targets: { totalMin: 300, goalMin: 300, longMin: 90, longClimbM: null, quality: 1, strength: { sessions: 0, min: 0 }, mobility: { sessions: 0, min: 0 }, support: {}, fixedMin: 0 },
+  targets: {
+    totalMin: 300,
+    goalMin: 300,
+    longMin: 90,
+    longClimbM: null,
+    quality: 1,
+    strength: { sessions: 0, min: 0 },
+    mobility: { sessions: 0, min: 0 },
+    support: {},
+    fixedMin: 0,
+  },
   gen: "template",
   ...over,
 });
 
-const skeleton = (weeks: SkeletonWeek[], goalSport: PlanSkeleton["goalSport"] = "running"): PlanSkeleton => ({ kind: "half", goalSport, trail: false, weeks, warnings: [] });
+const skeleton = (weeks: SkeletonWeek[], goalSport: PlanSkeleton["goalSport"] = "running"): PlanSkeleton => ({
+  kind: "half",
+  goalSport,
+  trail: false,
+  weeks,
+  warnings: [],
+});
 
-type TestInput = Omit<PlanSummaryInput, "evaluator" | "workouts"> & { workouts: EvalWorkout[]; activities: EvalActivity[]; calibration: Calibration; today: string };
+type TestInput = Omit<PlanSummaryInput, "evaluator" | "workouts"> & {
+  workouts: EvalWorkout[];
+  activities: EvalActivity[];
+  calibration: Calibration;
+  today: string;
+};
 
 // The plan summary over an evaluator built from the test's workouts and activities.
 const summarizePlan = (input: TestInput) =>
-  summarize({ ...input, evaluator: planEvaluator({ workouts: input.workouts, activities: input.activities, calibration: input.calibration, today: input.today }) });
+  summarize({
+    ...input,
+    evaluator: planEvaluator({
+      workouts: input.workouts,
+      activities: input.activities,
+      calibration: input.calibration,
+      today: input.today,
+    }),
+  });
 
 // Three weeks from Monday 26 Oct 2026; "today" is Tuesday 3 Nov, in the second week.
 const base = (over: Partial<TestInput> = {}): TestInput => ({
@@ -95,7 +124,13 @@ describe("summarizePlan", () => {
     const input = populated();
     input.workouts.push(workout(7, "2026-11-18"), workout(8, "2026-10-21"));
     const { weeks, totals } = summarizePlan(input);
-    expect(weeks.map((w) => w.weekStart)).toEqual(["2026-10-19", "2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16"]);
+    expect(weeks.map((w) => w.weekStart)).toEqual([
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+    ]);
     expect(weeks.reduce((sum, w) => sum + w.plannedS, 0)).toBe(totals.plannedS);
     expect(totals.sessions).toBe(7);
   });
@@ -113,7 +148,11 @@ describe("summarizePlan", () => {
   });
 
   describe("skeleton", () => {
-    const sk = skeleton([week(1, "2026-10-26"), week(2, "2026-11-02", { phase: "build", cutback: true }), week(3, "2026-11-09", { phase: "taper", raceWeek: true })]);
+    const sk = skeleton([
+      week(1, "2026-10-26"),
+      week(2, "2026-11-02", { phase: "build", cutback: true }),
+      week(3, "2026-11-09", { phase: "taper", raceWeek: true }),
+    ]);
 
     it("joins phase, cutback and target by week start", () => {
       const { weeks } = summarizePlan({ ...populated(), skeleton: sk });
@@ -124,21 +163,37 @@ describe("summarizePlan", () => {
 
     it("has no phase or target for a manual plan or a week the skeleton does not cover", () => {
       expect(summarizePlan(populated()).weeks.every((w) => w.phase === null && w.targetS === null)).toBe(true);
-      const partial = summarizePlan({ ...populated(), skeleton: skeleton([week(1, "2026-10-26"), week(2, "2026-11-02")]) });
+      const partial = summarizePlan({
+        ...populated(),
+        skeleton: skeleton([week(1, "2026-10-26"), week(2, "2026-11-02")]),
+      });
       expect(partial.weeks[2].phase).toBeNull();
       expect(partial.weeks[2].targetS).toBeNull();
     });
 
     it("ignores a skeleton week that falls off the axis", () => {
-      const { weeks } = summarizePlan({ ...populated(), skeleton: skeleton([week(1, "2026-10-26"), week(9, "2027-01-04")]) });
+      const { weeks } = summarizePlan({
+        ...populated(),
+        skeleton: skeleton([week(1, "2026-10-26"), week(9, "2027-01-04")]),
+      });
       expect(weeks).toHaveLength(3);
     });
 
     it("marks the race week from the goal's date, or from the skeleton without one", () => {
-      expect(summarizePlan({ ...populated(), raceDate: "2026-11-14" }).weeks.map((w) => w.raceWeek)).toEqual([false, false, true]);
-      expect(summarizePlan({ ...populated(), skeleton: sk }).weeks.map((w) => w.raceWeek)).toEqual([false, false, true]);
+      expect(summarizePlan({ ...populated(), raceDate: "2026-11-14" }).weeks.map((w) => w.raceWeek)).toEqual([
+        false,
+        false,
+        true,
+      ]);
+      expect(summarizePlan({ ...populated(), skeleton: sk }).weeks.map((w) => w.raceWeek)).toEqual([
+        false,
+        false,
+        true,
+      ]);
       // A goal that moved wins over a stale skeleton.
-      expect(summarizePlan({ ...populated(), skeleton: sk, raceDate: "2026-11-05" }).weeks.map((w) => w.raceWeek)).toEqual([false, true, false]);
+      expect(
+        summarizePlan({ ...populated(), skeleton: sk, raceDate: "2026-11-05" }).weeks.map((w) => w.raceWeek),
+      ).toEqual([false, true, false]);
     });
   });
 
@@ -157,8 +212,22 @@ describe("summarizePlan", () => {
 
     it("is empty and safe for a plan with nothing in it", () => {
       const { totals } = summarizePlan(base());
-      expect(totals).toMatchObject({ plannedWeeks: 0, plannedS: 0, sessions: 0, weeklyAvgS: 0, peakWeek: null, longPeak: null });
-      expect(totals.toDate).toMatchObject({ plannedS: 0, doneS: 0, volume: null, adherence: null, execution: null, keySessions: { done: 0, total: 0 } });
+      expect(totals).toMatchObject({
+        plannedWeeks: 0,
+        plannedS: 0,
+        sessions: 0,
+        weeklyAvgS: 0,
+        peakWeek: null,
+        longPeak: null,
+      });
+      expect(totals.toDate).toMatchObject({
+        plannedS: 0,
+        doneS: 0,
+        volume: null,
+        adherence: null,
+        execution: null,
+        keySessions: { done: 0, total: 0 },
+      });
     });
 
     it("finds the longest long session, within the goal sport when the plan has one", () => {
@@ -170,7 +239,9 @@ describe("summarizePlan", () => {
     });
 
     it("ignores a skipped long session", () => {
-      const { totals } = summarizePlan(base({ workouts: [workout(1, "2026-11-07", { kind: "long", status: "skipped" })] }));
+      const { totals } = summarizePlan(
+        base({ workouts: [workout(1, "2026-11-07", { kind: "long", status: "skipped" })] }),
+      );
       expect(totals.longPeak).toBeNull();
     });
   });
@@ -188,7 +259,10 @@ describe("summarizePlan", () => {
 
     it("counts a session linked by hand ahead of its day as due", () => {
       const { totals } = summarizePlan(
-        base({ workouts: [workout(1, "2026-11-06", { activityId: 1 })], activities: [activity(1, "2026-11-03", 3500)] }),
+        base({
+          workouts: [workout(1, "2026-11-06", { activityId: 1 })],
+          activities: [activity(1, "2026-11-03", 3500)],
+        }),
       );
       expect(totals.toDate.plannedS).toBe(3600);
       expect(totals.toDate.doneS).toBe(3500);

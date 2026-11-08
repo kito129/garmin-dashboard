@@ -1,0 +1,13 @@
+.next/
+node_modules/
+public/maplibre/
+src/lib/garmin/schema.d.ts
+drizzle/
+openapi/
+data/
+backups/
+coverage/
+package-lock.json
+next-env.d.ts
+*.tsbuildinfo
+CHANGELOG.md

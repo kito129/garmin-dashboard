@@ -17,6 +17,15 @@ export type InjuryInput = z.input<typeof injuryInput>;
 
 const pain = z.number().int().min(0).max(10).nullish();
 export const painInput = z
-  .object({ date: DATE, during: pain, nextMorning: pain, activityId: z.number().int().nullish(), note: z.string().trim().max(500).nullish() })
-  .refine((p) => p.during != null || p.nextMorning != null, { message: "Give the pain during the activity or the morning after", path: ["during"] });
+  .object({
+    date: DATE,
+    during: pain,
+    nextMorning: pain,
+    activityId: z.number().int().nullish(),
+    note: z.string().trim().max(500).nullish(),
+  })
+  .refine((p) => p.during != null || p.nextMorning != null, {
+    message: "Give the pain during the activity or the morning after",
+    path: ["during"],
+  });
 export type PainInput = z.infer<typeof painInput>;

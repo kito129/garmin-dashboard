@@ -41,7 +41,15 @@ describe("syncHealth", () => {
   it("backfills from a week before the first activity, in chunks", async () => {
     const db = createDb(":memory:");
     db.insert(activities)
-      .values({ id: 1, typeKey: "running", sport: "running", startLocal: "2026-08-31 10:00:00", startUtc: 0, raw: {}, syncedAt: 0 })
+      .values({
+        id: 1,
+        typeKey: "running",
+        sport: "running",
+        startLocal: "2026-08-31 10:00:00",
+        startUtc: 0,
+        raw: {},
+        syncedAt: 0,
+      })
       .run();
     const { fetchers, calls } = fakeFetchers();
 
@@ -64,7 +72,11 @@ describe("syncHealth", () => {
 
     expect(next.calls.hrv).toEqual([["2026-10-17", "2026-10-22"]]);
     expect(result.hrv).toBe(6);
-    const rows = db.select().from(healthDays).all().filter((r) => r.kind === "hrv");
+    const rows = db
+      .select()
+      .from(healthDays)
+      .all()
+      .filter((r) => r.kind === "hrv");
     expect(rows.at(-1)?.date).toBe("2026-10-22");
     expect(new Set(rows.map((r) => r.date)).size).toBe(rows.length);
   });

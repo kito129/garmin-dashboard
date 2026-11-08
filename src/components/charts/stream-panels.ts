@@ -49,7 +49,12 @@ export function stackedOption({
       type: "value",
       gridIndex: i,
       scale: true,
-      ...(metric.area ? {} : robustRange(series.flatMap((s) => s.values), metric.key === "pace")),
+      ...(metric.area
+        ? {}
+        : robustRange(
+            series.flatMap((s) => s.values),
+            metric.key === "pace",
+          )),
       inverse: metric.inverse,
       name: metric.label,
       // On an inverted axis "end" is the bottom; the label always sits above the panel.

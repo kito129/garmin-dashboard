@@ -31,7 +31,15 @@ const inputs = (extra: Partial<PlanInputs> = {}): PlanInputs => ({
   ...extra,
 });
 
-const marathon: PlanGoal = { name: "Marathon", sport: "running", eventDate: "2027-03-28", distanceM: 42_195, elevGainM: 100, targetTimeS: null, priority: "A" };
+const marathon: PlanGoal = {
+  name: "Marathon",
+  sport: "running",
+  eventDate: "2027-03-28",
+  distanceM: 42_195,
+  elevGainM: 100,
+  targetTimeS: null,
+  priority: "A",
+};
 
 describe("goalKind", () => {
   it("plans road goals by distance and steep ones as trail races by effort", () => {
@@ -45,7 +53,13 @@ describe("goalKind", () => {
 });
 
 describe("buildSkeleton", () => {
-  const sk = buildSkeleton({ goal: marathon, startDate: "2026-12-07", endDate: "2027-03-28", inputs: inputs(), fitness: fitness() });
+  const sk = buildSkeleton({
+    goal: marathon,
+    startDate: "2026-12-07",
+    endDate: "2027-03-28",
+    inputs: inputs(),
+    fitness: fitness(),
+  });
 
   it("splits the weeks into base, build, peak and a three-week taper ending in race week", () => {
     expect(sk.weeks).toHaveLength(16);
@@ -57,7 +71,9 @@ describe("buildSkeleton", () => {
 
   it("grows weekly time at most 10%, cuts back every fourth week and tapers", () => {
     const totals = sk.weeks.map((w) => w.targets.totalMin);
-    for (let i = 1; i < 12; i++) if (!sk.weeks[i].cutback && !sk.weeks[i - 1].cutback) expect(totals[i]).toBeLessThanOrEqual(Math.round(totals[i - 1] * 1.1) + 5);
+    for (let i = 1; i < 12; i++)
+      if (!sk.weeks[i].cutback && !sk.weeks[i - 1].cutback)
+        expect(totals[i]).toBeLessThanOrEqual(Math.round(totals[i - 1] * 1.1) + 5);
     expect(sk.weeks[3].cutback).toBe(true);
     expect(totals[3]).toBeLessThan(totals[2]);
     expect(totals[15]).toBeLessThan(totals[12]);
@@ -77,7 +93,10 @@ describe("buildSkeleton", () => {
       goal: marathon,
       startDate: "2026-12-07",
       endDate: "2027-03-28",
-      inputs: inputs({ support: [{ sport: "cycling", sessionsPerWeek: 1 }], fixed: [{ day: 1, sport: "racket", kind: "match", title: "Padel", minutes: 90, intensity: "high" }] }),
+      inputs: inputs({
+        support: [{ sport: "cycling", sessionsPerWeek: 1 }],
+        fixed: [{ day: 1, sport: "racket", kind: "match", title: "Padel", minutes: 90, intensity: "high" }],
+      }),
       fitness: fitness(7),
     });
     const w = multi.weeks[6];
@@ -87,9 +106,21 @@ describe("buildSkeleton", () => {
   });
 
   it("warns when the plan is shorter than the goal needs, and plans the climbing on trails", () => {
-    const short = buildSkeleton({ goal: marathon, startDate: "2027-02-01", endDate: "2027-03-28", inputs: inputs(), fitness: fitness() });
+    const short = buildSkeleton({
+      goal: marathon,
+      startDate: "2027-02-01",
+      endDate: "2027-03-28",
+      inputs: inputs(),
+      fitness: fitness(),
+    });
     expect(short.warnings[0]).toMatch(/short/);
-    const trail = buildSkeleton({ goal: { ...marathon, distanceM: 25_500, elevGainM: 550 }, startDate: "2026-12-07", endDate: "2027-03-28", inputs: inputs(), fitness: fitness() });
+    const trail = buildSkeleton({
+      goal: { ...marathon, distanceM: 25_500, elevGainM: 550 },
+      startDate: "2026-12-07",
+      endDate: "2027-03-28",
+      inputs: inputs(),
+      fitness: fitness(),
+    });
     expect(trail.trail).toBe(true);
     expect(trail.weeks[0].targets.longClimbM).toBeGreaterThan(0);
     expect(trail.weeks[10].targets.longClimbM).toBeGreaterThan(trail.weeks[0].targets.longClimbM!);

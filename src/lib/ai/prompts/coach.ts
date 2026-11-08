@@ -1,7 +1,12 @@
 import type { AthleteProfile } from "../profile";
 
 const longDate = (date: string) =>
-  new Date(`${date}T12:00:00`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  new Date(`${date}T12:00:00`).toLocaleDateString("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
 
 export function coachInstructions({
   today,
@@ -23,7 +28,9 @@ export function coachInstructions({
     attached
       ? `This conversation is about one activity: ${JSON.stringify(attached)}. Call getActivity with its id for the full detail before judging it.`
       : null,
-    earlierQuestions?.length ? `Earlier in this conversation the athlete asked: ${earlierQuestions.map((q) => `"${q}"`).join("; ")}.` : null,
+    earlierQuestions?.length
+      ? `Earlier in this conversation the athlete asked: ${earlierQuestions.map((q) => `"${q}"`).join("; ")}.`
+      : null,
     `Rules:
 - Answer from the athlete's own data. Use the tools to look things up; never guess numbers, dates or activities. If the data is not there, say so.
 - Mention the date (and name) of every activity you refer to.

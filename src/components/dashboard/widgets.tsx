@@ -34,9 +34,9 @@ function Loading() {
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="min-w-0">
-      <div className="text-muted-foreground truncate text-xs">{label}</div>
+      <div className="truncate text-xs text-muted-foreground">{label}</div>
       <div className="truncate text-lg font-semibold">{value}</div>
-      {sub && <div className="text-muted-foreground truncate text-xs">{sub}</div>}
+      {sub && <div className="truncate text-xs text-muted-foreground">{sub}</div>}
     </div>
   );
 }
@@ -110,13 +110,16 @@ export function RecentWidget() {
     <ul className="flex flex-col divide-y text-sm">
       {data.slice(0, 6).map((a) => (
         <li key={a.id}>
-          <Link href={`/activities/${a.id}`} className="hover:bg-muted/50 -mx-2 flex items-center gap-2 rounded px-2 py-1.5">
+          <Link
+            href={`/activities/${a.id}`}
+            className="-mx-2 flex items-center gap-2 rounded px-2 py-1.5 hover:bg-muted/50"
+          >
             <SportIcon sport={a.sport} />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium">{a.name || "Untitled"}</span>
-              <span className="text-muted-foreground block truncate text-xs">{formatDate(a.startLocal, true)}</span>
+              <span className="block truncate text-xs text-muted-foreground">{formatDate(a.startLocal, true)}</span>
             </span>
-            <span className="text-muted-foreground shrink-0 text-right text-xs tabular-nums">
+            <span className="shrink-0 text-right text-xs text-muted-foreground tabular-nums">
               {/* Distance and pace only mean something for route sports and swims. */}
               {showsDistance(a) ? (
                 <>
@@ -139,7 +142,7 @@ export function BestsWidget() {
   const { data } = useActivities();
   if (!data) return <Loading />;
   const bests = personalBests(data.filter((a) => a.sport === "running")).filter((b) => b.best);
-  if (!bests.length) return <p className="text-muted-foreground text-sm">No running best efforts yet.</p>;
+  if (!bests.length) return <p className="text-sm text-muted-foreground">No running best efforts yet.</p>;
   return (
     <ul className="flex flex-col divide-y text-sm">
       {bests.map((b) => (
@@ -147,8 +150,8 @@ export function BestsWidget() {
           <span className="font-medium">{b.label}</span>
           <span className="text-right">
             <span className="font-semibold tabular-nums">{formatDuration(b.seconds)}</span>
-            <span className="text-muted-foreground ml-2 text-xs">{formatPace(b.meters / b.seconds!)}</span>
-            <Link href={`/activities/${b.best!.id}`} className="text-muted-foreground block text-xs hover:underline">
+            <span className="ml-2 text-xs text-muted-foreground">{formatPace(b.meters / b.seconds!)}</span>
+            <Link href={`/activities/${b.best!.id}`} className="block text-xs text-muted-foreground hover:underline">
               {formatDate(b.best!.startLocal)}
             </Link>
           </span>
@@ -162,7 +165,15 @@ export function VolumeWidget({ chartHeight }: WidgetProps) {
   const { data } = useActivities();
   if (!data) return <Loading />;
   const from = periodStart(daysAgo(7 * 11), "week");
-  return <VolumeChart activities={data.filter((a) => a.startLocal >= from)} period="week" metric="time" from={from} height={chartHeight} />;
+  return (
+    <VolumeChart
+      activities={data.filter((a) => a.startLocal >= from)}
+      period="week"
+      metric="time"
+      from={from}
+      height={chartHeight}
+    />
+  );
 }
 
 export function FitnessWidget({ chartHeight }: WidgetProps) {
@@ -212,9 +223,21 @@ export function SleepWidget({ chartHeight }: WidgetProps) {
       format={(v) => `${v.toFixed(1)}h`}
       series={[
         { name: "Deep", values: days.map((d) => h(d.deepSeconds)), color: palette.sleep.deep, type: "bar", stack: "s" },
-        { name: "Light", values: days.map((d) => h(d.lightSeconds)), color: palette.sleep.light, type: "bar", stack: "s" },
+        {
+          name: "Light",
+          values: days.map((d) => h(d.lightSeconds)),
+          color: palette.sleep.light,
+          type: "bar",
+          stack: "s",
+        },
         { name: "REM", values: days.map((d) => h(d.remSeconds)), color: palette.sleep.rem, type: "bar", stack: "s" },
-        { name: "Awake", values: days.map((d) => h(d.awakeSeconds)), color: palette.sleep.awake, type: "bar", stack: "s" },
+        {
+          name: "Awake",
+          values: days.map((d) => h(d.awakeSeconds)),
+          color: palette.sleep.awake,
+          type: "bar",
+          stack: "s",
+        },
       ]}
     />
   );

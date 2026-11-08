@@ -26,7 +26,10 @@ export function isCloudModel(name: string): boolean {
 // The server root, without a trailing slash or /api: that is what both the REST calls and the
 // ai-sdk-ollama provider expect.
 export function normalizeBaseUrl(url: string): string {
-  return url.trim().replace(/\/+$/, "").replace(/\/api$/, "");
+  return url
+    .trim()
+    .replace(/\/+$/, "")
+    .replace(/\/api$/, "");
 }
 
 // Settings chosen in the UI win over env vars, which win over the defaults.

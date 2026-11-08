@@ -27,7 +27,10 @@ function streamingModel(deltas: string[], error?: Error): PreparedModel {
           ...deltas.map((delta) => ({ type: "text-delta", id: "t", delta })),
           ...(error
             ? [{ type: "error", error }]
-            : [{ type: "text-end", id: "t" }, { type: "finish", finishReason: { unified: "stop", raw: undefined }, usage }]),
+            : [
+                { type: "text-end", id: "t" },
+                { type: "finish", finishReason: { unified: "stop", raw: undefined }, usage },
+              ]),
         ] as never[],
       }),
     }),
@@ -35,7 +38,14 @@ function streamingModel(deltas: string[], error?: Error): PreparedModel {
   return { model, name: "mock:1b", capabilities: ["completion"] };
 }
 
-const cfg: AiConfig = { baseUrl: "http://x", model: "mock:1b", numCtx: 4096, allowCloud: false, language: "en", autoFeedback: false };
+const cfg: AiConfig = {
+  baseUrl: "http://x",
+  model: "mock:1b",
+  numCtx: 4096,
+  allowCloud: false,
+  language: "en",
+  autoFeedback: false,
+};
 
 function seed(): Db {
   const db = createDb(":memory:");
@@ -62,13 +72,23 @@ describe("streamActivityFeedback", () => {
   it("streams the text and saves it, then flags it as outdated when the inputs change", async () => {
     const db = seed();
     const detail = getActivityDetail(1, db)!;
-    const res = streamActivityFeedback(detail, { all: listActivities(db), db, language: "en", prepared: streamingModel(["**Summary** ", "Steady."]), cfg });
+    const res = streamActivityFeedback(detail, {
+      all: listActivities(db),
+      db,
+      language: "en",
+      prepared: streamingModel(["**Summary** ", "Steady."]),
+      cfg,
+    });
 
     const body = await res.text();
     expect(body).toContain('"type":"text-delta"');
     expect(body).toContain("Steady.");
     await waitFor(() => getInsight("activity", "1", db) !== null);
-    expect(getInsight("activity", "1", db)).toMatchObject({ content: "**Summary** Steady.", model: "mock:1b", promptVersion: 3 });
+    expect(getInsight("activity", "1", db)).toMatchObject({
+      content: "**Summary** Steady.",
+      model: "mock:1b",
+      promptVersion: 3,
+    });
     expect(activityInsightState(detail, { all: listActivities(db), db, language: "en" }).stale).toBe(false);
 
     saveNote(1, "Felt great", db);
@@ -78,7 +98,13 @@ describe("streamActivityFeedback", () => {
 
   it("still saves the feedback when the browser disconnects", async () => {
     const db = seed();
-    const res = streamActivityFeedback(getActivityDetail(1, db)!, { all: listActivities(db), db, language: "en", prepared: streamingModel(["One ", "two."]), cfg });
+    const res = streamActivityFeedback(getActivityDetail(1, db)!, {
+      all: listActivities(db),
+      db,
+      language: "en",
+      prepared: streamingModel(["One ", "two."]),
+      cfg,
+    });
     const reader = res.body!.getReader();
     await reader.read();
     await reader.cancel();
@@ -88,8 +114,17 @@ describe("streamActivityFeedback", () => {
 
   it("sends a failure inside the stream with its hint, and saves nothing", async () => {
     const db = seed();
-    const failing = streamingModel(["Half"], Object.assign(new Error("model requires more system memory (15 GiB)"), {}));
-    const res = streamActivityFeedback(getActivityDetail(1, db)!, { all: listActivities(db), db, language: "en", prepared: failing, cfg });
+    const failing = streamingModel(
+      ["Half"],
+      Object.assign(new Error("model requires more system memory (15 GiB)"), {}),
+    );
+    const res = streamActivityFeedback(getActivityDetail(1, db)!, {
+      all: listActivities(db),
+      db,
+      language: "en",
+      prepared: failing,
+      cfg,
+    });
 
     const body = await res.text();
     const errorLine = body.split("\n").find((l) => l.includes('"type":"error"'))!;

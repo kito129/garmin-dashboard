@@ -48,7 +48,6 @@ import {
 } from "@/lib/metrics/units";
 import type { ActivityListItem } from "@/lib/queries/activities";
 
-
 const RANGES = {
   all: { label: "All time", days: null },
   "30": { label: "Last 30 days", days: 30 },
@@ -129,13 +128,13 @@ const columns: ColumnDef<ActivityListItem>[] = [
             >
               {a.name || "Untitled"}
             </Link>
-            {a.locationName && <div className="text-muted-foreground truncate text-xs">{a.locationName}</div>}
+            {a.locationName && <div className="truncate text-xs text-muted-foreground">{a.locationName}</div>}
           </div>
           {a.padelSets && <PadelResult sets={a.padelSets} />}
           {a.note && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <NotebookPen className="text-muted-foreground size-3.5 shrink-0" aria-label="Has a note" />
+                <NotebookPen className="size-3.5 shrink-0 text-muted-foreground" aria-label="Has a note" />
               </TooltipTrigger>
               <TooltipContent className="max-w-xs whitespace-pre-line">{a.note.slice(0, 280)}</TooltipContent>
             </Tooltip>
@@ -242,7 +241,20 @@ const columns: ColumnDef<ActivityListItem>[] = [
   },
 ];
 
-const NUMERIC = new Set(["distance", "time", "pace", "gap", "elevation", "hr", "maxHr", "power", "cadence", "load", "te", "calories"]);
+const NUMERIC = new Set([
+  "distance",
+  "time",
+  "pace",
+  "gap",
+  "elevation",
+  "hr",
+  "maxHr",
+  "power",
+  "cadence",
+  "load",
+  "te",
+  "calories",
+]);
 const DEFAULT_HIDDEN: VisibilityState = { gap: false, maxHr: false, cadence: false, te: false, calories: false };
 
 function Totals({ rows }: { rows: ActivityListItem[] }) {
@@ -251,14 +263,27 @@ function Totals({ rows }: { rows: ActivityListItem[] }) {
     ["Activities", String(rows.length)],
     ["Distance", formatDistance(sum((a) => a.distanceM))],
     ["Time", formatHours(sum((a) => a.movingS ?? a.durationS))],
-    ["Elevation", formatNumber(sum((a) => a.elevGainM), 0, " m")],
-    ["Training load", formatNumber(sum((a) => a.trainingLoad), 0)],
+    [
+      "Elevation",
+      formatNumber(
+        sum((a) => a.elevGainM),
+        0,
+        " m",
+      ),
+    ],
+    [
+      "Training load",
+      formatNumber(
+        sum((a) => a.trainingLoad),
+        0,
+      ),
+    ],
   ];
   return (
     <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
       {stats.map(([label, value]) => (
         <div key={label}>
-          <dt className="text-muted-foreground text-xs">{label}</dt>
+          <dt className="text-xs text-muted-foreground">{label}</dt>
           <dd className="font-semibold">{value}</dd>
         </div>
       ))}
@@ -348,7 +373,7 @@ export function ActivitiesExplorer() {
       <div className="flex flex-col gap-4 p-4">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative w-full sm:w-64">
-            <Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+            <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="Search name, place or notes"
               value={search}
@@ -405,7 +430,7 @@ export function ActivitiesExplorer() {
                 variant={active ? "secondary" : "ghost"}
                 aria-pressed={active}
                 onClick={() => toggleSport(sport)}
-                className={active ? "ring-ring/40 ring-1" : undefined}
+                className={active ? "ring-1 ring-ring/40" : undefined}
               >
                 <SportIcon sport={sport} />
                 {SPORT_LABELS[sport]}
@@ -438,7 +463,7 @@ export function ActivitiesExplorer() {
                         {header.column.getCanSort() ? (
                           <button
                             type="button"
-                            className="hover:text-foreground inline-flex items-center gap-1 whitespace-nowrap"
+                            className="inline-flex items-center gap-1 whitespace-nowrap hover:text-foreground"
                             onClick={header.column.getToggleSortingHandler()}
                           >
                             {flexRender(header.column.columnDef.header, header.getContext())}
@@ -467,9 +492,11 @@ export function ActivitiesExplorer() {
                 <TableRow>
                   <TableCell
                     colSpan={table.getVisibleLeafColumns().length}
-                    className="text-muted-foreground h-24 text-center"
+                    className="h-24 text-center text-muted-foreground"
                   >
-                    {data.length ? "No activities match these filters." : "No activities yet. Run a sync from the sidebar."}
+                    {data.length
+                      ? "No activities match these filters."
+                      : "No activities yet. Run a sync from the sidebar."}
                   </TableCell>
                 </TableRow>
               )}

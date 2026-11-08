@@ -9,7 +9,19 @@ import { PACE_ZONES, type PaceZone, type Paces } from "./vdot";
 // zones, which is what the watch gets.
 
 export const KINDS: Record<Sport, readonly string[]> = {
-  running: ["easy", "long", "recovery", "tempo", "threshold", "intervals", "reps", "hills", "progression", "race", "brick"],
+  running: [
+    "easy",
+    "long",
+    "recovery",
+    "tempo",
+    "threshold",
+    "intervals",
+    "reps",
+    "hills",
+    "progression",
+    "race",
+    "brick",
+  ],
   cycling: ["easy", "long", "tempo", "threshold", "intervals", "race", "brick"],
   swimming: ["easy", "technique", "intervals"],
   hiking: ["easy", "long"],
@@ -69,8 +81,18 @@ const duration = z.discriminatedUnion("type", [
   z.object({ type: z.literal("open") }),
 ]);
 const target = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("pace"), slowMps: z.number().positive(), fastMps: z.number().positive(), zone: z.enum(PACE_ZONES).optional() }),
-  z.object({ type: z.literal("hr"), low: z.number().int().min(40).max(230), high: z.number().int().min(40).max(230), zone: z.enum(HR_ZONES).optional() }),
+  z.object({
+    type: z.literal("pace"),
+    slowMps: z.number().positive(),
+    fastMps: z.number().positive(),
+    zone: z.enum(PACE_ZONES).optional(),
+  }),
+  z.object({
+    type: z.literal("hr"),
+    low: z.number().int().min(40).max(230),
+    high: z.number().int().min(40).max(230),
+    zone: z.enum(HR_ZONES).optional(),
+  }),
   z.object({ type: z.literal("power"), low: z.number().int().positive(), high: z.number().int().positive() }),
 ]);
 export const stepSchema = z.object({
@@ -80,7 +102,11 @@ export const stepSchema = z.object({
   name: z.string().max(40).optional(),
   note: z.string().max(200).optional(),
 });
-export const repeatSchema = z.object({ kind: z.literal("repeat"), reps: z.number().int().min(2).max(50), steps: z.array(stepSchema).min(1).max(10) });
+export const repeatSchema = z.object({
+  kind: z.literal("repeat"),
+  reps: z.number().int().min(2).max(50),
+  steps: z.array(stepSchema).min(1).max(10),
+});
 export const stepsSchema = z.array(z.union([stepSchema, repeatSchema])).max(30);
 
 export type Step = z.infer<typeof stepSchema>;
@@ -136,24 +162,38 @@ const EASY_SPEED_FALLBACK = 2.8; // m/s, only to size distance-based steps when 
 
 export function stepSeconds(step: Step, easySpeed: number | null): number {
   if (step.duration.type === "time") return step.duration.seconds;
-  if (step.duration.type === "distance") return step.duration.meters / (midSpeed(step.target) ?? easySpeed ?? EASY_SPEED_FALLBACK);
+  if (step.duration.type === "distance")
+    return step.duration.meters / (midSpeed(step.target) ?? easySpeed ?? EASY_SPEED_FALLBACK);
   return 0;
 }
 
 export function stepsSeconds(steps: WorkoutStep[], easySpeed: number | null = null): number {
   return steps.reduce(
-    (sum, s) => sum + (s.kind === "repeat" ? s.reps * s.steps.reduce((acc, inner) => acc + stepSeconds(inner, easySpeed), 0) : stepSeconds(s, easySpeed)),
+    (sum, s) =>
+      sum +
+      (s.kind === "repeat"
+        ? s.reps * s.steps.reduce((acc, inner) => acc + stepSeconds(inner, easySpeed), 0)
+        : stepSeconds(s, easySpeed)),
     0,
   );
 }
 
 // Warm-up and cool-down fill whatever the main set leaves of the planned minutes.
 export function expandSpec(spec: WorkoutSpec, ctx: ZoneContext): WorkoutStep[] {
-  const easy = spec.sport === "running" || spec.sport === "cycling" || spec.sport === "hiking" ? targetFor("E", spec.sport, ctx) : undefined;
+  const easy =
+    spec.sport === "running" || spec.sport === "cycling" || spec.sport === "hiking"
+      ? targetFor("E", spec.sport, ctx)
+      : undefined;
   const total = spec.min * 60;
   if (!spec.work) {
     const target = EASY_KINDS.has(spec.kind) ? easy : undefined;
-    return [{ kind: spec.kind === "recovery" ? "recovery" : "work", duration: { type: "time", seconds: total }, ...(target ? { target } : {}) }];
+    return [
+      {
+        kind: spec.kind === "recovery" ? "recovery" : "work",
+        duration: { type: "time", seconds: total },
+        ...(target ? { target } : {}),
+      },
+    ];
   }
 
   const { reps, min, km, zone, recMin } = spec.work;
@@ -164,17 +204,37 @@ export function expandSpec(spec: WorkoutSpec, ctx: ZoneContext): WorkoutStep[] {
     ...(workTarget ? { target: workTarget } : {}),
     ...(zone === "hills" ? { note: "uphill" } : {}),
   };
-  const recovery: Step | null = reps > 1 && recMin ? { kind: "recovery", duration: { type: "time", seconds: recMin * 60 }, ...(easy ? { target: easy } : {}) } : null;
-  const main: WorkoutStep[] = reps > 1 ? [{ kind: "repeat", reps, steps: recovery ? [work, recovery] : [work] }] : [work];
+  const recovery: Step | null =
+    reps > 1 && recMin
+      ? { kind: "recovery", duration: { type: "time", seconds: recMin * 60 }, ...(easy ? { target: easy } : {}) }
+      : null;
+  const main: WorkoutStep[] =
+    reps > 1 ? [{ kind: "repeat", reps, steps: recovery ? [work, recovery] : [work] }] : [work];
 
   const mainSeconds = stepsSeconds(main, midSpeed(easy));
   const left = Math.max(0, total - mainSeconds);
   const cooldown = Math.min(600, Math.round(left / 3 / 60) * 60);
   const warmup = Math.max(0, Math.round((left - cooldown) / 60) * 60);
   return [
-    ...(warmup >= 120 ? [{ kind: "warmup" as const, duration: { type: "time" as const, seconds: warmup }, ...(easy ? { target: easy } : {}) }] : []),
+    ...(warmup >= 120
+      ? [
+          {
+            kind: "warmup" as const,
+            duration: { type: "time" as const, seconds: warmup },
+            ...(easy ? { target: easy } : {}),
+          },
+        ]
+      : []),
     ...main,
-    ...(cooldown >= 120 ? [{ kind: "cooldown" as const, duration: { type: "time" as const, seconds: cooldown }, ...(easy ? { target: easy } : {}) }] : []),
+    ...(cooldown >= 120
+      ? [
+          {
+            kind: "cooldown" as const,
+            duration: { type: "time" as const, seconds: cooldown },
+            ...(easy ? { target: easy } : {}),
+          },
+        ]
+      : []),
   ];
 }
 
@@ -189,12 +249,26 @@ function targetText(t: StepTarget | undefined): string {
 }
 
 function stepText(s: Step): string {
-  const d = s.duration.type === "time" ? minutesText(s.duration.seconds) : s.duration.type === "distance" ? `${Number((s.duration.meters / 1000).toFixed(2))} km` : "open";
-  const label = s.kind === "warmup" ? " warm-up" : s.kind === "cooldown" ? " cool-down" : s.kind === "recovery" || s.kind === "rest" ? ` ${s.kind}` : "";
+  const d =
+    s.duration.type === "time"
+      ? minutesText(s.duration.seconds)
+      : s.duration.type === "distance"
+        ? `${Number((s.duration.meters / 1000).toFixed(2))} km`
+        : "open";
+  const label =
+    s.kind === "warmup"
+      ? " warm-up"
+      : s.kind === "cooldown"
+        ? " cool-down"
+        : s.kind === "recovery" || s.kind === "rest"
+          ? ` ${s.kind}`
+          : "";
   return `${d}${label}${targetText(s.target)}${s.note ? ` (${s.note})` : ""}`;
 }
 
 // One line for lists, calendars and the .ics export.
 export function describeSteps(steps: WorkoutStep[]): string {
-  return steps.map((s) => (s.kind === "repeat" ? `${s.reps}× (${s.steps.map(stepText).join(", ")})` : stepText(s))).join(" · ");
+  return steps
+    .map((s) => (s.kind === "repeat" ? `${s.reps}× (${s.steps.map(stepText).join(", ")})` : stepText(s)))
+    .join(" · ");
 }

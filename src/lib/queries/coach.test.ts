@@ -1,7 +1,15 @@
 import type { UIMessage } from "ai";
 import { describe, expect, it } from "vitest";
 import { createDb } from "../db";
-import { createThread, deleteThread, getThread, listThreads, NEW_THREAD_TITLE, renameThread, saveMessages } from "./coach";
+import {
+  createThread,
+  deleteThread,
+  getThread,
+  listThreads,
+  NEW_THREAD_TITLE,
+  renameThread,
+  saveMessages,
+} from "./coach";
 
 const user = (id: string, text: string): UIMessage => ({ id, role: "user", parts: [{ type: "text", text }] });
 
@@ -11,7 +19,11 @@ describe("coach threads", () => {
     const first = createThread({ activityId: 42 }, db);
     await new Promise((r) => setTimeout(r, 2));
     const second = createThread({}, db);
-    expect(getThread(first.id, db)).toMatchObject({ title: NEW_THREAD_TITLE, context: { activityId: 42 }, messages: [] });
+    expect(getThread(first.id, db)).toMatchObject({
+      title: NEW_THREAD_TITLE,
+      context: { activityId: 42 },
+      messages: [],
+    });
 
     saveMessages(first.id, [user("m1", "  How was my long run\nlast Sunday?  ")], db);
     expect(getThread(first.id, db)?.title).toBe("How was my long run last Sunday?");

@@ -13,14 +13,22 @@ function planStats({ totals }: PlanSummary, weekCount: number): Stat[] {
   const { plannedWeeks, plannedS, sessions, plannedLoad, weeklyAvgS, peakWeek, longPeak } = totals;
   return [
     { label: "Planned time", value: formatHours(plannedS), sub: plural(weekCount, "week") },
-    { label: "Sessions", value: String(sessions), sub: plannedWeeks ? `about ${(sessions / plannedWeeks).toFixed(1)} a week` : undefined },
+    {
+      label: "Sessions",
+      value: String(sessions),
+      sub: plannedWeeks ? `about ${(sessions / plannedWeeks).toFixed(1)} a week` : undefined,
+    },
     { label: "Planned load", value: String(plannedLoad), sub: "estimated from your sessions" },
     {
       label: "Longest session",
       value: longPeak ? formatMinutes(longPeak.seconds) : "–",
       sub: longPeak ? `${SPORT_LABELS[longPeak.sport]} · ${formatDate(longPeak.date)}` : undefined,
     },
-    { label: "Weekly average", value: plannedWeeks ? formatHours(weeklyAvgS) : "–", sub: plannedWeeks ? `over ${plural(plannedWeeks, "planned week")}` : undefined },
+    {
+      label: "Weekly average",
+      value: plannedWeeks ? formatHours(weeklyAvgS) : "–",
+      sub: plannedWeeks ? `over ${plural(plannedWeeks, "planned week")}` : undefined,
+    },
     {
       label: "Biggest week",
       value: peakWeek ? formatHours(peakWeek.seconds) : "–",
@@ -33,14 +41,33 @@ function soFarStats({ totals }: PlanSummary): Stat[] {
   const t = totals.toDate;
   const nothingDue = t.dueCount === 0;
   return [
-    { label: "Adherence", value: formatPercent(t.adherence), sub: nothingDue ? "nothing due yet" : `${t.attended} of ${plural(t.dueCount, "session")} due` },
-    { label: "Execution", value: t.execution === null ? "–" : `${t.execution}%`, sub: "how well the done sessions went" },
-    { label: "Load completed", value: formatPercent(t.loadCompletion), sub: `${t.actualLoad} of ${t.plannedLoad} planned, ${t.extraLoad} from extras` },
+    {
+      label: "Adherence",
+      value: formatPercent(t.adherence),
+      sub: nothingDue ? "nothing due yet" : `${t.attended} of ${plural(t.dueCount, "session")} due`,
+    },
+    {
+      label: "Execution",
+      value: t.execution === null ? "–" : `${t.execution}%`,
+      sub: "how well the done sessions went",
+    },
+    {
+      label: "Load completed",
+      value: formatPercent(t.loadCompletion),
+      sub: `${t.actualLoad} of ${t.plannedLoad} planned, ${t.extraLoad} from extras`,
+    },
     { label: "Done", value: formatHours(t.doneS), sub: `of ${formatHours(t.plannedS)} due so far` },
     {
       label: "Sessions",
       value: `${t.done}/${t.dueCount}`,
-      sub: [t.substituted && `${t.substituted} stood in`, t.partial && `${t.partial} partial`, t.missed && `${t.missed} missed`].filter(Boolean).join(" · ") || "all done",
+      sub:
+        [
+          t.substituted && `${t.substituted} stood in`,
+          t.partial && `${t.partial} partial`,
+          t.missed && `${t.missed} missed`,
+        ]
+          .filter(Boolean)
+          .join(" · ") || "all done",
     },
     { label: "Key sessions", value: `${t.keySessions.done}/${t.keySessions.total}`, sub: "due so far" },
   ];
@@ -59,7 +86,7 @@ export function PlanTotalsCard({ summary, weekCount }: { summary: PlanSummary; w
       <CardContent className="flex flex-col gap-4">
         <StatTiles stats={planStats(summary, weekCount)} />
         <div>
-          <p className="text-muted-foreground mb-2 text-xs font-medium">So far, against the work that is due</p>
+          <p className="mb-2 text-xs font-medium text-muted-foreground">So far, against the work that is due</p>
           <StatTiles stats={soFarStats(summary)} className="xl:grid-cols-3" />
         </div>
       </CardContent>

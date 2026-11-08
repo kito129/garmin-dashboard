@@ -5,7 +5,13 @@ import { sanitizeHistory, trimForModel } from "./history";
 const user = (id: string, text: string): UIMessage => ({ id, role: "user", parts: [{ type: "text", text }] });
 const assistant = (id: string, parts: UIMessage["parts"]): UIMessage => ({ id, role: "assistant", parts });
 const call = (tool: string, state: string, output: unknown = { total: 3 }) =>
-  ({ type: `tool-${tool}`, toolCallId: `${tool}-1`, state, input: {}, output }) as unknown as UIMessage["parts"][number];
+  ({
+    type: `tool-${tool}`,
+    toolCallId: `${tool}-1`,
+    state,
+    input: {},
+    output,
+  }) as unknown as UIMessage["parts"][number];
 
 describe("sanitizeHistory", () => {
   it("drops reasoning, unknown tools and unfinished calls", () => {
