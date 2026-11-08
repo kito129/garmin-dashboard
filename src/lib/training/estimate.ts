@@ -22,10 +22,10 @@ export function intensityOf(teLabel: string | null | undefined): Intensity | nul
 // E-bike rides carry almost no training load; they would drag every cycling number down.
 export const isEbike = (typeKey: string) => typeKey.startsWith("e_bike");
 
-const DURATION_SPORTS: Sport[] = ["racket", "strength", "mindbody"];
+const DURATION_SPORTS: Sport[] = ["racket", "strength", "mindbody", "swimming"];
 
-// Court, gym and mat sessions have little "moving" time (27 of 92 minutes for a padel match),
-// so the whole session counts there.
+// Court, gym, mat and pool sessions have little "moving" time (27 of 92 minutes for a padel
+// match, 22 of 44 for a pool swim with its rests at the wall), so the whole session counts there.
 export function sessionSeconds(a: { sport: Sport; movingS: number | null; durationS: number | null }): number | null {
   return DURATION_SPORTS.includes(a.sport) ? a.durationS : (a.movingS ?? a.durationS);
 }

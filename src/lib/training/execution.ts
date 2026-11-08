@@ -83,7 +83,9 @@ function intensityScore(planned: Intensity, kind: string, a: ExecActivity): { sc
     const hardS = a.zoneS ? (a.zoneS[3] || 0) + (a.zoneS[4] || 0) : 0;
     if (planned === "low") {
       const score = clamp01((shares.low + 0.5 * shares.moderate) / 0.8);
-      const note = score < 0.8 ? `Meant easy, done ${label ? `as ${label}` : "harder"}: ${pct(shares.low)} in Z1-2, ${minutes(hardS)} in Z4-5` : null;
+      // Garmin's label only helps when it agrees that the session was not easy.
+      const hardLabel = label && intensityOf(a.teLabel) !== "low" ? `as ${label}` : "harder";
+      const note = score < 0.8 ? `Meant easy, done ${hardLabel}: ${pct(shares.low)} in Z1-2, ${minutes(hardS)} in Z4-5` : null;
       return { score, note };
     }
     if (planned === "moderate") {

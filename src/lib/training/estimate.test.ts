@@ -21,6 +21,7 @@ describe("load calibration", () => {
   it("counts the whole session for court sports", () => {
     expect(sessionSeconds({ sport: "racket", movingS: 1620, durationS: 5520 })).toBe(5520);
     expect(sessionSeconds({ sport: "running", movingS: 2500, durationS: 2540 })).toBe(2500);
+    expect(sessionSeconds({ sport: "swimming", movingS: 1300, durationS: 2640 })).toBe(2640); // rests at the wall are part of a pool session
   });
 
   it("uses the median per minute of your own sessions, ignoring e-bike rides", () => {
