@@ -6,6 +6,7 @@ export class ApiError extends Error {
     message: string,
     readonly status: number,
     readonly hint?: string,
+    readonly code?: string,
   ) {
     super(message);
     this.name = "ApiError";
@@ -18,7 +19,7 @@ export async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> 
     headers: init?.body === undefined ? init?.headers : { "Content-Type": "application/json", ...init?.headers },
   });
   const body = await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError(body?.error ?? `${url} → ${res.status}`, res.status, body?.hint);
+  if (!res.ok) throw new ApiError(body?.error ?? `${url} → ${res.status}`, res.status, body?.hint, body?.code);
   return body as T;
 }
 
@@ -30,5 +31,5 @@ export async function sendJson<T>(url: string, method: "POST" | "PUT" | "DELETE"
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!res.ok && res.status !== 409) throw new Error(`${url} → ${res.status}`);
-  return res.json();
+  return res.json().catch(() => null);
 }

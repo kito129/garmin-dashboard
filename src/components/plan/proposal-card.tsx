@@ -36,7 +36,8 @@ export function ProposalCard({
     refresh();
   };
   const apply = useMutation({
-    mutationFn: () => fetchJson<ApplyResult>(`/api/proposals/${id}/apply`, { method: "POST" }),
+    mutationFn: () =>
+      fetchJson<ApplyResult>(`/api/proposals/${id}`, { method: "PATCH", body: JSON.stringify({ status: "applied" }) }),
     onSuccess: (r) => {
       done();
       if (r.skipped.length)
@@ -48,7 +49,8 @@ export function ProposalCard({
     onError: (e) => toast.error(e.message),
   });
   const dismiss = useMutation({
-    mutationFn: () => fetchJson(`/api/proposals/${id}/dismiss`, { method: "POST" }),
+    mutationFn: () =>
+      fetchJson(`/api/proposals/${id}`, { method: "PATCH", body: JSON.stringify({ status: "dismissed" }) }),
     onSuccess: done,
   });
 

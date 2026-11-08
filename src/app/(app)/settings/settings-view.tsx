@@ -11,7 +11,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { fetchJson, sendJson } from "@/lib/api";
+import { ApiError, fetchJson } from "@/lib/api";
 import type { SyncReport, SyncStatus } from "@/lib/sync/run";
 import { AiCoachCard } from "./ai-card";
 import { BackupCard } from "./backup-card";
@@ -96,11 +96,16 @@ export function SettingsView() {
 function StatusCards({ data }: { data: Status }) {
   const queryClient = useQueryClient();
   const sync = useMutation({
-    mutationFn: (full: boolean) => sendJson<SyncStatus & { started: boolean }>("/api/sync", "POST", { full }),
+    mutationFn: (full: boolean) =>
+      fetchJson<SyncStatus & { started: boolean }>("/api/sync", { method: "POST", body: JSON.stringify({ full }) }),
     onSuccess: (status) => {
       queryClient.setQueryData(SYNC_QUERY_KEY, status);
-      toast(status.started ? "Sync started" : "A sync is already running");
+      toast("Sync started");
     },
+    onError: (error) =>
+      error instanceof ApiError && error.code === "busy"
+        ? toast.info("A sync is already running")
+        : toast.error(error.message),
   });
   const { garmin, sync: status, health, storage } = data;
   const last = status.last;

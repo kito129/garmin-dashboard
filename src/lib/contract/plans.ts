@@ -45,7 +45,9 @@ export const planPatch = z.object({
   goalId: z.number().int().nullish(),
   startDate: DATE.optional(),
   endDate: DATE.optional(),
+  status: z.enum(["active", "archived"]).optional(),
 });
+export const proposalPatch = z.object({ status: z.enum(["applied", "dismissed"]) });
 export type PlanInput = z.infer<typeof planInput>;
 
 export const workoutInput = z.object({

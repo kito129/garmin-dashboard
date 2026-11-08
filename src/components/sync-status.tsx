@@ -6,7 +6,7 @@ import { RefreshCw } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { fetchJson, sendJson } from "@/lib/api";
+import { ApiError, fetchJson } from "@/lib/api";
 import type { SyncStatus } from "@/lib/sync/run";
 
 export const SYNC_QUERY_KEY = ["sync"];
@@ -31,9 +31,12 @@ export function SyncStatusButton() {
     staleTime: 0,
   });
   const sync = useMutation({
-    mutationFn: () => sendJson<SyncStatus>("/api/sync", "POST"),
+    mutationFn: () => fetchJson<SyncStatus>("/api/sync", { method: "POST" }),
     onSuccess: (status) => queryClient.setQueryData(SYNC_QUERY_KEY, status),
-    onError: (error) => toast.error(`Sync failed to start: ${error.message}`),
+    onError: (error) =>
+      error instanceof ApiError && error.code === "busy"
+        ? toast.info("A sync is already running")
+        : toast.error(`Sync failed to start: ${error.message}`),
   });
 
   // When a sync finishes, report it and refresh every view that reads synced data.

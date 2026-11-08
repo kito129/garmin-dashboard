@@ -24,5 +24,5 @@ export const DELETE = route(async (_request, ctx: RouteContext<"/api/workouts/[i
   const id = await requireId(ctx);
   if (!getWorkout(id)) return notFound("Workout");
   deleteWorkout(id);
-  return Response.json({ deleted: id });
+  return new Response(null, { status: 204 });
 });

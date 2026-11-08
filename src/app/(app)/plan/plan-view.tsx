@@ -45,9 +45,12 @@ function usePlanAction() {
   const router = useRouter();
   return useMutation({
     mutationFn: ({ id, action }: { id: number; action: "activate" | "archive" | "delete" }) =>
-      fetchJson(action === "delete" ? `/api/plans/${id}` : `/api/plans/${id}/${action}`, {
-        method: action === "delete" ? "DELETE" : "POST",
-      }),
+      action === "delete"
+        ? fetchJson(`/api/plans/${id}`, { method: "DELETE" })
+        : fetchJson(`/api/plans/${id}`, {
+            method: "PATCH",
+            body: JSON.stringify({ status: action === "activate" ? "active" : "archived" }),
+          }),
     onSuccess: (_, { action }) => {
       refresh();
       if (action === "delete") router.push("/plan");

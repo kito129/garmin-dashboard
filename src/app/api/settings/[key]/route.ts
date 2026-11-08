@@ -32,5 +32,5 @@ export const DELETE = route(async (_request, ctx: RouteContext<"/api/settings/[k
   const { key } = await ctx.params;
   if (!isSettingKey(key)) return Response.json({ error: "Unknown setting" }, { status: 404 });
   deleteSetting(key);
-  return Response.json({ key, value: null });
+  return new Response(null, { status: 204 });
 });

@@ -32,5 +32,5 @@ export const DELETE = route(async (_request, ctx: RouteContext<"/api/activities/
   const id = await requireId(ctx);
   if (!activityExists(id)) return notFound("Activity");
   deletePadel(id);
-  return Response.json({ sets: null });
+  return new Response(null, { status: 204 });
 });

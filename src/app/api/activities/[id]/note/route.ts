@@ -19,5 +19,5 @@ export const DELETE = route(async (_request, ctx: RouteContext<"/api/activities/
   const id = await requireId(ctx);
   if (!activityExists(id)) return notFound("Activity");
   saveNote(id, "");
-  return Response.json({ text: null });
+  return new Response(null, { status: 204 });
 });

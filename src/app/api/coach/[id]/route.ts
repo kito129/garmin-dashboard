@@ -24,5 +24,5 @@ export const DELETE = route(async (_request, ctx: RouteContext<"/api/coach/[id]"
   const { id } = await ctx.params;
   abortRun(threadKey(id));
   deleteThread(id);
-  return Response.json({ deleted: id });
+  return new Response(null, { status: 204 });
 });

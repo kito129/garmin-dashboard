@@ -29,5 +29,5 @@ export const POST = route(async (_request, ctx: RouteContext<"/api/activities/[i
 
 export const DELETE = route(async (_request, ctx: RouteContext<"/api/activities/[id]/insight">) => {
   deleteInsight("activity", String(await requireId(ctx)));
-  return Response.json({ insight: null, stale: false });
+  return new Response(null, { status: 204 });
 });
