@@ -1,4 +1,4 @@
-import type { UIMessage } from "ai";
+import { createUIMessageStreamResponse, type UIMessage } from "ai";
 import type { NextRequest } from "next/server";
 import { incomingMessage, streamCoachReply } from "@/lib/ai/chat";
 import { aiConfig } from "@/lib/ai/config";
@@ -20,11 +20,12 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/coach/[
   const cfg = aiConfig();
   try {
     const prepared = await prepareModel({ require: "tools" }, cfg);
-    return await streamCoachReply(thread, parsed.data as UIMessage, {
+    const stream = await streamCoachReply(thread, parsed.data as UIMessage, {
       prepared,
       numCtx: cfg.numCtx,
       today: todayLocal(),
     });
+    return createUIMessageStreamResponse({ stream });
   } catch (e) {
     return aiErrorResponse(e, cfg.model);
   }

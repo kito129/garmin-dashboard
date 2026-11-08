@@ -1,3 +1,4 @@
+import { createUIMessageStreamResponse } from "ai";
 import type { NextRequest } from "next/server";
 import { aiConfig } from "@/lib/ai/config";
 import { aiErrorResponse } from "@/lib/ai/errors";
@@ -21,7 +22,8 @@ export async function POST(_request: NextRequest, ctx: RouteContext<"/api/activi
   const cfg = aiConfig();
   try {
     const prepared = await prepareModel({}, cfg);
-    return streamActivityFeedback(detail, { all: listActivities(), language: cfg.language, prepared, cfg });
+    const stream = streamActivityFeedback(detail, { all: listActivities(), language: cfg.language, prepared, cfg });
+    return createUIMessageStreamResponse({ stream });
   } catch (e) {
     return aiErrorResponse(e, cfg.model);
   }

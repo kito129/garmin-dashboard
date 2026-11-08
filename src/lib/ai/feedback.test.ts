@@ -1,4 +1,4 @@
-import { simulateReadableStream } from "ai";
+import { createUIMessageStreamResponse, simulateReadableStream } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it } from "vitest";
 import { createDb, type Db } from "../db";
@@ -9,6 +9,7 @@ import { saveNote } from "../queries/annotations";
 import { getInsight } from "../queries/insights";
 import { toActivityRow, upsertActivities } from "../sync/activities";
 import type { AiConfig } from "./config";
+import { AiUnavailableError } from "./errors";
 import { activityInsightState, streamActivityFeedback } from "./feedback";
 import type { PreparedModel } from "./provider";
 
@@ -72,12 +73,14 @@ describe("streamActivityFeedback", () => {
   it("streams the text and saves it, then flags it as outdated when the inputs change", async () => {
     const db = seed();
     const detail = getActivityDetail(1, db)!;
-    const res = streamActivityFeedback(detail, {
-      all: listActivities(db),
-      db,
-      language: "en",
-      prepared: streamingModel(["**Summary** ", "Steady."]),
-      cfg,
+    const res = createUIMessageStreamResponse({
+      stream: streamActivityFeedback(detail, {
+        all: listActivities(db),
+        db,
+        language: "en",
+        prepared: streamingModel(["**Summary** ", "Steady."]),
+        cfg,
+      }),
     });
 
     const body = await res.text();
@@ -98,12 +101,14 @@ describe("streamActivityFeedback", () => {
 
   it("still saves the feedback when the browser disconnects", async () => {
     const db = seed();
-    const res = streamActivityFeedback(getActivityDetail(1, db)!, {
-      all: listActivities(db),
-      db,
-      language: "en",
-      prepared: streamingModel(["One ", "two."]),
-      cfg,
+    const res = createUIMessageStreamResponse({
+      stream: streamActivityFeedback(getActivityDetail(1, db)!, {
+        all: listActivities(db),
+        db,
+        language: "en",
+        prepared: streamingModel(["One ", "two."]),
+        cfg,
+      }),
     });
     const reader = res.body!.getReader();
     await reader.read();
@@ -118,12 +123,14 @@ describe("streamActivityFeedback", () => {
       ["Half"],
       Object.assign(new Error("model requires more system memory (15 GiB)"), {}),
     );
-    const res = streamActivityFeedback(getActivityDetail(1, db)!, {
-      all: listActivities(db),
-      db,
-      language: "en",
-      prepared: failing,
-      cfg,
+    const res = createUIMessageStreamResponse({
+      stream: streamActivityFeedback(getActivityDetail(1, db)!, {
+        all: listActivities(db),
+        db,
+        language: "en",
+        prepared: failing,
+        cfg,
+      }),
     });
 
     const body = await res.text();
@@ -134,13 +141,14 @@ describe("streamActivityFeedback", () => {
     expect(getInsight("activity", "1", db)).toBeNull();
   });
 
-  it("refuses a second generation for the same activity while one runs", async () => {
+  it("streamActivityFeedback throws a busy AiUnavailableError while the activity is being written", async () => {
     const db = seed();
     const detail = getActivityDetail(1, db)!;
     const input = { all: listActivities(db), db, language: "en" as const, cfg };
     const first = streamActivityFeedback(detail, { ...input, prepared: streamingModel(["a", "b"]) });
-    const second = streamActivityFeedback(detail, { ...input, prepared: streamingModel(["c"]) });
-    expect(second.status).toBe(409);
-    await first.text();
+    const second = () => streamActivityFeedback(detail, { ...input, prepared: streamingModel(["c"]) });
+    expect(second).toThrow(AiUnavailableError);
+    expect(second).toThrow(expect.objectContaining({ code: "busy" }));
+    await createUIMessageStreamResponse({ stream: first }).text();
   });
 });

@@ -1,4 +1,4 @@
-import { createUIMessageStreamResponse, streamText, toUIMessageStream } from "ai";
+import { streamText, toUIMessageStream, type UIMessageChunk } from "ai";
 import { getDb, type Db } from "../db";
 import type { AiInsight } from "../db/schema";
 import type { ActivityListItem } from "../queries/activities";
@@ -6,7 +6,7 @@ import type { ActivityDetail } from "../queries/activity-detail";
 import { getInsight, saveInsight } from "../queries/insights";
 import type { AiConfig } from "./config";
 import { buildActivityContext } from "./context/activity";
-import { describeAiError } from "./errors";
+import { AiUnavailableError, describeAiError } from "./errors";
 import { hashOf } from "./hash";
 import { beginRun, endRun } from "./inflight";
 import { ACTIVITY_FEEDBACK_VERSION, activityFeedbackInstructions } from "./prompts/activity-feedback";
@@ -40,12 +40,11 @@ export const streamErrorText = (error: unknown, model: string) => JSON.stringify
 export function streamActivityFeedback(
   detail: ActivityDetail,
   input: Input & { prepared: PreparedModel; cfg: AiConfig },
-): Response {
+): ReadableStream<UIMessageChunk> {
   const id = detail.activity.id;
   const key = `activity:${id}`;
   const controller = beginRun(key);
-  if (!controller)
-    return Response.json({ error: "Feedback for this activity is already being written" }, { status: 409 });
+  if (!controller) throw new AiUnavailableError("Feedback for this activity is already being written", "busy");
 
   const { context, inputHash } = activityFeedbackInput(detail, input);
   const result = streamText({
@@ -75,11 +74,9 @@ export function streamActivityFeedback(
   });
   // Keep generating (and save the result) even if the browser navigates away.
   void result.consumeStream();
-  return createUIMessageStreamResponse({
-    stream: toUIMessageStream({
-      stream: result.stream,
-      sendReasoning: false,
-      onError: (e) => streamErrorText(e, input.prepared.name),
-    }),
+  return toUIMessageStream({
+    stream: result.stream,
+    sendReasoning: false,
+    onError: (e) => streamErrorText(e, input.prepared.name),
   });
 }

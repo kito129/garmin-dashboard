@@ -1,7 +1,6 @@
 import {
   convertToModelMessages,
   createIdGenerator,
-  createUIMessageStreamResponse,
   isStepCount,
   readUIMessageStream,
   streamText,
@@ -16,6 +15,7 @@ import { saveMessages, type Thread } from "../queries/coach";
 import { currentFitness } from "../queries/fitness";
 import { getActivePlan, getGoal } from "../queries/plans";
 import { summarizeActivity } from "./context/activity";
+import { AiUnavailableError } from "./errors";
 import { streamErrorText } from "./feedback";
 import { sanitizeHistory, trimForModel } from "./history";
 import { beginRun, endRun } from "./inflight";
@@ -46,11 +46,10 @@ export async function streamCoachReply(
   thread: Thread,
   question: UIMessage,
   { prepared, numCtx, today, db = getDb() }: { prepared: PreparedModel; numCtx: number; today: string; db?: Db },
-): Promise<Response> {
+): Promise<ReadableStream<UIMessageChunk>> {
   const key = threadKey(thread.id);
   const controller = beginRun(key);
-  if (!controller)
-    return Response.json({ error: "The coach is still answering in this conversation" }, { status: 409 });
+  if (!controller) throw new AiUnavailableError("The coach is still answering in this conversation", "busy");
 
   const tools = coachTools({ db, today, threadId: thread.id });
   const history = [...sanitizeHistory(thread.messages, new Set(Object.keys(tools))), question];
@@ -97,7 +96,7 @@ export async function streamCoachReply(
   void saveAnswer(toSave, history, { threadId: thread.id, tools: new Set(Object.keys(tools)), db }).finally(() =>
     endRun(key, controller),
   );
-  return createUIMessageStreamResponse({ stream: toBrowser });
+  return toBrowser;
 }
 
 async function saveAnswer(
