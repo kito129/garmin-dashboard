@@ -42,8 +42,6 @@ const SKY: Record<"light" | "dark", SkySpecification> = {
   dark: { "sky-color": "#0f1b26", "horizon-color": "#22303b", "fog-color": "#171717", "sky-horizon-blend": 0.6, "horizon-fog-blend": 0.6, "fog-ground-blend": 0.8 },
 };
 
-const HEIGHT = 360;
-
 export type Track = { color: string; lat: (number | null)[]; lon: (number | null)[] };
 // A track colored by a metric: the `line-gradient` over line-progress, and the casing under it.
 export type Heat = { gradient: unknown[]; casing: string };
@@ -52,6 +50,7 @@ export type Highlight = { coords: [number, number][]; color: string };
 
 const line = (coordinates: [number, number][]) =>
   ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates } }) as const;
+const NOTHING: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
 function Dot({ color, size = 12, ring = "white" }: { color: string; size?: number; ring?: string }) {
   return (
@@ -69,6 +68,7 @@ export default function RouteMap({
   terrain = false,
   highlight,
   onTrackHover,
+  className = "h-[360px]",
 }: {
   tracks: Track[];
   // Position of the chart cursor on the first track, if any.
@@ -80,13 +80,15 @@ export default function RouteMap({
   highlight?: Highlight | null;
   // The map position under the mouse while it is on the first track, null when it leaves.
   onTrackHover?: (position: { lon: number; lat: number } | null) => void;
+  // The size of the map box.
+  className?: string;
 }) {
   const { resolvedTheme } = useTheme();
   const theme = resolvedTheme === "dark" ? "dark" : "light";
   const mapRef = useRef<MapRef>(null);
   const lines = useMemo(() => tracks.map((track) => routePoints(track.lat, track.lon).coords), [tracks]);
   const features = useMemo(() => lines.map(line), [lines]);
-  const highlightFeature = useMemo(() => (highlight && highlight.coords.length > 1 ? line(highlight.coords) : null), [highlight]);
+  const highlightData = useMemo(() => (highlight && highlight.coords.length > 1 ? line(highlight.coords) : NOTHING), [highlight]);
   // Hillshade goes under the basemap labels; the id of the first label layer differs per style.
   const [firstSymbol, setFirstSymbol] = useState<string | undefined>();
 
@@ -110,6 +112,21 @@ export default function RouteMap({
     firstTerrain.current = terrain;
     mapRef.current?.easeTo({ pitch: terrain ? PITCH_3D : 0, bearing: terrain ? undefined : 0, duration: 800 });
   }, [terrain]);
+
+  // In 3D the layers on the terrain are drawn into cached textures that a style switch does not
+  // redraw, so the old theme stays on screen. Setting the terrain again rebuilds them.
+  const lastTheme = useRef(theme);
+  useEffect(() => {
+    if (theme === lastTheme.current) return;
+    lastTheme.current = theme;
+    const map = mapRef.current?.getMap();
+    map?.once("idle", () => {
+      const current = map.getTerrain();
+      if (!current) return;
+      map.setTerrain(null);
+      map.setTerrain(current);
+    });
+  }, [theme]);
 
   // Mouse moves fire faster than frames; report at most once per frame.
   const frame = useRef<number | null>(null);
@@ -135,7 +152,7 @@ export default function RouteMap({
   const end = lines[0]?.length > 1 ? lines[0].at(-1) : undefined;
 
   return (
-    <div className="overflow-hidden rounded-md border" style={{ height: HEIGHT }}>
+    <div className={`overflow-hidden rounded-md border ${className}`}>
       <Map
         ref={mapRef}
         initialViewState={{ bounds, fitBoundsOptions: { padding: 40 }, pitch: terrain ? PITCH_3D : 0 }}
@@ -167,6 +184,16 @@ export default function RouteMap({
             />
           </Source>
         )}
+        {/* Always mounted, before the tracks: layers keep their mount order, also when a theme switch
+            re-adds them all, so the halo stays under the line without a beforeId. */}
+        <Source id="highlight" type="geojson" data={highlightData}>
+          <Layer
+            id="highlight-halo"
+            type="line"
+            layout={{ "line-join": "round", "line-cap": "round" }}
+            paint={{ "line-color": highlight?.color ?? tracks[0].color, "line-width": 12, "line-opacity": 0.35 }}
+          />
+        </Source>
         {features.map((data, i) => (
           // lineMetrics is what line-gradient measures line-progress with.
           <Source key={i} id={`track-${i}`} type="geojson" data={data} lineMetrics={i === 0}>
@@ -196,17 +223,6 @@ export default function RouteMap({
             )}
           </Source>
         ))}
-        {highlightFeature && (
-          <Source id="highlight" type="geojson" data={highlightFeature}>
-            <Layer
-              id="highlight-halo"
-              type="line"
-              beforeId="track-0-line"
-              layout={{ "line-join": "round", "line-cap": "round" }}
-              paint={{ "line-color": highlight!.color, "line-width": 12, "line-opacity": 0.35 }}
-            />
-          </Source>
-        )}
         {lines.map((coordinates, i) =>
           coordinates.length ? (
             <Marker key={`start-${i}`} longitude={coordinates[0][0]} latitude={coordinates[0][1]}>

@@ -20,10 +20,13 @@ import {
 import type { Sport } from "@/lib/metrics/sport";
 import { colorRange, recordedMetrics } from "@/lib/metrics/stream-metrics";
 
+// Nearly square on the activity page, but never taller than most of the screen.
+const MAP_SIZE = "aspect-[5/4] max-h-[75vh] min-h-[360px]";
+
 // MapLibre needs the browser.
 const RouteMap = dynamic(() => import("./route-map"), {
   ssr: false,
-  loading: () => <Skeleton className="h-[360px] w-full" />,
+  loading: () => <Skeleton className={`${MAP_SIZE} w-full`} />,
 });
 
 // The route of one activity: colored by a metric of the data charts, flat or on 3D terrain, and
@@ -137,6 +140,7 @@ export function RouteCard({
           terrain={view.terrain}
           highlight={highlight}
           onTrackHover={onTrackHover}
+          className={MAP_SIZE}
         />
         {heat && <Legend label={heat.label} ramp={palette.route.ramp} low={heat.low} high={heat.high} />}
       </CardContent>
