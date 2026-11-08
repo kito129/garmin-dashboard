@@ -9,7 +9,8 @@ AI_MODEL    ?= gpt-oss:20b
 
 .DEFAULT_GOAL := help
 .PHONY: help install dev check test lint typecheck build start sync sync-full smoke gen-api db-generate \
-        image up down restart logs ps shell backup copy restore snapshot-prod dev-up dev-down dev-logs dev-shell \
+        image compose-up compose-down compose-restart compose-logs compose-ps compose-shell compose-backup \
+        copy restore snapshot-prod compose-dev-up compose-dev-down compose-dev-logs compose-dev-shell \
         ai-model ai-smoke clean
 
 help: ## Show this list
@@ -46,19 +47,19 @@ db-generate: ## Create a migration after changing src/lib/db/schema.ts
 ## Docker: production stack (http://localhost:3000)
 image: ## Build the production image
 	docker build -t $(IMAGE) .
-up: snapshot-prod ## Build and start in the background (snapshots the running data first)
+compose-up: snapshot-prod ## Build and start in the background (snapshots the running data first)
 	$(COMPOSE) up -d --build
-down: ## Stop and remove the container (data volume is kept)
+compose-down: ## Stop and remove the container (data volume is kept)
 	$(COMPOSE) down
-restart: snapshot-prod ## Recreate the container, e.g. after editing .env
+compose-restart: snapshot-prod ## Recreate the container, e.g. after editing .env
 	$(COMPOSE) up -d --force-recreate
-logs: ## Follow the logs
+compose-logs: ## Follow the logs
 	$(COMPOSE) logs -f --tail=100
-ps: ## Container status and health
+compose-ps: ## Container status and health
 	$(COMPOSE) ps
-shell: ## Shell inside the running container
+compose-shell: ## Shell inside the running container
 	$(COMPOSE) exec $(SERVICE) sh
-backup: ## Copy the database (activities, notes, scores, layout) to ./backups
+compose-backup: ## Copy the database (activities, notes, scores, layout) to ./backups
 	@mkdir -p backups
 	$(COMPOSE) exec -T $(SERVICE) node -e "require('better-sqlite3')('/data/garmin.db').backup('/tmp/garmin-backup.db').then(() => console.log('snapshot taken'))"
 	$(COMPOSE) cp $(SERVICE):/tmp/garmin-backup.db backups/garmin-$(STAMP).db
@@ -74,13 +75,13 @@ restore: ## Put a backup back as one database: make restore ENV=prod FILE=backup
 	@scripts/env-data.sh restore "$(ENV)" "$(FILE)"
 
 ## Docker: development with live reload (http://localhost:3001)
-dev-up: ## Start the dev container (sources mounted, ./data)
+compose-dev-up: ## Start the dev container (sources mounted, ./data)
 	$(DEV_COMPOSE) up -d --build
-dev-down: ## Stop the dev container
+compose-dev-down: ## Stop the dev container
 	$(DEV_COMPOSE) down
-dev-logs: ## Follow the dev logs
+compose-dev-logs: ## Follow the dev logs
 	$(DEV_COMPOSE) logs -f --tail=100
-dev-shell: ## Shell inside the dev container
+compose-dev-shell: ## Shell inside the dev container
 	$(DEV_COMPOSE) exec rrc-dev sh
 
 ## AI coach (Ollama runs on the host, not in Docker)
