@@ -15,7 +15,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
-import { APP_NAME, BrandMark } from "@/components/brand";
+import { APP_NAME, APP_VERSION, BrandMark } from "@/components/brand";
 import { SyncStatusButton } from "@/components/sync-status";
 import {
   Sidebar,
@@ -100,6 +100,7 @@ export function AppSidebar() {
             <ThemeToggle />
           </SidebarMenuItem>
         </SidebarMenu>
+        <p className="px-2 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">v{APP_VERSION}</p>
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

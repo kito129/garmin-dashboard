@@ -26,6 +26,10 @@ COPY . .
 RUN npm run build
 
 FROM base AS run
+# Set by `make deploy` so `docker inspect` and `docker images` show which release is running.
+ARG VERSION=dev
+LABEL org.opencontainers.image.title="Risotto Racing Coach" \
+      org.opencontainers.image.version=$VERSION
 ENV NODE_ENV=production \
     PORT=3000 \
     HOSTNAME=0.0.0.0 \

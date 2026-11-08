@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { CircleAlert, CircleCheck, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
+import { APP_NAME, APP_VERSION } from "@/components/brand";
 import { PageHeader } from "@/components/page-header";
 import { SYNC_QUERY_KEY } from "@/components/sync-status";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -85,6 +86,9 @@ export function SettingsView() {
         <AiCoachCard />
         <BackupCard />
       </div>
+      <p className="px-4 pb-4 text-xs text-muted-foreground">
+        {APP_NAME} v{APP_VERSION}
+      </p>
     </>
   );
 }
