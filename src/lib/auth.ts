@@ -2,13 +2,15 @@
 // The session cookie is an HMAC derived from the password, so it is stateless and changing the
 // password signs everyone out. Web Crypto only, so it runs in the proxy as well as in routes.
 
+import { getEnv } from "@/lib/env";
+
 export const SESSION_COOKIE = "rrc_session";
 export const SESSION_MAX_AGE_S = 30 * 24 * 3600;
 
 const encoder = new TextEncoder();
 
 export function authEnabled(): boolean {
-  return Boolean(process.env.DASHBOARD_PASSWORD);
+  return Boolean(getEnv().dashboardPassword);
 }
 
 async function hmac(key: string, message: string): Promise<Uint8Array> {
@@ -36,9 +38,9 @@ function equalBytes(a: Uint8Array, b: Uint8Array): boolean {
 }
 
 export async function sessionToken(): Promise<string> {
-  const password = process.env.DASHBOARD_PASSWORD ?? "";
+  const password = getEnv().dashboardPassword ?? "";
   // AUTH_SECRET lets you rotate sessions without changing the password.
-  return toBase64Url(await hmac(`${process.env.AUTH_SECRET ?? ""}:${password}`, "rrc-session-v1"));
+  return toBase64Url(await hmac(`${getEnv().authSecret ?? ""}:${password}`, "rrc-session-v1"));
 }
 
 export async function isValidSession(cookie: string | undefined): Promise<boolean> {
@@ -49,7 +51,7 @@ export async function isValidSession(cookie: string | undefined): Promise<boolea
 
 // Constant-time comparison: compare HMACs of both strings rather than the strings themselves.
 export async function checkPassword(input: string): Promise<boolean> {
-  const password = process.env.DASHBOARD_PASSWORD;
+  const password = getEnv().dashboardPassword;
   if (!password) return false;
   const [a, b] = await Promise.all([hmac("rrc-password-check", input), hmac("rrc-password-check", password)]);
   return equalBytes(a, b);

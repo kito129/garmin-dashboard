@@ -3,6 +3,7 @@ import path from "node:path";
 import { count, max, min } from "drizzle-orm";
 import { authEnabled } from "@/lib/auth";
 import { dataDir, getDb } from "@/lib/db";
+import { getEnv } from "@/lib/env";
 import { healthDays } from "@/lib/db/schema";
 import { GarminApiError, garmin, getTokenInfo, unwrap } from "@/lib/garmin/client";
 import { getSyncStatus } from "@/lib/sync/run";
@@ -23,7 +24,7 @@ function folderSize(dir: string): { files: number; bytes: number } {
 }
 
 async function garminStatus() {
-  if (!process.env.GARMIN_API_KEY && !process.env.API_KEY) return { configured: false as const };
+  if (!getEnv().garminApiKey) return { configured: false as const };
   try {
     const token = await getTokenInfo();
     const zones = await unwrap(garmin().GET("/biometric-service/heartRateZones/v2")).catch(() => []);
@@ -57,7 +58,7 @@ export async function GET() {
   return Response.json({
     garmin: await garminStatus(),
     sync: getSyncStatus(db),
-    syncIntervalMinutes: Number(process.env.SYNC_INTERVAL_MINUTES ?? 30),
+    syncIntervalMinutes: getEnv().syncIntervalMinutes,
     authEnabled: authEnabled(),
     health,
     storage: {

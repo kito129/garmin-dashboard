@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { getEnv } from "@/lib/env";
 import { dataDir, type Db } from "./db";
 
 export type BackupInfo = { name: string; file: string; bytes: number; createdAt: number };
@@ -12,7 +13,7 @@ const NAME_RE = /^garmin-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})(?:-(\d+))?\
 // does not delete the backups with it.
 export const backupDir = () =>
   path.resolve(
-    /*turbopackIgnore: true*/ process.env.BACKUP_DIR || path.join(/*turbopackIgnore: true*/ dataDir(), "backups"),
+    /*turbopackIgnore: true*/ getEnv().backupDir || path.join(/*turbopackIgnore: true*/ dataDir(), "backups"),
   );
 
 const pad = (n: number) => String(n).padStart(2, "0");
