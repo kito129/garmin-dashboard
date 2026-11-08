@@ -2,9 +2,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Fields } from "@/lib/queries/activity-detail";
 import type { Sport } from "@/lib/metrics/sport";
-import type { Split } from "@/lib/metrics/splits";
+import { lapsToSplits, type Split } from "@/lib/metrics/splits";
 import type { Zone } from "@/lib/metrics/zones";
 import { formatDistance, formatDuration, formatNumber, formatSportSpeed } from "@/lib/metrics/units";
+import { SwimLapBars } from "./swim-lap-bars";
 
 // Zones are ordered categories of one measure, so a single hue; the bar length is the value and
 // every value is printed, so nothing depends on color.
@@ -68,91 +69,101 @@ export function SplitsTable({
   const fastest = Math.max(...splits.filter((s) => !s.partial).map((s) => s.avgSpeedMps ?? 0));
 
   const table = (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>#</TableHead>
-          <TableHead className="text-right">Distance</TableHead>
-          <TableHead className="text-right">Time</TableHead>
-          <TableHead className="text-right">{sport === "cycling" ? "Speed" : "Pace"}</TableHead>
-          <TableHead className="text-right">Avg HR</TableHead>
-          {hasPower && <TableHead className="text-right">Power</TableHead>}
-          {hasCadence && <TableHead className="text-right">Cadence</TableHead>}
-          <TableHead className="text-right">Elev. +/−</TableHead>
+  <Table>
+    <TableHeader>
+      <TableRow>
+        <TableHead>#</TableHead>
+        <TableHead className="text-right">Distance</TableHead>
+        <TableHead className="text-right">Time</TableHead>
+        <TableHead className="text-right">{sport === "cycling" ? "Speed" : "Pace"}</TableHead>
+        <TableHead className="text-right">Avg HR</TableHead>
+        {hasPower && <TableHead className="text-right">Power</TableHead>}
+        {hasCadence && <TableHead className="text-right">Cadence</TableHead>}
+        <TableHead className="text-right">Elev. +/−</TableHead>
+      </TableRow>
+    </TableHeader>
+    <TableBody className="tabular-nums">
+      {splits.map((s) => (
+        <TableRow key={s.index}>
+          <TableCell>{s.index}</TableCell>
+          <TableCell className="text-right">{formatDistance(s.partial ? s.distanceM : every)}</TableCell>
+          <TableCell className="text-right">{formatDuration(s.durationS)}</TableCell>
+          <TableCell className={`text-right ${s.avgSpeedMps === fastest ? "font-semibold" : ""}`}>
+            {formatSportSpeed(sport, s.avgSpeedMps)}
+          </TableCell>
+          <TableCell className="text-right">{formatNumber(s.avgHr, 0)}</TableCell>
+          {hasPower && <TableCell className="text-right">{formatNumber(s.avgPower, 0, " W")}</TableCell>}
+          {hasCadence && <TableCell className="text-right">{formatNumber(s.avgCadence, 0)}</TableCell>}
+          <TableCell className="text-right">
+            +{Math.round(s.elevGainM)} / −{Math.round(s.elevLossM)}
+          </TableCell>
         </TableRow>
-      </TableHeader>
-      <TableBody className="tabular-nums">
-        {splits.map((s) => (
-          <TableRow key={s.index}>
-            <TableCell>{s.index}</TableCell>
-            <TableCell className="text-right">{formatDistance(s.partial ? s.distanceM : every)}</TableCell>
-            <TableCell className="text-right">{formatDuration(s.durationS)}</TableCell>
-            <TableCell className={`text-right ${s.avgSpeedMps === fastest ? "font-semibold" : ""}`}>
-              {formatSportSpeed(sport, s.avgSpeedMps)}
-            </TableCell>
-            <TableCell className="text-right">{formatNumber(s.avgHr, 0)}</TableCell>
-            {hasPower && <TableCell className="text-right">{formatNumber(s.avgPower, 0, " W")}</TableCell>}
-            {hasCadence && <TableCell className="text-right">{formatNumber(s.avgCadence, 0)}</TableCell>}
-            <TableCell className="text-right">
-              +{Math.round(s.elevGainM)} / −{Math.round(s.elevLossM)}
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
-  );
-  if (bare) return <div className="overflow-x-auto">{table}</div>;
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Splits ({formatDistance(every)})</CardTitle>
-      </CardHeader>
-      <CardContent className="overflow-x-auto">{table}</CardContent>
-    </Card>
-  );
+      ))}
+    </TableBody>
+  </Table>
+);
+if (bare) return <div className="overflow-x-auto">{table}</div>;
+return (
+  <Card>
+    <CardHeader>
+      <CardTitle>Splits ({formatDistance(every)})</CardTitle>
+    </CardHeader>
+    <CardContent className="overflow-x-auto">{table}</CardContent>
+  </Card>
+);
 }
 
 const num = (lap: Fields, key: string) => (typeof lap[key] === "number" ? (lap[key] as number) : null);
 
 export function LapsTable({ laps, sport }: { laps: Fields[]; sport: Sport }) {
-  const hasPower = laps.some((lap) => num(lap, "avgPower") !== null);
+const hasPower = laps.some((lap) => num(lap, "avgPower") !== null);
+// A pool swim has no route to cut into splits, so its laps are the splits: bars beside the table, as for a run.
+const swimLaps = sport === "swimming" ? lapsToSplits(laps) : [];
+const table = (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Lap</TableHead>
+          <TableHead className="text-right">Distance</TableHead>
+          <TableHead className="text-right">Time</TableHead>
+          <TableHead className="text-right">{sport === "cycling" ? "Speed" : "Pace"}</TableHead>
+          <TableHead className="text-right">Avg HR</TableHead>
+          <TableHead className="text-right">Max HR</TableHead>
+          {hasPower && <TableHead className="text-right">Power</TableHead>}
+          <TableHead className="text-right">Ascent</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody className="tabular-nums">
+        {laps.map((lap, i) => (
+          <TableRow key={i}>
+            <TableCell>{i + 1}</TableCell>
+            <TableCell className="text-right">{formatDistance(num(lap, "totalDistance"))}</TableCell>
+            <TableCell className="text-right">{formatDuration(num(lap, "totalTimerTime"))}</TableCell>
+            <TableCell className="text-right">
+              {formatSportSpeed(sport, num(lap, "enhancedAvgSpeed") ?? num(lap, "avgSpeed"))}
+            </TableCell>
+            <TableCell className="text-right">{formatNumber(num(lap, "avgHeartRate"), 0)}</TableCell>
+            <TableCell className="text-right">{formatNumber(num(lap, "maxHeartRate"), 0)}</TableCell>
+            {hasPower && <TableCell className="text-right">{formatNumber(num(lap, "avgPower"), 0, " W")}</TableCell>}
+            <TableCell className="text-right">{formatNumber(num(lap, "totalAscent"), 0, " m")}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
   return (
     <Card>
       <CardHeader>
         <CardTitle>Laps ({laps.length})</CardTitle>
       </CardHeader>
-      <CardContent className="overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Lap</TableHead>
-              <TableHead className="text-right">Distance</TableHead>
-              <TableHead className="text-right">Time</TableHead>
-              <TableHead className="text-right">{sport === "cycling" ? "Speed" : "Pace"}</TableHead>
-              <TableHead className="text-right">Avg HR</TableHead>
-              <TableHead className="text-right">Max HR</TableHead>
-              {hasPower && <TableHead className="text-right">Power</TableHead>}
-              <TableHead className="text-right">Ascent</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody className="tabular-nums">
-            {laps.map((lap, i) => (
-              <TableRow key={i}>
-                <TableCell>{i + 1}</TableCell>
-                <TableCell className="text-right">{formatDistance(num(lap, "totalDistance"))}</TableCell>
-                <TableCell className="text-right">{formatDuration(num(lap, "totalTimerTime"))}</TableCell>
-                <TableCell className="text-right">
-                  {formatSportSpeed(sport, num(lap, "enhancedAvgSpeed") ?? num(lap, "avgSpeed"))}
-                </TableCell>
-                <TableCell className="text-right">{formatNumber(num(lap, "avgHeartRate"), 0)}</TableCell>
-                <TableCell className="text-right">{formatNumber(num(lap, "maxHeartRate"), 0)}</TableCell>
-                {hasPower && <TableCell className="text-right">{formatNumber(num(lap, "avgPower"), 0, " W")}</TableCell>}
-                <TableCell className="text-right">{formatNumber(num(lap, "totalAscent"), 0, " m")}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </CardContent>
+      {swimLaps.length >= 2 ? (
+        <CardContent className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,45%)]">
+          <div className="overflow-x-auto">{table}</div>
+          <SwimLapBars laps={swimLaps} />
+        </CardContent>
+      ) : (
+        <CardContent className="overflow-x-auto">{table}</CardContent>
+      )}
     </Card>
   );
 }
