@@ -4,7 +4,8 @@ import type { Streams } from "@/lib/fit/parse";
 import type { Sport } from "@/lib/metrics/sport";
 import type { Split } from "@/lib/metrics/splits";
 import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
-import { formatXFor, metricsFor, tooltipRow, xAxisFor } from "./stream-panels";
+import { formatXFor, metricsFor, xAxisFor } from "@/lib/metrics/stream-metrics";
+import { tooltipRow } from "./stream-panels";
 
 const TOP = 12;
 const PROFILE_H = 96;

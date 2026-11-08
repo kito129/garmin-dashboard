@@ -3,7 +3,8 @@ import type { Sport } from "@/lib/metrics/sport";
 import { averageSpeedMps, type Split } from "@/lib/metrics/splits";
 import { formatDistance, formatSportSpeed, paceSeconds } from "@/lib/metrics/units";
 import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
-import { formatXFor, metricsFor, tooltipRow } from "./stream-panels";
+import { formatXFor, metricsFor } from "@/lib/metrics/stream-metrics";
+import { tooltipRow } from "./stream-panels";
 
 // One horizontal bar per split: the bar length is the split's average of one metric.
 export type SplitBarMetric = "pace" | "hr" | "power" | "cadence";

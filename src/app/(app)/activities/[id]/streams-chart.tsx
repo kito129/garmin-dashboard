@@ -2,17 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { EChart, useChartPalette, type EChartsOption } from "@/components/charts/echart";
-import {
-  formatXFor,
-  metricsFor,
-  PANEL_HEIGHT,
-  type Panel,
-  stackedOption,
-  xAxisFor,
-  type XMode,
-  ZOOM_BAND,
-} from "@/components/charts/stream-panels";
+import { PANEL_HEIGHT, type Panel, stackedOption, ZOOM_BAND } from "@/components/charts/stream-panels";
 import type { Streams } from "@/lib/fit/parse";
+import { formatXFor, metricsFor, xAxisFor, type XMode } from "@/lib/metrics/stream-metrics";
 import { nearestIndex } from "@/lib/metrics/series";
 import type { Sport } from "@/lib/metrics/sport";
 import { readoutAt } from "@/lib/metrics/stream-readout";
