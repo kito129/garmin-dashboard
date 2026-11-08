@@ -28,7 +28,7 @@ User decisions: one plan, tranches in order, stop after each. Port gerrix's UI s
 
 - Node 24+, Next 16.4.2, React 19.3, zod 4. No new runtime dependency before T6. T6 adds only `react-hook-form` and `@hookform/resolvers`.
 - No Server Actions, Hono, tRPC or OpenAPI generation in this work. They belong to the later backend step (see "Later").
-- One branch per tranche, cut from `main`, named `chore/refactor-tN-<slug>`. The PR title uses the `refactor:` type (allowed in `.github/workflows/pr-title.yml`). No worktrees.
+- All work for this plan happens on the single branch `refactor`. The owner decided this on 2026-11-08, after the per-tranche branches `chore/refactor-t0…t3` started switching under the session. `refactor` holds T0 to T2 and goes on with T3 onwards, one commit per task. Do not create per-tranche branches. Check `git branch --show-current` returns `refactor` before every commit. The PR title uses the `refactor:` type, which `.github/workflows/pr-title.yml` allows. No worktrees.
 - One commit per task. Before each commit, run `git branch --show-current`, then `npm run check` gated on its own exit code, then `git status`. Never stage `.env`, `data/` or `backups/`. Do not push unless asked.
 - No behaviour change visible to the user unless a task says so. UI copy stays English.
 - Colors only through `lib/chart-theme.ts` (no hex, no Tailwind palette classes).
@@ -443,9 +443,9 @@ Helper names follow Hono (`HTTPException`, `onError`, `zValidator`), so the back
 
 On the prod copy, use curl to exercise `PATCH /api/plans/[id]` `{ status }`, `PATCH /api/proposals/[id]` `{ status }`, a goal `DELETE` (expect 204), `GET /api/activities/[id]` and `GET /api/compare?ids=`. Never `POST /api/sync`: `SYNC_INTERVAL_MINUTES=0` only stops the scheduler, so a manual POST still starts a real sync and asks Garmin for a token.
 
-### T3. Frontend data layer (`chore/refactor-t3-query-layer`)
+### T3. Frontend data layer (branch `refactor`)
 
-Branch `chore/refactor-t3-query-layer`, cut from `chore/refactor-t2-http-contract`. At the start, 25 files under `src/app` and `src/components` held 41 inline `useQuery` and `useMutation` calls and 27 `onError` handlers. Query keys were defined in components, and `annotations.tsx` used a raw `fetch` and `sendJson`.
+Branch `refactor`. At the start, 25 files under `src/app` and `src/components` held 41 inline `useQuery` and `useMutation` calls and 27 `onError` handlers. Query keys were defined in components, and `annotations.tsx` used a raw `fetch` and `sendJson`.
 
 Afterwards, every request goes through `fetchJson`. Every query and mutation lives in one hook file per resource under `src/hooks/`. A `MutationCache` shows the default error toast.
 
@@ -454,9 +454,9 @@ Afterwards, every request goes through `fetchJson`. Every query and mutation liv
 - `export const xKeys = { all: ["x"] as const, … }`. Keys are hierarchical, so invalidating `xKeys.all` refreshes everything for that resource.
 - `export const xQuery = (args) => queryOptions({ queryKey: xKeys.…, queryFn: () => fetchJson<T>(url) })`. `T` comes from `lib/contract` or the type the component uses today.
 - Components call `useQuery(xQuery(args))`. The existing named hooks (`useActivities`, `usePlanning` and the others) stay as one-line wrappers, so their callers do not change.
-- Mutations are hooks named `useCreateGoal()` and similar. They keep today's `onSuccess` (invalidations, `setQueryData`, toasts, navigation).
-- An `onError` that only shows `toast.error(e.message)`, with or without the hint, is deleted. The global toast covers it.
-- An `onError` that does something else stays and sets `meta: { toast: false }`. Examples: a custom message such as "Sync failed to start", the sync `busy` branch, or `KeyProblem` in `dashboard-view`.
+- Mutation hooks do only cache work in their `onSuccess`: invalidations and `setQueryData`. UI effects stay in the component and are passed per call with `mutation.mutate(vars, { onSuccess, onError })`. UI effects include closing a dialog, resetting a form, `router.push`, and success toasts that use component values.
+- Name each mutation hook after what its `mutationFn` does. Derive the list from `grep mutationFn` in each file and map it one to one. Do not invent or drop a mutation.
+- Error toasts are handled once, in Task 3.1. Tasks 3.2 to 3.5 only move code and must not add `onError` handlers that only show a toast.
 - Keep the stale times and refetch intervals that exist today, including the 1.5 s, 3 s and 4 s polling.
 
 #### Task 3.1: One fetcher and a global error toast
@@ -476,7 +476,35 @@ Afterwards, every request goes through `fetchJson`. Every query and mutation liv
   - For anything else: `"Something went wrong"`.
 - `providers.tsx` builds the `QueryClient` with `new MutationCache({ onError: (error, _vars, _ctx, mutation) => { if (mutation.meta?.toast === false) return; const t = errorToast(error); toast.error(t.message, { description: t.description }); } })`. The existing query defaults are unchanged.
 - Add a module augmentation `declare module "@tanstack/react-query" { interface Register { mutationMeta: { toast?: boolean } } }` in `src/lib/api.ts`.
-- `annotations.tsx` uses `fetchJson`. The padel 400 also returns `{ error, errors }`. To keep the per-set messages, `fetchJson` builds its error message as `body?.errors?.join(" · ") ?? body?.error ?? "<url> → <status>"`.
+- `annotations.tsx` uses `fetchJson`. The padel 400 also returns `{ error, errors }`. To keep the per-set messages, `fetchJson` uses `body.errors.join(" · ")` when `Array.isArray(body?.errors) && body.errors.length`. Otherwise it uses `body?.error ?? "<url> → <status>"`.
+- The `onError` sweep across all files happens in this task, so no commit shows two toasts. This list was taken from the code on 2026-11-08:
+  - **Delete the 22 `onError` handlers that only show `toast.error(e.message)`, with or without the hint:**
+    - `backup-card.tsx:28`
+    - `ai-card.tsx:59` (the AI test)
+    - `plan-view.tsx:59`
+    - `new-plan-view.tsx:56`
+    - `build-plan-form.tsx:210,223`
+    - `generation-banner.tsx:42`
+    - `workout-dialog.tsx:244,253,262,282`
+    - `goal-comparison.tsx:29`
+    - `injury-card.tsx:118,126,250`
+    - `fitness-card.tsx:61`
+    - `week-view.tsx:153`
+    - `goal-dialog.tsx:109`
+    - `season-dialog.tsx:46`
+    - `week-review.tsx:32`
+    - `proposal-card.tsx:49`
+  - **Keep these and add `meta: { toast: false }`:**
+    - `dashboard-view.tsx:156` ("Could not save the dashboard: …")
+    - `ai-card.tsx:54` ("Could not save: …")
+    - `use-start-conversation.ts:19` ("Could not start a conversation: …")
+    - the busy branches in `sync-status.tsx:36` and `settings-view.tsx:105`
+  - **New toasts.** These mutations have no `onError` today and fail silently. The global toast now covers them, which is a deliberate change visible to the user:
+    - deleting a coach thread (`coach-view.tsx`)
+    - deleting a goal (`goal-dialog.tsx`)
+    - resetting the VDOT (`fitness-card.tsx`)
+    - dismissing a proposal (`proposal-card.tsx`)
+  - **Not affected:** `coach-card.tsx` uses `useCompletion`, not TanStack. No mutation shows its error inline, and none uses `mutateAsync`.
 
 - [ ] **Step 1: Write the failing tests** in `api.test.ts`, stubbing `globalThis.fetch` with `vi.stubGlobal`:
   - `"fetchJson returns null for a 204"`.
@@ -485,7 +513,9 @@ Afterwards, every request goes through `fetchJson`. Every query and mutation liv
   - `"errorToast uses the hint as description"`.
 - [ ] **Step 2:** Run `npx vitest run src/lib/api.test.ts`. Expected: FAIL.
 - [ ] **Step 3:** Implement the code above and update the two callers.
-- [ ] **Step 4:** Run `npm run check`. Expected: exit 0. Then `grep -rn "sendJson\|[^a-zA-Z]fetch(" src/app src/components src/hooks` should give no output.
+- [ ] **Step 4:** Run `npm run check` and `npm run build`. Expected: both exit 0. Then:
+  - `grep -rn "sendJson\|[^a-zA-Z]fetch(" src/app src/components src/hooks` should give no output.
+  - `grep -rn "onError" src/app src/components src/hooks` should list only the five kept handlers, plus `coach-card.tsx`.
 - [ ] **Step 5:** Commit with the message "Use one fetcher and a global mutation error toast".
 
 #### Task 3.2: Hooks for activities, health, fitness, settings, sync, status, backup and AI
@@ -526,44 +556,48 @@ Afterwards, every request goes through `fetchJson`. Every query and mutation liv
   - `"syncQuery polls every 1500 ms while running and 60 s otherwise"`. Call the factory's `refetchInterval` with fake query states and expect `1500` and `60000`, the values used today.
 - [ ] **Step 2:** Run `npx vitest run src/hooks/query-keys.test.ts`. Expected: FAIL.
 - [ ] **Step 3:** Create the hook files and move each listed component to them. Delete the `onError` handlers that only show a toast.
-- [ ] **Step 4:** Run `npm run check`. Expected: exit 0. Then `grep -n "queryFn\|mutationFn" <the listed component files>` should give no output.
+- [ ] **Step 4:** Run `npm run check` and `npm run build`. Expected: both exit 0. Then `grep -n "queryFn:\|mutationFn:" <the listed component files>` should give no output.
 - [ ] **Step 5:** Commit with the message "Move activity, health, settings, sync and AI queries into hooks".
 
-#### Task 3.3: Hooks for plans, goals, workouts, injuries and proposals
+#### Task 3.3: Hooks for plans and workouts
 
 **Files:**
 
-- Create:
-  - `src/hooks/use-plans.ts`, which absorbs `use-planning.ts` and is then deleted
-  - `src/hooks/use-goals.ts`
-  - `src/hooks/use-workouts.ts`
-  - `src/hooks/use-injuries.ts`
-  - `src/hooks/use-proposals.ts`
+- Create `src/hooks/use-plans.ts`, which absorbs `use-planning.ts` (then deleted), and `src/hooks/use-workouts.ts`.
 - Extend `src/hooks/query-keys.test.ts`.
-- Modify `plan-view.tsx`, `new-plan-view.tsx`, `build-plan-form.tsx`, `week-view.tsx`, `week-review.tsx`, `workout-dialog.tsx`, `goal-dialog.tsx`, `goal-comparison.tsx`, `season-dialog.tsx`, `generation-banner.tsx`, `projection-chart.tsx`, `injury-card.tsx` and `proposal-card.tsx`.
-- `PROPOSALS_KEY` and `PLAN_PROJECTION_KEY` move into the hook files.
+- Modify `plan-view.tsx`, `new-plan-view.tsx`, `build-plan-form.tsx`, `week-view.tsx`, `week-review.tsx`, `workout-dialog.tsx`, `season-dialog.tsx`, `generation-banner.tsx` and `projection-chart.tsx`.
+- `PLAN_PROJECTION_KEY` moves into `use-plans.ts`.
 
 **Interfaces:**
 
-- `usePlanning`, `usePlanWeek`, `usePlanSummary`, `useGoalComparison`, `useInjuries` and `useRefreshPlanning` keep their signatures and their keys. `useRefreshPlanning` keeps invalidating the same keys.
-- The mutation hooks are:
-  - `useSetPlanStatus`, `useDeletePlan`, `useCreatePlan`, `useBuildPlan`, `usePreviewPlan`, `useGeneratePlan`, `useConvertSeason`
-  - `useCreateGoal`, `useUpdateGoal`, `useDeleteGoal`
-  - `useSaveWorkout`, `useDeleteWorkout`, `useSkipWorkout`, `useUnlinkWorkout`
-  - `useSaveInjury`, `useDeleteInjury`, `useLogPain`
-  - `useSetProposalStatus`
-  - `useStartReview`
-- Each mutation hook keeps the invalidations its component does today.
+- `usePlanning`, `usePlanWeek`, `usePlanSummary` and `useRefreshPlanning` keep their signatures and their keys. `useRefreshPlanning` keeps invalidating the same keys.
+- Create one mutation hook per `mutationFn` in these files, one to one (see the conventions). Each hook keeps the invalidations its component does today. Dialog closing, navigation and success toasts stay in the components.
 
 - [ ] **Step 1: Write the failing tests** in `query-keys.test.ts`:
   - `"planWeekQuery key is plan-week, planId, weekStart"`, the shape used today.
   - `"planningQuery polls every 4 s while a plan is generating"`.
 - [ ] **Step 2:** Run the tests. Expected: FAIL.
 - [ ] **Step 3:** Create the files and move the components.
-- [ ] **Step 4:** Run `npm run check`. Expected: exit 0. Then `grep -rn "queryFn\|mutationFn" src/components/plan 'src/app/(app)/plan'` should give no output.
-- [ ] **Step 5:** Commit with the message "Move plan, goal, workout, injury and proposal queries into hooks".
+- [ ] **Step 4:** Run `npm run check` and `npm run build`. Expected: both exit 0. Then `grep -n "queryFn:\|mutationFn:" <the listed files>` should give no output.
+- [ ] **Step 5:** Commit with the message "Move plan and workout queries into hooks".
 
-#### Task 3.4: Hooks for the coach
+#### Task 3.4: Hooks for goals, injuries and proposals
+
+**Files:**
+
+- Create `src/hooks/use-goals.ts`, `src/hooks/use-injuries.ts` and `src/hooks/use-proposals.ts`.
+- Modify `goal-dialog.tsx`, `goal-comparison.tsx`, `injury-card.tsx` and `proposal-card.tsx`.
+- `PROPOSALS_KEY` moves into `use-proposals.ts`.
+- `useGoalComparison` and `useInjuries` move out of `use-plans.ts` and keep their signatures and keys.
+
+**Interfaces:** Create one mutation hook per `mutationFn` in these files, one to one. They keep their invalidations, including any call to `useRefreshPlanning`.
+
+- [ ] **Step 1:** Add `"proposalsQuery keys start with proposals"` to `query-keys.test.ts`, and see it fail.
+- [ ] **Step 2:** Create the files and move the components.
+- [ ] **Step 3:** Run `npm run check` and `npm run build`. Expected: both exit 0. Then `grep -rn "queryFn:\|mutationFn:" src/components/plan 'src/app/(app)/plan'` should give no output.
+- [ ] **Step 4:** Commit with the message "Move goal, injury and proposal queries into hooks".
+
+#### Task 3.5: Hooks for the coach
 
 **Files:**
 
@@ -578,12 +612,12 @@ Afterwards, every request goes through `fetchJson`. Every query and mutation liv
 
 - [ ] **Step 1:** Add `"threadsQuery uses the coach-threads key"` to `query-keys.test.ts`, and see it fail.
 - [ ] **Step 2:** Create the file and move both views.
-- [ ] **Step 3:** Run `npm run check`. Expected: exit 0. Then `grep -rn "queryFn\|mutationFn" src/app src/components` should give no output, and `grep -rn "useQuery({" src/app src/components` should give no output.
+- [ ] **Step 3:** Run `npm run check` and `npm run build`. Expected: both exit 0. Then `grep -rn "queryFn:\|mutationFn:" src/app src/components` should give no output.
 - [ ] **Step 4:** Commit with the message "Move coach queries into hooks".
 
 #### T3 tranche-end check
 
-On the prod copy, every page must answer 200 with no server errors. The owner then clicks through the mutations, because there is no component test setup:
+The pages render on the client, so a curl that answers 200 runs none of these hooks. Typecheck and build are the real gates for T3. On the prod copy, every page must answer 200 with no server errors. The owner then clicks through the mutations, because there is no component test setup:
 
 - create, edit and delete a goal;
 - skip a workout;
@@ -593,7 +627,7 @@ On the prod copy, every page must answer 200 with no server errors. The owner th
 
 Do not press Sync on the copy: it would start a real sync against Garmin.
 
-### T4. Thin server pages and an enforced boundary (`chore/refactor-t4-thin-pages`)
+### T4. Thin server pages and an enforced boundary (branch `refactor`)
 
 - `activities/[id]/page.tsx`, `compare/page.tsx` and `coach/[id]/page.tsx` become `await params`, then `<XView id=… />`. The views read through the T3 hooks from the T2 endpoints. `sections.tsx` stops calling `lapsToSplits`, which comes from the DTO instead. Each page gets a loading skeleton.
 - Move the remaining response types that client files import from `lib/queries`, `lib/sync` and `lib/ai` (`PlanWeek`, `PlanningOverview`, `HealthDay`, `Thread`, `SyncStatus`, `FitnessSnapshot`, `InsightState` and the others). This includes the type-only imports that `lib/contract/activities.ts` still takes from `queries/activity-detail` (`ActivityDetail`, `Fields`), `queries/annotations` (`PadelMatch`) and `ai/feedback` (`InsightState`), added in Task 2.5 into `lib/contract`, so the lint rule below can forbid type imports too.
@@ -605,7 +639,7 @@ Do not press Sync on the copy: it would start a real sync against Garmin.
 - Add `@typescript-eslint/no-restricted-imports` in `eslint.config.mjs` for `src/app/(app)/**`, `src/components/**` and `src/hooks/**`. It forbids `@/lib/db*`, `@/lib/queries/*`, `@/lib/sync/*`, `@/lib/jobs/*`, `@/lib/garmin/*`, `@/lib/backup`, `@/lib/auth`, and `@/lib/ai/*` except `languages`, `client-errors` and `tool-labels`. It covers type imports too, because types now come from `lib/contract`. `server-only` is not a dependency, and the built-in lint rule enforces the boundary without it.
 - Verify: `npm run lint` passes. Then add a forbidden import to any component and confirm lint fails on it.
 
-### T5. Whole-dataset computations move to the server (`chore/refactor-t5-server-metrics`)
+### T5. Whole-dataset computations move to the server (branch `refactor`)
 
 - **Rule:** anything that reads more than one activity, or needs server data (zones, fitness), arrives as ready numbers. Per-activity stream shaping and formatting stay in the browser: `routePoints`, `recordedMetrics`, `readoutAt`, `computeSplits` (when the user picks the split length), `describeSteps`, `periodStart`, and the formatters.
 - **New or extended endpoints:**
@@ -619,7 +653,7 @@ Do not press Sync on the copy: it would start a real sync against Garmin.
 - **Callers to update:** `charts.tsx`, `best-efforts-card.tsx`, `workout-frequency.tsx`, `dashboard/widgets.tsx`, `trends-view.tsx`, `compare-view.tsx`, `workout-dialog.tsx`, `activities-explorer.tsx`. Delete the explorer's local UTC `rangeStart`.
 - **Tests:** unit tests for the new query functions on `createDb(":memory:")`. Review Focus item 5: a range for `today = "2026-03-01"` with a 7-day window starts on `"2026-02-23"`, whatever the process TZ.
 
-### T6. Forms with react-hook-form (optional, `chore/refactor-t6-forms`)
+### T6. Forms with react-hook-form (optional, branch `refactor`)
 
 - `npm i react-hook-form @hookform/resolvers`. Add the shadcn form/field component with `npx shadcn add`.
 - Convert one form per commit, each using its contract schema with `zodResolver`. Field errors appear under the field instead of only disabling the button. The order: `goal-dialog`, `injury-card` (injury and pain dialogs, which drop the hand-written copy of the `painInput` refine), `workout-dialog`, `new-plan-view`, `build-plan-form`, `annotations` (note, padel), `fitness-card` (VDOT 25 to 85 from `settings-schema`).
