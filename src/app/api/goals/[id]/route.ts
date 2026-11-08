@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { notFound, readBody, routeId } from "@/lib/http";
+import { notFound, readBody, routeId } from "@/app/api/_lib/http";
 import { deleteGoal, getGoal, updateGoal } from "@/lib/queries/plans";
 import { goalPatch } from "@/lib/training/plan-schemas";
 

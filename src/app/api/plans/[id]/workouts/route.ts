@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
-import { badRequest, DATE_RE, notFound, readBody, routeId } from "@/lib/http";
+import { badRequest, notFound, readBody, routeId } from "@/app/api/_lib/http";
+import { DATE_RE } from "@/lib/dates";
 import { activityExists } from "@/lib/queries/annotations";
 import { resolveWorkout } from "@/lib/queries/planning";
 import { createWorkout, getPlan, listWorkouts } from "@/lib/queries/plans";

@@ -1,4 +1,4 @@
-import { readBody } from "@/lib/http";
+import { readBody } from "@/app/api/_lib/http";
 import { createGoal, listGoals } from "@/lib/queries/plans";
 import { goalInput } from "@/lib/training/plan-schemas";
 

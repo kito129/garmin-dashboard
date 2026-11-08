@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { badRequest } from "@/lib/http";
+import { badRequest } from "@/app/api/_lib/http";
 import { deleteSetting, getSetting, setSetting } from "@/lib/queries/settings";
 import { isSettingKey, parseSetting } from "@/lib/settings-schema";
 

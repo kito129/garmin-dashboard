@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { notFound, readBody, routeId } from "@/lib/http";
+import { notFound, readBody, routeId } from "@/app/api/_lib/http";
 import { deleteInjury, getInjury, updateInjury } from "@/lib/queries/injuries";
 import { injuryPatch } from "@/lib/training/injury-schemas";
 

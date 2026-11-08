@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import type { GenerationState } from "@/lib/ai/plan-generator";
-import { notFound, routeId } from "@/lib/http";
+import { notFound, routeId } from "@/app/api/_lib/http";
 import { cancelAiJob } from "@/lib/jobs/ai-job";
 import { getPlan, updatePlan } from "@/lib/queries/plans";
 

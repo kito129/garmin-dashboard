@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { badRequest, notFound } from "@/lib/http";
+import { badRequest, notFound } from "@/app/api/_lib/http";
 import { activityExists, MAX_NOTE_LENGTH, saveNote } from "@/lib/queries/annotations";
 
 export async function PUT(request: NextRequest, ctx: RouteContext<"/api/activities/[id]/note">) {

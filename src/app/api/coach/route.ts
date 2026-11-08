@@ -1,4 +1,4 @@
-import { notFound } from "@/lib/http";
+import { notFound } from "@/app/api/_lib/http";
 import { activityExists } from "@/lib/queries/annotations";
 import { createThread, listThreads } from "@/lib/queries/coach";
 

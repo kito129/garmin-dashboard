@@ -2,10 +2,9 @@ import { createUIMessageStreamResponse, type UIMessage } from "ai";
 import type { NextRequest } from "next/server";
 import { incomingMessage, streamCoachReply } from "@/lib/ai/chat";
 import { aiConfig } from "@/lib/ai/config";
-import { aiErrorResponse } from "@/lib/ai/errors";
 import { prepareModel } from "@/lib/ai/provider";
 import { todayLocal } from "@/lib/dates";
-import { badRequest, notFound } from "@/lib/http";
+import { aiErrorResponse, badRequest, notFound } from "@/app/api/_lib/http";
 import { getThread } from "@/lib/queries/coach";
 
 // The browser sends only the new question ({ message }); the history is read from the database.

@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { threadKey } from "@/lib/ai/chat";
 import { abortRun, isRunning } from "@/lib/ai/inflight";
-import { badRequest, notFound } from "@/lib/http";
+import { badRequest, notFound } from "@/app/api/_lib/http";
 import { deleteThread, getThread, renameThread } from "@/lib/queries/coach";
 
 export async function GET(_request: NextRequest, ctx: RouteContext<"/api/coach/[id]">) {

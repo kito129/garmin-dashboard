@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { notFound, routeId } from "@/lib/http";
+import { notFound, routeId } from "@/app/api/_lib/http";
 import { activatePlan } from "@/lib/queries/plans";
 
 // Makes this the active plan; the one active before is archived.

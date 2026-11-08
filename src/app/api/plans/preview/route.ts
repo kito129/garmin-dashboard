@@ -1,4 +1,4 @@
-import { notFound, readBody } from "@/lib/http";
+import { notFound, readBody } from "@/app/api/_lib/http";
 import { previewPlan } from "@/lib/queries/plan-builder";
 import { getGoal } from "@/lib/queries/plans";
 import { buildInput } from "@/lib/training/build-schemas";

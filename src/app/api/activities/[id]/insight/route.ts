@@ -1,10 +1,9 @@
 import { createUIMessageStreamResponse } from "ai";
 import type { NextRequest } from "next/server";
 import { aiConfig } from "@/lib/ai/config";
-import { aiErrorResponse } from "@/lib/ai/errors";
 import { activityInsightState, streamActivityFeedback } from "@/lib/ai/feedback";
 import { prepareModel } from "@/lib/ai/provider";
-import { notFound } from "@/lib/http";
+import { aiErrorResponse, notFound } from "@/app/api/_lib/http";
 import { listActivities } from "@/lib/queries/activities";
 import { getActivityDetail } from "@/lib/queries/activity-detail";
 import { deleteInsight } from "@/lib/queries/insights";

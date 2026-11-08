@@ -1,8 +1,8 @@
 import type { NextRequest } from "next/server";
-import { todayLocal } from "@/lib/dates";
-import { badRequest, DATE_RE, notFound, routeId } from "@/lib/http";
+import { badRequest, notFound, routeId } from "@/app/api/_lib/http";
 import { planWeek } from "@/lib/queries/planning";
 import { getPlan } from "@/lib/queries/plans";
+import { DATE_RE, todayLocal } from "@/lib/dates";
 
 // One Monday-to-Sunday week: planned workouts with the activity that fulfilled each, unplanned
 // activities and totals. `today` comes from the browser so "missed" follows its calendar day.

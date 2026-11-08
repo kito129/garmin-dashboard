@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
-import { todayLocal } from "@/lib/dates";
-import { badRequest, DATE_RE, notFound, routeId } from "@/lib/http";
+import { badRequest, notFound, routeId } from "@/app/api/_lib/http";
 import { goalComparison } from "@/lib/queries/goal-reference";
+import { DATE_RE, todayLocal } from "@/lib/dates";
 
 // A goal against the race it is measured by. `today` comes from the browser, as for the plan week.
 export async function GET(request: NextRequest, ctx: RouteContext<"/api/goals/[id]/comparison">) {

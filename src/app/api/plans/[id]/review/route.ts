@@ -1,10 +1,9 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { aiErrorResponse } from "@/lib/ai/errors";
 import { reviewState, startReview } from "@/lib/ai/review";
-import { todayLocal } from "@/lib/dates";
-import { badRequest, busy, DATE_RE, notFound, readBody, routeId } from "@/lib/http";
+import { aiErrorResponse, badRequest, busy, notFound, readBody, routeId } from "@/app/api/_lib/http";
 import { getPlan } from "@/lib/queries/plans";
+import { DATE_RE, todayLocal } from "@/lib/dates";
 
 // The coach's review of one week (any date in it), with its proposals for the next week.
 export async function GET(request: NextRequest, ctx: RouteContext<"/api/plans/[id]/review">) {

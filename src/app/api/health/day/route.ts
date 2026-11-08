@@ -1,5 +1,6 @@
 import { GarminApiError, garmin, unwrap } from "@/lib/garmin/client";
-import { badRequest, DATE_RE } from "@/lib/http";
+import { badRequest } from "@/app/api/_lib/http";
+import { DATE_RE } from "@/lib/dates";
 
 // Intraday data for one day, read live from Garmin (it is only needed when someone opens a day).
 export async function GET(request: Request) {

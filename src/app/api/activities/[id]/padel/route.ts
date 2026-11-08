@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { badRequest, notFound } from "@/lib/http";
+import { badRequest, notFound } from "@/app/api/_lib/http";
 import { validateMatch } from "@/lib/metrics/padel";
 import { activityExists, deletePadel, MAX_NAME_LENGTH, savePadel } from "@/lib/queries/annotations";
 

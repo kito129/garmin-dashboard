@@ -1,8 +1,8 @@
 import type { NextRequest } from "next/server";
-import { todayLocal } from "@/lib/dates";
-import { badRequest, DATE_RE, readBody } from "@/lib/http";
+import { badRequest, readBody } from "@/app/api/_lib/http";
 import { createInjury, injuryOverview } from "@/lib/queries/injuries";
 import { injuryInput } from "@/lib/training/injury-schemas";
+import { DATE_RE, todayLocal } from "@/lib/dates";
 
 // Injuries with their pain logs and the risk signals. `today` comes from the browser.
 export async function GET(request: NextRequest) {

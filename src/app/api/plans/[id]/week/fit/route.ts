@@ -1,11 +1,11 @@
 import { zipSync } from "fflate";
 import type { NextRequest } from "next/server";
-import { addDays } from "@/lib/dates";
-import { badRequest, DATE_RE, download, notFound, routeId } from "@/lib/http";
+import { badRequest, download, notFound, routeId } from "@/app/api/_lib/http";
 import { periodStart } from "@/lib/metrics/load";
 import { planIsTrail } from "@/lib/queries/plan-builder";
 import { getPlan, listWorkouts } from "@/lib/queries/plans";
 import { encodeWorkout, workoutFileName } from "@/lib/training/fit-export";
+import { addDays, DATE_RE } from "@/lib/dates";
 
 // Every workout of a week that a watch can follow, as one zip of FIT files for GARMIN/NewFiles.
 export async function GET(request: NextRequest, ctx: RouteContext<"/api/plans/[id]/week/fit">) {

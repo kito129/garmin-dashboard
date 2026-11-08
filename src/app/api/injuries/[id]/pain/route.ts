@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { activityExists } from "@/lib/queries/annotations";
 import { addPain, getInjury } from "@/lib/queries/injuries";
-import { notFound, readBody, routeId } from "@/lib/http";
+import { notFound, readBody, routeId } from "@/app/api/_lib/http";
 import { painInput } from "@/lib/training/injury-schemas";
 
 // Logs pain for an injury: during the activity and the morning after, 0-10.

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { notFound, readBody } from "@/lib/http";
+import { notFound, readBody } from "@/app/api/_lib/http";
 import { planningOverview } from "@/lib/queries/planning";
 import { activatePlan, createPlan, getGoal } from "@/lib/queries/plans";
 import { planInput } from "@/lib/training/plan-schemas";

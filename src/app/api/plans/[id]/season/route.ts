@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { notFound, readBody, routeId } from "@/lib/http";
+import { notFound, readBody, routeId } from "@/app/api/_lib/http";
 import { convertToSeason } from "@/lib/queries/plan-builder";
 import { getGoal, getPlan } from "@/lib/queries/plans";
 

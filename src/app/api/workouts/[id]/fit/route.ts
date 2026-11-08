@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { download, notFound, routeId } from "@/lib/http";
+import { download, notFound, routeId } from "@/app/api/_lib/http";
 import { planIsTrail } from "@/lib/queries/plan-builder";
 import { getPlan, getWorkout } from "@/lib/queries/plans";
 import { encodeWorkout, workoutFileName } from "@/lib/training/fit-export";

@@ -77,10 +77,3 @@ export function describeAiError(error: unknown, model?: string): AiErrorInfo {
   }
   return { code: "unknown", message };
 }
-
-// Preflight failures are answered as JSON before any stream starts.
-export function aiErrorResponse(error: unknown, model?: string): Response {
-  const info = describeAiError(error, model);
-  const status = info.code === "busy" ? 409 : info.code === "unknown" ? 502 : 503;
-  return Response.json({ error: info.message, code: info.code, hint: info.hint }, { status });
-}

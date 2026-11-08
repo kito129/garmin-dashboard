@@ -1,6 +1,5 @@
-import { aiErrorResponse } from "@/lib/ai/errors";
 import { startPlanGeneration } from "@/lib/ai/plan-generator";
-import { busy, notFound, readBody } from "@/lib/http";
+import { aiErrorResponse, busy, notFound, readBody } from "@/app/api/_lib/http";
 import { createBuiltPlan, fillPlanFromTemplate } from "@/lib/queries/plan-builder";
 import { activatePlan, getGoal, getPlan } from "@/lib/queries/plans";
 import { buildRequest } from "@/lib/training/build-schemas";

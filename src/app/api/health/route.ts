@@ -1,5 +1,6 @@
 import { format, subDays } from "date-fns";
-import { badRequest, DATE_RE } from "@/lib/http";
+import { badRequest } from "@/app/api/_lib/http";
+import { DATE_RE } from "@/lib/dates";
 import { healthRange } from "@/lib/queries/health";
 
 export async function GET(request: Request) {

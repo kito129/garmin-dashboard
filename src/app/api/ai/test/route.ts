@@ -1,6 +1,6 @@
 import { generateText } from "ai";
 import { aiConfig } from "@/lib/ai/config";
-import { aiErrorResponse } from "@/lib/ai/errors";
+import { aiErrorResponse } from "@/app/api/_lib/http";
 import { prepareModel } from "@/lib/ai/provider";
 
 // A short round trip through the configured model. The first call after a while also measures

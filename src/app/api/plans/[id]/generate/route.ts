@@ -1,8 +1,7 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { aiErrorResponse } from "@/lib/ai/errors";
 import { startPlanGeneration } from "@/lib/ai/plan-generator";
-import { busy, notFound, readBody, routeId } from "@/lib/http";
+import { aiErrorResponse, busy, notFound, readBody, routeId } from "@/app/api/_lib/http";
 import { fillPlanFromTemplate } from "@/lib/queries/plan-builder";
 import { getPlan } from "@/lib/queries/plans";
 

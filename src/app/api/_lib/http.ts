@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import { describeAiError } from "@/lib/ai/errors";
 
 // Reads a JSON body and checks it against a schema. On failure, returns the 400 response to send.
 export async function readBody<S extends z.ZodType>(
@@ -12,8 +13,6 @@ export async function readBody<S extends z.ZodType>(
   const where = issue?.path.length ? `${issue.path.join(".")}: ` : "";
   return { response: Response.json({ error: `${where}${issue?.message ?? "Invalid request"}` }, { status: 400 }) };
 }
-
-export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export const badRequest = (error: string) => Response.json({ error }, { status: 400 });
 
@@ -39,3 +38,10 @@ export const download = (body: Uint8Array | string, name: string, type: string) 
       "Cache-Control": "no-store",
     },
   });
+
+// Preflight failures are answered as JSON before any stream starts.
+export function aiErrorResponse(error: unknown, model?: string): Response {
+  const info = describeAiError(error, model);
+  const status = info.code === "busy" ? 409 : info.code === "unknown" ? 502 : 503;
+  return Response.json({ error: info.message, code: info.code, hint: info.hint }, { status });
+}

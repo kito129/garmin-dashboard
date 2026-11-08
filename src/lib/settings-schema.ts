@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AI_LANGUAGES } from "./ai/languages";
+import { DATE_RE } from "./dates";
 
 // Every key the settings API accepts, with the shape its value must have. The dashboard layout
 // is sanitised by the client when it is read, so any JSON is stored as is.
@@ -13,7 +14,7 @@ export const SETTING_SCHEMAS = {
   "training.vdot": z.object({
     value: z.number().min(25).max(85),
     note: z.string().trim().max(200).nullish(),
-    setAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    setAt: z.string().regex(DATE_RE),
   }),
 } satisfies Record<string, z.ZodType>;
 
