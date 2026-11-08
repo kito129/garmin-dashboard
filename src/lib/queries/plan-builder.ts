@@ -176,6 +176,54 @@ export function convertToSeason(planId: number, goalIds: number[], db: Db = getD
   return getPlan(planId, db)!;
 }
 
+// Changes the training model or its numbers from a week on: the plan is rebuilt from its start with
+// the new numbers, so the phases stay where they were, and only the weeks from `fromDate` on are
+// replaced (and refilled from templates, keeping what you wrote or edited).
+export function retunePlan(
+  planId: number,
+  fromDate: string,
+  change: Pick<PlanInputs, "model" | "params">,
+  db: Db = getDb(),
+  today = todayLocal(),
+): Plan {
+  const plan = getPlan(planId, db);
+  if (!plan?.skeleton) throw new Error("Only a generated plan can be retuned");
+  const old = plan.skeleton as PlanSkeleton;
+  const prev = plan.inputs as PlanInputs;
+  const inputs: PlanInputs = {
+    ...prev,
+    model: change.model ?? prev.model,
+    params: { ...prev.params, ...change.params },
+  };
+  const fromWeek = periodStart(fromDate, "week");
+  const fitness = currentFitness(today, db);
+  const injured = Boolean(currentInjury(db));
+  let fresh: PlanSkeleton;
+  if (inputs.goalIds?.length) {
+    fresh = buildSeason({
+      goals: seasonGoals(inputs.goalIds, db),
+      startDate: plan.startDate,
+      inputs,
+      fitness,
+      injured,
+    });
+  } else {
+    const goal = planGoalOf(plan.goalId ? getGoal(plan.goalId, db) : null);
+    const model = modelFor(inputs.model, goalKind(goal), { injured });
+    const params = resolveParams(model, inputs.params);
+    fresh = buildSkeleton({ goal, startDate: plan.startDate, endDate: plan.endDate, inputs, fitness, model, params });
+  }
+  const later = fresh.weeks.filter((w) => w.weekStart >= fromWeek);
+  const weeks = [...old.weeks.filter((w) => w.weekStart < fromWeek), ...later].map((w, i) => ({ ...w, index: i + 1 }));
+  updatePlan(planId, { inputs, skeleton: { ...old, weeks } }, db);
+  fillPlanFromTemplate(
+    planId,
+    db,
+    later.map((w) => w.weekStart),
+  );
+  return getPlan(planId, db)!;
+}
+
 // Everything needed to (re)build one week of a generated plan.
 export function weekContext(plan: Plan, weekStart: string, db: Db = getDb()) {
   const skeleton = plan.skeleton as PlanSkeleton;

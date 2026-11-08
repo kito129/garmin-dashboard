@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import { createDb } from "../db";
 import type { PlanInputs } from "../training/plan-schemas";
 import type { PlanSkeleton } from "../training/skeleton";
-import { convertToSeason, createBuiltPlan, fillPlanFromTemplate, fillWeekFromTemplate } from "./plan-builder";
+import {
+  convertToSeason,
+  createBuiltPlan,
+  retunePlan,
+  fillPlanFromTemplate,
+  fillWeekFromTemplate,
+} from "./plan-builder";
 import { createGoal, createWorkout, getPlan, listWorkouts, updateWorkout } from "./plans";
 
 const inputs: PlanInputs = {
@@ -260,5 +266,32 @@ describe("plan builder", () => {
     expect(long.rationale!.purpose).toMatch(/Lake 10K/);
     const padel = listWorkouts(plan.id, {}, db).find((w) => w.title === "Padel")!;
     expect(padel.rationale!.purpose).toMatch(/fixed commitment/);
+  });
+
+  it("retunes a plan from a week on: the earlier weeks stay, the later ones follow the new model", () => {
+    const db = createDb(":memory:");
+    const goal = createGoal(
+      { name: "Half", sport: "running", eventDate: "2027-04-11", distanceM: 21_100, priority: "A" },
+      db,
+    );
+    const plan = createBuiltPlan(
+      { name: "Half", goalId: goal.id, startDate: "2027-01-04", endDate: "2027-04-11", inputs },
+      "template",
+      db,
+    );
+    fillPlanFromTemplate(plan.id, db);
+    const before = (getPlan(plan.id, db)!.skeleton as PlanSkeleton).weeks;
+    const earlyIds = listWorkouts(plan.id, { to: "2027-01-31" }, db).map((w) => w.id);
+
+    const tuned = retunePlan(plan.id, "2027-02-01", { model: "return" }, db, "2027-01-28");
+    const weeks = (tuned.skeleton as PlanSkeleton).weeks;
+    expect(weeks.map((w) => w.phase)).toEqual(before.map((w) => w.phase)); // the phases stay
+    expect(weeks.filter((w) => w.weekStart < "2027-02-01").every((w) => !w.model)).toBe(true);
+    expect(weeks.filter((w) => w.weekStart >= "2027-02-01").every((w) => w.model === "return")).toBe(true);
+    expect((tuned.inputs as PlanInputs).model).toBe("return");
+    expect(listWorkouts(plan.id, { to: "2027-01-31" }, db).map((w) => w.id)).toEqual(earlyIds);
+    // Return to running has no quality before the peak.
+    const later = listWorkouts(plan.id, { from: "2027-02-01", to: "2027-02-28" }, db);
+    expect(later.some((w) => w.spec?.work)).toBe(false);
   });
 });

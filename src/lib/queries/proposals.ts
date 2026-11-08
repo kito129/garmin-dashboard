@@ -4,9 +4,11 @@ import { todayLocal } from "../dates";
 import { getDb, type Db } from "../db";
 import { type PlanProposalRow, planProposals, plannedWorkouts } from "../db/schema";
 import { DEFAULT_INTENSITY, expandSpec, type WorkoutSpec } from "../training/workout";
-import type { ProposalOp } from "../training/proposals";
+import { MODEL_LABEL } from "../training/plan-params";
+import { type ProposalOp, workoutIdsOf } from "../training/proposals";
+import type { WorkoutRationale } from "../training/rationale";
 import { currentFitness } from "./fitness";
-import { planZones } from "./plan-builder";
+import { planZones, retunePlan } from "./plan-builder";
 import { getPlan, getWorkout, listWorkouts, type PlannedWorkout, touchPlan } from "./plans";
 
 export type Proposal = Omit<PlanProposalRow, "changes"> & { changes: ProposalOp[] };
@@ -77,6 +79,10 @@ export function describeChanges(changes: ProposalOp[], db: Db = getDb()): string
         return `Swap ${name(c.a)} ↔ ${name(c.b)}`;
       case "add":
         return `Add ${day(c.date)}: ${c.title} (${c.min} min${c.work ? `, ${c.work.reps}× ${c.work.min ?? c.work.km}${c.work.min ? " min" : " km"} @ ${c.work.zone}` : ""})`;
+      case "setParams": {
+        const params = Object.entries(c.params ?? {}).map(([k, v]) => `${k} ${v}`);
+        return `From ${day(c.fromDate)}: ${[c.model && `${MODEL_LABEL[c.model]} model`, ...params].filter(Boolean).join(", ") || "same model"}`;
+      }
       case "update": {
         const parts = [
           c.title && `“${c.title}”`,
@@ -107,6 +113,11 @@ export function applyProposal(id: number, db: Db = getDb(), today = todayLocal()
   const fitness = currentFitness(today, db);
   const zones = planZones(getPlan(proposal.planId, db), fitness, db);
   const result: ApplyResult = { applied: 0, skipped: [] };
+  // Changes of model rebuild weeks, so they run after the workout changes.
+  const retunes: Extract<ProposalOp, { op: "setParams" }>[] = [];
+  const by: WorkoutRationale["by"] = proposal.origin === "review" ? "review" : "ai";
+  const because = (why: string | undefined, current: WorkoutRationale | null): WorkoutRationale | null | undefined =>
+    why ? { ...(current ?? { purpose: "Changed by the coach.", metrics: {} }), text: why, by } : undefined;
 
   db.transaction((tx) => {
     const usable = (workoutId: number): PlannedWorkout | string => {
@@ -125,6 +136,12 @@ export function applyProposal(id: number, db: Db = getDb(), today = todayLocal()
 
     proposal.changes.forEach((c, i) => {
       const skip = (reason: string) => result.skipped.push({ change: lines[i], reason });
+      if (c.op === "setParams") {
+        if (c.fromDate < today) return skip("the date is in the past");
+        retunes.push(c);
+        result.applied++;
+        return;
+      }
       if (c.op === "add") {
         if (c.date < today) return skip("the date is in the past");
         const spec: WorkoutSpec = { sport: c.sport, kind: c.kind, min: c.min, ...(c.work ? { work: c.work } : {}) };
@@ -141,6 +158,7 @@ export function applyProposal(id: number, db: Db = getDb(), today = todayLocal()
             intensity: c.intensity ?? (c.work ? "high" : (DEFAULT_INTENSITY[c.kind] ?? "low")),
             source: "ai",
             edited: true,
+            rationale: because(c.why, null) ?? null,
             createdAt: Date.now(),
             updatedAt: Date.now(),
           })
@@ -185,12 +203,14 @@ export function applyProposal(id: number, db: Db = getDb(), today = todayLocal()
           spec,
           steps: expandSpec(spec, zones),
           durationS: spec.min * 60,
+          ...(c.why ? { rationale: because(c.why, w.rationale) } : {}),
         });
       }
       result.applied++;
     });
     tx.update(planProposals).set({ status: "applied", resolvedAt: Date.now() }).where(eq(planProposals.id, id)).run();
   });
+  for (const r of retunes) retunePlan(proposal.planId, r.fromDate, { model: r.model, params: r.params }, db, today);
   touchPlan(proposal.planId, db);
   return result;
 }
@@ -205,7 +225,5 @@ export function dismissProposal(id: number, db: Db = getDb()): boolean {
 // The workouts a change refers to must belong to the plan (checked when the coach proposes it).
 export function unknownWorkouts(planId: number, changes: ProposalOp[], db: Db = getDb()): number[] {
   const ids = new Set(listWorkouts(planId, {}, db).map((w) => w.id));
-  return changes
-    .flatMap((c) => (c.op === "swap" ? [c.a, c.b] : c.op === "add" ? [] : [c.workoutId]))
-    .filter((id) => !ids.has(id));
+  return changes.flatMap(workoutIdsOf).filter((id) => !ids.has(id));
 }

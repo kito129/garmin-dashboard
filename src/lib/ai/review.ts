@@ -10,7 +10,7 @@ import { healthRange } from "../queries/health";
 import { getInsight, saveInsight } from "../queries/insights";
 import { planWeek } from "../queries/planning";
 import { createProposal, listProposals, type ProposalView, proposalView, unknownWorkouts } from "../queries/proposals";
-import { proposalOp } from "../training/proposals";
+import { proposalOp, workoutIdsOf } from "../training/proposals";
 import { readinessFlags, weekForReview } from "../training/review";
 import { SPEC_ZONES } from "../training/workout";
 import { aiConfig } from "./config";
@@ -164,7 +164,7 @@ export async function runReview(
       const parsed = proposalOp.safeParse(c);
       return parsed.success ? [parsed.data] : [];
     });
-    const touches = changes.flatMap((c) => (c.op === "swap" ? [c.a, c.b] : c.op === "add" ? [] : [c.workoutId]));
+    const touches = changes.flatMap(workoutIdsOf);
     if (!changes.length || touches.some((id) => !nextIds.has(id)) || unknownWorkouts(planId, changes, db).length)
       continue;
     createProposal({ planId, origin: "review", summary: p.summary, changes, weekStart: week.weekStart }, db);

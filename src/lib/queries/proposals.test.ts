@@ -121,3 +121,67 @@ describe("proposals", () => {
     ).toEqual([999, 998]);
   });
 });
+
+describe("the reviewer's own changes", () => {
+  it("keeps the reason for a changed or added session as its rationale", () => {
+    const db = createDb(":memory:");
+    const plan = createPlan({ name: "Base", startDate: "2026-10-26", endDate: "2026-12-20" }, db);
+    const run = createWorkout(
+      plan.id,
+      {
+        date: "2026-11-03",
+        sport: "running",
+        kind: "easy",
+        title: "Easy run",
+        durationS: 2700,
+        intensity: "low",
+        fixed: false,
+        status: "planned",
+      },
+      db,
+    );
+    const p = createProposal(
+      {
+        planId: plan.id,
+        origin: "review",
+        summary: "Less after a hard week",
+        changes: [
+          { op: "update", workoutId: run.id, min: 30, why: "HRV is low: keep it short" },
+          {
+            op: "add",
+            date: "2026-11-05",
+            sport: "mindbody",
+            kind: "mobility",
+            min: 20,
+            title: "Mobility",
+            why: "Easy day for the knee",
+          },
+        ],
+      },
+      db,
+    );
+    expect(applyProposal(p.id, db, "2026-11-02")!.applied).toBe(2);
+    expect(getWorkout(run.id, db)!.rationale).toMatchObject({ text: "HRV is low: keep it short", by: "review" });
+    expect(listWorkouts(plan.id, {}, db).find((w) => w.title === "Mobility")!.rationale).toMatchObject({
+      text: "Easy day for the knee",
+    });
+  });
+
+  it("describes a change of model and refuses one dated in the past", () => {
+    const db = createDb(":memory:");
+    const plan = createPlan({ name: "Base", startDate: "2026-10-26", endDate: "2026-12-20" }, db);
+    expect(
+      describeChanges([{ op: "setParams", fromDate: "2026-11-09", model: "return", params: { growth: 1.05 } }], db),
+    ).toEqual(["From Mon 9 Nov: Return to running model, growth 1.05"]);
+    const p = createProposal(
+      {
+        planId: plan.id,
+        origin: "review",
+        summary: "x",
+        changes: [{ op: "setParams", fromDate: "2026-10-26", model: "return" }],
+      },
+      db,
+    );
+    expect(applyProposal(p.id, db, "2026-11-02")!.skipped).toHaveLength(1);
+  });
+});
