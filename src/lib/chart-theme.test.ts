@@ -62,7 +62,7 @@ describe.each(modes)("%s palette", (_mode, p) => {
   // Everything that is not part of a ramp is a single mark on the card.
   const rampVars = new Set(
     Object.entries(vars)
-      .filter(([name]) => /^--(stress|phase|intensity|heatmap-ramp)-/.test(name))
+      .filter(([name]) => /^--(stress|phase|intensity|heatmap-ramp|route-ramp)-/.test(name))
       .map(([name]) => name),
   );
 
@@ -82,6 +82,21 @@ describe.each(modes)("%s palette", (_mode, p) => {
 
   it.each(Object.entries(ramps).filter(([name]) => name !== "heatmap"))("keeps every %s stop visible against the card", (_name, ramp) => {
     for (const stop of ramp) expect(Math.abs(luminance(stop) - luminance(p.surface))).toBeGreaterThan(0.12);
+  });
+
+  // The route ramp sits on a map, not on the card: it always climbs from dark to bright, so a high
+  // value reads as hot on either basemap.
+  it("runs the route ramp from dark to bright with distinct stops", () => {
+    const lum = p.route.ramp.map(luminance);
+    expect(lum).toEqual([...lum].sort((a, b) => a - b));
+    expect(new Set(p.route.ramp).size).toBe(p.route.ramp.length);
+  });
+
+  it("sets the route casing apart from the end of the ramp that matches the basemap", () => {
+    const dark = p.surface !== "#ffffff";
+    // A light basemap swallows the bright end, a dark one the dark end.
+    const swallowed = dark ? p.route.ramp[0] : p.route.ramp.at(-1)!;
+    expect(contrast(p.route.casing, swallowed)).toBeGreaterThanOrEqual(3);
   });
 
   it("keeps the whole calendar ramp apart from an empty day", () => {

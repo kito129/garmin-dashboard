@@ -20,8 +20,23 @@ export type ChartPalette = {
   tooltipBg: string;
   tooltipBorder: string;
   sport: Record<Sport, string>;
-  // Activity stream metrics; each gets its own panel, so these never share a plot.
-  metric: { hr: string; speed: string; power: string; cadence: string; alt: string };
+  // Activity stream metrics; each gets its own panel, so these never share a plot. vo, gct, vr and
+  // stride are the running dynamics: vertical oscillation, ground contact time, vertical ratio, step length.
+  metric: {
+    hr: string;
+    speed: string;
+    power: string;
+    cadence: string;
+    alt: string;
+    vo: string;
+    gct: string;
+    vr: string;
+    stride: string;
+  };
+  // The route map colored by a metric: one continuous ramp, low -> high, dark -> bright in both modes
+  // (the basemap is light or dark, not the card), with a casing under the line that sets apart the
+  // stops the basemap would swallow.
+  route: { ramp: [string, string, string, string, string]; casing: string };
   // Metrics of the Health page (heart rate is `metric.hr` there too).
   health: { hrv: string; hrvAvg: string; spo2: string; respiration: string; battery: string; steps: string; weight: string };
   // Fitness, fatigue and form of the training load model.
@@ -82,6 +97,14 @@ function build(mode: Mode): ChartPalette {
       power: mark("deepPurple"),
       cadence: mark("pink"),
       alt: mark("green"),
+      vo: mark("teal"),
+      gct: mark("amber"),
+      vr: mark("indigo"),
+      stride: mark("lightGreen"),
+    },
+    route: {
+      ramp: [swatch.deepPurple[800], swatch.purple[600], swatch.deepOrange[600], swatch.orange[400], swatch.amber[400]],
+      casing: dark ? "#f0efec" : "#2c2c2a",
     },
     health: {
       hrv: mark("indigo"),
