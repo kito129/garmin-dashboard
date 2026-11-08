@@ -33,10 +33,12 @@ export function SyncStatusButton() {
   const sync = useMutation({
     mutationFn: () => fetchJson<SyncStatus>("/api/sync", { method: "POST" }),
     onSuccess: (status) => queryClient.setQueryData(SYNC_QUERY_KEY, status),
-    onError: (error) =>
-      error instanceof ApiError && error.code === "busy"
-        ? toast.info("A sync is already running")
-        : toast.error(`Sync failed to start: ${error.message}`),
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === "busy") {
+        toast.info("A sync is already running");
+        void queryClient.invalidateQueries({ queryKey: SYNC_QUERY_KEY });
+      } else toast.error(`Sync failed to start: ${error.message}`);
+    },
   });
 
   // When a sync finishes, report it and refresh every view that reads synced data.

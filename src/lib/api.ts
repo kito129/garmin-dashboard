@@ -23,7 +23,7 @@ export async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> 
   return body as T;
 }
 
-// Like fetchJson, but a 409 is not an error: the body still says why nothing started (sync already running).
+// Kept only for the dashboard layout save and reset until T3 removes it; use fetchJson elsewhere.
 export async function sendJson<T>(url: string, method: "POST" | "PUT" | "DELETE", body?: unknown): Promise<T> {
   const res = await fetch(url, {
     method,

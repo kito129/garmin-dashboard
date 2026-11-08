@@ -102,10 +102,12 @@ function StatusCards({ data }: { data: Status }) {
       queryClient.setQueryData(SYNC_QUERY_KEY, status);
       toast("Sync started");
     },
-    onError: (error) =>
-      error instanceof ApiError && error.code === "busy"
-        ? toast.info("A sync is already running")
-        : toast.error(error.message),
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === "busy") {
+        toast.info("A sync is already running");
+        void queryClient.invalidateQueries({ queryKey: SYNC_QUERY_KEY });
+      } else toast.error(error.message);
+    },
   });
   const { garmin, sync: status, health, storage } = data;
   const last = status.last;
