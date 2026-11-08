@@ -57,10 +57,32 @@ const STRUCTURED: Sport[] = ["running", "cycling", "swimming"];
 // How far from the planned day an activity can be picked as "done as".
 const LINK_WINDOW_DAYS = 14;
 
-// How well the session went, part by part, with what cost it points.
+// Why the session is there, and the numbers it was decided from.
+function WhyThisSession({ rationale }: { rationale: NonNullable<PlannedWorkout["rationale"]> }) {
+  return (
+    <div className="grid gap-1.5 rounded-md border p-3 text-sm sm:col-span-2">
+      <span className="font-medium">Why this session</span>
+      <span>{rationale.purpose}</span>
+      {rationale.text && (
+        <span className="text-muted-foreground">
+          {rationale.by === "review" ? "Weekly review" : "AI coach"}: {rationale.text}
+        </span>
+      )}
+      <span className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+        {Object.entries(rationale.metrics).map(([name, value]) => (
+          <span key={name}>
+            {name} <b className="text-foreground">{value}</b>
+          </span>
+        ))}
+      </span>
+    </div>
+  );
+}
+
 // What the week payload says about how a workout went.
 type WorkoutOutcome = Partial<Pick<WeekWorkout, "execution" | "match" | "substitute">>;
 
+// How well the session went, part by part, with what cost it points.
 function ExecutionBreakdown({ w }: { w: WorkoutOutcome }) {
   const e = w.execution;
   if (!e || !w.match) return null;
@@ -440,6 +462,7 @@ export function WorkoutDialog({
             <Switch size="sm" checked={form.fixed} onCheckedChange={(fixed) => set({ fixed })} />
             Fixed commitment (e.g. a padel match): generated plans plan around it
           </label>
+          {workout?.rationale && <WhyThisSession rationale={workout.rationale} />}
           {workout && <ExecutionBreakdown w={workout} />}
           {workout && linkable.length > 0 && (
             <div className="grid gap-1.5 sm:col-span-2">

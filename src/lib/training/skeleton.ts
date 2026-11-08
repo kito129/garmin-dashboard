@@ -56,6 +56,8 @@ export type SkeletonWeek = {
   goal?: WeekGoal;
   // The training model the week was built with (plan-params.ts); absent means classic.
   model?: ModelId;
+  // The AI coach's one sentence on the week's focus.
+  note?: string;
   targets: WeekTargets;
   gen: "pending" | "ai" | "template" | "manual";
   violations?: string[];

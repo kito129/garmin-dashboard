@@ -60,6 +60,7 @@ function WorkoutTile({ w, onOpen }: { w: WeekWorkout; onOpen: () => void }) {
     <button
       type="button"
       onClick={onOpen}
+      title={w.rationale?.purpose}
       className={cn(
         "flex w-full flex-col gap-1 rounded-md border bg-card p-2 text-left text-xs transition-colors hover:bg-muted/50",
         w.state === "skipped" && "opacity-60",
@@ -200,6 +201,7 @@ function SkeletonInfo({ planId, week }: { planId: number; week: SkeletonWeek }) 
           </Button>
         </span>
       </div>
+      {week.note && <p className="text-sm text-muted-foreground">{week.note}</p>}
       {week.violations?.map((v) => (
         <p key={v} className="text-xs text-destructive">
           {v}

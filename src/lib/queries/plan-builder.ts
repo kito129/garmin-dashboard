@@ -1,4 +1,4 @@
-import { addDays, todayLocal } from "../dates";
+import { addDays, daysBetween, todayLocal } from "../dates";
 import { getDb, type Db } from "../db";
 import { periodStart, weekdayIndex } from "../metrics/load";
 import { median } from "../metrics/stats";
@@ -15,6 +15,7 @@ import { isEbike, sessionSeconds } from "../training/estimate";
 import type { FixedSession } from "../training/plan-schemas";
 import { currentInjury } from "./injuries";
 import { modelFor, resolveParams } from "../training/plan-params";
+import { type RationaleBase, type WorkoutRationale, workoutRationale } from "../training/rationale";
 import { learnHabits, longRunDay, preferencesFrom, TRACK_WEEKS } from "../training/habits";
 import { runCapMinutes } from "../training/injury-risk";
 import { trainingActivities } from "./training";
@@ -207,7 +208,8 @@ export function weekContext(plan: Plan, weekStart: string, db: Db = getDb()) {
     .reverse()
     .find((w) => sameRace(w) && !w.cutback && !w.recovery && w.phase !== "taper");
   // Set while an injury is active or returning.
-  const injuryRunCapMin = currentInjury(db) ? runCapMinutes(trainingActivities(db), todayLocal()) : null;
+  const injury = currentInjury(db);
+  const injuryRunCapMin = injury ? runCapMinutes(trainingActivities(db), todayLocal()) : null;
   const peakLong = Math.max(
     0,
     ...skeleton.weeks
@@ -253,14 +255,21 @@ export function weekContext(plan: Plan, weekStart: string, db: Db = getDb()) {
       previous && !week.cutback && !week.recovery && week.phase !== "taper" ? longOf(previous.weekStart) || null : null,
     peakLongMin: peakLong || null,
     injuryRunCapMin,
+    injury,
     params,
   };
 }
 
 export type WeekContext = ReturnType<typeof weekContext>;
 
-export function draftToWorkout(d: DraftWorkout, source: "template" | "ai", zones: ZoneContext): NewWorkout {
+export function draftToWorkout(
+  d: DraftWorkout,
+  source: "template" | "ai",
+  zones: ZoneContext,
+  rationale: WorkoutRationale | null = null,
+): NewWorkout {
   return {
+    rationale,
     date: d.date,
     sport: d.sport,
     kind: d.kind,
@@ -290,22 +299,56 @@ export function validateDrafts(drafts: DraftWorkout[], c: WeekContext): Validati
 }
 
 // Saves a week's new workouts and records how it was made (and what is still wrong with it).
+// What a week knows when its sessions are written, for their rationale.
+function rationaleBase(c: WeekContext): RationaleBase {
+  const weeks = c.skeleton.weeks;
+  const raceDate = c.goal?.eventDate ?? null;
+  const injury = c.injury;
+  return {
+    phase: c.week.phase,
+    week: { index: c.week.index, of: weeks.length },
+    race:
+      c.goal && raceDate && raceDate >= c.week.weekStart
+        ? { name: c.goal.name, weeksTo: Math.max(0, Math.round(daysBetween(c.week.weekStart, raceDate) / 7)) }
+        : null,
+    model: c.week.model ?? "classic",
+    lowShare: c.params.lowShare,
+    load: c.fitness.load,
+    hrvStatus: c.fitness.hrv?.status ?? null,
+    injury: injury
+      ? `${injury.side && injury.side !== "both" ? `${injury.side} ` : ""}${injury.area}: ${injury.kind}`
+      : null,
+    runCapMin: c.injuryRunCapMin,
+    longTargetMin: c.week.targets.longMin || null,
+    longClimbM: c.week.targets.longClimbM,
+  };
+}
+
 export function saveWeek(
   c: WeekContext,
   drafts: DraftWorkout[],
   gen: SkeletonWeek["gen"],
   violations: string[],
   db: Db = getDb(),
+  // The AI's one sentence on the week's focus.
+  note: string | null = null,
 ) {
   replaceWeek(
     c.plan.id,
     c.week.weekStart,
-    drafts.map((d) => draftToWorkout(d, gen === "ai" ? "ai" : "template", c.zones)),
+    drafts.map((d) =>
+      draftToWorkout(d, gen === "ai" ? "ai" : "template", c.zones, workoutRationale(d, rationaleBase(c))),
+    ),
     db,
   );
   const fresh = getPlan(c.plan.id, db)!;
   const skeleton = fresh.skeleton as PlanSkeleton;
-  skeleton.weeks[c.index] = { ...skeleton.weeks[c.index], gen, violations: violations.length ? violations : undefined };
+  skeleton.weeks[c.index] = {
+    ...skeleton.weeks[c.index],
+    gen,
+    violations: violations.length ? violations : undefined,
+    note: note ?? undefined,
+  };
   updatePlan(c.plan.id, { skeleton }, db);
 }
 

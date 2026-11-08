@@ -55,6 +55,7 @@ const WEEK_JSON_SCHEMA: JSONSchema7 = {
           kind: { type: "string" },
           min: { type: "integer", minimum: 10, maximum: 300 },
           title: { type: "string" },
+          why: { type: "string" },
           work: {
             type: "object",
             properties: {
@@ -87,6 +88,8 @@ const sessionSchema = z.object({
   kind: z.preprocess(lower, z.string().min(1).max(20)),
   min: z.coerce.number().min(5).max(600).transform(Math.round),
   title: z.string().trim().max(80).catch(""),
+  // One sentence on why the session is there, kept as its rationale.
+  why: z.string().trim().max(300).optional().catch(undefined),
   work: z
     .object({
       reps: z.coerce.number().int().min(1).max(30),
@@ -125,6 +128,7 @@ export function answerToDrafts(answer: WeekAnswer, c: WeekContext): DraftWorkout
       intensity: work ? QUALITY_INTENSITY : (DEFAULT_INTENSITY[s.kind] ?? "low"),
       fixed: false,
       spec,
+      ...(s.why ? { why: s.why } : {}),
     };
   });
 }
@@ -290,7 +294,7 @@ export async function generatePlan(
       if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
       const c = weekContext(getPlan(planId, db)!, weekStart, db);
       const week = await generateWeek(c, prepared, signal, db);
-      saveWeek(c, week.drafts, week.gen, week.violations, db);
+      saveWeek(c, week.drafts, week.gen, week.violations, db, week.note);
       state.done += 1;
       if (week.gen === "template") state.fallbacks += 1;
       setGeneration(planId, { done: state.done, fallbacks: state.fallbacks }, db);

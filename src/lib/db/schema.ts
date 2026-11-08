@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { blob, index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import type { ActivitySummary } from "../garmin/types";
+import type { WorkoutRationale } from "../training/rationale";
 
 // Typed columns exist for what the UI filters, sorts and compares on; `raw` keeps the full
 // Garmin summary (about 90 populated fields) so widgets can read anything else.
@@ -218,6 +219,8 @@ export const plannedWorkouts = sqliteTable(
     activityId: integer("activity_id").references(() => activities.id, { onDelete: "set null" }), // linked by hand
     // Activities unlinked by hand: never matched to this workout again.
     excludedActivityIds: text("excluded_activity_ids", { mode: "json" }).$type<number[]>(),
+    // Why the session is there and the numbers it was decided from (training/rationale.ts).
+    rationale: text("rationale", { mode: "json" }).$type<WorkoutRationale>(),
     status: text("status", { enum: ["planned", "skipped"] })
       .notNull()
       .default("planned"),

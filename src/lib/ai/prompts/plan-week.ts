@@ -62,7 +62,7 @@ export function weekPrompt(p: {
 - Titles: short and in English, e.g. "Hills 8×1'".${p.injuryRunCapMin ? `\n- The athlete is recovering from an injury: no run longer than ${p.injuryRunCapMin} min, and keep the downhill low.` : ""}`,
     p.constraints ? `The athlete's notes: ${p.constraints}` : null,
     p.violations.length ? `Your previous answer broke these rules; fix them:\n- ${p.violations.join("\n- ")}` : null,
-    `Answer with: {"sessions":[{"day":"Mon","sport":"running","kind":"easy","min":40,"title":"Easy run"},{"day":"Thu","sport":"running","kind":"intervals","min":50,"work":{"reps":5,"min":3,"zone":"I","recMin":2},"title":"Intervals 5×3'"}],"note":"one sentence on the week's focus"}`,
+    `Answer with: {"sessions":[{"day":"Mon","sport":"running","kind":"easy","min":40,"title":"Easy run","why":"one sentence: why this session, this week"},{"day":"Thu","sport":"running","kind":"intervals","min":50,"work":{"reps":5,"min":3,"zone":"I","recMin":2},"title":"Intervals 5×3'"}],"note":"one sentence on the week's focus"}`,
   ];
   return parts.filter(Boolean).join("\n\n");
 }

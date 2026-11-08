@@ -24,6 +24,8 @@ export type DraftWorkout = {
   fixed: boolean;
   spec?: WorkoutSpec | null;
   steps?: WorkoutStep[] | null;
+  // The AI's reason for the session, kept as its rationale.
+  why?: string;
 };
 
 export type ValidationContext = {

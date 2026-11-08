@@ -239,4 +239,26 @@ describe("plan builder", () => {
     const first = season.weeks.find((w) => w.weekStart === "2027-02-01")!;
     expect(first.targets.goalMin).toBeGreaterThanOrEqual(lastFull.targets.goalMin);
   });
+
+  it("saves why each generated session is there, with the numbers it was decided from", () => {
+    const db = createDb(":memory:");
+    const goal = createGoal(
+      { name: "Lake 10K", sport: "running", eventDate: "2027-03-14", distanceM: 10_000, priority: "A" },
+      db,
+    );
+    const plan = createBuiltPlan(
+      { name: "10K plan", goalId: goal.id, startDate: "2027-01-04", endDate: "2027-03-14", inputs },
+      "template",
+      db,
+    );
+    fillPlanFromTemplate(plan.id, db);
+    const long = listWorkouts(plan.id, {}, db).find((w) => w.kind === "long")!;
+    expect(long.rationale).toMatchObject({
+      by: "template",
+      metrics: { race: "Lake 10K", "weeks to race": expect.any(Number), phase: expect.any(String) },
+    });
+    expect(long.rationale!.purpose).toMatch(/Lake 10K/);
+    const padel = listWorkouts(plan.id, {}, db).find((w) => w.title === "Padel")!;
+    expect(padel.rationale!.purpose).toMatch(/fixed commitment/);
+  });
 });

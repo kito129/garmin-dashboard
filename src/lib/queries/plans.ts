@@ -11,6 +11,7 @@ import {
 } from "../db/schema";
 import type { Sport } from "../metrics/sport";
 import type { GoalInput, PlanInput, WorkoutInput } from "../training/plan-schemas";
+import type { WorkoutRationale } from "../training/rationale";
 import type { WorkoutSpec, WorkoutStep } from "../training/workout";
 
 export type Goal = TrainingGoalRow;
@@ -177,7 +178,7 @@ export function getWorkout(id: number, db: Db = getDb()): PlannedWorkout | null 
   return row ? toWorkout(row) : null;
 }
 
-export type NewWorkout = WorkoutInput & { source?: PlannedWorkout["source"] };
+export type NewWorkout = WorkoutInput & { source?: PlannedWorkout["source"]; rationale?: WorkoutRationale | null };
 
 export function createWorkout(planId: number, input: NewWorkout, db: Db = getDb()): PlannedWorkout {
   const now = Date.now();
