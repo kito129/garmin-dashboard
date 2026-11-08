@@ -203,20 +203,230 @@ Detail each tranche into tasks like the ones above when it starts (`tranche-step
 
 ### T2. One HTTP contract (`chore/refactor-t2-http-contract`)
 
-- **Contract folder `src/lib/contract/`**, one file per resource: `activities`, `plans`, `goals`, `injuries`, `workouts`, `proposals`, `coach`, `health`, `settings`, `sync`, `ai`. Each file holds the zod request schemas and plain TS response types. Request schemas move here from `training/plan-schemas.ts`, `injury-schemas.ts`, `build-schemas.ts`, `settings-schema.ts` and `ai/chat.ts:34` (`incomingMessage`). Inline route schemas move here too. The folder imports nothing from `db`, `queries`, `sync` or `ai`. Query functions declare these response types as their return types, so a mismatch fails `tsc`. No Drizzle row type reaches the client. The contract does not validate responses at runtime.
-- **One error shape:** `ApiErrorBody = { error: string; code?: string; hint?: string }` for every non-2xx JSON response. Add `route(handler)` to `_lib/http.ts`. It catches `HttpError(status, error, code?, hint?)` and returns its JSON, and turns any other throw into a 500 `{error}`. Add `readQuery(url, schema)` for query params. Name these helpers after Hono's `HTTPException`/`onError`/`zValidator` so the backend move is mechanical. Every handler uses `routeId` (note, padel and insight included) and `readBody`.
-- **CRUD:**
-  - `POST plans/[id]/activate` and `archive` become `PATCH plans/[id] {status}`.
-  - `POST proposals/[id]/apply` and `dismiss` become `PATCH proposals/[id] {status}`.
-  - Add `GET goals/[id]` and `GET injuries/[id]`.
-  - DELETE returns 204.
-  - `POST sync` while a sync runs returns 409 `{error, code: "busy"}`. Today it returns a 409 with a success-shaped body.
-  - Real actions keep their verb URLs because they are not state changes: `generate`, `generate/cancel`, `chat`, `stop`, `review`, `build`, `preview`, `suggest`, `season`, `ai/test`, `login`, `logout`.
-- **Missing reads:**
-  - `GET /api/activities/[id]` returns the detail DTO: today's `buildStats` tiles, zones, laps-to-splits, note, padel score, insight state and similar ids.
-  - `GET /api/compare?ids=` returns `CompareItem[]`.
-  - Move the logic out of `status/route.ts` into `lib/status.ts` and out of `health/day/route.ts` into `garmin/day.ts`, so each handler only parses, calls and responds.
-- **Tests:** add one route test per changed endpoint (pattern: `app/api/backup/route.test.ts`), including Review Focus items 3 and 4. They must cover `/api/activities/abc/note` returning 404 JSON, and a handler that throws returning 500 JSON.
+Branch `chore/refactor-t2-http-contract`, cut from `chore/refactor-t1-lib-boundary`, which is stacked on T0. Afterwards every handler goes through one wrapper and returns one error shape. Every body and id is validated. Plain state changes use `PATCH`. Every page's data has an HTTP read. The remaining response types move in T4 together with the lint rule.
+
+Helper names follow Hono (`HTTPException`, `onError`, `zValidator`), so the backend step can swap them mechanically.
+
+#### Task 2.1: `route()` wrapper and one error shape
+
+**Files:** Modify `src/app/api/_lib/http.ts` and `src/app/api/_lib/http.test.ts`.
+
+**Interfaces:**
+
+- Produces:
+  - `type ApiErrorBody = { error: string; code?: string; hint?: string }`
+  - `class HttpError extends Error { constructor(readonly status: number, message: string, readonly code?: string, readonly hint?: string) }`
+  - `route<C>(handler: (request: Request, ctx: C) => Promise<Response> | Response): (request: Request, ctx: C) => Promise<Response>`. It returns the handler's response. A thrown `HttpError` becomes `Response.json({ error, code, hint }, { status })`. A thrown `AiUnavailableError` goes through `aiErrorResponse`. Anything else becomes a 500 `{ error: "Internal error" }` and is logged with `console.error("[api]", request.method, url.pathname, e)`.
+  - `readQuery<S extends z.ZodType>(request: Request, schema: S): z.infer<S>`. It parses `Object.fromEntries(new URL(request.url).searchParams)` and throws `HttpError(400, "<path>: <message>")` with the same wording as `readBody`.
+  - `requireId(ctx: { params: Promise<{ id: string }> }): Promise<number>`. It throws `HttpError(404, "Not found")` when the id is not a positive integer.
+- Keeps: `readBody`, `badRequest`, `notFound`, `busy`, `routeId`, `download` and `aiErrorResponse`, all unchanged.
+
+- [ ] **Step 1: Write the failing tests** in `http.test.ts`:
+  - `"route turns an HttpError into its JSON body and status"`: `throw new HttpError(409, "Busy", "busy")` gives status 409 and the body `{ error: "Busy", code: "busy" }`.
+  - `"route turns an unexpected throw into a JSON 500"`: `throw new Error("boom")` gives status 500, the body `{ error: "Internal error" }`, and a JSON `content-type`. Review Focus 4.
+  - `"route maps AiUnavailableError busy to 409"`.
+  - `"readQuery throws a 400 HttpError naming the field"`: `?days=x` against `z.object({ days: z.coerce.number().int() })`.
+  - `"requireId throws 404 for abc"`.
+- [ ] **Step 2:** Run `npx vitest run src/app/api/_lib`. Expected: FAIL.
+- [ ] **Step 3:** Implement the code above.
+- [ ] **Step 4:** Run `npm run check`. Expected: exit 0.
+- [ ] **Step 5:** Commit with the message "Add a route wrapper with one JSON error shape".
+
+#### Task 2.2: Wrap every handler and validate every input
+
+**Files:** Modify every `src/app/api/**/route.ts`. Create `src/app/api/activities/[id]/note/route.test.ts`.
+
+**Interfaces:**
+
+- Consumes: `route`, `HttpError`, `readQuery`, `requireId` (Task 2.1).
+- Each exported handler becomes `export const GET = route(async (request, ctx) => …)`.
+- Handlers that build an error response inline throw `HttpError` instead. The status codes and messages stay as they are today, except for the changes listed in Task 2.4.
+- `requireId` replaces the numeric-id parsing:
+  - `routeId` in goals, injuries, plans, proposals and workouts;
+  - the raw `Number(...)` in `activities/[id]/insight`, `note` and `padel`.
+- Bodies parsed by hand get an inline zod schema with `readBody`. Task 2.3 moves these schemas. The field names come from today's handlers and their client payloads; keep the old coercions.
+  - `note` PUT: `z.object({ text: z.string() })`. The `MAX_NOTE_LENGTH` check stays a 413, and the response stays `{ text: text.trim() || null }`.
+  - `padel` PUT: `z.object({ sets: z.array(z.object({ us: z.coerce.number(), them: z.coerce.number(), superTiebreak: z.boolean().optional() })), partner: z.unknown().optional(), opponents: z.unknown().optional() })`.
+    - The handler keeps its `name()` trimming and its racket-sport 400.
+    - It keeps dropping `superTiebreak` unless it is `true`.
+    - `validateMatch` keeps its `{ error, errors }` 400.
+    - The client sends `{ sets, partner, opponents }` (`annotations.tsx:141`).
+  - `coach` POST: `z.object({ context: z.object({ activityId: z.number().int() }).optional() })`. A missing or empty body is `{}`, so a missing body must still start a thread. The client sends this from `use-start-conversation.ts:15`.
+  - `coach/[id]` PATCH: `z.object({ title: z.string() })`.
+  - `sync` POST: `z.object({ full: z.boolean().optional() })`. A missing body is `{}`.
+- Wrapping changes the handler arity. Update `src/app/api/backup/route.test.ts` to call `GET(new Request("http://x/api/backup"), {} as never)` and the same for `POST`.
+- Query params on routes that read dates go through `readQuery`, with `DATE_RE` from `@/lib/dates`.
+- `login` and `logout` stay outside `route()`, because they answer with redirects to form posts.
+
+- [ ] **Step 1: Write the characterization tests** in `note/route.test.ts`, using `vi.stubEnv("DATA_DIR", tmp)` as in `backup/route.test.ts`:
+  - `"PUT /api/activities/abc/note answers 404 JSON"`. Review Focus 3.
+  - `"PUT with a non-string text answers 400 JSON"`.
+  - `"PUT trims the saved note"`.
+- [ ] **Step 2:** Run `npx vitest run src/app/api/activities`. Expected: PASS before the change. Today's handler already answers 404 (`activityExists(NaN)` is false) and 400. These tests pin that behaviour so the wrapper cannot change it.
+- [ ] **Step 3:** Wrap all handlers and add the schemas.
+- [ ] **Step 4:** Run `npm run check`. Expected: exit 0.
+  - `grep -rLn "route(" src/app/api --include=route.ts` should list only `login/route.ts` and `logout/route.ts`.
+  - `grep -rn "Number((await" src/app/api` should give no output.
+- [ ] **Step 5:** Commit with the message "Wrap every route handler and validate ids and bodies".
+
+#### Task 2.3: Contract folder for request schemas and row-backed types
+
+**Files:**
+
+- Create:
+  - `src/lib/contract/plans.ts`: from `training/plan-schemas.ts`, plus the inline schemas of `plans/route.ts`, `plans/[id]/generate`, `review` and `season`.
+  - `src/lib/contract/build.ts`: from `training/build-schemas.ts`.
+  - `src/lib/contract/injuries.ts`: from `training/injury-schemas.ts`.
+  - `src/lib/contract/settings.ts`: from `settings-schema.ts`.
+  - `src/lib/contract/coach.ts`: `incomingMessage` from `ai/chat.ts`, plus the Task 2.2 coach schemas.
+  - `src/lib/contract/activities.ts`: the note and padel schemas.
+  - `src/lib/contract/sync.ts`.
+  - `src/lib/contract/index.ts`: none. Import files directly.
+- Delete the four old schema files. Update their roughly 35 importers.
+
+**Interfaces:**
+
+- The schema names stay the same: `goalInput`, `goalPatch`, `planInput`, `planPatch`, `workoutInput`, `workoutPatch`, `planInputs`, `fixedSession`, `buildInput`, `buildRequest`, `injuryInput`, `injuryPatch`, `painInput`, `isSettingKey`, `parseSetting`, `incomingMessage`.
+- `lib/contract/*` imports nothing impure. It never imports `db`, `queries`, `sync`, `jobs` or `garmin`. It may import pure modules (`@/lib/dates`, `training/*`, `metrics/*`, `ai/languages`), because today's schemas and row types already use their constants and types (for example `settings-schema.ts` imports `ai/languages`).
+- Explicit response types, written as plain TS object types with the same fields as the Drizzle rows:
+  - in `contract/plans.ts`: `Goal`, `Plan`, `PlannedWorkout`, `Proposal`;
+  - in `contract/injuries.ts`: `Injury`, `PainLog`.
+- `queries/plans.ts`, `queries/injuries.ts` and `queries/proposals.ts` re-export these types instead of the `$inferSelect` aliases. `tsc` catches a field that the contract has and the row lacks. It does not catch a new DB column, which must be added to the contract by hand.
+- Client files change their type imports for these six types to `@/lib/contract/*`.
+
+- [ ] **Step 1:** Create the contract files by moving the code. Run `npx vitest run` for the existing schema tests, which also move (`plan-schemas.test.ts` becomes `contract/plans.test.ts`, and so on). Expected: PASS with no edits to test bodies, only to import paths.
+- [ ] **Step 2:** Add the six explicit types. Then:
+  - `grep -rn "\$inferSelect" src/lib/queries` should list only internal uses, with none exported.
+  - `grep -rnE 'from "(@/lib/|\.\./)(db|queries|sync|jobs|garmin)' src/lib/contract` should give no output.
+- [ ] **Step 3:** Run `npm run check`. Expected: exit 0.
+- [ ] **Step 4:** Commit with the message "Move request schemas and row-backed types into lib/contract".
+
+#### Task 2.4: CRUD for plain state changes, 204 deletes, and busy sync
+
+**Files:**
+
+- Modify:
+  - `src/app/api/plans/[id]/route.ts`
+  - `src/app/api/proposals/[id]/route.ts`
+  - `src/app/api/goals/[id]/route.ts`, adding `GET`
+  - `src/app/api/injuries/[id]/route.ts`, adding `GET`
+  - every `DELETE`
+  - `src/app/api/sync/route.ts`
+  - `src/lib/contract/plans.ts`, extending `planPatch`, and a new `proposalPatch`
+  - `src/lib/api.ts`, where `ApiError` gains `readonly code?: string`
+  - `src/app/(app)/plan/plan-view.tsx:42-57`
+  - `src/components/plan/proposal-card.tsx:39,51`
+  - `src/components/sync-status.tsx:34`
+  - `src/app/(app)/settings/settings-view.tsx:99`
+- Delete: `plans/[id]/activate`, `plans/[id]/archive`, `proposals/[id]/apply`, `proposals/[id]/dismiss`.
+- Create: `src/app/api/plans/[id]/route.test.ts`, `src/app/api/sync/route.test.ts`.
+
+**Interfaces:**
+
+- `planPatch` gains `status: z.enum(["active", "archived"]).optional()`.
+  - `"active"` calls `activatePlan(id)`.
+  - `"archived"` calls `archivePlan(id)`.
+  - The other fields keep today's behaviour.
+- `proposalPatch = z.object({ status: z.enum(["applied", "dismissed"]) })`.
+  - `"applied"` returns `applyProposal`'s result.
+  - `"dismissed"` returns `{ dismissed: id }`.
+  - The 409 rules of today's apply and dismiss routes are kept and thrown as `HttpError(409, …)`.
+- Every `DELETE` returns `new Response(null, { status: 204 })`.
+  - `fetchJson` already reads an empty body as `null`, and `annotations.tsx:23` already falls back to `{}`. No other DELETE caller reads the body, and the insight DELETE has no client caller.
+  - The exception is `sendJson`, which the dashboard-layout reset uses (`dashboard-view.tsx:150`). It calls `res.json()` with no catch, so it must change to `res.json().catch(() => null)`. Without that, resetting the layout shows an error toast.
+- `POST /api/sync` behaves as follows:
+  - When a sync starts, it answers 202 with today's status body, which keeps `started: true` (`settings-view.tsx` reads `started`).
+  - When a sync is already running, it throws `HttpError(409, "A sync is already running", "busy")`.
+- `fetchJson` passes `body.code` into the new `ApiError.code`.
+- The two sync callers move from `sendJson` to `fetchJson`. On `ApiError` with `code === "busy"`, they call `toast.info("A sync is already running")` instead of the error toast. `sendJson` keeps only its dashboard-layout use until T3 deletes it.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `plans/[id]/route.test.ts`:
+    - `"PATCH status active activates the plan and archives the previous one"`: two plans on a temp `DATA_DIR`; afterwards `getPlan(a).status === "active"` and `getPlan(b).status === "archived"`.
+    - `"DELETE answers 204 with no body"`.
+  - `sync/route.test.ts`:
+    - `"POST while a sync holds the lock answers 409 busy"`. Take the lease with `acquireLease(getDb(), "sync_lock", "other", {}, 60_000)` first. Expect `{ error: "A sync is already running", code: "busy" }`.
+- [ ] **Step 2:** Run `npx vitest run src/app/api`. Expected: FAIL.
+- [ ] **Step 3:** Implement the routes, then update the four client callers.
+- [ ] **Step 4:** Run `npm run check`. Expected: exit 0. Then:
+  - `grep -rn "/activate\|/archive\|/apply\|/dismiss" src` should give no output.
+  - `plan-view.tsx` builds the URL as `/api/plans/${id}/${action}`, which that grep cannot see. Read it and check that activate and archive now send `PATCH /api/plans/${id}` with `{ status }`.
+- [ ] **Step 5:** Commit with the message "Use PATCH for plan and proposal status, 204 for deletes, 409 busy for sync".
+
+#### Task 2.5: `GET /api/activities/[id]`
+
+**Files:**
+
+- Create: `src/lib/queries/activity-view.ts`, `src/lib/queries/activity-view.test.ts`, `src/app/api/activities/[id]/route.ts`.
+- Add `ActivityView` to `src/lib/contract/activities.ts`.
+- Modify `src/app/(app)/activities/[id]/page.tsx`, which calls `activityView` instead of building the data.
+
+**Interfaces:**
+
+- Produces: `activityView(id: number, db: Db = getDb()): ActivityView | null`.
+- `ActivityView = { activity: ActivityDetail["activity"]; stats: Stat[]; hrZones: Zone[] | null; powerZones: Zone[] | null; bestEfforts: { label: string; seconds: number; meters: number }[]; laps: …; streams: …; description: string | null; note: string | null; padel: PadelMatch | null; insight: InsightState; similarIds: number[] }`.
+  - Each field type is the one the page passes to its components today. Copy them from the page.
+- The function holds the code that is in the page today:
+  - `buildStats`, `BEST_EFFORTS` and `label` move from the page;
+  - `findSimilar` and `activityInsightState`;
+  - `getNote` and `getPadel`.
+- `GET` returns it, or 404 through `requireId` and `HttpError`.
+- The page renders from `activityView(id)`. It stays a server component until T4.
+
+- [ ] **Step 1: Write the failing tests** in `activity-view.test.ts`, on `createDb(":memory:")` with one running activity inserted:
+  - `"activityView returns null for an unknown id"`.
+  - `"activityView lists Distance and Moving time stats and running best efforts"`.
+- [ ] **Step 2:** Run `npx vitest run src/lib/queries/activity-view.test.ts`. Expected: FAIL.
+- [ ] **Step 3:** Move the code and add the route. Update the page.
+- [ ] **Step 4:** Run `npm run check`. Expected: exit 0. Then `grep -n "listActivities\|getNote\|getPadel\|activityInsightState" 'src/app/(app)/activities/[id]/page.tsx'` should give no output.
+- [ ] **Step 5:** Commit with the message "Serve the activity page data from GET /api/activities/[id]".
+
+#### Task 2.6: `GET /api/compare`, and thin status and health-day routes
+
+**Files:**
+
+- Create:
+  - `src/lib/queries/compare.ts`, `src/lib/queries/compare.test.ts`
+  - `src/app/api/compare/route.ts`
+  - `src/lib/status.ts`
+  - `src/lib/garmin/day.ts`
+- Move `CompareItem` from `compare-view.tsx` to `src/lib/contract/activities.ts`.
+- Modify `src/app/(app)/compare/page.tsx`, `src/app/api/status/route.ts` and `src/app/api/health/day/route.ts`.
+
+**Interfaces:**
+
+- `compareView(ids: number[], db: Db = getDb()): { sport: Sport; splitEvery: number; items: CompareItem[] } | null`.
+  - It holds the code in `compare/page.tsx:17-63` today.
+  - It returns `null` when no id resolves.
+- `GET /api/compare?ids=1,2` uses `readQuery` with `ids` parsed by `parseIds`. It answers 404 when the result is null.
+- `appStatus(db?: Db): Promise<StatusBody>`, with today's `status/route.ts` body unchanged. `StatusBody` goes to the contract.
+- `dayDetail(date: string): Promise<DayDetail>`, with today's mapping from `health/day/route.ts:16-21`. `GarminApiError` keeps passing through its status.
+
+- [ ] **Step 1: Write the failing tests** in `compare.test.ts`:
+  - `"compareView uses the first activity's sport and 1000 m splits for running"`.
+  - `"compareView returns null when no id exists"`.
+- [ ] **Step 2:** Run `npx vitest run src/lib/queries/compare.test.ts`. Expected: FAIL.
+- [ ] **Step 3:** Move the code and add the route. The two routes become parse, call and respond.
+- [ ] **Step 4:** Run `npm run check`. Expected: exit 0.
+  - `wc -l src/app/api/status/route.ts src/app/api/health/day/route.ts` should report under 20 lines each.
+  - Do not call `/api/status` against real Garmin.
+- [ ] **Step 5:** Commit with the message "Serve compare from GET /api/compare and thin the status and day routes".
+
+#### Task 2.7: Release the coach thread when a reply fails to start
+
+**Files:** Modify `src/lib/ai/chat.ts:50-97` and `src/lib/ai/chat.test.ts`.
+
+**Interfaces:** `streamCoachReply` keeps its signature. A throw between `beginRun` and the hand-off to `saveAnswer(...).finally(endRun)` calls `endRun(key, controller)` and rethrows.
+
+- [ ] **Step 1: Write the failing test** `"a failure before streaming releases the thread so the next message is not busy"`. Do not `vi.spyOn` an ESM export from `ai`: it does not work. Instead, close the DB with `db.$client.close()` so `saveMessages` throws after `beginRun`, and expect the first call to reject. Then call again for the same thread id on a fresh DB, and assert that the call does not reject with `code: "busy"`.
+- [ ] **Step 2:** Run `npx vitest run src/lib/ai/chat.test.ts`. Expected: FAIL, because the second call is busy.
+- [ ] **Step 3:** Wrap that section in `try { … } catch (e) { endRun(key, controller); throw e; }`.
+- [ ] **Step 4:** Run `npm run check`. Expected: exit 0.
+- [ ] **Step 5:** Commit with the message "Release the coach thread when a reply fails before streaming".
+
+#### T2 tranche-end check
+
+On the prod copy, use curl to exercise `PATCH /api/plans/[id]` `{ status }`, `PATCH /api/proposals/[id]` `{ status }`, a goal `DELETE` (expect 204), `GET /api/activities/[id]` and `GET /api/compare?ids=`. Never `POST /api/sync`: `SYNC_INTERVAL_MINUTES=0` only stops the scheduler, so a manual POST still starts a real sync and asks Garmin for a token.
 
 ### T3. Frontend data layer (`chore/refactor-t3-query-layer`)
 
@@ -228,6 +438,7 @@ Detail each tranche into tasks like the ones above when it starts (`tranche-step
 ### T4. Thin server pages and an enforced boundary (`chore/refactor-t4-thin-pages`)
 
 - `activities/[id]/page.tsx`, `compare/page.tsx` and `coach/[id]/page.tsx` become `await params`, then `<XView id=… />`. The views read through the T3 hooks from the T2 endpoints. `sections.tsx` stops calling `lapsToSplits`, which comes from the DTO instead. Each page gets a loading skeleton.
+- Move the remaining response types that client files import from `lib/queries`, `lib/sync` and `lib/ai` (`PlanWeek`, `PlanningOverview`, `HealthDay`, `Thread`, `SyncStatus`, `FitnessSnapshot`, `InsightState` and the others) into `lib/contract`, so the lint rule below can forbid type imports too.
 - Add `@typescript-eslint/no-restricted-imports` in `eslint.config.mjs` for `src/app/(app)/**`, `src/components/**` and `src/hooks/**`. It forbids `@/lib/db*`, `@/lib/queries/*`, `@/lib/sync/*`, `@/lib/jobs/*`, `@/lib/garmin/*`, `@/lib/backup`, `@/lib/auth`, and `@/lib/ai/*` except `languages`, `client-errors` and `tool-labels`. It covers type imports too, because types now come from `lib/contract`. `server-only` is not a dependency, and the built-in lint rule enforces the boundary without it.
 - Verify: `npm run lint` passes. Then add a forbidden import to any component and confirm lint fails on it.
 
