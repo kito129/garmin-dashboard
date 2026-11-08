@@ -11,6 +11,7 @@ import {
 import { useTheme } from "next-themes";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Map, { Layer, type MapLayerMouseEvent, type MapRef, Marker, NavigationControl, Source } from "react-map-gl/maplibre";
+import { routePoints } from "@/lib/metrics/route-gradient";
 
 // Served from /public by scripts/copy-maplibre-worker.mjs; the version busts stale caches.
 setWorkerUrl(`/maplibre/maplibre-gl-worker.mjs?v=${getVersion()}`);
@@ -41,17 +42,13 @@ const SKY: Record<"light" | "dark", SkySpecification> = {
   dark: { "sky-color": "#0f1b26", "horizon-color": "#22303b", "fog-color": "#171717", "sky-horizon-blend": 0.6, "horizon-fog-blend": 0.6, "fog-ground-blend": 0.8 },
 };
 
-export type Track = { color: string; lat: (number | null)[]; lon: (number | null)[] };
+const HEIGHT = 360;
 
-function toCoordinates(track: Track): [number, number][] {
-  const coords: [number, number][] = [];
-  for (let i = 0; i < track.lat.length; i++) {
-    const lat = track.lat[i];
-    const lon = track.lon[i];
-    if (lat !== null && lon !== null) coords.push([lon, lat]);
-  }
-  return coords;
-}
+export type Track = { color: string; lat: (number | null)[]; lon: (number | null)[] };
+// A track colored by a metric: the `line-gradient` over line-progress, and the casing under it.
+export type Heat = { gradient: unknown[]; casing: string };
+// A stretch to set apart (the zoom window of the data charts), drawn as a halo of this color.
+export type Highlight = { coords: [number, number][]; color: string };
 
 const line = (coordinates: [number, number][]) =>
   ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates } }) as const;
@@ -68,36 +65,28 @@ function Dot({ color, size = 12, ring = "white" }: { color: string; size?: numbe
 export default function RouteMap({
   tracks,
   hover,
-  height = 360,
-  gradient,
-  casing,
+  heat,
   terrain = false,
   highlight,
-  highlightColor,
   onTrackHover,
 }: {
   tracks: Track[];
   // Position of the chart cursor on the first track, if any.
   hover?: { lat: number; lon: number } | null;
-  height?: number;
   // The rest applies to the first track only (the activity page; compare passes none of it).
-  // A `line-gradient` expression over line-progress, and the casing drawn under it.
-  gradient?: unknown[] | null;
-  casing?: string;
+  heat?: Heat | null;
   // Drape the route on 3D terrain with hillshade and a tilted camera.
   terrain?: boolean;
-  // A stretch to set apart (the zoom window of the data charts), and its halo color.
-  highlight?: [number, number][] | null;
-  highlightColor?: string;
+  highlight?: Highlight | null;
   // The map position under the mouse while it is on the first track, null when it leaves.
   onTrackHover?: (position: { lon: number; lat: number } | null) => void;
 }) {
   const { resolvedTheme } = useTheme();
   const theme = resolvedTheme === "dark" ? "dark" : "light";
   const mapRef = useRef<MapRef>(null);
-  const lines = useMemo(() => tracks.map(toCoordinates), [tracks]);
+  const lines = useMemo(() => tracks.map((track) => routePoints(track.lat, track.lon).coords), [tracks]);
   const features = useMemo(() => lines.map(line), [lines]);
-  const highlightFeature = useMemo(() => (highlight && highlight.length > 1 ? line(highlight) : null), [highlight]);
+  const highlightFeature = useMemo(() => (highlight && highlight.coords.length > 1 ? line(highlight.coords) : null), [highlight]);
   // Hillshade goes under the basemap labels; the id of the first label layer differs per style.
   const [firstSymbol, setFirstSymbol] = useState<string | undefined>();
 
@@ -143,10 +132,10 @@ export default function RouteMap({
     report(event.features?.length ? { lon: event.lngLat.lng, lat: event.lngLat.lat } : null);
 
   if (!bounds) return null;
-  const heat = Boolean(gradient && casing);
+  const end = lines[0]?.length > 1 ? lines[0].at(-1) : undefined;
 
   return (
-    <div className="overflow-hidden rounded-md border" style={{ height }}>
+    <div className="overflow-hidden rounded-md border" style={{ height: HEIGHT }}>
       <Map
         ref={mapRef}
         initialViewState={{ bounds, fitBoundsOptions: { padding: 40 }, pitch: terrain ? PITCH_3D : 0 }}
@@ -164,7 +153,8 @@ export default function RouteMap({
           if (id !== firstSymbol) setFirstSymbol(id);
         }}
       >
-        <NavigationControl position="top-right" showCompass={terrain} visualizePitch />
+        {/* The control reads showCompass only when created; remount it when the view changes. */}
+        <NavigationControl key={terrain ? "3d" : "2d"} position="top-right" showCompass={terrain} visualizePitch />
         {/* Always declared: an unused raster-dem source loads no tiles. */}
         <Source id="dem" type="raster-dem" {...DEM} />
         {terrain && firstSymbol && (
@@ -180,12 +170,14 @@ export default function RouteMap({
         {features.map((data, i) => (
           // lineMetrics is what line-gradient measures line-progress with.
           <Source key={i} id={`track-${i}`} type="geojson" data={data} lineMetrics={i === 0}>
-            {i === 0 && heat && (
+            {i === 0 && (
+              // Always mounted, and hidden without heat: a layer mounted later goes on top, so adding
+              // the casing only when a metric is picked would draw it over the line.
               <Layer
                 id="track-0-casing"
                 type="line"
                 layout={{ "line-join": "round", "line-cap": "round" }}
-                paint={{ "line-color": casing, "line-width": 7, "line-opacity": 0.55 }}
+                paint={{ "line-color": heat?.casing ?? tracks[0].color, "line-width": 7, "line-opacity": heat ? 0.55 : 0 }}
               />
             )}
             <Layer
@@ -194,7 +186,7 @@ export default function RouteMap({
               layout={{ "line-join": "round", "line-cap": "round" }}
               paint={
                 i === 0 && heat
-                  ? { "line-gradient": gradient as never, "line-width": 4 }
+                  ? { "line-gradient": heat.gradient as never, "line-width": 4 }
                   : { "line-color": tracks[i].color, "line-width": 3, "line-opacity": 0.9 }
               }
             />
@@ -211,7 +203,7 @@ export default function RouteMap({
               type="line"
               beforeId="track-0-line"
               layout={{ "line-join": "round", "line-cap": "round" }}
-              paint={{ "line-color": highlightColor ?? tracks[0].color, "line-width": 12, "line-opacity": 0.35 }}
+              paint={{ "line-color": highlight!.color, "line-width": 12, "line-opacity": 0.35 }}
             />
           </Source>
         )}
@@ -222,8 +214,8 @@ export default function RouteMap({
             </Marker>
           ) : null,
         )}
-        {lines[0]?.length > 1 && (
-          <Marker longitude={lines[0].at(-1)![0]} latitude={lines[0].at(-1)![1]}>
+        {end && (
+          <Marker longitude={end[0]} latitude={end[1]}>
             <Dot color="white" ring={tracks[0].color} />
           </Marker>
         )}

@@ -4,12 +4,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { EChart, type EChartsInstance, useChartPalette, type EChartsOption } from "@/components/charts/echart";
 import { PANEL_HEIGHT, type Panel, stackedOption, ZOOM_BAND } from "@/components/charts/stream-panels";
 import type { Streams } from "@/lib/fit/parse";
-import { formatXFor, metricsFor, xAxisFor, type XMode } from "@/lib/metrics/stream-metrics";
+import { formatXFor, recordedMetrics, xAxisFor, type XMode } from "@/lib/metrics/stream-metrics";
 import { nearestIndex } from "@/lib/metrics/series";
 import type { Sport } from "@/lib/metrics/sport";
 import { readoutAt } from "@/lib/metrics/stream-readout";
-
-export type { XMode };
 
 export function StreamsChart({
   streams,
@@ -38,12 +36,10 @@ export function StreamsChart({
 
   const panels = useMemo<Panel[]>(
     () =>
-      metricsFor(sport).flatMap((metric) => {
-        const values = metric.extract(streams);
-        return values?.some((v) => v !== null)
-          ? [{ metric, series: [{ name: metric.label, color: metric.color(palette), xs, values }] }]
-          : [];
-      }),
+      recordedMetrics(streams, sport).map(({ metric, values }) => ({
+        metric,
+        series: [{ name: metric.label, color: metric.color(palette), xs, values }],
+      })),
     [streams, sport, palette, xs],
   );
 

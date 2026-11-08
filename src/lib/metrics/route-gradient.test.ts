@@ -107,10 +107,10 @@ describe("defaultRouteView", () => {
     expect(defaultRouteView("cycling", "mountain_biking", ["speed"]).terrain).toBe(true);
   });
 
-  it("falls back to heart rate, then to any metric, then to the sport color", () => {
+  it("falls back to heart rate, then to any metric, then to the plain line", () => {
     expect(defaultRouteView("other", "kayaking", ["speed", "hr"]).colorBy).toBe("hr");
     expect(defaultRouteView("running", "running", ["hr"]).colorBy).toBe("hr");
     expect(defaultRouteView("other", "kayaking", ["speed"]).colorBy).toBe("speed");
-    expect(defaultRouteView("other", "kayaking", []).colorBy).toBe("sport");
+    expect(defaultRouteView("other", "kayaking", []).colorBy).toBe("plain");
   });
 });

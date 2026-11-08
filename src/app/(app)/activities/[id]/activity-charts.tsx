@@ -5,9 +5,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { Streams } from "@/lib/fit/parse";
 import { hasRoute, type Sport } from "@/lib/metrics/sport";
+import type { XMode } from "@/lib/metrics/stream-metrics";
 import { RouteCard } from "./route-card";
 import { SplitsCard } from "./splits-card";
-import { StreamsChart, type XMode } from "./streams-chart";
+import { StreamsChart } from "./streams-chart";
 
 export function ActivityCharts({
   streams,

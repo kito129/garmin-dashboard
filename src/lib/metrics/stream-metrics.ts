@@ -131,6 +131,15 @@ export function metricsFor(sport: Sport): Metric[] {
   return metrics;
 }
 
+// The metrics an activity actually recorded, with their values (a metric whose series is all null
+// is left out).
+export function recordedMetrics(streams: Streams, sport: Sport): { metric: Metric; values: Series }[] {
+  return metricsFor(sport).flatMap((metric) => {
+    const values = metric.extract(streams);
+    return values?.some((v) => v !== null) ? [{ metric, values }] : [];
+  });
+}
+
 export function xAxisFor(streams: Streams, sport: Sport, mode: XMode) {
   if (mode === "distance" && streams.dist && hasRoute(sport)) {
     let last = 0;

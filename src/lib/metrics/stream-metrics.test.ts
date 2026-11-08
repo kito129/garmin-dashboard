@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Streams } from "@/lib/fit/parse";
-import { colorRange, metricsFor, robustRange, xAxisFor } from "./stream-metrics";
+import { colorRange, metricsFor, recordedMetrics, robustRange, xAxisFor } from "./stream-metrics";
 
 const keys = (sport: Parameters<typeof metricsFor>[0]) => metricsFor(sport).map((m) => m.key);
 
@@ -34,6 +34,13 @@ describe("metricsFor", () => {
     expect(byKey.gct.format(263)).toBe("263 ms");
     expect(byKey.vr.format(8.8)).toBe("8.8 %");
     expect(byKey.stride.format(1080)).toBe("1.08 m");
+  });
+});
+
+describe("recordedMetrics", () => {
+  it("keeps only the metrics with a value somewhere", () => {
+    const streams: Streams = { t: [0, 1], hr: [120, 121], power: [null, null] };
+    expect(recordedMetrics(streams, "cycling").map(({ metric }) => metric.key)).toEqual(["hr"]);
   });
 });
 

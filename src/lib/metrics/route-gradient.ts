@@ -1,4 +1,5 @@
 import { rampColor } from "@/lib/color";
+import { haversineM } from "./compare";
 import type { Sport } from "./sport";
 import type { MetricKey, Series } from "./stream-metrics";
 
@@ -16,15 +17,7 @@ export type RoutePoints = {
   cum: number[];
 };
 
-const EARTH_RADIUS_M = 6_371_008.8;
-const RAD = Math.PI / 180;
-
-// Equirectangular distance: exact enough between GPS samples a few metres apart.
-function metres(a: [number, number], b: [number, number]) {
-  const x = (b[0] - a[0]) * RAD * Math.cos(((a[1] + b[1]) / 2) * RAD);
-  const y = (b[1] - a[1]) * RAD;
-  return Math.hypot(x, y) * EARTH_RADIUS_M;
-}
+const metres = (a: [number, number], b: [number, number]) => haversineM(a[1], a[0], b[1], b[0]);
 
 export function routePoints(lat: Series, lon: Series): RoutePoints {
   const coords: [number, number][] = [];
@@ -33,7 +26,7 @@ export function routePoints(lat: Series, lon: Series): RoutePoints {
   for (let i = 0; i < lat.length; i++) {
     const la = lat[i];
     const lo = lon[i];
-    if (la === null || lo === null || la === undefined || lo === undefined) continue;
+    if (la === null || lo === null) continue;
     const point: [number, number] = [lo, la];
     cum.push(coords.length ? cum[cum.length - 1] + metres(coords[coords.length - 1], point) : 0);
     coords.push(point);
@@ -120,9 +113,12 @@ export function coordsBetween(points: RoutePoints, from: number, to: number): [n
 // and the 3D terrain for mountain activities.
 const PREFERRED: Partial<Record<Sport, MetricKey>> = { running: "pace", cycling: "speed", hiking: "alt" };
 
-export function defaultRouteView(sport: Sport, typeKey: string, available: MetricKey[]) {
+// A metric, or the plain line in the sport's color.
+export type ColorBy = MetricKey | "plain";
+
+export function defaultRouteView(sport: Sport, typeKey: string, available: MetricKey[]): { colorBy: ColorBy; terrain: boolean } {
   const preferred = PREFERRED[sport] ?? "hr";
-  const colorBy: MetricKey | "sport" = available.includes(preferred) ? preferred : (available[0] ?? "sport");
+  const colorBy = available.includes(preferred) ? preferred : (available[0] ?? "plain");
   const terrain = sport === "hiking" || /trail|mountain/.test(typeKey);
   return { colorBy, terrain };
 }
