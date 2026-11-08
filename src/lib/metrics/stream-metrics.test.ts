@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Streams } from "@/lib/fit/parse";
-import { metricsFor, robustRange, xAxisFor } from "./stream-metrics";
+import { colorRange, metricsFor, robustRange, xAxisFor } from "./stream-metrics";
 
 const keys = (sport: Parameters<typeof metricsFor>[0]) => metricsFor(sport).map((m) => m.key);
 
@@ -47,6 +47,13 @@ describe("robustRange", () => {
 
   it("is undefined without values", () => {
     expect(robustRange([null, null])).toBeUndefined();
+  });
+});
+
+describe("colorRange", () => {
+  it("spans the 5th to 95th percentile, unrounded", () => {
+    const values = Array.from({ length: 100 }, (_, i) => 300 + i);
+    expect(colorRange(values)).toEqual({ min: 305, max: 394 });
   });
 });
 

@@ -142,14 +142,21 @@ export function xAxisFor(streams: Streams, sport: Sport, mode: XMode) {
 export const formatXFor = (mode: XMode) =>
   mode === "distance" ? (v: number) => `${v.toFixed(v < 10 ? 2 : 1)} km` : (v: number) => formatDuration(v * 60);
 
-// Axis range from the 2nd-98th percentile so a slow first step or a GPS spike doesn't flatten
-// the whole panel (outliers are clipped at the edge, the tooltip still shows them), rounded to a
-// clean step so tick labels are round numbers. The route map colors over the same range.
-export function robustRange(values: Series, pace = false) {
+// The values between two percentiles (nulls skipped); with few points simply the min and max.
+export function percentileRange(values: Series, lower: number, upper: number) {
   const sorted = values.filter((v): v is number => v !== null).sort((a, b) => a - b);
   if (!sorted.length) return undefined;
-  // With few points the percentiles are simply the min and max.
-  const lo = sorted[Math.floor(sorted.length * 0.02)];
-  const hi = sorted[Math.ceil(sorted.length * 0.98) - 1];
-  return niceRange(lo, hi, pace);
+  return { min: sorted[Math.floor(sorted.length * lower)], max: sorted[Math.ceil(sorted.length * upper) - 1] };
 }
+
+// Axis range from the 2nd-98th percentile so a slow first step or a GPS spike doesn't flatten
+// the whole panel (outliers are clipped at the edge, the tooltip still shows them), rounded to a
+// clean step so tick labels are round numbers.
+export function robustRange(values: Series, pace = false) {
+  const range = percentileRange(values, 0.02, 0.98);
+  return range && niceRange(range.min, range.max, pace);
+}
+
+// The range a route is colored over: 5th-95th percentile, not rounded. Rounding to an axis step
+// can double a pace range (a trail's walked climbs), and every color would crowd into one end.
+export const colorRange = (values: Series) => percentileRange(values, 0.05, 0.95);

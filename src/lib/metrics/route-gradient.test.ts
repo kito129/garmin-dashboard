@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { coordsBetween, gradientExpression, gradientStops, nearestSample, routePoints } from "./route-gradient";
+import { coordsBetween, defaultRouteView, gradientExpression, gradientStops, nearestSample, routePoints } from "./route-gradient";
 
 // Along the equator 0.001° of longitude is about 111 m.
 const lat = [0, 0, null, 0, 0];
@@ -92,5 +92,25 @@ describe("nearestSample and coordsBetween", () => {
       [0.001, 0],
       [0.002, 0],
     ]);
+  });
+});
+
+describe("defaultRouteView", () => {
+  it("colors a run by pace and a ride by speed, flat", () => {
+    expect(defaultRouteView("running", "running", ["pace", "hr"])).toEqual({ colorBy: "pace", terrain: false });
+    expect(defaultRouteView("cycling", "road_biking", ["speed", "power"])).toEqual({ colorBy: "speed", terrain: false });
+  });
+
+  it("opens hikes, trail runs and mountain rides in 3D", () => {
+    expect(defaultRouteView("hiking", "hiking", ["pace", "alt"])).toEqual({ colorBy: "alt", terrain: true });
+    expect(defaultRouteView("running", "trail_running", ["pace"]).terrain).toBe(true);
+    expect(defaultRouteView("cycling", "mountain_biking", ["speed"]).terrain).toBe(true);
+  });
+
+  it("falls back to heart rate, then to any metric, then to the sport color", () => {
+    expect(defaultRouteView("other", "kayaking", ["speed", "hr"]).colorBy).toBe("hr");
+    expect(defaultRouteView("running", "running", ["hr"]).colorBy).toBe("hr");
+    expect(defaultRouteView("other", "kayaking", ["speed"]).colorBy).toBe("speed");
+    expect(defaultRouteView("other", "kayaking", []).colorBy).toBe("sport");
   });
 });

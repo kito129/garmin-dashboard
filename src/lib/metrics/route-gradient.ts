@@ -1,5 +1,6 @@
 import { rampColor } from "@/lib/color";
-import type { Series } from "./stream-metrics";
+import type { Sport } from "./sport";
+import type { MetricKey, Series } from "./stream-metrics";
 
 // Coloring a route by a metric. MapLibre's `line-gradient` takes one input, `line-progress`: the
 // fraction of the drawn line's length. So the metric is mapped onto that fraction here, measured
@@ -113,4 +114,15 @@ export function nearestSample(points: RoutePoints, lon: number, lat: number): nu
 // The coordinates recorded between two stream samples (inclusive), for highlighting a stretch.
 export function coordsBetween(points: RoutePoints, from: number, to: number): [number, number][] {
   return points.coords.filter((_, k) => points.index[k] >= from && points.index[k] <= to);
+}
+
+// What the route map opens on: the metric a sport is usually read by, when the activity recorded it,
+// and the 3D terrain for mountain activities.
+const PREFERRED: Partial<Record<Sport, MetricKey>> = { running: "pace", cycling: "speed", hiking: "alt" };
+
+export function defaultRouteView(sport: Sport, typeKey: string, available: MetricKey[]) {
+  const preferred = PREFERRED[sport] ?? "hr";
+  const colorBy: MetricKey | "sport" = available.includes(preferred) ? preferred : (available[0] ?? "sport");
+  const terrain = sport === "hiking" || /trail|mountain/.test(typeKey);
+  return { colorBy, terrain };
 }
