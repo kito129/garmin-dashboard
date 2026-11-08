@@ -103,4 +103,26 @@ describe("templateWeek", () => {
     expect(runs.length).toBeGreaterThan(0);
     expect(Math.max(...runs.map((x) => (x.durationS ?? 0) / 60))).toBe(50);
   });
+
+  it("puts hard sessions on the usual track days and swims on the pool days, and says where", () => {
+    // Tuesday and Thursday are the track days; Monday and Thursday the pool days. Padel is dropped
+    // so the days are free.
+    const prefs: PlanInputs = {
+      ...athlete,
+      fixed: [],
+      support: [{ sport: "swimming", sessionsPerWeek: 2 }],
+      availability: [75, 90, 60, 150, 60, 150, 180],
+      preferences: { qualityDays: [1, 3], qualityPlace: "Domodossola", supportDays: { swimming: [0, 3] }, supportPlace: {} },
+    };
+    const weeks = generate(goals["10k"], prefs);
+    const build = weeks.filter((w) => w.week.phase === "build" && !w.week.cutback);
+    const quality = build.flatMap((w) => w.workouts.filter((x) => x.sport === "running" && x.spec?.work));
+    expect(quality.length).toBeGreaterThan(0);
+    for (const q of quality) expect([1, 3]).toContain((new Date(`${q.date}T12:00:00Z`).getUTCDay() + 6) % 7);
+    expect(quality.filter((q) => q.kind !== "hills").every((q) => q.description?.includes("Domodossola"))).toBe(true);
+    const swims = build.flatMap((w) => w.workouts.filter((x) => x.sport === "swimming"));
+    expect(swims.length).toBeGreaterThan(0);
+    for (const sw of swims) expect([0, 3], `${sw.date} ${sw.durationS}`).toContain((new Date(`${sw.date}T12:00:00Z`).getUTCDay() + 6) % 7);
+  });
 });
+

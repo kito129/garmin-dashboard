@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useAiStatus } from "@/hooks/use-data";
 import { useRefreshPlanning } from "@/hooks/use-planning";
 import { fetchJson } from "@/lib/api";
@@ -91,6 +92,23 @@ function SkeletonPreview({ skeleton }: { skeleton: PlanSkeleton }) {
   );
 }
 
+// Weekday chips: the days a kind of session usually happens on.
+function DaysRow({ label, days, onChange, extra }: { label: string; days: number[]; onChange: (days: number[]) => void; extra?: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-3 text-sm">
+      <span className="w-28 shrink-0">{label}</span>
+      <ToggleGroup type="multiple" variant="outline" size="sm" value={days.map(String)} onValueChange={(v) => onChange(v.map(Number).sort((a, b) => a - b))} aria-label={`${label}: usual days`}>
+        {WEEKDAYS.map((day, i) => (
+          <ToggleGroupItem key={day} value={String(i)} aria-label={day}>
+            {day}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+      {extra}
+    </div>
+  );
+}
+
 export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId: number | null }) {
   const router = useRouter();
   const refresh = useRefreshPlanning();
@@ -133,6 +151,8 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
     preview.reset();
   };
   const setFixed = (i: number, patch: Partial<FixedSession>) => inputs && setInputs({ fixed: inputs.fixed.map((f, k) => (k === i ? { ...f, ...patch } : f)) });
+  const setPreferences = (patch: Partial<NonNullable<PlanInputs["preferences"]>>) =>
+    inputs && setInputs({ preferences: { qualityDays: [], qualityPlace: null, supportDays: {}, supportPlace: {}, ...inputs.preferences, ...patch } });
   const supportOf = (sport: Sport) => inputs?.support.find((s) => s.sport === sport);
   const toggleSupport = (sport: Sport, on: boolean) =>
     inputs && setInputs({ support: on ? [...inputs.support, { sport, sessionsPerWeek: 1 }] : inputs.support.filter((s) => s.sport !== sport) });
@@ -233,6 +253,33 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
                 );
               })}
             </div>
+          </div>
+
+          <div className="grid gap-2">
+            <Label>Where sessions go</Label>
+            <p className="text-muted-foreground text-xs">From your last 16 weeks. The plan puts each kind of session on these days when they are free; change or clear them.</p>
+            <DaysRow
+              label="Hard sessions"
+              days={inputs.preferences?.qualityDays ?? []}
+              onChange={(qualityDays) => setPreferences({ qualityDays })}
+              extra={
+                <Input
+                  className="h-7 w-44"
+                  placeholder="place, e.g. the track"
+                  aria-label="Place of the hard sessions"
+                  value={inputs.preferences?.qualityPlace ?? ""}
+                  onChange={(e) => setPreferences({ qualityPlace: e.target.value || null })}
+                />
+              }
+            />
+            {inputs.support.map((s) => (
+              <DaysRow
+                key={s.sport}
+                label={SPORT_LABELS[s.sport]}
+                days={inputs.preferences?.supportDays[s.sport] ?? []}
+                onChange={(days) => setPreferences({ supportDays: { ...inputs.preferences?.supportDays, [s.sport]: days } })}
+              />
+            ))}
           </div>
 
           <div className="grid gap-2">

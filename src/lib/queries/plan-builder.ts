@@ -12,6 +12,7 @@ import { currentFitness } from "./fitness";
 import { isEbike, sessionSeconds } from "../training/estimate";
 import type { FixedSession } from "../training/plan-schemas";
 import { currentInjury, toRiskActivity } from "./injuries";
+import { learnHabits, longRunDay, preferencesFrom, TRACK_WEEKS } from "../training/habits";
 import { runCapMinutes } from "../training/injury-risk";
 import { trainingActivities } from "./training";
 import { createPlan, getGoal, getPlan, type Goal, listWorkouts, type NewWorkout, type Plan, replaceWeek, updatePlan } from "./plans";
@@ -193,18 +194,18 @@ export function suggestInputs(db: Db = getDb(), today = todayLocal()): PlanInput
     if (n >= 0.5) support.push({ sport, sessionsPerWeek: Math.max(1, Math.round(n)) });
   }
 
-  const runs = recent.filter((a) => a.sport === "running");
-  const longest = runs.reduce<(typeof runs)[number] | null>((best, a) => ((a.distanceM ?? 0) > (best?.distanceM ?? 0) ? a : best), null);
   const availability = [60, 90, 60, 90, 60, 150, 180];
   for (const f of fixed) availability[f.day] = Math.max(availability[f.day], f.minutes + 45);
 
   return {
     availability,
-    longDay: longest ? weekdayIndex(longest.startLocal.slice(0, 10)) : 6,
+    longDay: longRunDay(trainingActivities(db), today),
     support,
     strength: Math.max(1, Math.min(3, Math.round(perWeek(recent.filter((a) => a.sport === "strength"))))),
     mobility: Math.min(5, Math.round(perWeek(recent.filter((a) => a.sport === "mindbody")))),
     fixed,
     constraints: "",
+    // Where you usually train, from the last 16 weeks: the track days, the pool days, the mountain day.
+    preferences: preferencesFrom(learnHabits(trainingActivities(db), today), learnHabits(trainingActivities(db), today, TRACK_WEEKS)),
   };
 }

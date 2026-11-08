@@ -84,6 +84,14 @@ export const fixedSession = z.object({
   intensity: z.enum(["low", "moderate", "high"]),
 });
 
+// Where sessions go, learned from your history (training/habits.ts) and editable in the builder.
+export const planPreferences = z.object({
+  qualityDays: z.array(z.number().int().min(0).max(6)).max(7),
+  qualityPlace: z.string().trim().max(60).nullable(),
+  supportDays: z.partialRecord(z.enum(SPORTS), z.array(z.number().int().min(0).max(6)).max(7)),
+  supportPlace: z.partialRecord(z.enum(SPORTS), z.string().trim().max(60)),
+});
+
 export const planInputs = z.object({
   // Most minutes you can train each day, Monday to Sunday; 0 means not available.
   availability: z.array(z.number().int().min(0).max(600)).length(7),
@@ -94,6 +102,7 @@ export const planInputs = z.object({
   mobility: z.number().int().min(0).max(5),
   fixed: z.array(fixedSession).max(10), // commitments the plan works around, e.g. padel
   constraints: z.string().trim().max(400).default(""),
+  preferences: planPreferences.optional(),
 });
 
 export type FixedSession = z.infer<typeof fixedSession>;
