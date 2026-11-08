@@ -102,12 +102,14 @@ export function startSync(options: SyncOptions = {}): { started: boolean; report
     const report: SyncReport = { full: Boolean(options.full), startedAt: Date.now() };
     return { started: false, report: readLock(db)?.report ?? report };
   }
-  void runLocked(db, claim.owner, claim.report, options).then((report) => {
-    if (!report.error)
-      void import("../ai/auto-feedback")
-        .then((m) => m.afterSync(db))
-        .catch((e) => console.warn("[ai] automatic feedback failed:", e));
-  });
+  void runLocked(db, claim.owner, claim.report, options)
+    .then((report) => {
+      if (!report.error)
+        void import("../ai/auto-feedback")
+          .then((m) => m.afterSync(db))
+          .catch((e) => console.warn("[ai] automatic feedback failed:", e));
+    })
+    .catch((e) => console.error("[sync] background run failed:", e));
   return { started: true, report: claim.report };
 }
 

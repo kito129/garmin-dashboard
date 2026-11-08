@@ -10,12 +10,18 @@ vi.mock("./activities", () => ({ syncActivities: vi.fn(() => new Promise(() => {
 vi.mock("./health", () => ({ syncHealth: vi.fn(async () => ({})) }));
 vi.mock("./fit", () => ({ syncPendingFits: vi.fn(async () => ({ done: 0, missing: 0, error: 0 })) }));
 
-const db = createDb(":memory:");
+vi.mock("../queries/sync-state", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../queries/sync-state")>();
+  return { ...original, setState: vi.fn(original.setState) };
+});
+
+let db = createDb(":memory:");
 vi.mock("../db", async (importOriginal) => ({ ...(await importOriginal<typeof import("../db")>()), getDb: () => db }));
 
 const { getSyncStatus, startSync, syncNow } = await import("./run");
 const { syncActivities } = await import("./activities");
 const { syncPendingFits } = await import("./fit");
+const { setState } = await import("../queries/sync-state");
 
 const activitiesResult = { fetched: 0, created: 0, skipped: 0, since: null };
 
@@ -28,6 +34,22 @@ describe("sync lock", () => {
     expect(second.started).toBe(false);
     expect(second.report.startedAt).toBe(first.report.startedAt);
     expect(getSyncStatus(db).running).toBe(true);
+  });
+});
+
+describe("startSync", () => {
+  it("startSync logs a failed background run instead of rejecting", async () => {
+    db = createDb(":memory:");
+    vi.mocked(syncActivities).mockResolvedValueOnce(activitiesResult);
+    vi.mocked(setState).mockImplementationOnce(() => {
+      throw new Error("SQLITE_BUSY");
+    });
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    startSync();
+
+    await vi.waitFor(() => expect(logged).toHaveBeenCalledWith("[sync] background run failed:", expect.any(Error)));
+    logged.mockRestore();
   });
 });
 
