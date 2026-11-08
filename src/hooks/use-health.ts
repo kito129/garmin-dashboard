@@ -6,6 +6,7 @@ import type { HealthDay } from "@/lib/queries/health";
 export const healthKeys = {
   all: ["health"] as const,
   range: (days: number | string) => ["health", String(days)] as const,
+  // Keyed outside the ["health"] root on purpose: this key must stay identical to the pre-T3 key, so invalidating healthKeys.all does not refetch the intraday detail.
   day: (date: string) => ["health-day", date] as const,
 };
 

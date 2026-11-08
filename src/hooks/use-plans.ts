@@ -17,7 +17,6 @@ export const planKeys = {
   review: (planId: number, weekStart: string) => ["plan-review", planId, weekStart] as const,
   suggest: ["plan-suggest"] as const,
 };
-export const PLAN_PROJECTION_KEY = planKeys.projection;
 export const GOAL_COMPARISON_KEY = ["goal-comparison"];
 export const INJURIES_KEY = ["injuries"];
 

@@ -20,13 +20,6 @@ import { healthDayQuery } from "@/hooks/use-health";
 import type { HealthDay } from "@/lib/queries/health";
 import { ChartCard, int, values } from "./health-helpers";
 
-export type DayDetail = {
-  date: string;
-  restingHr: number | null;
-  heartRate: [number, number][];
-  hrv: { time: string; value: number }[];
-};
-
 export function IntradayHeart({ date }: { date: string }) {
   const palette = useChartPalette();
   const { data, isLoading, error } = useQuery(healthDayQuery(date));
