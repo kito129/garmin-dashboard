@@ -22,7 +22,8 @@ export type Metric = {
   area?: boolean;
 };
 
-export const PANEL_HEIGHT = 112;
+// 36px of each panel is the title and axis gap, the rest (99px) is the plot, 30% taller than the old 76px.
+export const PANEL_HEIGHT = 135;
 export const ZOOM_BAND = 56;
 
 const paceLabel = (secondsPerKm: number) => formatDuration(secondsPerKm);
