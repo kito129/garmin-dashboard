@@ -1,5 +1,4 @@
+import { route } from "@/app/api/_lib/http";
 import { currentFitness } from "@/lib/queries/fitness";
 
-export async function GET() {
-  return Response.json(currentFitness());
-}
+export const GET = route(async () => Response.json(currentFitness()));

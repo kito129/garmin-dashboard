@@ -1,14 +1,13 @@
 import { createUIMessageStreamResponse, type UIMessage } from "ai";
-import type { NextRequest } from "next/server";
 import { incomingMessage, streamCoachReply } from "@/lib/ai/chat";
 import { aiConfig } from "@/lib/ai/config";
 import { prepareModel } from "@/lib/ai/provider";
 import { todayLocal } from "@/lib/dates";
-import { aiErrorResponse, badRequest, notFound } from "@/app/api/_lib/http";
+import { aiErrorResponse, badRequest, notFound, route } from "@/app/api/_lib/http";
 import { getThread } from "@/lib/queries/coach";
 
 // The browser sends only the new question ({ message }); the history is read from the database.
-export async function POST(request: NextRequest, ctx: RouteContext<"/api/coach/[id]/chat">) {
+export const POST = route(async (request, ctx: RouteContext<"/api/coach/[id]/chat">) => {
   const { id } = await ctx.params;
   const thread = getThread(id);
   if (!thread) return notFound("Conversation");
@@ -28,4 +27,4 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/coach/[
   } catch (e) {
     return aiErrorResponse(e, cfg.model);
   }
-}
+});

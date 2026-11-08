@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { route } from "@/app/api/_lib/http";
 import { authEnabled } from "@/lib/auth";
 import { dataDir, getDb } from "@/lib/db";
 import { getEnv } from "@/lib/env";
@@ -44,7 +45,7 @@ async function garminStatus() {
   }
 }
 
-export async function GET() {
+export const GET = route(async () => {
   const db = getDb();
   const dir = dataDir();
   const dbFile = path.join(/*turbopackIgnore: true*/ dir, "garmin.db");
@@ -62,4 +63,4 @@ export async function GET() {
       fit: folderSize(path.join(/*turbopackIgnore: true*/ dir, "fit")),
     },
   });
-}
+});

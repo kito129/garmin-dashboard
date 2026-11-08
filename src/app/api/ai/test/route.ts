@@ -1,11 +1,11 @@
 import { generateText } from "ai";
 import { aiConfig } from "@/lib/ai/config";
-import { aiErrorResponse } from "@/app/api/_lib/http";
+import { aiErrorResponse, route } from "@/app/api/_lib/http";
 import { prepareModel } from "@/lib/ai/provider";
 
 // A short round trip through the configured model. The first call after a while also measures
 // how long Ollama takes to load the model into memory.
-export async function POST() {
+export const POST = route(async () => {
   const started = Date.now();
   const name = aiConfig().model;
   try {
@@ -19,4 +19,4 @@ export async function POST() {
   } catch (e) {
     return aiErrorResponse(e, name);
   }
-}
+});
