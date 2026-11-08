@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createDb } from "../db";
 import { healthDays } from "../db/schema";
-import { healthRange } from "./health";
+import { healthCoverage, healthRange } from "./health";
 
 describe("healthRange", () => {
   it("returns every day in the range and flattens each kind of data", () => {
@@ -54,5 +54,23 @@ describe("healthRange", () => {
       sleepQuality: "FAIR",
     });
     expect(days[2]).toMatchObject({ hrvLastNight: 61, hrvBalancedLow: 52, weightKg: 72.5 });
+  });
+});
+
+describe("healthCoverage", () => {
+  it("healthCoverage counts days per kind with the first and last date", () => {
+    const db = createDb(":memory:");
+    db.insert(healthDays)
+      .values([
+        { kind: "sleep", date: "2026-01-01", raw: {}, syncedAt: 0 },
+        { kind: "sleep", date: "2026-01-03", raw: {}, syncedAt: 0 },
+        { kind: "hrv", date: "2026-01-02", raw: {}, syncedAt: 0 },
+      ])
+      .run();
+    const rows = healthCoverage(db).sort((a, b) => a.kind.localeCompare(b.kind));
+    expect(rows).toEqual([
+      { kind: "hrv", days: 1, from: "2026-01-02", to: "2026-01-02" },
+      { kind: "sleep", days: 2, from: "2026-01-01", to: "2026-01-03" },
+    ]);
   });
 });

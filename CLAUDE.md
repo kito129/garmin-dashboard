@@ -43,7 +43,7 @@ New route handlers or pages need `next typegen` (part of `npm run typecheck`) be
 
 **Sync (`src/lib/sync`):** `run.ts` orchestrates activities, FIT download/parse and daily health. Only one sync runs at a time, enforced by a lease row in the DB (`src/lib/jobs/lease.ts`). The Garmin key is exchanged for a 24h token that is cached in `sync_state.garmin_token`; Garmin returns 429 if tokens are requested too often, so never request tokens per request or process. The first sync reads the whole history, later ones the last 30 days. Activities imported as GPX have no FIT and are marked `missing`.
 
-**Data access:** all DB reads and writes live in `src/lib/queries/*` (including the key/value `settings` table). Derived numbers live in `src/lib/metrics/*` (load, zones, splits, best efforts, compare) and `src/lib/training/*` (CTL/ATL/TSB fitness, VDOT, plan skeleton/templates/validation, FIT and .ics export). Garmin does not provide VO₂ max, training status or readiness, so these are computed here from per-activity load.
+**Data access:** all DB reads and writes live in `src/lib/queries/*` (including the key/value `settings` table), except the ingestion writes in `src/lib/sync/*`. Derived numbers live in `src/lib/metrics/*` (load, zones, splits, best efforts, compare) and `src/lib/training/*` (CTL/ATL/TSB fitness, VDOT, plan skeleton/templates/validation, FIT and .ics export). Garmin does not provide VO₂ max, training status or readiness, so these are computed here from per-activity load.
 
 **FIT streams:** the FIT file is the only source of second-by-second data. The stream `t` is wall-clock elapsed time and includes pauses, so route sports should use distance as the x-axis.
 

@@ -1,7 +1,7 @@
 import createClient from "openapi-fetch";
 import { getDb } from "../db";
 import { getEnv } from "../env";
-import { getState, setState } from "../sync/state";
+import { getState, setState } from "../queries/sync-state";
 import type { paths } from "./schema";
 
 export const GARMIN_BASE_URL = "https://personal.connectapi.garmin.com";

@@ -1,4 +1,4 @@
-import { and, between } from "drizzle-orm";
+import { and, between, count, max, min } from "drizzle-orm";
 import { getDb, type Db } from "../db";
 import { healthDays } from "../db/schema";
 
@@ -158,4 +158,12 @@ export function healthRange(from: string, to: string, db: Db = getDb()): HealthD
     if (day) Object.assign(day, EXTRACT[row.kind](obj(row.raw)));
   }
   return [...byDate.values()];
+}
+
+export function healthCoverage(db: Db = getDb()) {
+  return db
+    .select({ kind: healthDays.kind, days: count(), from: min(healthDays.date), to: max(healthDays.date) })
+    .from(healthDays)
+    .groupBy(healthDays.kind)
+    .all();
 }

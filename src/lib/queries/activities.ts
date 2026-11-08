@@ -91,3 +91,8 @@ export function searchActivities(q: ActivitySearch, db: Db = getDb()): { total: 
       .get()?.n ?? 0;
   return { total, rows };
 }
+
+// Marks every FIT file for download and parsing again on the next sync.
+export function markAllFitsPending(db: Db = getDb()) {
+  db.update(activities).set({ fitStatus: "pending" }).run();
+}

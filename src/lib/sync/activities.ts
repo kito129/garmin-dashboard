@@ -4,7 +4,7 @@ import type { ActivitySummary } from "../garmin/types";
 import type { Db } from "../db";
 import { activities, type NewActivityRow } from "../db/schema";
 import { sportFromTypeKey } from "../metrics/sport";
-import { setState } from "./state";
+import { setState } from "../queries/sync-state";
 
 const PAGE_SIZE = 500;
 // Activities can be renamed or favorited after upload, so each sync re-reads a recent window.

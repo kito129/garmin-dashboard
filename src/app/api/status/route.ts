@@ -1,11 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
-import { count, max, min } from "drizzle-orm";
 import { authEnabled } from "@/lib/auth";
 import { dataDir, getDb } from "@/lib/db";
 import { getEnv } from "@/lib/env";
-import { healthDays } from "@/lib/db/schema";
 import { GarminApiError, garmin, getTokenInfo, unwrap } from "@/lib/garmin/client";
+import { healthCoverage } from "@/lib/queries/health";
 import { getSyncStatus } from "@/lib/sync/run";
 
 function folderSize(dir: string): { files: number; bytes: number } {
@@ -49,11 +48,7 @@ export async function GET() {
   const db = getDb();
   const dir = dataDir();
   const dbFile = path.join(/*turbopackIgnore: true*/ dir, "garmin.db");
-  const health = db
-    .select({ kind: healthDays.kind, days: count(), from: min(healthDays.date), to: max(healthDays.date) })
-    .from(healthDays)
-    .groupBy(healthDays.kind)
-    .all();
+  const health = healthCoverage(db);
 
   return Response.json({
     garmin: await garminStatus(),

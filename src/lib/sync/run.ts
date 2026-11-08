@@ -6,7 +6,7 @@ import { acquireLease, readLease, releaseLease } from "../jobs/lease";
 import { syncActivities, type ActivitySyncResult } from "./activities";
 import { syncPendingFits, type FitSyncResult } from "./fit";
 import { syncHealth, type HealthSyncResult } from "./health";
-import { getState, setState } from "./state";
+import { getState, setState } from "../queries/sync-state";
 
 export type SyncReport = {
   full: boolean;
