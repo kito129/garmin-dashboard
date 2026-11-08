@@ -1,6 +1,5 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
 import { HeartPulse, Pencil, Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
@@ -21,8 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { useInjuries, useRefreshPlanning } from "@/hooks/use-plans";
-import { fetchJson } from "@/lib/api";
+import { useDeleteInjury, useInjuries, useLogPain, useSaveInjury } from "@/hooks/use-injuries";
 import { todayLocal } from "@/lib/dates";
 import { formatDate, formatDistance } from "@/lib/metrics/units";
 import type { Injury } from "@/lib/contract/injuries";
@@ -93,7 +91,6 @@ export function InjuryRiskCard() {
 }
 
 function InjuryDialog({ injury, trigger }: { injury?: Injury; trigger: ReactNode }) {
-  const refresh = useRefreshPlanning();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(() => ({
     area: injury?.area ?? "knee",
@@ -104,25 +101,8 @@ function InjuryDialog({ injury, trigger }: { injury?: Injury; trigger: ReactNode
     notes: injury?.notes ?? "",
   }));
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
-  const save = useMutation({
-    mutationFn: () =>
-      fetchJson(injury ? `/api/injuries/${injury.id}` : "/api/injuries", {
-        method: injury ? "PATCH" : "POST",
-        body: JSON.stringify({ ...form, notes: form.notes || null }),
-      }),
-    onSuccess: () => {
-      refresh();
-      setOpen(false);
-      toast.success(injury ? "Injury saved" : "Injury added");
-    },
-  });
-  const remove = useMutation({
-    mutationFn: () => fetchJson(`/api/injuries/${injury!.id}`, { method: "DELETE" }),
-    onSuccess: () => {
-      refresh();
-      setOpen(false);
-    },
-  });
+  const save = useSaveInjury(injury?.id);
+  const remove = useDeleteInjury(injury?.id);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
@@ -205,14 +185,27 @@ function InjuryDialog({ injury, trigger }: { injury?: Injury; trigger: ReactNode
               variant="ghost"
               className="mr-auto text-destructive"
               disabled={remove.isPending}
-              onClick={() => window.confirm("Delete this injury and its pain log?") && remove.mutate()}
+              onClick={() =>
+                window.confirm("Delete this injury and its pain log?") &&
+                remove.mutate(undefined, { onSuccess: () => setOpen(false) })
+              }
             >
               Delete
             </Button>
           )}
           <Button
             disabled={!form.area.trim() || !form.kind.trim() || !form.startDate || save.isPending}
-            onClick={() => save.mutate()}
+            onClick={() =>
+              save.mutate(
+                { ...form, notes: form.notes || null },
+                {
+                  onSuccess: () => {
+                    setOpen(false);
+                    toast.success(injury ? "Injury saved" : "Injury added");
+                  },
+                },
+              )
+            }
           >
             {injury ? "Save" : "Add injury"}
           </Button>
@@ -225,27 +218,10 @@ function InjuryDialog({ injury, trigger }: { injury?: Injury; trigger: ReactNode
 const SCALE = Array.from({ length: 11 }, (_, i) => String(i));
 
 function PainDialog({ injury, trigger }: { injury: Injury; trigger: ReactNode }) {
-  const refresh = useRefreshPlanning();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ date: todayLocal(), during: "", nextMorning: "", note: "" });
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
-  const save = useMutation({
-    mutationFn: () =>
-      fetchJson(`/api/injuries/${injury.id}/pain`, {
-        method: "POST",
-        body: JSON.stringify({
-          date: form.date,
-          during: form.during === "" ? null : Number(form.during),
-          nextMorning: form.nextMorning === "" ? null : Number(form.nextMorning),
-          note: form.note || null,
-        }),
-      }),
-    onSuccess: () => {
-      refresh();
-      setOpen(false);
-      toast.success("Pain logged");
-    },
-  });
+  const save = useLogPain(injury.id);
   const scale = (value: string, onChange: (v: string) => void) => (
     <Select value={value || "none"} onValueChange={(v) => onChange(v === "none" ? "" : v)}>
       <SelectTrigger className="w-full">
@@ -299,7 +275,22 @@ function PainDialog({ injury, trigger }: { injury: Injury; trigger: ReactNode })
         <DialogFooter>
           <Button
             disabled={(form.during === "" && form.nextMorning === "") || !form.date || save.isPending}
-            onClick={() => save.mutate()}
+            onClick={() =>
+              save.mutate(
+                {
+                  date: form.date,
+                  during: form.during === "" ? null : Number(form.during),
+                  nextMorning: form.nextMorning === "" ? null : Number(form.nextMorning),
+                  note: form.note || null,
+                },
+                {
+                  onSuccess: () => {
+                    setOpen(false);
+                    toast.success("Pain logged");
+                  },
+                },
+              )
+            }
           >
             Log pain
           </Button>

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { activitiesQuery } from "./use-activities";
 import { healthQuery } from "./use-health";
 import { planningQuery, planWeekQuery } from "./use-plans";
+import { planProposalsQuery, proposalQuery } from "./use-proposals";
 import { syncQuery } from "./use-sync";
 
 describe("query keys", () => {
@@ -31,5 +32,10 @@ describe("query keys", () => {
     expect(interval({ state: { data: running } })).toBe(4_000);
     expect(interval({ state: { data: { plans: [{ generation: null }] } } })).toBe(false);
     expect(interval({ state: {} })).toBe(false);
+  });
+
+  it("proposalsQuery keys start with proposals", () => {
+    expect(proposalQuery(3).queryKey).toEqual(["proposals", 3]);
+    expect(planProposalsQuery(5).queryKey).toEqual(["proposals", "plan", 5]);
   });
 });

@@ -1,6 +1,5 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -20,12 +19,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Switch } from "@/components/ui/switch";
 import { useActivities } from "@/hooks/use-activities";
-import { useRefreshPlanning } from "@/hooks/use-plans";
-import { fetchJson } from "@/lib/api";
+import { useDeleteGoal, useSaveGoal } from "@/hooks/use-goals";
 import { SPORT_LABELS } from "@/lib/metrics/sport";
 import { formatDate, formatDuration } from "@/lib/metrics/units";
 import { sameSport } from "@/lib/training/goal-reference";
-import { type Goal, GOAL_SPORTS, goalInput } from "@/lib/contract/plans";
+import { type Goal, type GoalInput, GOAL_SPORTS, goalInput } from "@/lib/contract/plans";
 
 // How far from the goal's distance a race can be and still be offered as its reference (a trail race
 // is compared by climbing too, so this is wider than the 15% the automatic match uses).
@@ -46,7 +44,6 @@ export function parseDuration(text: string): number | null {
 }
 
 export function GoalDialog({ goal, trigger }: { goal?: Goal; trigger: ReactNode }) {
-  const refresh = useRefreshPlanning();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(() => ({
     name: goal?.name ?? "",
@@ -81,9 +78,10 @@ export function GoalDialog({ goal, trigger }: { goal?: Goal; trigger: ReactNode 
     .slice(0, 40);
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
 
-  const payload = {
+  // The form keeps sport as a plain string; goalInput.safeParse below is what guards the Save button.
+  const payload: GoalInput = {
     name: form.name,
-    sport: form.sport,
+    sport: form.sport as GoalInput["sport"],
     eventDate: form.eventDate,
     distanceM: form.distanceKm ? Number(form.distanceKm) * 1000 : null,
     elevGainM: form.elevGainM ? Number(form.elevGainM) : null,
@@ -95,25 +93,8 @@ export function GoalDialog({ goal, trigger }: { goal?: Goal; trigger: ReactNode 
   };
   const parsed = goalInput.safeParse(payload);
 
-  const save = useMutation({
-    mutationFn: () =>
-      fetchJson(goal ? `/api/goals/${goal.id}` : "/api/goals", {
-        method: goal ? "PATCH" : "POST",
-        body: JSON.stringify(payload),
-      }),
-    onSuccess: () => {
-      refresh();
-      setOpen(false);
-      toast.success(goal ? "Goal saved" : "Goal added");
-    },
-  });
-  const remove = useMutation({
-    mutationFn: () => fetchJson(`/api/goals/${goal!.id}`, { method: "DELETE" }),
-    onSuccess: () => {
-      refresh();
-      setOpen(false);
-    },
-  });
+  const save = useSaveGoal(goal?.id);
+  const remove = useDeleteGoal(goal?.id);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -244,12 +225,22 @@ export function GoalDialog({ goal, trigger }: { goal?: Goal; trigger: ReactNode 
               variant="ghost"
               className="mr-auto text-destructive"
               disabled={remove.isPending}
-              onClick={() => remove.mutate()}
+              onClick={() => remove.mutate(undefined, { onSuccess: () => setOpen(false) })}
             >
               Delete
             </Button>
           )}
-          <Button disabled={!parsed.success || save.isPending} onClick={() => save.mutate()}>
+          <Button
+            disabled={!parsed.success || save.isPending}
+            onClick={() =>
+              save.mutate(payload, {
+                onSuccess: () => {
+                  setOpen(false);
+                  toast.success(goal ? "Goal saved" : "Goal added");
+                },
+              })
+            }
+          >
             {goal ? "Save" : "Add goal"}
           </Button>
         </DialogFooter>

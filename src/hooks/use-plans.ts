@@ -6,8 +6,6 @@ import type { GenerationState } from "@/lib/ai/plan-generator";
 import type { ReviewState } from "@/lib/ai/review";
 import type { Plan, PlanInputs } from "@/lib/contract/plans";
 import type { PlanningOverview, PlanProjection, PlanWeek } from "@/lib/queries/planning";
-import type { InjuryOverview } from "@/lib/queries/injuries";
-import type { GoalComparison } from "@/lib/training/goal-reference";
 import type { PlanSkeleton } from "@/lib/training/skeleton";
 import type { PlanSummary } from "@/lib/training/plan-summary";
 
@@ -98,24 +96,6 @@ export const planReviewQuery = (planId: number, weekStart: string) =>
 
 export function usePlanReview(planId: number, weekStart: string) {
   return useQuery(planReviewQuery(planId, weekStart));
-}
-
-// A goal against the earlier edition of its event, or the best similar race.
-export function useGoalComparison(goalId: number) {
-  const today = todayLocal();
-  return useQuery({
-    queryKey: [...GOAL_COMPARISON_KEY, goalId, today],
-    queryFn: () => fetchJson<GoalComparison>(`/api/goals/${goalId}/comparison?today=${today}`),
-  });
-}
-
-// Injuries, their pain logs and the risk signals against the limits that apply.
-export function useInjuries() {
-  const today = todayLocal();
-  return useQuery({
-    queryKey: [...INJURIES_KEY, today],
-    queryFn: () => fetchJson<InjuryOverview>(`/api/injuries?today=${today}`),
-  });
 }
 
 export function invalidatePlanning(queryClient: QueryClient) {
