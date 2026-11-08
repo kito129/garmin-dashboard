@@ -115,7 +115,6 @@ function InjuryDialog({ injury, trigger }: { injury?: Injury; trigger: ReactNode
       setOpen(false);
       toast.success(injury ? "Injury saved" : "Injury added");
     },
-    onError: (e) => toast.error(e.message),
   });
   const remove = useMutation({
     mutationFn: () => fetchJson(`/api/injuries/${injury!.id}`, { method: "DELETE" }),
@@ -123,7 +122,6 @@ function InjuryDialog({ injury, trigger }: { injury?: Injury; trigger: ReactNode
       refresh();
       setOpen(false);
     },
-    onError: (e) => toast.error(e.message),
   });
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -247,7 +245,6 @@ function PainDialog({ injury, trigger }: { injury: Injury; trigger: ReactNode })
       setOpen(false);
       toast.success("Pain logged");
     },
-    onError: (e) => toast.error(e.message),
   });
   const scale = (value: string, onChange: (v: string) => void) => (
     <Select value={value || "none"} onValueChange={(v) => onChange(v === "none" ? "" : v)}>

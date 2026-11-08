@@ -11,19 +11,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { fetchJson } from "@/lib/api";
 import { formatSets, type PadelSet, validateMatch } from "@/lib/metrics/padel";
 import type { PadelMatch } from "@/lib/queries/annotations";
-
-async function send(url: string, method: "PUT" | "DELETE", body?: unknown) {
-  const res = await fetch(url, {
-    method,
-    headers: { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.errors?.join(" · ") ?? data.error ?? `Request failed (${res.status})`);
-  return data;
-}
 
 // After a save, refresh the server-rendered page and the cached activity list (notes and scores
 // show up there too).
@@ -46,7 +36,7 @@ export function NotesCard({ activityId, initial }: { activityId: number; initial
   const save = async () => {
     setBusy(true);
     try {
-      await send(`/api/activities/${activityId}/note`, "PUT", { text });
+      await fetchJson(`/api/activities/${activityId}/note`, { method: "PUT", body: JSON.stringify({ text }) });
       setSaved(text);
       afterSave();
       toast.success(text.trim() ? "Note saved" : "Note removed");
@@ -138,7 +128,10 @@ export function PadelScoreCard({ activityId, initial }: { activityId: number; in
   const save = async () => {
     setBusy(true);
     try {
-      await send(`/api/activities/${activityId}/padel`, "PUT", { sets, partner, opponents });
+      await fetchJson(`/api/activities/${activityId}/padel`, {
+        method: "PUT",
+        body: JSON.stringify({ sets, partner, opponents }),
+      });
       setStored(true);
       afterSave();
       toast.success("Score saved");
@@ -152,7 +145,7 @@ export function PadelScoreCard({ activityId, initial }: { activityId: number; in
   const remove = async () => {
     setBusy(true);
     try {
-      await send(`/api/activities/${activityId}/padel`, "DELETE");
+      await fetchJson(`/api/activities/${activityId}/padel`, { method: "DELETE" });
       setRows(EMPTY_ROWS);
       setSuperTiebreak(false);
       setPartner("");

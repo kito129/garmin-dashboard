@@ -46,7 +46,6 @@ export function ProposalCard({
         });
       else toast.success("The plan was updated");
     },
-    onError: (e) => toast.error(e.message),
   });
   const dismiss = useMutation({
     mutationFn: () =>

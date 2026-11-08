@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAiStatus } from "@/hooks/use-data";
 import { usePlanWeek, useRefreshPlanning } from "@/hooks/use-planning";
-import { ApiError, fetchJson } from "@/lib/api";
+import { fetchJson } from "@/lib/api";
 import { addDays, todayLocal } from "@/lib/dates";
 import { periodStart } from "@/lib/metrics/load";
 import { activityLabel, type Sport } from "@/lib/metrics/sport";
@@ -150,7 +150,6 @@ function SkeletonInfo({ planId, week }: { planId: number; week: SkeletonWeek }) 
       refresh();
       toast.success(mode === "ai" ? "The coach is rewriting this week" : "Week rebuilt");
     },
-    onError: (e) => toast.error(e.message, { description: e instanceof ApiError ? e.hint : undefined }),
   });
   const t = week.targets;
   return (

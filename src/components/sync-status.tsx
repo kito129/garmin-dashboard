@@ -33,6 +33,7 @@ export function SyncStatusButton() {
   const sync = useMutation({
     mutationFn: () => fetchJson<SyncStatus>("/api/sync", { method: "POST" }),
     onSuccess: (status) => queryClient.setQueryData(SYNC_QUERY_KEY, status),
+    meta: { toast: false },
     onError: (error) => {
       if (error instanceof ApiError && error.code === "busy") {
         toast.info("A sync is already running");

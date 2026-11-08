@@ -19,17 +19,26 @@ export async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> 
     headers: init?.body === undefined ? init?.headers : { "Content-Type": "application/json", ...init?.headers },
   });
   const body = await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError(body?.error ?? `${url} → ${res.status}`, res.status, body?.hint, body?.code);
+  if (!res.ok) {
+    // The padel 400 also returns per-set messages in `errors`; they say more than `error`.
+    const message =
+      Array.isArray(body?.errors) && body.errors.length
+        ? body.errors.join(" · ")
+        : (body?.error ?? `${url} → ${res.status}`);
+    throw new ApiError(message, res.status, body?.hint, body?.code);
+  }
   return body as T;
 }
 
-// Kept only for the dashboard layout save and reset until T3 removes it; use fetchJson elsewhere.
-export async function sendJson<T>(url: string, method: "POST" | "PUT" | "DELETE", body?: unknown): Promise<T> {
-  const res = await fetch(url, {
-    method,
-    headers: { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  if (!res.ok && res.status !== 409) throw new Error(`${url} → ${res.status}`);
-  return res.json().catch(() => null);
+// Text for the global mutation error toast.
+export function errorToast(error: unknown): { message: string; description?: string } {
+  if (error instanceof ApiError) return { message: error.message, description: error.hint };
+  if (error instanceof Error) return { message: error.message };
+  return { message: "Something went wrong" };
+}
+
+declare module "@tanstack/react-query" {
+  interface Register {
+    mutationMeta: { toast?: boolean };
+  }
 }

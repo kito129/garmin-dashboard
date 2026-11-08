@@ -4,7 +4,6 @@ import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { toast } from "sonner";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -53,7 +52,6 @@ function NewPlanForm({ data, goalId }: { data: PlanningOverview; goalId: number 
       refresh();
       router.push(`/plan?plan=${plan.id}`);
     },
-    onError: (e) => toast.error(e.message),
   });
 
   const chooseGoal = (value: string) => {

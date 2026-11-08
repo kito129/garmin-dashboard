@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ApiError, fetchJson } from "@/lib/api";
+import { fetchJson } from "@/lib/api";
 import { Row } from "./row";
 
 type Backup = { name: string; bytes: number; createdAt: number };
@@ -25,7 +25,6 @@ export function BackupCard() {
       toast.success("Backup saved", { description: `${saved.name} · ${mb(saved.bytes)}` });
       void queryClient.invalidateQueries({ queryKey: BACKUPS_KEY });
     },
-    onError: (e) => toast.error(e.message, { description: e instanceof ApiError ? e.hint : undefined }),
   });
   const last = data?.backups[0];
 

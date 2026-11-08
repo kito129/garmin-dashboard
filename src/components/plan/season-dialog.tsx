@@ -43,7 +43,6 @@ export function SeasonDialog({ plan, goals }: { plan: Plan; goals: Goal[] }) {
       setOpen(false);
       toast.success("The plan is now a season");
     },
-    onError: (e) => toast.error(e.message),
   });
   if (!ahead.length) return null;
   return (

@@ -1,7 +1,6 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useGoalComparison, useRefreshPlanning } from "@/hooks/use-planning";
@@ -26,7 +25,6 @@ export function GoalComparison({ goal }: { goal: Goal }) {
     mutationFn: (patch: Record<string, number | null>) =>
       fetchJson(`/api/goals/${goal.id}`, { method: "PATCH", body: JSON.stringify(patch) }),
     onSuccess: () => refresh(),
-    onError: (e) => toast.error(e.message),
   });
   if (!c) return null;
 

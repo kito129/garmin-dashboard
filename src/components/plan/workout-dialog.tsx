@@ -241,7 +241,6 @@ export function WorkoutDialog({
         body: JSON.stringify({ ...payload(), steps: null }),
       }),
     onSuccess: () => done(workout ? "Workout saved" : "Workout added"),
-    onError: (e) => toast.error(e.message),
   });
   const toggleSkip = useMutation({
     mutationFn: () =>
@@ -250,7 +249,6 @@ export function WorkoutDialog({
         body: JSON.stringify({ status: workout!.status === "skipped" ? "planned" : "skipped" }),
       }),
     onSuccess: () => done(workout!.status === "skipped" ? "Workout restored" : "Workout skipped"),
-    onError: (e) => toast.error(e.message),
   });
   const unlink = useMutation({
     mutationFn: (activityId: number) =>
@@ -259,7 +257,6 @@ export function WorkoutDialog({
         body: JSON.stringify({ excludeActivityId: activityId }),
       }),
     onSuccess: () => done("Unlinked: that activity no longer counts for this workout"),
-    onError: (e) => toast.error(e.message),
   });
   // Any activity within two weeks of the planned day, plus the week's own, newest first.
   const linkable = (() => {
@@ -279,7 +276,6 @@ export function WorkoutDialog({
   const remove = useMutation({
     mutationFn: () => fetchJson(`/api/workouts/${workout!.id}`, { method: "DELETE" }),
     onSuccess: () => done("Workout deleted"),
-    onError: (e) => toast.error(e.message),
   });
 
   return (

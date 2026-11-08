@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { AI_STATUS_KEY, useAiStatus } from "@/hooks/use-data";
 import { AI_LANGUAGES, type AiLanguage, LANGUAGE_LABELS } from "@/lib/ai/languages";
-import { ApiError, fetchJson } from "@/lib/api";
+import { fetchJson } from "@/lib/api";
 import { Row } from "./row";
 
 const gb = (bytes: number | null) => (bytes ? `${(bytes / 1e9).toFixed(1)} GB` : null);
@@ -52,11 +52,11 @@ export function AiCoachCard() {
       void queryClient.invalidateQueries({ queryKey: AI_STATUS_KEY });
     },
     onError: (e) => toast.error(`Could not save: ${e.message}`),
+    meta: { toast: false },
   });
   const runTest = useMutation({
     mutationFn: () => fetchJson<{ ms: number; text: string }>("/api/ai/test", { method: "POST" }),
     onSuccess: setTest,
-    onError: (e) => toast.error(e.message, { description: e instanceof ApiError ? e.hint : undefined }),
   });
 
   return (

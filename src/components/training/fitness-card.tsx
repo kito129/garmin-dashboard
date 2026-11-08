@@ -4,7 +4,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Pencil } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -58,7 +57,6 @@ function VdotDialog({ current }: { current: FitnessSnapshot["vdot"] }) {
         body: JSON.stringify({ value: { value: Number(value), note: note || null, setAt: todayLocal() } }),
       }),
     onSuccess: done,
-    onError: (e) => toast.error(e.message),
   });
   const reset = useMutation({
     mutationFn: () => fetchJson("/api/settings/training.vdot", { method: "DELETE" }),

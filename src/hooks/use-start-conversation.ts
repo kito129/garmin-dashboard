@@ -17,5 +17,6 @@ export function useStartConversation() {
     onSuccess: (thread, { question }) =>
       router.push(`/coach/${thread.id}${question ? `?q=${encodeURIComponent(question)}` : ""}`),
     onError: (e) => toast.error(`Could not start a conversation: ${e.message}`),
+    meta: { toast: false },
   });
 }

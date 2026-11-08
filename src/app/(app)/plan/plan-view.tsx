@@ -56,7 +56,6 @@ function usePlanAction() {
       if (action === "delete") router.push("/plan");
       toast.success(action === "activate" ? "Plan activated" : action === "archive" ? "Plan archived" : "Plan deleted");
     },
-    onError: (e) => toast.error(e.message),
   });
 }
 

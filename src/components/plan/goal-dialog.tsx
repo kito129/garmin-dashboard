@@ -106,7 +106,6 @@ export function GoalDialog({ goal, trigger }: { goal?: Goal; trigger: ReactNode 
       setOpen(false);
       toast.success(goal ? "Goal saved" : "Goal added");
     },
-    onError: (e) => toast.error(e.message),
   });
   const remove = useMutation({
     mutationFn: () => fetchJson(`/api/goals/${goal!.id}`, { method: "DELETE" }),

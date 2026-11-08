@@ -102,6 +102,7 @@ function StatusCards({ data }: { data: Status }) {
       queryClient.setQueryData(SYNC_QUERY_KEY, status);
       toast("Sync started");
     },
+    meta: { toast: false },
     onError: (error) => {
       if (error instanceof ApiError && error.code === "busy") {
         toast.info("A sync is already running");

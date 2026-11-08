@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { isGenerating, useRefreshPlanning } from "@/hooks/use-planning";
 import type { GenerationState } from "@/lib/ai/plan-generator";
-import { ApiError, fetchJson } from "@/lib/api";
+import { fetchJson } from "@/lib/api";
 import type { Plan } from "@/lib/contract/plans";
 import type { PlanSkeleton } from "@/lib/training/skeleton";
 
@@ -39,7 +39,6 @@ export function GenerationBanner({ plan }: { plan: Plan }) {
       refresh();
       if (action === "template") toast.success("The remaining weeks were filled from templates");
     },
-    onError: (e) => toast.error(e.message, { description: e instanceof ApiError ? e.hint : undefined }),
   });
 
   if (!g && !pending.length) return null;

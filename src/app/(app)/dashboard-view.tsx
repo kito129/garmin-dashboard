@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { fetchJson, sendJson } from "@/lib/api";
+import { fetchJson } from "@/lib/api";
 import type { SyncStatus } from "@/lib/sync/run";
 import {
   DEFAULT_LAYOUT,
@@ -147,7 +147,11 @@ export function DashboardView() {
 
   const save = useMutation({
     mutationFn: (layout: DashboardItem[] | null) =>
-      layout ? sendJson(SETTING_URL, "PUT", { value: layout }) : sendJson(SETTING_URL, "DELETE"),
+      fetchJson(
+        SETTING_URL,
+        layout ? { method: "PUT", body: JSON.stringify({ value: layout }) } : { method: "DELETE" },
+      ),
+    meta: { toast: false },
     onSuccess: (_, layout) => {
       queryClient.setQueryData(QUERY_KEY, layout);
       setDraft(null);

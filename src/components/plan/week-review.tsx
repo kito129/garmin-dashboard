@@ -3,14 +3,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { ClipboardCheck, Loader2 } from "lucide-react";
-import { toast } from "sonner";
 import { Markdown } from "@/components/markdown";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { AI_STATUS_KEY, useAiStatus } from "@/hooks/use-data";
 import type { ReviewState } from "@/lib/ai/review";
-import { ApiError, fetchJson } from "@/lib/api";
+import { fetchJson } from "@/lib/api";
 import { ProposalCard } from "./proposal-card";
 
 // The coach's look back at a week: how it went, recovery, and changes it suggests for next week.
@@ -29,7 +28,6 @@ export function WeekReview({ planId, weekStart }: { planId: number; weekStart: s
       void queryClient.invalidateQueries({ queryKey: key });
       void queryClient.invalidateQueries({ queryKey: AI_STATUS_KEY });
     },
-    onError: (e) => toast.error(e.message, { description: e instanceof ApiError ? e.hint : undefined }),
   });
   const running = data?.running || start.isPending;
   const disabled = !ai?.features.feedback || (Boolean(ai?.busy) && !running);
