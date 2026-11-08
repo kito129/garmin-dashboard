@@ -4,7 +4,8 @@ import type { Intensity } from "./estimate";
 import type { PlanInputs } from "./plan-schemas";
 import { WEEKDAYS } from "./plan-schemas";
 import { isKeySession } from "./compliance";
-import { HIGH_ZONES, intensityDistribution, lowShare, TARGET_LOW_SHARE, workMinutes } from "./intensity";
+import { HIGH_ZONES, intensityDistribution, lowShare, workMinutes } from "./intensity";
+import { type PlanParams, resolveParams } from "./plan-params";
 import { isQualityKind } from "./kinds";
 import type { SkeletonWeek } from "./skeleton";
 import { type WorkoutSpec, type WorkoutStep, stepsSeconds } from "./workout";
@@ -35,6 +36,8 @@ export type ValidationContext = {
   easySpeed?: number | null;
   // While recovering from an injury: the longest a run may be, in minutes (injury-risk.ts).
   injuryRunCapMin?: number | null;
+  // The training model's numbers (plan-params.ts); classic when absent.
+  params?: PlanParams;
 };
 
 export type Validation = { errors: string[]; warnings: string[] };
@@ -50,6 +53,7 @@ const isHardRun = (w: DraftWorkout, goalSport: Sport | null) =>
 const mainSetMinutes = (w: DraftWorkout, zones: string[]) => workMinutes(w.spec, zones);
 
 export function validateWeek(workouts: DraftWorkout[], ctx: ValidationContext): Validation {
+  const params = ctx.params ?? resolveParams();
   const { week, inputs, goalSport } = ctx;
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -123,16 +127,19 @@ export function validateWeek(workouts: DraftWorkout[], ctx: ValidationContext): 
 
   // Long session.
   const long = goalWork.filter((w) => w.kind === "long").sort((a, b) => minutes(b) - minutes(a))[0];
+  const longShareMax = (params.longShareMax + 0.05) * 100;
+  const longJump = params.longStepMin + 5;
   if (long && goalMin > 0) {
     const share = minutes(long) / goalMin;
-    if (share > 0.45)
+    if (share * 100 > longShareMax + 1e-9)
       errors.push(
-        `${label(long)} is ${Math.round(share * 100)}% of the week's ${goalSport ? SPORT_LABELS[goalSport].toLowerCase() : ""} time (at most 45%).`,
+        `${label(long)} is ${Math.round(share * 100)}% of the week's ${goalSport ? SPORT_LABELS[goalSport].toLowerCase() : ""} time (at most ${Math.round(longShareMax)}%).`,
       );
-    else if (share > 0.42) warnings.push(`${label(long)} is ${Math.round(share * 100)}% of the week's time.`);
-    if (ctx.previousLongMin && minutes(long) - ctx.previousLongMin > 15) {
+    else if (share * 100 > longShareMax - 3)
+      warnings.push(`${label(long)} is ${Math.round(share * 100)}% of the week's time.`);
+    if (ctx.previousLongMin && minutes(long) - ctx.previousLongMin > longJump) {
       errors.push(
-        `${label(long)} is ${Math.round(minutes(long) - ctx.previousLongMin)} min longer than last week's long session (at most +15).`,
+        `${label(long)} is ${Math.round(minutes(long) - ctx.previousLongMin)} min longer than last week's long session (at most +${longJump}).`,
       );
     }
   }
@@ -206,9 +213,9 @@ export function validateWeek(workouts: DraftWorkout[], ctx: ValidationContext): 
     { includeFixed: false, includeRace: false },
   );
   const low = lowShare(split);
-  if (low !== null && 1 - low > 1 - TARGET_LOW_SHARE + 1e-9)
+  if (low !== null && 1 - low > 1 - params.lowShare + 1e-9)
     warnings.push(
-      `${Math.round((1 - low) * 100)}% of the endurance time is moderate or hard (aim for at most ${Math.round((1 - TARGET_LOW_SHARE) * 100)}%).`,
+      `${Math.round((1 - low) * 100)}% of the endurance time is moderate or hard (aim for at most ${Math.round((1 - params.lowShare) * 100)}%).`,
     );
 
   return { errors, warnings };

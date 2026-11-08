@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PlanInputs } from "./plan-schemas";
 import type { SkeletonWeek } from "./skeleton";
+import { resolveParams } from "./plan-params";
 import { type DraftWorkout, validateWeek, type ValidationContext } from "./validate";
 
 const week: SkeletonWeek = {
@@ -157,5 +158,23 @@ describe("recovering from an injury", () => {
     expect(errors.filter((e) => e.includes("injury"))).toEqual([expect.stringContaining("is 70 min")]);
     expect(validateWeek(good, ctx({ injuryRunCapMin: 75 })).errors.filter((e) => e.includes("injury"))).toEqual([]);
     expect(validateWeek(good, ctx()).errors.filter((e) => e.includes("injury"))).toEqual([]);
+  });
+});
+
+describe("the training model's limits", () => {
+  it("lets a vertical week have a longer long run and a bigger jump than a classic one", () => {
+    const long = (min: number) => [run(0, "easy", 40), padel, run(3, "easy", 40), run(6, "long", min)];
+    const classic = validateWeek(long(90), ctx({ previousLongMin: 70 })).errors;
+    const vertical = validateWeek(long(90), ctx({ previousLongMin: 70, params: resolveParams("vertical") })).errors;
+    expect(classic.join(" ")).toMatch(/at most \+15/);
+    expect(vertical.join(" ")).not.toMatch(/longer than last week/);
+  });
+
+  it("warns about hard time against the model's easy share", () => {
+    const week = [run(0, "easy", 60), run(3, "tempo", 15, { intensity: "moderate" })];
+    const warn = (params?: ReturnType<typeof resolveParams>) =>
+      validateWeek(week, ctx({ params })).warnings.some((w) => w.includes("endurance time"));
+    expect(warn()).toBe(false); // 20% hard is within the classic 20%
+    expect(warn(resolveParams("return"))).toBe(true); // return to running allows 5%
   });
 });

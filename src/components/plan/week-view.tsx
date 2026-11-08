@@ -19,6 +19,7 @@ import { formatMinutes } from "@/lib/metrics/units";
 import type { WeekActivity, WeekWorkout } from "@/lib/queries/planning";
 import type { WorkoutState } from "@/lib/training/compliance";
 import { INTENSITIES } from "@/lib/training/estimate";
+import { MODEL_LABEL } from "@/lib/training/plan-params";
 import { PHASE_LABEL, type PlanSkeleton, type SkeletonWeek } from "@/lib/training/skeleton";
 import { describeSteps } from "@/lib/training/workout";
 import { cn } from "@/lib/utils";
@@ -158,6 +159,7 @@ function SkeletonInfo({ planId, week }: { planId: number; week: SkeletonWeek }) 
           Week {week.index} · {PHASE_LABEL[week.phase]}
           {week.recovery ? " · recovery" : week.cutback ? " · easier" : ""}
           {week.goal ? ` · toward ${week.goal.name}` : ""}
+          {week.model ? ` · ${MODEL_LABEL[week.model]}` : ""}
           {week.raceWeek ? " · race" : ""}
         </Badge>
         <span className="text-muted-foreground">

@@ -3,6 +3,7 @@ import { periodStart } from "../metrics/load";
 import type { Sport } from "../metrics/sport";
 import { emptyTally, mergeTallies, type PlanEvaluator, type TallyWithRates, weekOf, withRates } from "./evaluate";
 import type { Intensity } from "./estimate";
+import { resolveParams } from "./plan-params";
 import type { Split } from "./intensity";
 import type { Phase, PlanSkeleton } from "./skeleton";
 
@@ -96,8 +97,10 @@ export function summarizePlan(input: PlanSummaryInput): PlanSummary {
   const weeks = axis.map((weekStart, i): PlanWeekRow => {
     const ev = evaluator.week(weekStart);
     toDate = mergeTallies(toDate, ev.due);
-    const week = withRates(ev.week);
-    const due = withRates(ev.due);
+    // The easy share each week aims for is its training model's.
+    const target = resolveParams(skeletonByWeek.get(weekStart)?.model ?? "classic").lowShare;
+    const week = withRates(ev.week, target);
+    const due = withRates(ev.due, target);
     const sk = skeletonByWeek.get(weekStart);
     return {
       weekStart,

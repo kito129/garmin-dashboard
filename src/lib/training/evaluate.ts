@@ -164,7 +164,10 @@ export function ratesOf(t: Tally, target = TARGET_LOW_SHARE): Rates {
   };
 }
 
-export const withRates = (t: Tally): TallyWithRates => ({ ...t, ...ratesOf(t) });
+export const withRates = (t: Tally, lowShareTarget?: number): TallyWithRates => ({
+  ...t,
+  ...ratesOf(t, lowShareTarget),
+});
 
 export type WeekEvaluation = {
   weekStart: string;

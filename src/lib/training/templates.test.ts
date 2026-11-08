@@ -198,4 +198,36 @@ describe("templateWeek", () => {
     for (const sw of swims)
       expect([0, 3], `${sw.date} ${sw.durationS}`).toContain((new Date(`${sw.date}T12:00:00Z`).getUTCDay() + 6) % 7);
   });
+
+  it("writes the hard sessions of the training model", () => {
+    const { kind, trail } = goalKind(goals["10k"]);
+    const sk = buildSkeleton({
+      goal: goals["10k"],
+      startDate: "2027-04-05",
+      endDate: "2027-08-29",
+      inputs: athlete,
+      fitness,
+    });
+    const kinds = (qualityStyle: "threshold" | "hills" | "intervals") =>
+      new Set(
+        sk.weeks
+          .filter((w) => w.phase === "build")
+          .flatMap((w) =>
+            templateWeek(w, {
+              inputs: athlete,
+              goal: goals["10k"],
+              kind,
+              goalSport: sk.goalSport,
+              trail,
+              raceTimeS: 3000,
+              qualityStyle,
+            })
+              .filter((x) => x.spec?.work)
+              .map((x) => x.kind),
+          ),
+      );
+    expect([...kinds("threshold")]).toEqual(["threshold"]);
+    expect([...kinds("hills")]).toEqual(["hills"]);
+    expect([...kinds("intervals")]).toEqual(["intervals"]);
+  });
 });

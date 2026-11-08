@@ -14,6 +14,7 @@ import { currentFitness } from "./fitness";
 import { isEbike, sessionSeconds } from "../training/estimate";
 import type { FixedSession } from "../training/plan-schemas";
 import { currentInjury } from "./injuries";
+import { modelFor, resolveParams } from "../training/plan-params";
 import { learnHabits, longRunDay, preferencesFrom, TRACK_WEEKS } from "../training/habits";
 import { runCapMinutes } from "../training/injury-risk";
 import { trainingActivities } from "./training";
@@ -96,28 +97,19 @@ export function previewPlan(
   today = todayLocal(),
 ): { skeleton: PlanSkeleton; fitness: FitnessSnapshot } {
   const fitness = currentFitness(today, db);
+  const injured = Boolean(currentInjury(db));
   if (req.inputs.goalIds?.length) {
+    const goals = seasonGoals(req.inputs.goalIds, db);
     return {
-      skeleton: buildSeason({
-        goals: seasonGoals(req.inputs.goalIds, db),
-        startDate: req.startDate,
-        inputs: req.inputs,
-        fitness,
-      }),
+      skeleton: buildSeason({ goals, startDate: req.startDate, inputs: req.inputs, fitness, injured }),
       fitness,
     };
   }
-  const goal = req.goalId ? getGoal(req.goalId, db) : null;
-  return {
-    skeleton: buildSkeleton({
-      goal: planGoalOf(goal),
-      startDate: req.startDate,
-      endDate: req.endDate,
-      inputs: req.inputs,
-      fitness,
-    }),
-    fitness,
-  };
+  const goal = planGoalOf(req.goalId ? getGoal(req.goalId, db) : null);
+  const model = modelFor(req.inputs.model, goalKind(goal), { injured });
+  const params = resolveParams(model, req.inputs.params);
+  const { startDate, endDate, inputs } = req;
+  return { skeleton: buildSkeleton({ goal, startDate, endDate, inputs, fitness, model, params }), fitness };
 }
 
 export function createBuiltPlan(req: BuildRequest, source: "template" | "ai", db: Db = getDb()): Plan {
@@ -147,7 +139,8 @@ export function convertToSeason(planId: number, goalIds: number[], db: Db = getD
     .filter((w) => w.weekStart < nextWeek && !w.cutback && !w.recovery && w.phase !== "taper")
     .at(-1);
   const carry = lastFull ? { mainMin: lastFull.targets.goalMin, longMin: lastFull.targets.longMin } : undefined;
-  const season = buildSeason({ goals, startDate: nextWeek, inputs, fitness, carry });
+  const injured = Boolean(currentInjury(db));
+  const season = buildSeason({ goals, startDate: nextWeek, inputs, fitness, carry, injured });
 
   // What has happened stays; it is shown as working toward the race it was built for.
   const planGoal = plan.goalId ? getGoal(plan.goalId, db) : null;
@@ -222,6 +215,8 @@ export function weekContext(plan: Plan, weekStart: string, db: Db = getDb()) {
       .filter(sameRace)
       .map((w) => longOf(w.weekStart)),
   );
+  // The numbers of the training model the week was built with.
+  const params = resolveParams(week.model ?? "classic", inputs.params);
   const template: TemplateContext = {
     inputs,
     goal,
@@ -230,6 +225,7 @@ export function weekContext(plan: Plan, weekStart: string, db: Db = getDb()) {
     trail,
     raceTimeS: expectedRaceSeconds(goal, fitness),
     injuryRunCapMin,
+    qualityStyle: params.qualityStyle,
     placed: kept.map((w) => ({
       date: w.date,
       sport: w.sport,
@@ -257,6 +253,7 @@ export function weekContext(plan: Plan, weekStart: string, db: Db = getDb()) {
       previous && !week.cutback && !week.recovery && week.phase !== "taper" ? longOf(previous.weekStart) || null : null,
     peakLongMin: peakLong || null,
     injuryRunCapMin,
+    params,
   };
 }
 
@@ -287,6 +284,7 @@ export function validateDrafts(drafts: DraftWorkout[], c: WeekContext): Validati
     previousLongMin: c.previousLongMin,
     peakLongMin: c.peakLongMin,
     injuryRunCapMin: c.injuryRunCapMin,
+    params: c.params,
     race: c.goal ? { date: c.goal.eventDate, priority: c.goal.priority } : null,
   });
 }
@@ -377,6 +375,8 @@ export function suggestInputs(db: Db = getDb(), today = todayLocal()): PlanInput
     mobility: Math.min(5, Math.round(perWeek(recent.filter((a) => a.sport === "mindbody")))),
     fixed,
     constraints: "",
+    // A model per race (vertical for mountain races), and the return model first while injured.
+    model: "auto",
     // Where you usually train, from the last 16 weeks: the track days, the pool days, the mountain day.
     preferences: preferencesFrom(learnHabits(all, today), learnHabits(all, today, TRACK_WEEKS)),
   };

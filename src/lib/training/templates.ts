@@ -1,6 +1,7 @@
 import { addDays, daysBetween } from "../dates";
 import type { Sport } from "../metrics/sport";
 import type { Intensity } from "./estimate";
+import type { QualityStyle } from "./plan-params";
 import type { PlanInputs } from "./plan-schemas";
 import type { GoalKind, PlanGoal, SkeletonWeek } from "./skeleton";
 import type { DraftWorkout } from "./validate";
@@ -20,6 +21,8 @@ export type TemplateContext = {
   placed?: DraftWorkout[];
   // While recovering from an injury: the longest a run may be, in minutes.
   injuryRunCapMin?: number | null;
+  // The kind of hard session the training model asks for (plan-params.ts).
+  qualityStyle?: QualityStyle;
 };
 
 type Day = { index: number; date: string; available: number; used: number; hard: boolean; workouts: DraftWorkout[] };
@@ -59,6 +62,30 @@ function quality(
         work: { reps: 4, min: 2, zone: ctx.trail ? "Z4" : "T", recMin: 2 },
       },
     };
+  // The training model's kind of hard session, outside the base phase's short hills.
+  const style = ctx.qualityStyle ?? "mixed";
+  if (style === "threshold") {
+    // Sub-threshold: several controlled efforts just under the second threshold, never a race.
+    const reps = phase === "base" ? 4 : 5;
+    return {
+      title: `Sub-threshold ${reps}×6'`,
+      spec: { kind: "threshold", min: minutes, work: { reps, min: 6, zone: ctx.trail ? "Z3" : "T", recMin: 1 } },
+    };
+  }
+  if (style === "hills") {
+    const each = phase === "base" ? 1 : 2;
+    return {
+      title: `Hills 8×${each}'`,
+      spec: { kind: "hills", min: minutes, work: { reps: 8, min: each, zone: "hills", recMin: 2 } },
+    };
+  }
+  if (style === "intervals" && phase !== "base") {
+    const reps = Math.max(4, Math.min(6, Math.floor(iMax / 3)));
+    return {
+      title: `Intervals ${reps}×3'`,
+      spec: { kind: "intervals", min: minutes, work: { reps, min: 3, zone: "I", recMin: 3 } },
+    };
+  }
   if (phase === "base")
     return {
       title: ctx.trail ? "Hills 8×1'" : "Hills 6×1'",

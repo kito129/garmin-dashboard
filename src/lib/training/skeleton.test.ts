@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FitnessSnapshot } from "./fitness";
+import { resolveParams } from "./plan-params";
 import type { PlanInputs } from "./plan-schemas";
 import { buildSkeleton, goalKind, type PlanGoal } from "./skeleton";
 
@@ -124,5 +125,53 @@ describe("buildSkeleton", () => {
     expect(trail.trail).toBe(true);
     expect(trail.weeks[0].targets.longClimbM).toBeGreaterThan(0);
     expect(trail.weeks[10].targets.longClimbM).toBeGreaterThan(trail.weeks[0].targets.longClimbM!);
+  });
+});
+
+describe("training models", () => {
+  const half: PlanGoal = { ...marathon, name: "Half", distanceM: 21_100 };
+  const build = (model: Parameters<typeof resolveParams>[0]) =>
+    buildSkeleton({
+      goal: half,
+      startDate: "2026-11-09",
+      endDate: "2027-03-28",
+      inputs: inputs(),
+      fitness: fitness(3, 60),
+      model,
+      params: resolveParams(model),
+    });
+
+  it("keeps the return-to-running model free of quality until the peak, with an easier week every third", () => {
+    const weeks = build("return").weeks;
+    expect(weeks.filter((w) => w.phase === "base" || w.phase === "build").every((w) => w.targets.quality === 0)).toBe(
+      true,
+    );
+    expect(
+      weeks
+        .filter((w) => w.cutback)
+        .map((w) => w.index)
+        .slice(0, 2),
+    ).toEqual([3, 6]);
+    expect(weeks.every((w) => w.model === "return")).toBe(true);
+  });
+
+  it("grows more slowly with the return model than with the classic one", () => {
+    const peak = (model: Parameters<typeof resolveParams>[0]) =>
+      Math.max(
+        ...build(model)
+          .weeks.slice(0, 8)
+          .map((w) => w.targets.goalMin),
+      );
+    expect(peak("return")).toBeLessThan(peak("classic"));
+  });
+
+  it("asks a sub-threshold build for three quality sessions", () => {
+    const weeks = build("threshold").weeks;
+    expect(Math.max(...weeks.filter((w) => w.phase === "build").map((w) => w.targets.quality))).toBe(3);
+    expect(weeks.find((w) => w.model)?.model).toBe("threshold");
+  });
+
+  it("leaves the classic model's weeks untagged, as before", () => {
+    expect(build("classic").weeks.some((w) => w.model)).toBe(false);
   });
 });
