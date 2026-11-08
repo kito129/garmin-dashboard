@@ -82,6 +82,18 @@ describe("copyData", () => {
     expect(report.unlinked.plannedWorkouts).toBe(1);
   });
 
+  it("copies injuries and their pain logs with health, dropping a link to an activity the target lacks", () => {
+    const add = (db) => {
+      db.$client.prepare("insert into injuries (id, area, kind, start_date, status, created_at, updated_at) values (1, 'knee', 'ITBS', '2026-08-30', 'returning', 1, 1)").run();
+      db.$client.prepare("insert into pain_logs (injury_id, date, during, activity_id, created_at) values (1, '2026-11-01', 2, 999, 1)").run();
+    };
+    addActivity(src, 999);
+    add(src);
+    copyData({ ...files(), what: ["health"] });
+    expect(all(dst, "select area from injuries")).toEqual([{ area: "knee" }]);
+    expect(all(dst, "select activity_id from pain_logs")).toEqual([{ activity_id: null }]);
+  });
+
   it("replaces health only", () => {
     addHealth(src, "2026-10-26");
     addHealth(src, "2026-10-27");

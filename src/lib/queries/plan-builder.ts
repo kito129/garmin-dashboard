@@ -11,6 +11,8 @@ import { expandSpec, type ZoneContext } from "../training/workout";
 import { currentFitness } from "./fitness";
 import { isEbike, sessionSeconds } from "../training/estimate";
 import type { FixedSession } from "../training/plan-schemas";
+import { currentInjury, toRiskActivity } from "./injuries";
+import { runCapMinutes } from "../training/injury-risk";
 import { trainingActivities } from "./training";
 import { createPlan, getGoal, getPlan, type Goal, listWorkouts, type NewWorkout, type Plan, replaceWeek, updatePlan } from "./plans";
 
@@ -78,6 +80,8 @@ export function weekContext(plan: Plan, weekStart: string, db: Db = getDb()) {
   const longOf = (from: string) =>
     Math.max(0, ...listWorkouts(plan.id, { from, to: addDays(from, 6) }, db).filter((w) => w.kind === "long").map((w) => (w.durationS ?? 0) / 60));
   const previous = skeleton.weeks[index - 1];
+  // Set while an injury is active or returning.
+  const injuryRunCapMin = currentInjury(db) ? runCapMinutes(trainingActivities(db).map(toRiskActivity), todayLocal()) : null;
   const peakLong = Math.max(0, ...skeleton.weeks.slice(0, index).map((w) => longOf(w.weekStart)));
   const template: TemplateContext = {
     inputs,
@@ -86,6 +90,7 @@ export function weekContext(plan: Plan, weekStart: string, db: Db = getDb()) {
     goalSport: skeleton.goalSport,
     trail,
     raceTimeS: expectedRaceSeconds(goal, fitness),
+    injuryRunCapMin,
     placed: kept.map((w) => ({ date: w.date, sport: w.sport, kind: w.kind, title: w.title, durationS: w.durationS, intensity: w.intensity, fixed: w.fixed, spec: w.spec, steps: w.steps })),
   };
   return {
@@ -100,6 +105,7 @@ export function weekContext(plan: Plan, weekStart: string, db: Db = getDb()) {
     template,
     previousLongMin: previous && !week.cutback && week.phase !== "taper" ? longOf(previous.weekStart) || null : null,
     peakLongMin: peakLong || null,
+    injuryRunCapMin,
   };
 }
 
@@ -129,6 +135,7 @@ export function validateDrafts(drafts: DraftWorkout[], c: WeekContext): Validati
     goalSport: c.skeleton.goalSport,
     previousLongMin: c.previousLongMin,
     peakLongMin: c.peakLongMin,
+    injuryRunCapMin: c.injuryRunCapMin,
     race: c.goal ? { date: c.goal.eventDate, priority: c.goal.priority } : null,
   });
 }

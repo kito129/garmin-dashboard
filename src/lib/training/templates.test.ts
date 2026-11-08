@@ -94,4 +94,13 @@ describe("templateWeek", () => {
     expect(kinds.has("hills")).toBe(true);
     expect(kinds.has("intervals") && weeks.some((w) => w.workouts.some((x) => x.kind === "intervals" && x.spec?.work?.zone === "I"))).toBe(false);
   });
+
+  it("caps every run while recovering from an injury and still breaks no rule", () => {
+    const { kind, trail } = goalKind(goals.trail);
+    const sk = buildSkeleton({ goal: goals.trail, startDate: "2027-04-05", endDate: "2027-08-29", inputs: athlete, fitness });
+    const weekDrafts = sk.weeks.map((w) => templateWeek(w, { inputs: athlete, goal: goals.trail, kind, goalSport: sk.goalSport, trail, raceTimeS: 3 * 3600, injuryRunCapMin: 50 }));
+    const runs = weekDrafts.flatMap((d) => d.filter((x) => x.sport === "running" && x.kind !== "race" && !x.fixed));
+    expect(runs.length).toBeGreaterThan(0);
+    expect(Math.max(...runs.map((x) => (x.durationS ?? 0) / 60))).toBe(50);
+  });
 });

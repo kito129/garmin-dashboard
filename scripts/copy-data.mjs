@@ -30,7 +30,7 @@ export const GROUPS = {
     { table: "padel_matches" },
     { table: "ai_insights", where: "scope = 'activity'" },
   ],
-  health: [{ table: "health_days" }],
+  health: [{ table: "health_days" }, { table: "injuries" }, { table: "pain_logs" }],
   coach: [{ table: "coach_threads" }],
 };
 // Not copied on purpose: sync_state (Garmin token, sync lease) and settings.
@@ -78,7 +78,7 @@ export function copyData({ src, dst, what, srcFit, dstFit }) {
     }
 
     const count = (t) => db.prepare(`SELECT count(*) FROM main.${t.table}${where(t)}`).pluck().get();
-    const unlinked = { plannedWorkouts: 0, goals: 0, proposalThreads: 0 };
+    const unlinked = { plannedWorkouts: 0, goals: 0, painLogs: 0, proposalThreads: 0 };
 
     const replace = db.transaction(() => {
       const tables = [];
@@ -100,6 +100,14 @@ export function copyData({ src, dst, what, srcFit, dstFit }) {
           .run().changes;
         unlinked.goals = db
           .prepare("UPDATE training_goals SET result_activity_id = NULL WHERE result_activity_id IS NOT NULL AND result_activity_id NOT IN (SELECT id FROM main.activities)")
+          .run().changes;
+        unlinked.goals += db
+          .prepare("UPDATE training_goals SET reference_activity_id = NULL WHERE reference_activity_id IS NOT NULL AND reference_activity_id NOT IN (SELECT id FROM main.activities)")
+          .run().changes;
+      }
+      if (groups.includes("health") || groups.includes("activities")) {
+        unlinked.painLogs = db
+          .prepare("UPDATE pain_logs SET activity_id = NULL WHERE activity_id IS NOT NULL AND activity_id NOT IN (SELECT id FROM main.activities)")
           .run().changes;
       }
       if (groups.includes("plan") || groups.includes("coach")) {

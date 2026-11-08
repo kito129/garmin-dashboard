@@ -1,0 +1,22 @@
+import { z } from "zod";
+import { DATE } from "./plan-schemas";
+
+const injuryFields = z.object({
+  area: z.string().trim().min(1).max(40),
+  side: z.enum(["left", "right", "both"]).nullish(),
+  kind: z.string().trim().min(1).max(80),
+  startDate: DATE,
+  endDate: DATE.nullish(),
+  status: z.enum(["active", "returning", "resolved"]),
+  notes: z.string().trim().max(2_000).nullish(),
+});
+export const injuryInput = injuryFields.extend({ status: injuryFields.shape.status.default("active") });
+// A patch states only what changes: defaults inside .partial() would reset the status.
+export const injuryPatch = injuryFields.partial();
+export type InjuryInput = z.input<typeof injuryInput>;
+
+const pain = z.number().int().min(0).max(10).nullish();
+export const painInput = z
+  .object({ date: DATE, during: pain, nextMorning: pain, activityId: z.number().int().nullish(), note: z.string().trim().max(500).nullish() })
+  .refine((p) => p.during != null || p.nextMorning != null, { message: "Give the pain during the activity or the morning after", path: ["during"] });
+export type PainInput = z.infer<typeof painInput>;

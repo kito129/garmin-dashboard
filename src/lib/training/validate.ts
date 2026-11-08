@@ -33,6 +33,8 @@ export type ValidationContext = {
   peakLongMin: number | null;
   race: { date: string; priority: "A" | "B" | "C" } | null;
   easySpeed?: number | null;
+  // While recovering from an injury: the longest a run may be, in minutes (injury-risk.ts).
+  injuryRunCapMin?: number | null;
 };
 
 export type Validation = { errors: string[]; warnings: string[] };
@@ -108,6 +110,13 @@ export function validateWeek(workouts: DraftWorkout[], ctx: ValidationContext): 
     else if (share > 0.42) warnings.push(`${label(long)} is ${Math.round(share * 100)}% of the week's time.`);
     if (ctx.previousLongMin && minutes(long) - ctx.previousLongMin > 15) {
       errors.push(`${label(long)} is ${Math.round(minutes(long) - ctx.previousLongMin)} min longer than last week's long session (at most +15).`);
+    }
+  }
+
+  // Recovering from an injury: no run beyond the cap, whatever the phase asks for.
+  if (ctx.injuryRunCapMin) {
+    for (const w of workouts.filter((x) => x.sport === "running" && x.kind !== "race" && !x.fixed && minutes(x) > ctx.injuryRunCapMin!)) {
+      errors.push(`${label(w)} is ${Math.round(minutes(w))} min: while recovering from an injury a run can be at most ${ctx.injuryRunCapMin} min (10% over the longest of the last 30 days).`);
     }
   }
 

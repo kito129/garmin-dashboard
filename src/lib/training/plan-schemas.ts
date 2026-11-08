@@ -4,7 +4,7 @@ import { specSchema, stepsSchema } from "./workout";
 
 // Client-safe shapes for goals, plans and workouts, shared by the API routes and the forms.
 
-const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
+export const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
 export const GOAL_SPORTS = [...SPORTS, "multisport"] as const;
 
 const goalFields = z.object({

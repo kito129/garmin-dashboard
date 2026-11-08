@@ -227,6 +227,39 @@ export const planProposals = sqliteTable("plan_proposals", {
   resolvedAt: integer("resolved_at"),
 });
 
+// An injury being recovered from. While it is "active" or "returning", plans hold the load back
+// (see training/injury-risk.ts); "resolved" keeps the history.
+export const injuries = sqliteTable("injuries", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  area: text("area").notNull(), // e.g. knee
+  side: text("side", { enum: ["left", "right", "both"] }),
+  kind: text("kind").notNull(), // e.g. iliotibial band syndrome
+  startDate: text("start_date").notNull(), // YYYY-MM-DD
+  endDate: text("end_date"),
+  status: text("status", { enum: ["active", "returning", "resolved"] }).notNull().default("active"),
+  notes: text("notes"),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+});
+
+// Pain on a 0-10 scale: during the activity and the morning after.
+export const painLogs = sqliteTable(
+  "pain_logs",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    injuryId: integer("injury_id")
+      .notNull()
+      .references(() => injuries.id, { onDelete: "cascade" }),
+    date: text("date").notNull(),
+    during: integer("during"),
+    nextMorning: integer("next_morning"),
+    activityId: integer("activity_id").references(() => activities.id, { onDelete: "set null" }),
+    note: text("note"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("pain_logs_injury_date_idx").on(t.injuryId, t.date)],
+);
+
 export const syncState = sqliteTable("sync_state", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
@@ -244,4 +277,6 @@ export type TrainingGoalRow = typeof trainingGoals.$inferSelect;
 export type TrainingPlanRow = typeof trainingPlans.$inferSelect;
 export type PlannedWorkoutRow = typeof plannedWorkouts.$inferSelect;
 export type PlanProposalRow = typeof planProposals.$inferSelect;
+export type InjuryRow = typeof injuries.$inferSelect;
+export type PainLogRow = typeof painLogs.$inferSelect;
 export type NewActivityRow = typeof activities.$inferInsert;

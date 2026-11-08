@@ -18,6 +18,8 @@ export type TemplateContext = {
   raceTimeS: number | null; // expected race duration
   // Sessions already in the week that stay (yours, edited or fixed): planned around, not repeated.
   placed?: DraftWorkout[];
+  // While recovering from an injury: the longest a run may be, in minutes.
+  injuryRunCapMin?: number | null;
 };
 
 type Day = { index: number; date: string; available: number; used: number; hard: boolean; workouts: DraftWorkout[] };
@@ -187,5 +189,10 @@ export function templateWeek(week: SkeletonWeek, ctx: TemplateContext): DraftWor
     add(d, { sport: "mindbody", kind: "mobility", title: "Mobility", durationS: t.mobility.min * 60, intensity: "low", fixed: false, spec: { sport: "mindbody", kind: "mobility", min: t.mobility.min } });
   }
 
-  return days.flatMap((d) => d.workouts).filter((w) => !placed.includes(w));
+  const drafts = days.flatMap((d) => d.workouts).filter((w) => !placed.includes(w));
+  const cap = ctx.injuryRunCapMin ? ctx.injuryRunCapMin * 60 : null;
+  // Recovering: no run beyond the cap, however long the phase would have it.
+  return cap
+    ? drafts.map((w) => (w.sport === "running" && w.kind !== "race" && !w.fixed && (w.durationS ?? 0) > cap ? { ...w, durationS: cap, steps: null, spec: w.spec ? { ...w.spec, min: Math.round(cap / 60) } : w.spec } : w))
+    : drafts;
 }

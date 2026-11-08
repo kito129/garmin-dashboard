@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/page-header";
 import { GenerationBanner } from "@/components/plan/generation-banner";
 import { GoalDialog } from "@/components/plan/goal-dialog";
 import { GoalsList } from "@/components/plan/goals-list";
+import { InjuriesCard } from "@/components/plan/injury-card";
 import { PendingProposals } from "@/components/plan/proposal-card";
 import { WeekView } from "@/components/plan/week-view";
 import { FitnessCard } from "@/components/training/fitness-card";
@@ -245,6 +246,7 @@ export function PlanView({ selectedId }: { selectedId: number | null }) {
                 <GoalsList goals={data.goals} withPlanLink />
               </CardContent>
             </Card>
+            <InjuriesCard />
           </TabsContent>
         </Tabs>
       </div>

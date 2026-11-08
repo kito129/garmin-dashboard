@@ -152,6 +152,7 @@ function promptFor(c: WeekContext, draft: DraftWorkout[], violations: string[], 
     sports,
     maxQuality: t.quality,
     constraints: c.inputs.constraints,
+    injuryRunCapMin: c.injuryRunCapMin,
     violations,
   });
 }

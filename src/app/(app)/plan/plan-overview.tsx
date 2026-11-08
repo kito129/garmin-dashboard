@@ -1,5 +1,6 @@
 "use client";
 
+import { InjuryRiskCard } from "@/components/plan/injury-card";
 import { PlanTotalsCard } from "@/components/plan/plan-totals-card";
 import { PlanWeeksCard } from "@/components/plan/plan-weeks-card";
 import { ProjectionChart } from "@/components/plan/projection-chart";
@@ -28,6 +29,7 @@ export function PlanOverview({ plan, goal }: { plan: Plan; goal: Goal | null }) 
       ) : (
         <Skeleton className="h-64 w-full" />
       )}
+      <InjuryRiskCard />
       <div className="grid gap-4 xl:grid-cols-2">
         <Card>
           <CardHeader>

@@ -31,6 +31,8 @@ export function weekPrompt(p: {
   sports: Sport[];
   maxQuality: number;
   constraints: string;
+  // While recovering from an injury: the longest a run may be, in minutes.
+  injuryRunCapMin: number | null;
   violations: string[];
 }): string {
   const kinds = p.sports.map((s) => `${s}: ${KINDS[s].join(", ")}`).join("; ");
@@ -50,7 +52,7 @@ export function weekPrompt(p: {
 - At most ${p.maxQuality} quality sessions (a "work" block). No hard runs on consecutive days; avoid quality or long runs the day after a hard fixed session.
 - Only these sports and kinds: ${kinds}.
 - work.zone is one of ${SPEC_ZONES.join(", ")} (E/M/T/I/R paces, Z1–Z5 heart-rate zones). Give work.min or work.km per repeat.
-- Titles: short and in English, e.g. "Hills 8×1'".`,
+- Titles: short and in English, e.g. "Hills 8×1'".${p.injuryRunCapMin ? `\n- The athlete is recovering from an injury: no run longer than ${p.injuryRunCapMin} min, and keep the downhill low.` : ""}`,
     p.constraints ? `The athlete's notes: ${p.constraints}` : null,
     p.violations.length ? `Your previous answer broke these rules; fix them:\n- ${p.violations.join("\n- ")}` : null,
     `Answer with: {"sessions":[{"day":"Mon","sport":"running","kind":"easy","min":40,"title":"Easy run"},{"day":"Thu","sport":"running","kind":"intervals","min":50,"work":{"reps":5,"min":3,"zone":"I","recMin":2},"title":"Intervals 5×3'"}],"note":"one sentence on the week's focus"}`,
