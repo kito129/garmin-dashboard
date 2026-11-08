@@ -1,6 +1,8 @@
 import { cn } from "@/lib/utils";
 
-export type Stat = { label: string; value: string; sub?: string };
+import type { Stat } from "@/lib/contract/activities";
+
+export type { Stat };
 
 // A row of figures at a glance. No "use client": a server page and client cards both render it.
 export function StatTiles({ stats, className }: { stats: Stat[]; className?: string }) {
