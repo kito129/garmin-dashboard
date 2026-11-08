@@ -10,10 +10,12 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Switch } from "@/components/ui/switch";
+import { useActivities } from "@/hooks/use-data";
 import { useRefreshPlanning } from "@/hooks/use-planning";
 import { fetchJson } from "@/lib/api";
 import { SPORT_LABELS } from "@/lib/metrics/sport";
-import { formatDuration } from "@/lib/metrics/units";
+import { formatDate, formatDuration } from "@/lib/metrics/units";
 import type { Goal } from "@/lib/queries/plans";
 import { GOAL_SPORTS, goalInput } from "@/lib/training/plan-schemas";
 
@@ -43,7 +45,18 @@ export function GoalDialog({ goal, trigger }: { goal?: Goal; trigger: ReactNode 
     targetTime: goal?.targetTimeS ? formatDuration(goal.targetTimeS) : "",
     priority: goal?.priority ?? "A",
     notes: goal?.notes ?? "",
+    tentative: goal?.dateStatus === "tentative",
+    referenceActivityId: goal?.referenceActivityId ? String(goal.referenceActivityId) : "",
   }));
+  const { data: allActivities } = useActivities();
+  // Races and long efforts of the same sport before the event, close to its distance when it has one.
+  const referenceChoices = (allActivities ?? [])
+    .filter((a) => {
+      const sameSport = a.sport === form.sport || (form.sport === "multisport" && a.sport === "running");
+      const close = !form.distanceKm || (a.distanceM !== null && Math.abs(a.distanceM / 1000 - Number(form.distanceKm)) <= Number(form.distanceKm) * 0.35);
+      return sameSport && close && a.durationS !== null && (!form.eventDate || a.startLocal.slice(0, 10) < form.eventDate) && (a.eventType === "race" || a.id === goal?.referenceActivityId || close);
+    })
+    .slice(0, 40);
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
 
   const payload = {
@@ -55,6 +68,8 @@ export function GoalDialog({ goal, trigger }: { goal?: Goal; trigger: ReactNode 
     targetTimeS: parseDuration(form.targetTime),
     priority: form.priority,
     notes: form.notes || null,
+    dateStatus: form.tentative ? "tentative" : "confirmed",
+    referenceActivityId: form.referenceActivityId ? Number(form.referenceActivityId) : null,
   };
   const parsed = goalInput.safeParse(payload);
 
@@ -127,6 +142,26 @@ export function GoalDialog({ goal, trigger }: { goal?: Goal; trigger: ReactNode 
               <ToggleGroupItem value="B">B</ToggleGroupItem>
               <ToggleGroupItem value="C">C</ToggleGroupItem>
             </ToggleGroup>
+          </div>
+          <label className="flex items-center gap-2 text-sm sm:col-span-2">
+            <Switch size="sm" checked={form.tentative} onCheckedChange={(tentative) => set({ tentative })} />
+            Race still to be chosen: the date only places the phases of the season
+          </label>
+          <div className="grid gap-1.5 sm:col-span-2">
+            <Label>Measured against</Label>
+            <Select value={form.referenceActivityId || "auto"} onValueChange={(v) => set({ referenceActivityId: v === "auto" ? "" : v })}>
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="auto">Automatic: the earlier edition, else your best similar race</SelectItem>
+                {referenceChoices.map((a) => (
+                  <SelectItem key={a.id} value={String(a.id)}>
+                    {formatDate(a.startLocal)} · {a.name ?? a.typeKey} · {formatDuration(a.durationS)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div className="grid gap-1.5 sm:col-span-2">
             <Label htmlFor="goal-notes">Notes</Label>

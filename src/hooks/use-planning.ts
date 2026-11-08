@@ -3,12 +3,14 @@ import { fetchJson } from "@/lib/api";
 import { todayLocal } from "@/lib/dates";
 import type { GenerationState } from "@/lib/ai/plan-generator";
 import type { PlanningOverview, PlanWeek } from "@/lib/queries/planning";
+import type { GoalComparison } from "@/lib/training/goal-reference";
 import type { PlanSummary } from "@/lib/training/plan-summary";
 
 export const PLANNING_KEY = ["planning"];
 export const PLAN_WEEK_KEY = ["plan-week"];
 export const PLAN_PROJECTION_KEY = ["plan-projection"];
 export const PLAN_SUMMARY_KEY = ["plan-summary"];
+export const GOAL_COMPARISON_KEY = ["goal-comparison"];
 
 const STALE_JOB_MS = 3 * 60_000;
 
@@ -45,6 +47,15 @@ export function usePlanSummary(planId: number) {
   });
 }
 
+// A goal against the earlier edition of its event, or the best similar race.
+export function useGoalComparison(goalId: number) {
+  const today = todayLocal();
+  return useQuery({
+    queryKey: [...GOAL_COMPARISON_KEY, goalId, today],
+    queryFn: () => fetchJson<GoalComparison>(`/api/goals/${goalId}/comparison?today=${today}`),
+  });
+}
+
 // After any change to plans, goals or workouts.
 export function useRefreshPlanning() {
   const queryClient = useQueryClient();
@@ -53,5 +64,6 @@ export function useRefreshPlanning() {
     void queryClient.invalidateQueries({ queryKey: PLAN_WEEK_KEY });
     void queryClient.invalidateQueries({ queryKey: PLAN_PROJECTION_KEY });
     void queryClient.invalidateQueries({ queryKey: PLAN_SUMMARY_KEY });
+    void queryClient.invalidateQueries({ queryKey: GOAL_COMPARISON_KEY });
   };
 }

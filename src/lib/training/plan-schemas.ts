@@ -7,19 +7,23 @@ import { specSchema, stepsSchema } from "./workout";
 const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
 export const GOAL_SPORTS = [...SPORTS, "multisport"] as const;
 
-export const goalInput = z.object({
+const goalFields = z.object({
   name: z.string().trim().min(1).max(80),
   sport: z.enum(GOAL_SPORTS),
   eventDate: DATE,
   distanceM: z.number().positive().max(1_000_000).nullish(),
   elevGainM: z.number().min(0).max(20_000).nullish(),
   targetTimeS: z.number().positive().max(1_000_000).nullish(),
-  priority: z.enum(["A", "B", "C"]).default("A"),
+  priority: z.enum(["A", "B", "C"]),
   notes: z.string().trim().max(2_000).nullish(),
   resultActivityId: z.number().int().nullish(),
+  referenceActivityId: z.number().int().nullish(),
+  dateStatus: z.enum(["confirmed", "tentative"]),
 });
-export const goalPatch = goalInput.partial();
-export type GoalInput = z.infer<typeof goalInput>;
+export const goalInput = goalFields.extend({ priority: goalFields.shape.priority.default("A"), dateStatus: goalFields.shape.dateStatus.default("confirmed") });
+// A patch states only what changes: defaults inside .partial() would reset priority and date status.
+export const goalPatch = goalFields.partial();
+export type GoalInput = z.input<typeof goalInput>;
 
 export const planInput = z
   .object({

@@ -146,6 +146,10 @@ export const trainingGoals = sqliteTable(
     priority: text("priority", { enum: ["A", "B", "C"] }).notNull().default("A"),
     notes: text("notes"),
     resultActivityId: integer("result_activity_id").references(() => activities.id, { onDelete: "set null" }),
+    // The earlier edition (or best similar race) this goal is measured against.
+    referenceActivityId: integer("reference_activity_id").references(() => activities.id, { onDelete: "set null" }),
+    // "tentative": the race is still to be chosen; the date only places the phases of the season.
+    dateStatus: text("date_status", { enum: ["confirmed", "tentative"] }).notNull().default("confirmed"),
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),
   },
