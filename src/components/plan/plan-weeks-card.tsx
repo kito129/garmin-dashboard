@@ -19,7 +19,7 @@ const VIEWS = {
   },
   intensity: {
     label: "Intensity",
-    description: "Endurance time per week at each intensity: planned (light, wide) and done in every activity from heart-rate zones (solid, narrow). Strength and yoga are left out.",
+    description: "Endurance time per week at each intensity: planned (light, left) and done in every activity from heart-rate zones (solid, right). Strength and yoga are left out.",
     option: planIntensityOption,
   },
 } as const;

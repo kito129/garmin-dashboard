@@ -193,9 +193,9 @@ export function planVolumeOption(input: Input): EChartsOption {
   };
 }
 
-// Hours per week at each intensity, the hardest on top: planned as a wide light stack and, up to
-// this week, what was done (every activity, planned or not, from heart-rate zones) as a narrow
-// solid stack inside it. Strength and yoga are left out of both.
+// Hours per week at each intensity, the hardest on top: planned as a light stack and, up to this
+// week, what was done (every activity, planned or not, from heart-rate zones) as a solid stack
+// beside it. Strength and yoga are left out of both.
 export function planIntensityOption(input: Input): EChartsOption {
   const { summary, palette, today } = input;
   const { weeks } = summary;
@@ -221,11 +221,11 @@ export function planIntensityOption(input: Input): EChartsOption {
         type: "bar",
         name: INTENSITY_LABEL[k],
         stack: "planned",
-        barWidth: "70%",
-        barGap: "-100%",
+        barWidth: "36%",
+        barGap: "8%",
         // Zero, not null: a week with nothing in it still answers the tooltip.
-        data: weeks.map((w) => ({ value: hours(w.intensityS[k]), itemStyle: { opacity: past(w) ? 0.4 : 1 } })),
-        itemStyle: { color: palette.intensity[k], borderColor: palette.surface, borderWidth: 1 },
+        data: weeks.map((w) => hours(w.intensityS[k])),
+        itemStyle: { color: palette.intensity[k], opacity: 0.45, borderColor: palette.surface, borderWidth: 1 },
         emphasis: { disabled: true },
         // Both views draw the phase bands and today/race lines from their first series.
         ...(i === 0 ? annotations(input) : {}),
@@ -234,9 +234,8 @@ export function planIntensityOption(input: Input): EChartsOption {
         type: "bar",
         name: `${INTENSITY_LABEL[k]} done`,
         stack: "done",
-        barWidth: "30%",
-        barGap: "-100%",
-        z: 3,
+        barWidth: "36%",
+        barGap: "8%",
         data: weeks.map((w) => (past(w) ? hours(w.actualIntensityS[k]) : null)),
         itemStyle: { color: palette.intensity[k], borderColor: palette.surface, borderWidth: 1 },
         emphasis: { disabled: true },
