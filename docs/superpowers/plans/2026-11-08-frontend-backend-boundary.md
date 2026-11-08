@@ -445,10 +445,152 @@ On the prod copy, use curl to exercise `PATCH /api/plans/[id]` `{ status }`, `PA
 
 ### T3. Frontend data layer (`chore/refactor-t3-query-layer`)
 
-- Keep one fetcher, `fetchJson` in `src/lib/api.ts`. Delete `sendJson`, and remove the raw `fetch` in `annotations.tsx:17`.
-- One hook file per resource in `src/hooks/`: `use-activities`, `use-plans`, `use-goals`, `use-injuries`, `use-proposals`, `use-health`, `use-coach`, `use-settings`, `use-sync`, `use-ai`, `use-backup`. Each exports a `queryOptions` factory with its keys (the official pattern: https://tanstack.com/query/latest/docs/framework/react/reference/functions/queryOptions) and the mutation hooks with their invalidations. `use-data.ts` and `use-planning.ts` go away. Components stop defining query keys; `SYNC_QUERY_KEY`, `THREADS_KEY`, `PROPOSALS_KEY` and `BACKUPS_KEY` move into the hook files.
-- In `providers.tsx`, add `new MutationCache({ onError })` to show the toast with `ApiError.hint` as its description. Remove the 22 per-mutation `onError` copies. A mutation that handles its own error sets `meta: { toast: false }`.
-- Verify with `npm run check` and `grep -rn "useQuery\|useMutation" src/app src/components`, which should only find hook calls, never inline `queryFn`. Click through every page with `run-prod-copy`.
+Branch `chore/refactor-t3-query-layer`, cut from `chore/refactor-t2-http-contract`. At the start, 25 files under `src/app` and `src/components` held 41 inline `useQuery` and `useMutation` calls and 27 `onError` handlers. Query keys were defined in components, and `annotations.tsx` used a raw `fetch` and `sendJson`.
+
+Afterwards, every request goes through `fetchJson`. Every query and mutation lives in one hook file per resource under `src/hooks/`. A `MutationCache` shows the default error toast.
+
+**Conventions for every hook file.** These follow the official `queryOptions` pattern: https://tanstack.com/query/latest/docs/framework/react/reference/functions/queryOptions.
+
+- `export const xKeys = { all: ["x"] as const, … }`. Keys are hierarchical, so invalidating `xKeys.all` refreshes everything for that resource.
+- `export const xQuery = (args) => queryOptions({ queryKey: xKeys.…, queryFn: () => fetchJson<T>(url) })`. `T` comes from `lib/contract` or the type the component uses today.
+- Components call `useQuery(xQuery(args))`. The existing named hooks (`useActivities`, `usePlanning` and the others) stay as one-line wrappers, so their callers do not change.
+- Mutations are hooks named `useCreateGoal()` and similar. They keep today's `onSuccess` (invalidations, `setQueryData`, toasts, navigation).
+- An `onError` that only shows `toast.error(e.message)`, with or without the hint, is deleted. The global toast covers it.
+- An `onError` that does something else stays and sets `meta: { toast: false }`. Examples: a custom message such as "Sync failed to start", the sync `busy` branch, or `KeyProblem` in `dashboard-view`.
+- Keep the stale times and refetch intervals that exist today, including the 1.5 s, 3 s and 4 s polling.
+
+#### Task 3.1: One fetcher and a global error toast
+
+**Files:**
+
+- Modify `src/lib/api.ts` and `src/components/providers.tsx`.
+- Create `src/lib/api.test.ts`.
+- Modify `src/app/(app)/activities/[id]/annotations.tsx`, which drops its raw `fetch`, and `src/app/(app)/dashboard-view.tsx`, which drops `sendJson`.
+
+**Interfaces:**
+
+- `fetchJson` stays as it is, and `sendJson` is deleted.
+- `errorToast(error: unknown): { message: string; description?: string }` maps an error to toast text.
+  - For an `ApiError`: `message` is `error.message` and `description` is `error.hint`.
+  - For an `Error`: `message` is `error.message`.
+  - For anything else: `"Something went wrong"`.
+- `providers.tsx` builds the `QueryClient` with `new MutationCache({ onError: (error, _vars, _ctx, mutation) => { if (mutation.meta?.toast === false) return; const t = errorToast(error); toast.error(t.message, { description: t.description }); } })`. The existing query defaults are unchanged.
+- Add a module augmentation `declare module "@tanstack/react-query" { interface Register { mutationMeta: { toast?: boolean } } }` in `src/lib/api.ts`.
+- `annotations.tsx` uses `fetchJson`. The padel 400 also returns `{ error, errors }`. To keep the per-set messages, `fetchJson` builds its error message as `body?.errors?.join(" · ") ?? body?.error ?? "<url> → <status>"`.
+
+- [ ] **Step 1: Write the failing tests** in `api.test.ts`, stubbing `globalThis.fetch` with `vi.stubGlobal`:
+  - `"fetchJson returns null for a 204"`.
+  - `"fetchJson throws ApiError with status, code and hint"`: a 409 with body `{ error: "Busy", code: "busy", hint: "h" }`.
+  - `"fetchJson joins an errors array into the message"`: a 400 with `{ error: "Invalid score", errors: ["a", "b"] }` gives the message `"a · b"`.
+  - `"errorToast uses the hint as description"`.
+- [ ] **Step 2:** Run `npx vitest run src/lib/api.test.ts`. Expected: FAIL.
+- [ ] **Step 3:** Implement the code above and update the two callers.
+- [ ] **Step 4:** Run `npm run check`. Expected: exit 0. Then `grep -rn "sendJson\|[^a-zA-Z]fetch(" src/app src/components src/hooks` should give no output.
+- [ ] **Step 5:** Commit with the message "Use one fetcher and a global mutation error toast".
+
+#### Task 3.2: Hooks for activities, health, fitness, settings, sync, status, backup and AI
+
+**Files:**
+
+- Create:
+  - `src/hooks/use-activities.ts`
+  - `src/hooks/use-health.ts`
+  - `src/hooks/use-settings.ts`, covering settings, status and backup
+  - `src/hooks/use-sync.ts`
+  - `src/hooks/use-ai.ts`
+  - `src/hooks/use-fitness.ts`
+  - `src/hooks/query-keys.test.ts`
+- Delete `src/hooks/use-data.ts` after moving its hooks.
+- Modify the components that hold these queries and mutations today:
+  - `activities-explorer.tsx`, `trends-view.tsx`, `compare-picker.tsx`, `annotations.tsx` (its invalidation)
+  - `health-view.tsx`, `health-heart.tsx`
+  - `settings-view.tsx`, `backup-card.tsx`, `ai-card.tsx`
+  - `sync-status.tsx`, `dashboard-view.tsx`
+  - `fitness-card.tsx`
+- `SYNC_QUERY_KEY` and `BACKUPS_KEY` move into the hook files. Their importers use `syncKeys.all` and `backupKeys.all`, and the old exports are deleted.
+
+**Interfaces:**
+
+- `activityKeys`, `activitiesQuery()`, and `useActivities()`, which keeps its signature.
+- `healthKeys`, `healthQuery(days)`, `healthDayQuery(date)`, and `useHealth(days)`, which keeps its signature.
+- `fitnessKeys`, `fitnessQuery()`, `useFitness()`, `useSetVdot()`, `useClearVdot()`.
+- `settingKeys`, `settingQuery(key)`, `useSaveSetting(key)`, `useClearSetting(key)`. The dashboard layout uses the last two.
+- `statusQuery()`.
+- `backupKeys`, `backupsQuery()`, `useCreateBackup()`.
+- `syncKeys`, `syncQuery()` with today's polling, `useStartSync()`. The busy branch is kept.
+- `aiKeys`, `aiStatusQuery()`, and `useAiStatus()` (kept). Also `useAiTest()`, plus the `ai-card` setting mutations through `useSaveSetting`.
+
+- [ ] **Step 1: Write the failing tests** in `query-keys.test.ts`:
+  - `"activitiesQuery uses the activities key and /api/activities"`: assert `activitiesQuery().queryKey` equals `["activities"]`.
+  - `"healthQuery keys start with the health root"`: `healthQuery(90).queryKey[0] === healthKeys.all[0]`.
+  - `"syncQuery polls every 1500 ms while running and 60 s otherwise"`. Call the factory's `refetchInterval` with fake query states and expect `1500` and `60000`, the values used today.
+- [ ] **Step 2:** Run `npx vitest run src/hooks/query-keys.test.ts`. Expected: FAIL.
+- [ ] **Step 3:** Create the hook files and move each listed component to them. Delete the `onError` handlers that only show a toast.
+- [ ] **Step 4:** Run `npm run check`. Expected: exit 0. Then `grep -n "queryFn\|mutationFn" <the listed component files>` should give no output.
+- [ ] **Step 5:** Commit with the message "Move activity, health, settings, sync and AI queries into hooks".
+
+#### Task 3.3: Hooks for plans, goals, workouts, injuries and proposals
+
+**Files:**
+
+- Create:
+  - `src/hooks/use-plans.ts`, which absorbs `use-planning.ts` and is then deleted
+  - `src/hooks/use-goals.ts`
+  - `src/hooks/use-workouts.ts`
+  - `src/hooks/use-injuries.ts`
+  - `src/hooks/use-proposals.ts`
+- Extend `src/hooks/query-keys.test.ts`.
+- Modify `plan-view.tsx`, `new-plan-view.tsx`, `build-plan-form.tsx`, `week-view.tsx`, `week-review.tsx`, `workout-dialog.tsx`, `goal-dialog.tsx`, `goal-comparison.tsx`, `season-dialog.tsx`, `generation-banner.tsx`, `projection-chart.tsx`, `injury-card.tsx` and `proposal-card.tsx`.
+- `PROPOSALS_KEY` and `PLAN_PROJECTION_KEY` move into the hook files.
+
+**Interfaces:**
+
+- `usePlanning`, `usePlanWeek`, `usePlanSummary`, `useGoalComparison`, `useInjuries` and `useRefreshPlanning` keep their signatures and their keys. `useRefreshPlanning` keeps invalidating the same keys.
+- The mutation hooks are:
+  - `useSetPlanStatus`, `useDeletePlan`, `useCreatePlan`, `useBuildPlan`, `usePreviewPlan`, `useGeneratePlan`, `useConvertSeason`
+  - `useCreateGoal`, `useUpdateGoal`, `useDeleteGoal`
+  - `useSaveWorkout`, `useDeleteWorkout`, `useSkipWorkout`, `useUnlinkWorkout`
+  - `useSaveInjury`, `useDeleteInjury`, `useLogPain`
+  - `useSetProposalStatus`
+  - `useStartReview`
+- Each mutation hook keeps the invalidations its component does today.
+
+- [ ] **Step 1: Write the failing tests** in `query-keys.test.ts`:
+  - `"planWeekQuery key is plan-week, planId, weekStart"`, the shape used today.
+  - `"planningQuery polls every 4 s while a plan is generating"`.
+- [ ] **Step 2:** Run the tests. Expected: FAIL.
+- [ ] **Step 3:** Create the files and move the components.
+- [ ] **Step 4:** Run `npm run check`. Expected: exit 0. Then `grep -rn "queryFn\|mutationFn" src/components/plan 'src/app/(app)/plan'` should give no output.
+- [ ] **Step 5:** Commit with the message "Move plan, goal, workout, injury and proposal queries into hooks".
+
+#### Task 3.4: Hooks for the coach
+
+**Files:**
+
+- Create `src/hooks/use-coach.ts`, which absorbs `use-start-conversation.ts` (then deleted).
+- Modify `coach-view.tsx` and `chat-view.tsx`.
+- `THREADS_KEY` moves into the hook file.
+
+**Interfaces:**
+
+- `coachKeys`, `threadsQuery()`, `useStartConversation()` (same behaviour), `useRenameThread()`, `useDeleteThread()`.
+- The `useChat` transport and `useCompletion` stay in their components, because they are streaming and not TanStack queries.
+
+- [ ] **Step 1:** Add `"threadsQuery uses the coach-threads key"` to `query-keys.test.ts`, and see it fail.
+- [ ] **Step 2:** Create the file and move both views.
+- [ ] **Step 3:** Run `npm run check`. Expected: exit 0. Then `grep -rn "queryFn\|mutationFn" src/app src/components` should give no output, and `grep -rn "useQuery({" src/app src/components` should give no output.
+- [ ] **Step 4:** Commit with the message "Move coach queries into hooks".
+
+#### T3 tranche-end check
+
+On the prod copy, every page must answer 200 with no server errors. The owner then clicks through the mutations, because there is no component test setup:
+
+- create, edit and delete a goal;
+- skip a workout;
+- dismiss a proposal;
+- save a note and a padel score;
+- save the dashboard layout, then reset it;
+- start a sync from Settings while one is running, which should show the info toast.
 
 ### T4. Thin server pages and an enforced boundary (`chore/refactor-t4-thin-pages`)
 
