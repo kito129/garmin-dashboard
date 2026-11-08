@@ -47,7 +47,8 @@ npm run dev                 # http://localhost:3000
 `make` lists the other commands, including `make dev-up` for live-reload development in Docker
 (`:3001`, shares `./data` with `npm run dev`) and `make backup` to copy the database to `./backups`.
 `npm run sync` syncs from the terminal (`--full`, `--reparse`, `--fit-limit=N`); `npm run check`
-runs typecheck, lint and tests.
+runs typecheck, lint, the format check and tests. `npm install` also installs a Git hook that runs
+ESLint and Prettier on the files you commit; `npm run format` formats everything.
 
 ## Backups and environments
 
@@ -67,6 +68,26 @@ again from Garmin when needed.
 - Stop the dev container (`make dev-down`) before copying into dev or restoring it, and stop
   `npm run dev` before a restore.
 - Never copied: the Garmin token and sync state, and Settings.
+
+## Releases and deploys
+
+Production runs a release: a git tag built into a Docker image.
+
+1. Work on a branch and open a pull request. Its title must be a Conventional Commit (`feat: …`,
+   `fix: …`, `chore: …`). CI runs the checks, the build and the image build. The repository
+   squash-merges, so the title becomes the commit on `main`.
+2. After each merge, release-please opens or updates a pull request called "chore(main): release
+   x.y.z" with the new version and the changelog. Merge it when you want to release. It creates the
+   tag `vx.y.z` and a GitHub Release.
+3. Run `make deploy` for the newest tag or `make deploy VERSION=x.y.z`. It builds the image from the
+   tag, saves a snapshot of the database, starts the container and waits until it is healthy. The
+   version shows in Settings and at the bottom of the sidebar.
+
+`make deploy-status` shows the running version and the last deploys. `make rollback VERSION=x.y.z`
+starts an older release. Migrations only go forward, so after a release that changed the schema, also
+restore the snapshot saved before that deploy with `make restore`. `make compose-up` builds whatever
+is in your working tree, for quick tries, and `make compose-restart` keeps the release that is
+running.
 
 ## AI coach
 
