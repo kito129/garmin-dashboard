@@ -1,6 +1,5 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
 import { Download, Unlink } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
@@ -21,8 +20,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useActivities } from "@/hooks/use-activities";
 import { useFitness } from "@/hooks/use-fitness";
-import { usePlanning, useRefreshPlanning } from "@/hooks/use-planning";
-import { fetchJson } from "@/lib/api";
+import { usePlanning } from "@/hooks/use-plans";
+import { useDeleteWorkout, useSaveWorkout, useSetWorkoutStatus, useUnlinkActivity } from "@/hooks/use-workouts";
 import { addDays } from "@/lib/dates";
 import { formatPercent } from "@/lib/metrics/units";
 import { activityLabel, SPORT_LABELS, SPORTS, type Sport } from "@/lib/metrics/sport";
@@ -190,7 +189,6 @@ export function WorkoutDialog({
   workout?: PlannedWorkout & WorkoutOutcome;
   candidates?: WeekActivity[];
 }) {
-  const refresh = useRefreshPlanning();
   const { data: fitness } = useFitness();
   const { data: allActivities } = useActivities();
   const [form, setForm] = useState<Form>(() => initialForm(workout, date));
@@ -230,35 +228,13 @@ export function WorkoutDialog({
   });
 
   const done = (message: string) => {
-    refresh();
     onOpenChange(false);
     toast.success(message);
   };
-  const save = useMutation({
-    mutationFn: () =>
-      fetchJson(workout ? `/api/workouts/${workout.id}` : `/api/plans/${planId}/workouts`, {
-        method: workout ? "PATCH" : "POST",
-        // Steps are always rebuilt on the server from the spec, with today's paces.
-        body: JSON.stringify({ ...payload(), steps: null }),
-      }),
-    onSuccess: () => done(workout ? "Workout saved" : "Workout added"),
-  });
-  const toggleSkip = useMutation({
-    mutationFn: () =>
-      fetchJson(`/api/workouts/${workout!.id}`, {
-        method: "PATCH",
-        body: JSON.stringify({ status: workout!.status === "skipped" ? "planned" : "skipped" }),
-      }),
-    onSuccess: () => done(workout!.status === "skipped" ? "Workout restored" : "Workout skipped"),
-  });
-  const unlink = useMutation({
-    mutationFn: (activityId: number) =>
-      fetchJson(`/api/workouts/${workout!.id}`, {
-        method: "PATCH",
-        body: JSON.stringify({ excludeActivityId: activityId }),
-      }),
-    onSuccess: () => done("Unlinked: that activity no longer counts for this workout"),
-  });
+  const save = useSaveWorkout(planId, workout?.id);
+  const toggleSkip = useSetWorkoutStatus(workout?.id);
+  const unlink = useUnlinkActivity(workout?.id);
+
   // Any activity within two weeks of the planned day, plus the week's own, newest first.
   const linkable = (() => {
     const day = workout?.date ?? date;
@@ -274,10 +250,7 @@ export function WorkoutDialog({
       .map((a) => ({ id: a.id, date: a.date, label: a.name ?? a.typeKey }));
     return [...near, ...extra].sort((a, b) => b.date.localeCompare(a.date));
   })();
-  const remove = useMutation({
-    mutationFn: () => fetchJson(`/api/workouts/${workout!.id}`, { method: "DELETE" }),
-    onSuccess: () => done("Workout deleted"),
-  });
+  const remove = useDeleteWorkout(workout?.id);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -491,11 +464,19 @@ export function WorkoutDialog({
                 variant="ghost"
                 className="text-destructive"
                 disabled={remove.isPending}
-                onClick={() => remove.mutate()}
+                onClick={() => remove.mutate(undefined, { onSuccess: () => done("Workout deleted") })}
               >
                 Delete
               </Button>
-              <Button variant="outline" disabled={toggleSkip.isPending} onClick={() => toggleSkip.mutate()}>
+              <Button
+                variant="outline"
+                disabled={toggleSkip.isPending}
+                onClick={() =>
+                  toggleSkip.mutate(workout!.status === "skipped" ? "planned" : "skipped", {
+                    onSuccess: () => done(workout!.status === "skipped" ? "Workout restored" : "Workout skipped"),
+                  })
+                }
+              >
                 {workout.status === "skipped" ? "Restore" : "Skip"}
               </Button>
               {workout.match && (
@@ -503,7 +484,11 @@ export function WorkoutDialog({
                   variant="outline"
                   disabled={unlink.isPending}
                   title="This activity was not this workout: never count it for it again"
-                  onClick={() => unlink.mutate(workout.match!.activity.id)}
+                  onClick={() =>
+                    unlink.mutate(workout.match!.activity.id, {
+                      onSuccess: () => done("Unlinked: that activity no longer counts for this workout"),
+                    })
+                  }
                 >
                   <Unlink /> Unlink
                 </Button>
@@ -518,7 +503,12 @@ export function WorkoutDialog({
               )}
             </div>
           )}
-          <Button disabled={!spec || !form.date || save.isPending} onClick={() => save.mutate()}>
+          <Button
+            disabled={!spec || !form.date || save.isPending}
+            onClick={() =>
+              save.mutate(payload(), { onSuccess: () => done(workout ? "Workout saved" : "Workout added") })
+            }
+          >
             {workout ? "Save" : "Add workout"}
           </Button>
         </DialogFooter>

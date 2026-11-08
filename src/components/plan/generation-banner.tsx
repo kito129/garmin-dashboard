@@ -1,15 +1,13 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
 import { Sparkles, Square } from "lucide-react";
 import { useEffect } from "react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { isGenerating, useRefreshPlanning } from "@/hooks/use-planning";
+import { isGenerating, useGenerationAction, useRefreshPlanning } from "@/hooks/use-plans";
 import type { GenerationState } from "@/lib/ai/plan-generator";
-import { fetchJson } from "@/lib/api";
 import type { Plan } from "@/lib/contract/plans";
 import type { PlanSkeleton } from "@/lib/training/skeleton";
 
@@ -27,19 +25,7 @@ export function GenerationBanner({ plan }: { plan: Plan }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g?.done]);
 
-  const act = useMutation({
-    mutationFn: (action: "resume" | "template" | "cancel") =>
-      action === "cancel"
-        ? fetchJson(`/api/plans/${plan.id}/generate/cancel`, { method: "POST" })
-        : fetchJson(`/api/plans/${plan.id}/generate`, {
-            method: "POST",
-            body: JSON.stringify(action === "resume" ? { mode: "ai" } : { mode: "template", weeks: pending }),
-          }),
-    onSuccess: (_, action) => {
-      refresh();
-      if (action === "template") toast.success("The remaining weeks were filled from templates");
-    },
-  });
+  const act = useGenerationAction(plan.id, pending);
 
   if (!g && !pending.length) return null;
   const stopped = !running && pending.length > 0;
@@ -49,7 +35,16 @@ export function GenerationBanner({ plan }: { plan: Plan }) {
         <Sparkles />
         {g ? "Resume with the AI coach" : "Write with the AI coach"}
       </Button>
-      <Button size="sm" variant="outline" disabled={act.isPending} onClick={() => act.mutate("template")}>
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={act.isPending}
+        onClick={() =>
+          act.mutate("template", {
+            onSuccess: () => toast.success("The remaining weeks were filled from templates"),
+          })
+        }
+      >
         Fill the {pending.length} remaining weeks from templates
       </Button>
     </div>

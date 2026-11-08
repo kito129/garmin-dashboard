@@ -1,6 +1,5 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -14,19 +13,17 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLocalStorage } from "@/hooks/use-local-storage";
-import { usePlanning, useRefreshPlanning } from "@/hooks/use-planning";
-import { fetchJson } from "@/lib/api";
+import { useCreatePlan, usePlanning } from "@/hooks/use-plans";
 import { addDays, todayLocal } from "@/lib/dates";
 import { periodStart } from "@/lib/metrics/load";
 import type { PlanningOverview } from "@/lib/queries/planning";
-import { type Plan, planInput } from "@/lib/contract/plans";
+import { planInput } from "@/lib/contract/plans";
 import { BuildPlanForm } from "./build-plan-form";
 
 const nextMonday = () => addDays(periodStart(todayLocal(), "week"), 7);
 
 function NewPlanForm({ data, goalId }: { data: PlanningOverview; goalId: number | null }) {
   const router = useRouter();
-  const refresh = useRefreshPlanning();
   const goals = data.goals.filter((g) => g.eventDate > todayLocal());
   const initialGoal = goals.find((g) => g.id === goalId) ?? null;
   const [form, setForm] = useState(() => ({
@@ -45,14 +42,7 @@ function NewPlanForm({ data, goalId }: { data: PlanningOverview; goalId: number 
   };
   const parsed = planInput.safeParse(payload);
 
-  const create = useMutation({
-    mutationFn: () =>
-      fetchJson<Plan>("/api/plans", { method: "POST", body: JSON.stringify({ ...payload, activate: form.activate }) }),
-    onSuccess: (plan) => {
-      refresh();
-      router.push(`/plan?plan=${plan.id}`);
-    },
-  });
+  const create = useCreatePlan();
 
   const chooseGoal = (value: string) => {
     const goal = goals.find((g) => String(g.id) === value);
@@ -113,7 +103,15 @@ function NewPlanForm({ data, goalId }: { data: PlanningOverview; goalId: number 
         </label>
         {!parsed.success && <p className="text-sm text-destructive sm:col-span-2">{parsed.error.issues[0]?.message}</p>}
         <div className="flex gap-2 sm:col-span-2">
-          <Button disabled={!parsed.success || create.isPending} onClick={() => create.mutate()}>
+          <Button
+            disabled={!parsed.success || create.isPending}
+            onClick={() =>
+              create.mutate(
+                { ...payload, activate: form.activate },
+                { onSuccess: (plan) => router.push(`/plan?plan=${plan.id}`) },
+              )
+            }
+          >
             Create plan
           </Button>
           <Button variant="ghost" asChild>

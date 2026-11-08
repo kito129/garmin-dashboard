@@ -1,6 +1,5 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
 import { CalendarRange } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -15,8 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { useRefreshPlanning } from "@/hooks/use-planning";
-import { fetchJson } from "@/lib/api";
+import { useSaveSeason } from "@/hooks/use-plans";
 import { daysBetween, todayLocal } from "@/lib/dates";
 import { formatDate } from "@/lib/metrics/units";
 import type { Goal, Plan } from "@/lib/contract/plans";
@@ -27,7 +25,6 @@ const SEASON_DAYS = 430;
 // Turns the plan into a season: every race ahead sets the phases and the next one is always the one the
 // weeks work toward. What has happened stays; the weeks to come are rebuilt from templates.
 export function SeasonDialog({ plan, goals }: { plan: Plan; goals: Goal[] }) {
-  const refresh = useRefreshPlanning();
   const [open, setOpen] = useState(false);
   const ahead = goals.filter((g) => g.eventDate >= todayLocal() && g.priority !== "C");
   const [picked, setPicked] = useState<number[] | null>(null);
@@ -35,15 +32,7 @@ export function SeasonDialog({ plan, goals }: { plan: Plan; goals: Goal[] }) {
   const chosen = (
     picked ?? ahead.filter((g) => daysBetween(todayLocal(), g.eventDate) <= SEASON_DAYS).map((g) => g.id)
   ).filter((id) => ahead.some((g) => g.id === id));
-  const save = useMutation({
-    mutationFn: () =>
-      fetchJson(`/api/plans/${plan.id}/season`, { method: "POST", body: JSON.stringify({ goalIds: chosen }) }),
-    onSuccess: () => {
-      refresh();
-      setOpen(false);
-      toast.success("The plan is now a season");
-    },
-  });
+  const save = useSaveSeason(plan.id);
   if (!ahead.length) return null;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -82,7 +71,17 @@ export function SeasonDialog({ plan, goals }: { plan: Plan; goals: Goal[] }) {
           ))}
         </ul>
         <DialogFooter>
-          <Button disabled={!chosen.length || save.isPending} onClick={() => save.mutate()}>
+          <Button
+            disabled={!chosen.length || save.isPending}
+            onClick={() =>
+              save.mutate(chosen, {
+                onSuccess: () => {
+                  setOpen(false);
+                  toast.success("The plan is now a season");
+                },
+              })
+            }
+          >
             Build the season
           </Button>
         </DialogFooter>

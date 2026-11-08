@@ -1,6 +1,5 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { ChevronLeft, ChevronRight, Lock, Plus, RefreshCw, Sparkles } from "lucide-react";
 import Link from "next/link";
@@ -10,8 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAiStatus } from "@/hooks/use-ai";
-import { usePlanWeek, useRefreshPlanning } from "@/hooks/use-planning";
-import { fetchJson } from "@/lib/api";
+import { usePlanWeek, useRebuildWeek } from "@/hooks/use-plans";
 import { addDays, todayLocal } from "@/lib/dates";
 import { periodStart } from "@/lib/metrics/load";
 import { activityLabel, type Sport } from "@/lib/metrics/sport";
@@ -138,19 +136,8 @@ function UnplannedTile({ a }: { a: WeekActivity }) {
 }
 
 function SkeletonInfo({ planId, week }: { planId: number; week: SkeletonWeek }) {
-  const refresh = useRefreshPlanning();
   const { data: ai } = useAiStatus();
-  const rebuild = useMutation({
-    mutationFn: (mode: "template" | "ai") =>
-      fetchJson(`/api/plans/${planId}/generate`, {
-        method: "POST",
-        body: JSON.stringify({ mode, weeks: [week.weekStart] }),
-      }),
-    onSuccess: (_, mode) => {
-      refresh();
-      toast.success(mode === "ai" ? "The coach is rewriting this week" : "Week rebuilt");
-    },
-  });
+  const rebuild = useRebuildWeek(planId, week.weekStart);
   const t = week.targets;
   return (
     <div className="flex flex-col gap-1">
@@ -180,7 +167,7 @@ function SkeletonInfo({ planId, week }: { planId: number; week: SkeletonWeek }) 
             title={ai?.busy ? `The coach is busy: ${ai.busy.label}` : undefined}
             onClick={() =>
               window.confirm("Let the AI coach rewrite this week? Workouts you wrote, edited or fixed stay.") &&
-              rebuild.mutate("ai")
+              rebuild.mutate("ai", { onSuccess: () => toast.success("The coach is rewriting this week") })
             }
           >
             <Sparkles />
@@ -192,7 +179,7 @@ function SkeletonInfo({ planId, week }: { planId: number; week: SkeletonWeek }) 
             disabled={rebuild.isPending}
             onClick={() =>
               window.confirm("Rebuild this week from templates? Workouts you wrote, edited or fixed stay.") &&
-              rebuild.mutate("template")
+              rebuild.mutate("template", { onSuccess: () => toast.success("Week rebuilt") })
             }
           >
             <RefreshCw className={rebuild.isPending ? "animate-spin" : undefined} />

@@ -1,6 +1,5 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
 import { CalendarPlus, Flag, MoreHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -28,8 +27,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLocalStorage } from "@/hooks/use-local-storage";
-import { usePlanning, useRefreshPlanning } from "@/hooks/use-planning";
-import { fetchJson } from "@/lib/api";
+import { type PlanAction, useChangePlanStatus, usePlanning } from "@/hooks/use-plans";
 import { todayLocal } from "@/lib/dates";
 import { periodStart } from "@/lib/metrics/load";
 import { formatDate } from "@/lib/metrics/units";
@@ -41,22 +39,24 @@ import { PlanOverview } from "./plan-overview";
 const STATUS_LABEL: Record<Plan["status"], string> = { draft: "Draft", active: "Active", archived: "Archived" };
 
 function usePlanAction() {
-  const refresh = useRefreshPlanning();
   const router = useRouter();
-  return useMutation({
-    mutationFn: ({ id, action }: { id: number; action: "activate" | "archive" | "delete" }) =>
-      action === "delete"
-        ? fetchJson(`/api/plans/${id}`, { method: "DELETE" })
-        : fetchJson(`/api/plans/${id}`, {
-            method: "PATCH",
-            body: JSON.stringify({ status: action === "activate" ? "active" : "archived" }),
-          }),
-    onSuccess: (_, { action }) => {
-      refresh();
-      if (action === "delete") router.push("/plan");
-      toast.success(action === "activate" ? "Plan activated" : action === "archive" ? "Plan archived" : "Plan deleted");
-    },
-  });
+  const change = useChangePlanStatus();
+  return {
+    ...change,
+    mutate: (vars: { id: number; action: PlanAction }) =>
+      change.mutate(vars, {
+        onSuccess: () => {
+          if (vars.action === "delete") router.push("/plan");
+          toast.success(
+            vars.action === "activate"
+              ? "Plan activated"
+              : vars.action === "archive"
+                ? "Plan archived"
+                : "Plan deleted",
+          );
+        },
+      }),
+  };
 }
 
 function PlanList({ plans, title }: { plans: Plan[]; title: string }) {

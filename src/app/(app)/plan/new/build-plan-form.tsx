@@ -1,6 +1,5 @@
 "use client";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
 import { Plus, Sparkles, Trash2, Wand2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -17,8 +16,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useAiStatus } from "@/hooks/use-ai";
-import { useRefreshPlanning } from "@/hooks/use-planning";
-import { fetchJson } from "@/lib/api";
+import { useBuildPlan, usePlanSuggestion, usePreviewPlan } from "@/hooks/use-plans";
 import { addDays, daysBetween, todayLocal } from "@/lib/dates";
 import { periodStart } from "@/lib/metrics/load";
 import { SPORT_LABELS, SPORTS, type Sport } from "@/lib/metrics/sport";
@@ -157,12 +155,8 @@ function DaysRow({
 
 export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId: number | null }) {
   const router = useRouter();
-  const refresh = useRefreshPlanning();
   const { data: ai } = useAiStatus();
-  const { data: suggested } = useQuery({
-    queryKey: ["plan-suggest"],
-    queryFn: () => fetchJson<PlanInputs>("/api/plans/suggest"),
-  });
+  const { data: suggested } = usePlanSuggestion();
   const goals = data.goals.filter((g) => g.eventDate > todayLocal());
   const initialGoal = goals.find((g) => g.id === goalId) ?? goals[0] ?? null;
   const [plan, setPlan] = useState(() => ({
@@ -204,22 +198,13 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
   };
   const parsed = payload ? buildInput.safeParse(payload) : null;
 
-  const preview = useMutation({
-    mutationFn: () =>
-      fetchJson<{ skeleton: PlanSkeleton }>("/api/plans/preview", { method: "POST", body: JSON.stringify(payload) }),
-  });
-  const create = useMutation({
-    mutationFn: (mode: "template" | "ai") =>
-      fetchJson<Plan & { warning?: string }>("/api/plans/build", {
-        method: "POST",
-        body: JSON.stringify({ ...payload, mode, activate: plan.activate }),
-      }),
-    onSuccess: (created) => {
-      refresh();
-      if (created.warning) toast.warning(`The plan was created, but the AI coach could not start: ${created.warning}`);
-      router.push(`/plan?plan=${created.id}`);
-    },
-  });
+  const preview = usePreviewPlan();
+  const create = useBuildPlan();
+
+  const onBuilt = (created: Plan & { warning?: string }) => {
+    if (created.warning) toast.warning(`The plan was created, but the AI coach could not start: ${created.warning}`);
+    router.push(`/plan?plan=${created.id}`);
+  };
 
   const chooseGoal = (value: string) => {
     const goal = goals.find((g) => String(g.id) === value);
@@ -578,17 +563,26 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
           {parsed && !parsed.success && <p className="text-sm text-destructive">{parsed.error.issues[0]?.message}</p>}
 
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" disabled={!parsed?.success || preview.isPending} onClick={() => preview.mutate()}>
+            <Button
+              variant="outline"
+              disabled={!parsed?.success || preview.isPending}
+              onClick={() => preview.mutate(payload)}
+            >
               Preview the weeks
             </Button>
-            <Button disabled={!parsed?.success || create.isPending} onClick={() => create.mutate("template")}>
+            <Button
+              disabled={!parsed?.success || create.isPending}
+              onClick={() =>
+                create.mutate({ payload, mode: "template", activate: plan.activate }, { onSuccess: onBuilt })
+              }
+            >
               <Wand2 />
               Create from templates
             </Button>
             <Button
               variant="outline"
               disabled={!parsed?.success || create.isPending || !ai?.features.feedback}
-              onClick={() => create.mutate("ai")}
+              onClick={() => create.mutate({ payload, mode: "ai", activate: plan.activate }, { onSuccess: onBuilt })}
             >
               <Sparkles />
               Create with the AI coach

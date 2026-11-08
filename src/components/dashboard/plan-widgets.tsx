@@ -4,7 +4,7 @@ import { format } from "date-fns";
 import Link from "next/link";
 import { SportIcon } from "@/components/sport";
 import { Skeleton } from "@/components/ui/skeleton";
-import { usePlanning, usePlanWeek } from "@/hooks/use-planning";
+import { usePlanning, usePlanWeek } from "@/hooks/use-plans";
 import { addDays, todayLocal } from "@/lib/dates";
 import { periodStart } from "@/lib/metrics/load";
 import { formatMinutes } from "@/lib/metrics/units";

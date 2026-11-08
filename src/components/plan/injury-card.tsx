@@ -21,7 +21,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { useInjuries, useRefreshPlanning } from "@/hooks/use-planning";
+import { useInjuries, useRefreshPlanning } from "@/hooks/use-plans";
 import { fetchJson } from "@/lib/api";
 import { todayLocal } from "@/lib/dates";
 import { formatDate, formatDistance } from "@/lib/metrics/units";

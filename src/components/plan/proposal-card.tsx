@@ -6,7 +6,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useRefreshPlanning } from "@/hooks/use-planning";
+import { useRefreshPlanning } from "@/hooks/use-plans";
 import { fetchJson } from "@/lib/api";
 import type { ApplyResult, ProposalView } from "@/lib/queries/proposals";
 import { cn } from "@/lib/utils";

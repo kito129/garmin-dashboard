@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { activitiesQuery } from "./use-activities";
 import { healthQuery } from "./use-health";
+import { planningQuery, planWeekQuery } from "./use-plans";
 import { syncQuery } from "./use-sync";
 
 describe("query keys", () => {
@@ -18,5 +19,17 @@ describe("query keys", () => {
     expect(interval({ state: { data: { running: true } } })).toBe(1500);
     expect(interval({ state: { data: { running: false } } })).toBe(60_000);
     expect(interval({ state: {} })).toBe(60_000);
+  });
+
+  it("planWeekQuery key is plan-week, planId, weekStart", () => {
+    expect(planWeekQuery(7, "2026-11-02").queryKey).toEqual(["plan-week", 7, "2026-11-02"]);
+  });
+
+  it("planningQuery polls every 4 s while a plan is generating", () => {
+    const interval = planningQuery().refetchInterval as (query: { state: { data?: unknown } }) => number | false;
+    const running = { plans: [{ generation: { status: "running", heartbeat: Date.now() } }] };
+    expect(interval({ state: { data: running } })).toBe(4_000);
+    expect(interval({ state: { data: { plans: [{ generation: null }] } } })).toBe(false);
+    expect(interval({ state: {} })).toBe(false);
   });
 });
