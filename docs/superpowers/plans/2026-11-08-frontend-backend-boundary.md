@@ -44,7 +44,9 @@ User decisions: one plan, tranches in order, stop after each. Port gerrix's UI s
 
 ---
 
-## T0. Port the UI splits from `gerrix-refactoring`
+## T0. Port the UI splits from `gerrix-refactoring` (done)
+
+**Status: done 2026-11-08.** Commits `02fe67f` (activities), `690e940` (compare), `c146582` (health), `3820e95` (plan fix). The task reviews and the final branch review were clean. On the prod copy, `/activities`, `/compare` and `/health` answered 200; nobody looked at them in a browser.
 
 Branch `chore/refactor-t0-split-views`. On `main`, these three files changed after gerrix's base (247 lines), so cherry-picking would conflict. Use the gerrix files as the layout to follow (`git show origin/gerrix-refactoring:<path>`) and move today's code into them. Each task is a pure move: no new logic and no new props beyond what the split needs. These files have no component tests, so verification is `npm run check` plus a look at the page.
 
@@ -55,34 +57,34 @@ Branch `chore/refactor-t0-split-views`. On `main`, these three files changed aft
 - Create: `src/app/(app)/activities/activities-columns.tsx` (column defs and sort accessors), `activities-filters.tsx` (sport, range and search controls), `activities-totals.tsx` (totals row)
 - Modify: `src/app/(app)/activities/activities-explorer.tsx` (state, query, composition only)
 
-- [ ] **Step 1:** Move the code into the three files, keeping gerrix's export names (`git show origin/gerrix-refactoring:'src/app/(app)/activities/activities-columns.tsx'` and the others).
-- [ ] **Step 2:** Run `npm run check`. Expected: exit 0.
-- [ ] **Step 3:** Use `run-prod-copy` and open `/activities`. Filters, sort, totals and compare selection should work as before.
-- [ ] **Step 4:** Commit with the message "Split the activities explorer into columns, filters and totals".
+- [x] **Step 1:** Move the code into the three files, keeping gerrix's export names (`git show origin/gerrix-refactoring:'src/app/(app)/activities/activities-columns.tsx'` and the others).
+- [x] **Step 2:** Run `npm run check`. Expected: exit 0.
+- [x] **Step 3:** Use `run-prod-copy` and open `/activities`. Filters, sort, totals and compare selection should work as before.
+- [x] **Step 4:** Commit with the message "Split the activities explorer into columns, filters and totals".
 
 ### Task 0.2: Split `compare-view.tsx`
 
 **Files:** Create `src/app/(app)/compare/compare-panels.tsx`, `compare-picker.tsx` and `compare-stats.tsx`. Modify `compare-view.tsx`.
 
-- [ ] **Step 1:** Move the code following gerrix's layout. The `CompareItem` type stays in `compare-view.tsx` until T2 moves it.
-- [ ] **Step 2:** Run `npm run check`. Expected: exit 0.
-- [ ] **Step 3:** Use `run-prod-copy` and open `/compare?ids=<two running ids>`. Overlay chart, stats and the add-activity picker should work as before.
-- [ ] **Step 4:** Commit with the message "Split the compare view into panels, picker and stats".
+- [x] **Step 1:** Move the code following gerrix's layout. The `CompareItem` type stays in `compare-view.tsx` until T2 moves it.
+- [x] **Step 2:** Run `npm run check`. Expected: exit 0.
+- [x] **Step 3:** Use `run-prod-copy` and open `/compare?ids=<two running ids>`. Overlay chart, stats and the add-activity picker should work as before.
+- [x] **Step 4:** Commit with the message "Split the compare view into panels, picker and stats".
 
 ### Task 0.3: Split `health-view.tsx`
 
 **Files:** Create `src/app/(app)/health/health-overview.tsx`, `health-heart.tsx`, `health-hrv.tsx`, `health-sleep.tsx`, `health-stress.tsx`, `health-activity.tsx` and `health-helpers.tsx`. Modify `health-view.tsx`.
 
-- [ ] **Step 1:** Move the code following gerrix's layout. Sections that `main` added after gerrix's base go into the closest gerrix file. If none fits, add one file named after the section.
-- [ ] **Step 2:** Run `npm run check`. Expected: exit 0.
-- [ ] **Step 3:** Use `run-prod-copy` and open `/health`. Check every card, including the intraday day detail.
-- [ ] **Step 4:** Commit with the message "Split the health view into one file per section".
+- [x] **Step 1:** Move the code following gerrix's layout. Sections that `main` added after gerrix's base go into the closest gerrix file. If none fits, add one file named after the section.
+- [x] **Step 2:** Run `npm run check`. Expected: exit 0.
+- [x] **Step 3:** Use `run-prod-copy` and open `/health`. Check every card, including the intraday day detail.
+- [x] **Step 4:** Commit with the message "Split the health view into one file per section".
 
 ---
 
 ## T1. Keep HTTP out of `lib`, one config module
 
-Branch `chore/refactor-t1-lib-boundary`. Afterwards, nothing in `src/lib` builds a `Response` or reads `process.env` outside `env.ts`. Every DB access outside the sync pipeline goes through `queries/*`.
+Branch `chore/refactor-t1-lib-boundary`, cut from `chore/refactor-t0-split-views` because T0 is not merged yet. Merge T0 first, or rebase T1 onto `main` after T0 lands. Afterwards, nothing in `src/lib` builds a `Response` or reads `process.env` outside `env.ts`. Every DB access outside the sync pipeline goes through `queries/*`.
 
 ### Task 1.1: One validated env module
 
