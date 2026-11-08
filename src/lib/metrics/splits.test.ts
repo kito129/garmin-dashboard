@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Streams } from "../fit/parse";
-import { averageSpeedMps, computeSplits, movingTime } from "./splits";
+import { averageSpeedMps, computeSplits, lapsToSplits, movingTime } from "./splits";
 import { hrZonesFromSummary, zonesFromFit } from "./zones";
 
 // 1 Hz samples at 4 m/s (2.5 km), HR rising one beat per second, steady climb of 0.5 m/s.
@@ -125,5 +125,38 @@ describe("zones", () => {
     expect(hrZonesFromSummary({ hrTimeInZone_2: 60 })?.[1].seconds).toBe(60);
     expect(hrZonesFromSummary({})).toBeNull();
     expect(zonesFromFit(null)).toEqual({ hr: null, power: null });
+  });
+});
+
+describe("lapsToSplits", () => {
+  // The shape of a real pool swim: intervals separated by rest laps without distance.
+  const laps = [
+    { totalDistance: 100, totalTimerTime: 139.746, avgHeartRate: 129, avgCadence: 29 },
+    { totalDistance: 0, totalTimerTime: 94.25, avgHeartRate: 104 },
+    { totalDistance: 50, totalTimerTime: 75.25, avgHeartRate: 120 },
+  ];
+
+  it("drops rest laps but keeps the lap number of the others", () => {
+    expect(lapsToSplits(laps).map((s) => s.index)).toEqual([1, 3]);
+  });
+
+  it("derives speed from distance and timer time and chains the distances", () => {
+    const [first, second] = lapsToSplits(laps);
+    expect(first.avgSpeedMps).toBeCloseTo(100 / 139.746);
+    expect([first.startM, first.endM]).toEqual([0, 100]);
+    expect([second.startM, second.endM]).toEqual([100, 150]);
+    expect(second.avgHr).toBe(120);
+  });
+
+  it("leaves cadence and power empty, since stroke rate is not an rpm", () => {
+    const [first] = lapsToSplits(laps);
+    expect(first.avgCadence).toBeNull();
+    expect(first.avgPower).toBeNull();
+    expect(first.partial).toBe(false);
+  });
+
+  it("is empty without laps or without any distance", () => {
+    expect(lapsToSplits([])).toEqual([]);
+    expect(lapsToSplits([{ totalDistance: 0, totalTimerTime: 30 }])).toEqual([]);
   });
 });

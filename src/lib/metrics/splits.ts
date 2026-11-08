@@ -124,3 +124,34 @@ export function averageSpeedMps(splits: Split[]): number | null {
   const time = full.reduce((t, s) => t + s.durationS, 0);
   return time ? full.reduce((d, s) => d + s.distanceM, 0) / time : null;
 }
+
+const lapNumber = (lap: Record<string, unknown>, key: string) => (typeof lap[key] === "number" ? (lap[key] as number) : null);
+
+// Pool swims have no distance stream, only FIT laps. Each lap with distance becomes a split so the
+// split charts can draw it; rest laps (no distance) are skipped but keep their number, so bar labels
+// match the laps table (1, 3, 5, ...). Stroke rate is not cadence in the chart's sense, so it stays null.
+export function lapsToSplits(laps: Record<string, unknown>[]): Split[] {
+  const splits: Split[] = [];
+  let covered = 0;
+  laps.forEach((lap, i) => {
+    const distanceM = lapNumber(lap, "totalDistance");
+    const durationS = lapNumber(lap, "totalTimerTime");
+    if (!distanceM || distanceM <= 0 || !durationS || durationS <= 0) return;
+    splits.push({
+      index: i + 1,
+      startM: covered,
+      endM: covered + distanceM,
+      distanceM,
+      durationS,
+      avgSpeedMps: distanceM / durationS,
+      avgHr: lapNumber(lap, "avgHeartRate"),
+      avgPower: null,
+      avgCadence: null,
+      elevGainM: 0,
+      elevLossM: 0,
+      partial: false,
+    });
+    covered += distanceM;
+  });
+  return splits;
+}
