@@ -30,7 +30,7 @@ export const GROUPS = {
     { table: "padel_matches" },
     { table: "ai_insights", where: "scope = 'activity'" },
   ],
-  health: [{ table: "health_days" }],
+  health: [{ table: "health_days" }, { table: "injuries" }, { table: "pain_logs" }],
   coach: [{ table: "coach_threads" }],
 };
 // Not copied on purpose: sync_state (Garmin token, sync lease) and settings.
@@ -78,7 +78,7 @@ export function copyData({ src, dst, what, srcFit, dstFit }) {
     }
 
     const count = (t) => db.prepare(`SELECT count(*) FROM main.${t.table}${where(t)}`).pluck().get();
-    const unlinked = { plannedWorkouts: 0, goals: 0, proposalThreads: 0 };
+    const unlinked = { plannedWorkouts: 0, goals: 0, painLogs: 0, proposalThreads: 0 };
 
     const replace = db.transaction(() => {
       const tables = [];
@@ -100,6 +100,14 @@ export function copyData({ src, dst, what, srcFit, dstFit }) {
           .run().changes;
         unlinked.goals = db
           .prepare("UPDATE training_goals SET result_activity_id = NULL WHERE result_activity_id IS NOT NULL AND result_activity_id NOT IN (SELECT id FROM main.activities)")
+          .run().changes;
+        unlinked.goals += db
+          .prepare("UPDATE training_goals SET reference_activity_id = NULL WHERE reference_activity_id IS NOT NULL AND reference_activity_id NOT IN (SELECT id FROM main.activities)")
+          .run().changes;
+      }
+      if (groups.includes("health") || groups.includes("activities")) {
+        unlinked.painLogs = db
+          .prepare("UPDATE pain_logs SET activity_id = NULL WHERE activity_id IS NOT NULL AND activity_id NOT IN (SELECT id FROM main.activities)")
           .run().changes;
       }
       if (groups.includes("plan") || groups.includes("coach")) {
@@ -132,9 +140,9 @@ function main() {
   try {
     const report = copyData({ src: args.src, dst: args.dst, what: args.what.split(","), srcFit: args["src-fit"], dstFit: args["dst-fit"] });
     for (const t of report.tables) console.log(`  ${t.table.padEnd(18)} ${String(t.before).padStart(6)} -> ${t.after}`);
-    const { plannedWorkouts, goals, proposalThreads } = report.unlinked;
-    if (plannedWorkouts + goals + proposalThreads) {
-      console.log(`  unlinked: ${plannedWorkouts} workouts, ${goals} goals, ${proposalThreads} proposals (their activity or chat is not in the target)`);
+    const { plannedWorkouts, goals, painLogs, proposalThreads } = report.unlinked;
+    if (plannedWorkouts + goals + painLogs + proposalThreads) {
+      console.log(`  unlinked: ${plannedWorkouts} workouts, ${goals} goals, ${painLogs} pain logs, ${proposalThreads} proposals (their activity or chat is not in the target)`);
     }
     if (report.fit) console.log(`  FIT files: ${report.fit.copied} copied, ${report.fit.skipped} already there`);
   } catch (error) {

@@ -33,12 +33,19 @@ export type WeekTargets = {
   fixedMin: number;
 };
 
+// The race a week of a season builds toward (training/season.ts): the next one counts.
+export type WeekGoal = { goalId: number | null; name: string; eventDate: string; kind: GoalKind; trail: boolean; sport: Sport | null };
+
 export type SkeletonWeek = {
   index: number; // 1-based
   weekStart: string;
   phase: Phase;
   cutback: boolean;
   raceWeek: boolean;
+  // A week of easy running after a race, before the next build starts.
+  recovery?: boolean;
+  // Set in a season: the race this week works toward. A single-goal plan has none.
+  goal?: WeekGoal;
   targets: WeekTargets;
   gen: "pending" | "ai" | "template" | "manual";
   violations?: string[];
@@ -101,18 +108,24 @@ function recentMinutes(fitness: FitnessSnapshot, sport: Sport): number {
 
 const round5 = (n: number) => Math.round(n / 5) * 5;
 
+// Where a segment of a season starts when it follows another one: weekly minutes of the goal sport and
+// the long session, instead of what the recent weeks say.
+export type Carry = { mainMin: number; longMin: number };
+
 export function buildSkeleton({
   goal,
   startDate,
   endDate,
   inputs,
   fitness,
+  carry,
 }: {
   goal: PlanGoal | null;
   startDate: string;
   endDate: string;
   inputs: PlanInputs;
   fitness: FitnessSnapshot;
+  carry?: Carry;
 }): PlanSkeleton {
   const { kind, trail } = goalKind(goal);
   const profile = PROFILES[kind];
@@ -140,11 +153,11 @@ export function buildSkeleton({
   );
 
   const weeks: SkeletonWeek[] = [];
-  let main = goalSport ? Math.max(recentMinutes(fitness, goalSport), profile.startMin * RAMP_FROM) : 0;
+  let main = goalSport ? Math.max(carry?.mainMin ?? recentMinutes(fitness, goalSport), profile.startMin * RAMP_FROM) : 0;
   let lastFull = main;
   let peakMain = main;
   let supportGrowth = 1;
-  let lastFullLong = 0;
+  let lastFullLong = carry ? Math.max(0, carry.longMin) : 0;
   let peakLong = 0;
   let taperIndex = 0;
 

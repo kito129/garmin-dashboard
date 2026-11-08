@@ -39,8 +39,8 @@ export type ChartPalette = {
   route: { ramp: [string, string, string, string, string]; casing: string };
   // Metrics of the Health page (heart rate is `metric.hr` there too).
   health: { hrv: string; hrvAvg: string; spo2: string; respiration: string; battery: string; steps: string; weight: string };
-  // Fitness, fatigue and form of the training load model.
-  training: { fitness: string; fatigue: string; form: string };
+  // Fitness, fatigue and form of the training load model, and how well plan sessions were executed.
+  training: { fitness: string; fatigue: string; form: string; execution: string };
   // Categorical slots for comparing activities (selection order), one per activity MAX_COMPARE allows.
   series: [string, string, string];
   // Sleep stages are nominal: four hues that stay apart as stacked neighbours.
@@ -115,7 +115,7 @@ function build(mode: Mode): ChartPalette {
       steps: mark("green"),
       weight: mark("blueGrey"),
     },
-    training: { fitness: mark("indigo"), fatigue: mark("orange"), form: mark("teal") },
+    training: { fitness: mark("indigo"), fatigue: mark("orange"), form: mark("teal"), execution: mark("pink") },
     series: [mark("blue"), mark("deepOrange"), mark("green")],
     sleep: { deep: mark("indigo"), light: mark("lightBlue"), rem: mark("purple"), awake: mark("amber") },
     stress: ramp("orange", [200, 400, 700, 900], [900, 700, 400, 200]) as ChartPalette["stress"],

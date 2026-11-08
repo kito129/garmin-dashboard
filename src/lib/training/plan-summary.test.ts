@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { ActivityForSummary, PlannedForSummary } from "./compliance";
-import { calibrate } from "./estimate";
-import { phaseBands, summarizePlan, weekIndexAt, type PlanSummaryInput } from "./plan-summary";
+import { type Calibration, calibrate } from "./estimate";
+import { type EvalActivity, type EvalWorkout, planEvaluator } from "./evaluate";
+import { phaseBands, summarizePlan as summarize, weekIndexAt, type PlanSummaryInput } from "./plan-summary";
 import type { PlanSkeleton, SkeletonWeek } from "./skeleton";
 
-const workout = (id: number, date: string, over: Partial<PlannedForSummary> = {}): PlannedForSummary => ({
+const workout = (id: number, date: string, over: Partial<EvalWorkout> = {}): EvalWorkout => ({
   id,
   date,
   slot: 0,
@@ -17,7 +17,7 @@ const workout = (id: number, date: string, over: Partial<PlannedForSummary> = {}
   ...over,
 });
 
-const activity = (id: number, date: string, seconds: number, over: Partial<ActivityForSummary> = {}): ActivityForSummary => ({
+const activity = (id: number, date: string, seconds: number, over: Partial<EvalActivity> = {}): EvalActivity => ({
   id,
   date,
   startUtc: Date.parse(`${date}T07:00:00Z`),
@@ -40,8 +40,14 @@ const week = (index: number, weekStart: string, over: Partial<SkeletonWeek> = {}
 
 const skeleton = (weeks: SkeletonWeek[], goalSport: PlanSkeleton["goalSport"] = "running"): PlanSkeleton => ({ kind: "half", goalSport, trail: false, weeks, warnings: [] });
 
+type TestInput = Omit<PlanSummaryInput, "evaluator" | "workouts"> & { workouts: EvalWorkout[]; activities: EvalActivity[]; calibration: Calibration; today: string };
+
+// The plan summary over an evaluator built from the test's workouts and activities.
+const summarizePlan = (input: TestInput) =>
+  summarize({ ...input, evaluator: planEvaluator({ workouts: input.workouts, activities: input.activities, calibration: input.calibration, today: input.today }) });
+
 // Three weeks from Monday 26 Oct 2026; "today" is Tuesday 3 Nov, in the second week.
-const base = (over: Partial<PlanSummaryInput> = {}): PlanSummaryInput => ({
+const base = (over: Partial<TestInput> = {}): TestInput => ({
   startDate: "2026-10-26",
   endDate: "2026-11-15",
   skeleton: null,
@@ -152,7 +158,7 @@ describe("summarizePlan", () => {
     it("is empty and safe for a plan with nothing in it", () => {
       const { totals } = summarizePlan(base());
       expect(totals).toMatchObject({ plannedWeeks: 0, plannedS: 0, sessions: 0, weeklyAvgS: 0, peakWeek: null, longPeak: null });
-      expect(totals.toDate).toEqual({ plannedS: 0, doneS: 0, compliance: null, keySessions: { done: 0, total: 0 } });
+      expect(totals.toDate).toMatchObject({ plannedS: 0, doneS: 0, volume: null, adherence: null, execution: null, keySessions: { done: 0, total: 0 } });
     });
 
     it("finds the longest long session, within the goal sport when the plan has one", () => {
@@ -176,7 +182,7 @@ describe("summarizePlan", () => {
       // everything after it are not due yet.
       expect(totals.toDate.plannedS).toBe(6300);
       expect(totals.toDate.doneS).toBe(2400);
-      expect(totals.toDate.compliance).toBeCloseTo(2400 / 6300);
+      expect(totals.toDate.volume).toBeCloseTo(2400 / 6300);
       expect(totals.toDate.keySessions).toEqual({ done: 1, total: 1 });
     });
 
@@ -191,7 +197,7 @@ describe("summarizePlan", () => {
     it("has no compliance before anything is due", () => {
       const { totals } = summarizePlan({ ...populated(), activities: [], today: "2026-10-20" });
       expect(totals.toDate.plannedS).toBe(0);
-      expect(totals.toDate.compliance).toBeNull();
+      expect(totals.toDate.volume).toBeNull();
     });
 
     it("treats the whole plan as due once it is over", () => {

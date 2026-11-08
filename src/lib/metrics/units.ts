@@ -66,6 +66,9 @@ export function formatSportSpeed(sport: Sport | string, mps: number | null | und
   return formatSpeed(mps);
 }
 
+// A share (0-1) as a percentage, a dash when there is none.
+export const formatPercent = (share: number | null | undefined) => (share == null ? "–" : `${Math.round(share * 100)}%`);
+
 export function formatNumber(value: number | null | undefined, digits = 0, suffix = ""): string {
   return valid(value) ? `${value.toFixed(digits)}${suffix}` : DASH;
 }

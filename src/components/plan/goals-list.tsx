@@ -8,6 +8,7 @@ import { daysBetween, todayLocal } from "@/lib/dates";
 import { SPORT_LABELS } from "@/lib/metrics/sport";
 import { formatDate, formatDuration } from "@/lib/metrics/units";
 import type { Goal } from "@/lib/queries/plans";
+import { GoalComparison } from "./goal-comparison";
 import { GoalDialog } from "./goal-dialog";
 
 function countdown(date: string): string {
@@ -27,6 +28,7 @@ export function GoalsList({ goals, withPlanLink = false }: { goals: Goal[]; with
           <Flag className="text-brand size-4 shrink-0" aria-hidden />
           <span className="font-medium">{g.name}</span>
           <Badge variant={g.priority === "A" ? "default" : "secondary"}>{g.priority}</Badge>
+          {g.dateStatus === "tentative" && <Badge variant="outline">date to be decided</Badge>}
           <span className="text-muted-foreground">
             {formatDate(g.eventDate)} · {countdown(g.eventDate)}
             {" · "}
@@ -42,6 +44,7 @@ export function GoalsList({ goals, withPlanLink = false }: { goals: Goal[]; with
               </Button>
             )}
             <GoalDialog
+              key={`${g.id}-${g.updatedAt}`}
               goal={g}
               trigger={
                 <Button size="icon" variant="ghost" className="size-8" aria-label={`Edit ${g.name}`}>
@@ -50,6 +53,7 @@ export function GoalsList({ goals, withPlanLink = false }: { goals: Goal[]; with
               }
             />
           </span>
+          <GoalComparison goal={g} />
         </li>
       ))}
     </ul>

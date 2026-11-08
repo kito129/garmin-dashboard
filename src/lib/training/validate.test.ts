@@ -85,3 +85,13 @@ describe("validateWeek", () => {
     expect(validateWeek([off, ...good.slice(1)], ctx()).errors).toEqual([expect.stringMatching(/add up to 20 min, not 40/)]);
   });
 });
+
+describe("recovering from an injury", () => {
+  it("allows no run over the cap, but leaves other sports and fixed sessions alone", () => {
+    const errors = validateWeek(good, ctx({ injuryRunCapMin: 60 })).errors;
+    expect(errors.filter((e) => e.includes("injury"))).toEqual([expect.stringContaining("is 70 min")]);
+    expect(validateWeek(good, ctx({ injuryRunCapMin: 75 })).errors.filter((e) => e.includes("injury"))).toEqual([]);
+    expect(validateWeek(good, ctx()).errors.filter((e) => e.includes("injury"))).toEqual([]);
+  });
+});
+

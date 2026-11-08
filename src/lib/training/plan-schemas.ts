@@ -4,22 +4,26 @@ import { specSchema, stepsSchema } from "./workout";
 
 // Client-safe shapes for goals, plans and workouts, shared by the API routes and the forms.
 
-const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
+export const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
 export const GOAL_SPORTS = [...SPORTS, "multisport"] as const;
 
-export const goalInput = z.object({
+const goalFields = z.object({
   name: z.string().trim().min(1).max(80),
   sport: z.enum(GOAL_SPORTS),
   eventDate: DATE,
   distanceM: z.number().positive().max(1_000_000).nullish(),
   elevGainM: z.number().min(0).max(20_000).nullish(),
   targetTimeS: z.number().positive().max(1_000_000).nullish(),
-  priority: z.enum(["A", "B", "C"]).default("A"),
+  priority: z.enum(["A", "B", "C"]),
   notes: z.string().trim().max(2_000).nullish(),
   resultActivityId: z.number().int().nullish(),
+  referenceActivityId: z.number().int().nullish(),
+  dateStatus: z.enum(["confirmed", "tentative"]),
 });
-export const goalPatch = goalInput.partial();
-export type GoalInput = z.infer<typeof goalInput>;
+export const goalInput = goalFields.extend({ priority: goalFields.shape.priority.default("A"), dateStatus: goalFields.shape.dateStatus.default("confirmed") });
+// A patch states only what changes: defaults inside .partial() would reset priority and date status.
+export const goalPatch = goalFields.partial();
+export type GoalInput = z.input<typeof goalInput>;
 
 export const planInput = z
   .object({
@@ -53,7 +57,18 @@ export const workoutInput = z.object({
   status: z.enum(["planned", "skipped"]).default("planned"),
   activityId: z.number().int().nullish(),
 });
-export const workoutPatch = workoutInput.partial();
+// Zod applies defaults inside .partial(), so a patch that only links an activity would also reset
+// intensity, fixed and status; the patch states those fields without defaults.
+export const workoutPatch = workoutInput
+  .extend({
+    intensity: z.enum(["low", "moderate", "high"]),
+    fixed: z.boolean(),
+    status: z.enum(["planned", "skipped"]),
+    // Unlink this activity and never match it to the workout again.
+    excludeActivityId: z.number().int(),
+  })
+  .partial();
+export type WorkoutPatch = z.infer<typeof workoutPatch>;
 export type WorkoutInput = z.infer<typeof workoutInput>;
 
 // --- Plan builder (wizard) answers ---------------------------------------------------------------
@@ -69,6 +84,14 @@ export const fixedSession = z.object({
   intensity: z.enum(["low", "moderate", "high"]),
 });
 
+// Where sessions go, learned from your history (training/habits.ts) and editable in the builder.
+export const planPreferences = z.object({
+  qualityDays: z.array(z.number().int().min(0).max(6)).max(7),
+  qualityPlace: z.string().trim().max(60).nullable(),
+  supportDays: z.partialRecord(z.enum(SPORTS), z.array(z.number().int().min(0).max(6)).max(7)),
+  supportPlace: z.partialRecord(z.enum(SPORTS), z.string().trim().max(60)),
+});
+
 export const planInputs = z.object({
   // Most minutes you can train each day, Monday to Sunday; 0 means not available.
   availability: z.array(z.number().int().min(0).max(600)).length(7),
@@ -79,6 +102,9 @@ export const planInputs = z.object({
   mobility: z.number().int().min(0).max(5),
   fixed: z.array(fixedSession).max(10), // commitments the plan works around, e.g. padel
   constraints: z.string().trim().max(400).default(""),
+  preferences: planPreferences.optional(),
+  // A season: the goals of the year, in any order. Without it the plan works toward its one goal.
+  goalIds: z.array(z.number().int()).max(8).optional(),
 });
 
 export type FixedSession = z.infer<typeof fixedSession>;

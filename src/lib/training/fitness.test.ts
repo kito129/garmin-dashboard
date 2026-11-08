@@ -37,6 +37,7 @@ function act(date: string, extra: Partial<TrainingActivity> = {}): TrainingActiv
     fitStatus: "done",
     gapMps: null,
     teLabel: "AEROBIC_BASE",
+    zoneS: null,
     best5k: null,
     best10k: null,
     bestHalf: null,

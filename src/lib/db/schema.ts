@@ -146,6 +146,10 @@ export const trainingGoals = sqliteTable(
     priority: text("priority", { enum: ["A", "B", "C"] }).notNull().default("A"),
     notes: text("notes"),
     resultActivityId: integer("result_activity_id").references(() => activities.id, { onDelete: "set null" }),
+    // The earlier edition (or best similar race) this goal is measured against.
+    referenceActivityId: integer("reference_activity_id").references(() => activities.id, { onDelete: "set null" }),
+    // "tentative": the race is still to be chosen; the date only places the phases of the season.
+    dateStatus: text("date_status", { enum: ["confirmed", "tentative"] }).notNull().default("confirmed"),
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),
   },
@@ -196,6 +200,8 @@ export const plannedWorkouts = sqliteTable(
     source: text("source", { enum: ["manual", "template", "ai"] }).notNull().default("manual"),
     edited: integer("edited", { mode: "boolean" }).notNull().default(false), // changed by hand: never regenerated
     activityId: integer("activity_id").references(() => activities.id, { onDelete: "set null" }), // linked by hand
+    // Activities unlinked by hand: never matched to this workout again.
+    excludedActivityIds: text("excluded_activity_ids", { mode: "json" }).$type<number[]>(),
     status: text("status", { enum: ["planned", "skipped"] }).notNull().default("planned"),
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),
@@ -221,6 +227,39 @@ export const planProposals = sqliteTable("plan_proposals", {
   resolvedAt: integer("resolved_at"),
 });
 
+// An injury being recovered from. While it is "active" or "returning", plans hold the load back
+// (see training/injury-risk.ts); "resolved" keeps the history.
+export const injuries = sqliteTable("injuries", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  area: text("area").notNull(), // e.g. knee
+  side: text("side", { enum: ["left", "right", "both"] }),
+  kind: text("kind").notNull(), // e.g. iliotibial band syndrome
+  startDate: text("start_date").notNull(), // YYYY-MM-DD
+  endDate: text("end_date"),
+  status: text("status", { enum: ["active", "returning", "resolved"] }).notNull().default("active"),
+  notes: text("notes"),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+});
+
+// Pain on a 0-10 scale: during the activity and the morning after.
+export const painLogs = sqliteTable(
+  "pain_logs",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    injuryId: integer("injury_id")
+      .notNull()
+      .references(() => injuries.id, { onDelete: "cascade" }),
+    date: text("date").notNull(),
+    during: integer("during"),
+    nextMorning: integer("next_morning"),
+    activityId: integer("activity_id").references(() => activities.id, { onDelete: "set null" }),
+    note: text("note"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("pain_logs_injury_date_idx").on(t.injuryId, t.date)],
+);
+
 export const syncState = sqliteTable("sync_state", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
@@ -238,4 +277,6 @@ export type TrainingGoalRow = typeof trainingGoals.$inferSelect;
 export type TrainingPlanRow = typeof trainingPlans.$inferSelect;
 export type PlannedWorkoutRow = typeof plannedWorkouts.$inferSelect;
 export type PlanProposalRow = typeof planProposals.$inferSelect;
+export type InjuryRow = typeof injuries.$inferSelect;
+export type PainLogRow = typeof painLogs.$inferSelect;
 export type NewActivityRow = typeof activities.$inferInsert;

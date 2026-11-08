@@ -13,6 +13,7 @@ import { planWeek } from "../queries/planning";
 import { getActivePlan, getGoal } from "../queries/plans";
 import { createProposal, describeChanges, unknownWorkouts } from "../queries/proposals";
 import { proposalChanges } from "../training/proposals";
+import { weekForReview } from "../training/review";
 import type { PlanSkeleton } from "../training/skeleton";
 import { describeSteps } from "../training/workout";
 import { buildActivityContext, summarizeActivity } from "./context/activity";
@@ -167,7 +168,7 @@ export function coachTools({ db, today, threadId }: ToolContext) {
 
     getPlanWeek: tool({
       description:
-        "One week (Monday to Sunday, default this week) of the athlete's active training plan: each planned workout with its id, date, type, minutes, structure and whether it was done, unplanned activities, and the week's compliance. Use the ids to propose changes.",
+        "One week (Monday to Sunday, default this week) of the athlete's active training plan: each planned workout with its id, date, sport, type, minutes, structure, whether it was done (or stood in for by another sport) and how well (execution % with notes), unplanned activities with their training load (one with countsTowardWeekOf belongs to that other week and is not in this week's load), and the week's adherence, execution, volume and load completion. Use the ids to propose changes.",
       inputSchema: z.object({ weekStart: DATE.optional().describe("any date in the week") }),
       execute: async ({ weekStart }) => {
         const plan = getActivePlan(db);
@@ -179,24 +180,8 @@ export function coachTools({ db, today, threadId }: ToolContext) {
           plan: plan.name,
           goal: goal ? `${goal.name} on ${goal.eventDate}` : undefined,
           week: skeletonWeek ? `${skeletonWeek.index} of ${(plan.skeleton as PlanSkeleton).weeks.length}, ${skeletonWeek.phase}${skeletonWeek.cutback ? " (easier)" : ""}` : undefined,
-          weekStart: week.weekStart,
-          workouts: week.days.flatMap((d) =>
-            d.workouts.map((w) => ({
-              id: w.id,
-              date: w.date,
-              title: w.title,
-              sport: w.sport,
-              kind: w.kind,
-              min: w.durationS ? Math.round(w.durationS / 60) : undefined,
-              structure: w.steps?.length ? describeSteps(w.steps) : undefined,
-              fixed: w.fixed || undefined,
-              state: w.state,
-              doneAs: w.match ? `${w.match.activity.name ?? w.match.activity.typeKey}, ${Math.round((w.match.activity.seconds ?? 0) / 60)} min on ${w.match.activity.date}` : undefined,
-            })),
-          ),
-          unplanned: week.days.flatMap((d) => d.unplanned.map((a) => `${a.date}: ${a.name ?? a.typeKey} ${Math.round((a.seconds ?? 0) / 60)} min`)),
-          compliancePct: week.summary.compliance !== null ? Math.round(week.summary.compliance * 100) : undefined,
-          keySessions: `${week.summary.keySessions.done}/${week.summary.keySessions.total}`,
+          ...weekForReview(week),
+          structure: Object.fromEntries(week.days.flatMap((d) => d.workouts.filter((w) => w.steps?.length).map((w) => [w.id, describeSteps(w.steps!)]))),
         };
       },
     }),

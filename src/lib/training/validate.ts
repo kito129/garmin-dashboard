@@ -3,6 +3,9 @@ import { SPORT_LABELS, type Sport } from "../metrics/sport";
 import type { Intensity } from "./estimate";
 import type { PlanInputs } from "./plan-schemas";
 import { WEEKDAYS } from "./plan-schemas";
+import { isKeySession } from "./compliance";
+import { HIGH_ZONES, intensityDistribution, lowShare, TARGET_LOW_SHARE, workMinutes } from "./intensity";
+import { isQualityKind } from "./kinds";
 import type { SkeletonWeek } from "./skeleton";
 import { type WorkoutSpec, type WorkoutStep, stepsSeconds } from "./workout";
 
@@ -30,23 +33,20 @@ export type ValidationContext = {
   peakLongMin: number | null;
   race: { date: string; priority: "A" | "B" | "C" } | null;
   easySpeed?: number | null;
+  // While recovering from an injury: the longest a run may be, in minutes (injury-risk.ts).
+  injuryRunCapMin?: number | null;
 };
 
 export type Validation = { errors: string[]; warnings: string[] };
 
-const QUALITY_KINDS = new Set(["tempo", "threshold", "intervals", "reps", "hills", "progression"]);
 const minutes = (w: DraftWorkout) => (w.durationS ?? 0) / 60;
 const label = (w: DraftWorkout) => `"${w.title}"`;
 
-export const isQuality = (w: DraftWorkout) => QUALITY_KINDS.has(w.kind) || Boolean(w.spec?.work);
-const isHardRun = (w: DraftWorkout, goalSport: Sport | null) => w.sport === goalSport && (w.intensity === "high" || w.kind === "long" || w.kind === "race" || isQuality(w));
+export const isQuality = (w: DraftWorkout) => isQualityKind(w.kind) || Boolean(w.spec?.work);
+const isHardRun = (w: DraftWorkout, goalSport: Sport | null) => w.sport === goalSport && (isKeySession(w) || isQuality(w));
 
-// Minutes at one pace zone in a session's main set.
-function workMinutes(w: DraftWorkout, zones: string[]): number {
-  const work = w.spec?.work;
-  if (!work || !zones.includes(work.zone)) return 0;
-  return work.reps * (work.min ?? (work.km ? work.km * 5 : 0));
-}
+// Minutes in a session's main set within some zones.
+const mainSetMinutes = (w: DraftWorkout, zones: string[]) => workMinutes(w.spec, zones);
 
 export function validateWeek(workouts: DraftWorkout[], ctx: ValidationContext): Validation {
   const { week, inputs, goalSport } = ctx;
@@ -76,7 +76,8 @@ export function validateWeek(workouts: DraftWorkout[], ctx: ValidationContext): 
   const goalMin = goalWork.reduce((sum, w) => sum + minutes(w), 0);
   if (goalSport && week.targets.goalMin >= 30) {
     // In race week the race stands in for volume: only too much is a problem.
-    const low = week.raceWeek ? 0 : week.targets.goalMin * 0.85;
+    // While recovering the cap can keep a week under target; only too much is a problem then.
+    const low = week.raceWeek || ctx.injuryRunCapMin ? 0 : week.targets.goalMin * 0.85;
     if (goalMin < low || goalMin > week.targets.goalMin * 1.1) {
       errors.push(`${SPORT_LABELS[goalSport]} adds up to ${Math.round(goalMin)} min; the target is ${week.targets.goalMin} min (85–110%).`);
     }
@@ -113,6 +114,13 @@ export function validateWeek(workouts: DraftWorkout[], ctx: ValidationContext): 
     }
   }
 
+  // Recovering from an injury: no run beyond the cap, whatever the phase asks for.
+  if (ctx.injuryRunCapMin) {
+    for (const w of workouts.filter((x) => x.sport === "running" && x.kind !== "race" && !x.fixed && minutes(x) > ctx.injuryRunCapMin!)) {
+      errors.push(`${label(w)} is ${Math.round(minutes(w))} min: while recovering from an injury a run can be at most ${ctx.injuryRunCapMin} min (10% over the longest of the last 30 days).`);
+    }
+  }
+
   // At least one day off or very light.
   const restDay = byDay.some((list) => list.every((w) => w.intensity === "low" && minutes(w) <= 30));
   if (!restDay) errors.push("There is no rest day (a day with nothing longer than 30 min above easy).");
@@ -123,7 +131,7 @@ export function validateWeek(workouts: DraftWorkout[], ctx: ValidationContext): 
     for (const w of workouts) {
       const daysOut = daysBetween(w.date, race);
       if (daysOut <= 0 || daysOut > 10 || w.kind === "race") continue;
-      const hard = workMinutes(w, ["M", "T", "I", "R", "Z4", "Z5", "hills"]);
+      const hard = mainSetMinutes(w, ["M", ...HIGH_ZONES]);
       if (hard > 20) errors.push(`${label(w)} has ${Math.round(hard)} min of hard work ${daysOut} days before the race (at most 20).`);
       if (daysOut === 1 && (w.intensity === "high" || isQuality(w))) (w.fixed ? warnings : errors).push(`${label(w)} is hard the day before the race.`);
       if (w.sport === "racket" && daysOut <= 4) warnings.push(`${label(w)} is ${daysOut === 1 ? "the day" : `${daysOut} days`} before the race.`);
@@ -142,7 +150,7 @@ export function validateWeek(workouts: DraftWorkout[], ctx: ValidationContext): 
         [["R"], Math.max(8, goalMin * 0.05), "repetition"],
       ];
       for (const [zones, max, name] of limits) {
-        const at = workMinutes(w, zones);
+        const at = mainSetMinutes(w, zones);
         if (at > max) errors.push(`${label(w)} has ${Math.round(at)} min at ${name} pace; at most ${Math.round(max)} this week.`);
       }
     }
@@ -155,14 +163,15 @@ export function validateWeek(workouts: DraftWorkout[], ctx: ValidationContext): 
     if (s > 0 && Math.abs(s - w.durationS) > w.durationS * 0.1) errors.push(`The steps of ${label(w)} add up to ${Math.round(s / 60)} min, not ${Math.round(w.durationS / 60)}.`);
   }
 
-  // Intensity balance.
-  // Fixed commitments (a padel match) are left out: the plan cannot change them.
-  const endurance = workouts.filter((w) => !w.fixed && w.kind !== "race" && w.sport !== "strength" && w.sport !== "mindbody");
-  const enduranceMin = endurance.reduce((sum, w) => sum + minutes(w), 0);
-  // For structured sessions only the main set counts as intense, not the warm-up and cool-down.
-  const intenseMinutes = (w: DraftWorkout) => (w.intensity === "low" ? 0 : w.spec?.work ? workMinutes(w, ["M", "T", "I", "R", "Z3", "Z4", "Z5", "hills"]) : minutes(w));
-  const intense = endurance.reduce((sum, w) => sum + intenseMinutes(w), 0);
-  if (enduranceMin > 0 && intense / enduranceMin > 0.2) warnings.push(`${Math.round((intense / enduranceMin) * 100)}% of the endurance time is moderate or hard (aim for at most 20%).`);
+  // Intensity balance, with the same rule as the plan's intensity chart. Fixed commitments (a
+  // padel match) and races are left out: the plan cannot change them.
+  const { split } = intensityDistribution(
+    workouts.map((w) => ({ ...w, seconds: w.durationS })),
+    { includeFixed: false, includeRace: false },
+  );
+  const low = lowShare(split);
+  if (low !== null && 1 - low > 1 - TARGET_LOW_SHARE + 1e-9)
+    warnings.push(`${Math.round((1 - low) * 100)}% of the endurance time is moderate or hard (aim for at most ${Math.round((1 - TARGET_LOW_SHARE) * 100)}%).`);
 
   return { errors, warnings };
 }

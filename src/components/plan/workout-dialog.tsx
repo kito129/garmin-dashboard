@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { Download } from "lucide-react";
+import { Download, Unlink } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -12,11 +12,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { useFitness } from "@/hooks/use-data";
+import { useActivities, useFitness } from "@/hooks/use-data";
 import { usePlanning, useRefreshPlanning } from "@/hooks/use-planning";
 import { fetchJson } from "@/lib/api";
-import { SPORT_LABELS, SPORTS, type Sport } from "@/lib/metrics/sport";
-import type { WeekActivity } from "@/lib/queries/planning";
+import { addDays } from "@/lib/dates";
+import { formatPercent } from "@/lib/metrics/units";
+import { activityLabel, SPORT_LABELS, SPORTS, type Sport } from "@/lib/metrics/sport";
+import type { WeekActivity, WeekWorkout } from "@/lib/queries/planning";
 import type { PlannedWorkout } from "@/lib/queries/plans";
 import type { Intensity } from "@/lib/training/estimate";
 import { goalKind, type PlanGoal } from "@/lib/training/skeleton";
@@ -36,6 +38,38 @@ const ZONE_LABELS: Record<SpecZone, string> = {
   hills: "Hills (Z4, uphill)",
 };
 const STRUCTURED: Sport[] = ["running", "cycling", "swimming"];
+// How far from the planned day an activity can be picked as "done as".
+const LINK_WINDOW_DAYS = 14;
+
+// How well the session went, part by part, with what cost it points.
+// What the week payload says about how a workout went.
+type WorkoutOutcome = Partial<Pick<WeekWorkout, "execution" | "match" | "substitute">>;
+
+function ExecutionBreakdown({ w }: { w: WorkoutOutcome }) {
+  const e = w.execution;
+  if (!e || !w.match) return null;
+  return (
+    <div className="bg-muted/40 grid gap-1.5 rounded-md border p-3 text-sm sm:col-span-2">
+      <div className="flex flex-wrap items-baseline gap-x-3">
+        <span className="font-medium">Execution {e.score}%</span>
+        <span className="text-muted-foreground text-xs">
+          volume {formatPercent(e.volume)} · intensity {formatPercent(e.intensity)} · specificity {formatPercent(e.specificity)}
+        </span>
+      </div>
+      <span className="text-muted-foreground text-xs">
+        {w.substitute ? "Stood in for by" : "Done as"} {activityLabel(w.match.activity)} on {w.match.activity.date}
+        {w.match.manual ? " (linked by hand)" : ""}
+      </span>
+      {e.notes.length > 0 && (
+        <ul className="text-muted-foreground list-disc pl-4 text-xs">
+          {e.notes.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 type Form = {
   date: string;
@@ -104,11 +138,12 @@ export function WorkoutDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   date: string;
-  workout?: PlannedWorkout;
+  workout?: PlannedWorkout & WorkoutOutcome;
   candidates?: WeekActivity[];
 }) {
   const refresh = useRefreshPlanning();
   const { data: fitness } = useFitness();
+  const { data: allActivities } = useActivities();
   const [form, setForm] = useState<Form>(() => initialForm(workout, date));
   const set = (patch: Partial<Form>) => setForm((f) => ({ ...f, ...patch }));
   const spec = specOf(form);
@@ -154,10 +189,30 @@ export function WorkoutDialog({
   const toggleSkip = useMutation({
     mutationFn: () => fetchJson(`/api/workouts/${workout!.id}`, { method: "PATCH", body: JSON.stringify({ status: workout!.status === "skipped" ? "planned" : "skipped" }) }),
     onSuccess: () => done(workout!.status === "skipped" ? "Workout restored" : "Workout skipped"),
+    onError: (e) => toast.error(e.message),
   });
+  const unlink = useMutation({
+    mutationFn: (activityId: number) => fetchJson(`/api/workouts/${workout!.id}`, { method: "PATCH", body: JSON.stringify({ excludeActivityId: activityId }) }),
+    onSuccess: () => done("Unlinked: that activity no longer counts for this workout"),
+    onError: (e) => toast.error(e.message),
+  });
+  // Any activity within two weeks of the planned day, plus the week's own, newest first.
+  const linkable = (() => {
+    const day = workout?.date ?? date;
+    const near = (allActivities ?? [])
+      .filter((a) => {
+        const d = a.startLocal.slice(0, 10);
+        return d >= addDays(day, -LINK_WINDOW_DAYS) && d <= addDays(day, LINK_WINDOW_DAYS);
+      })
+      .map((a) => ({ id: a.id, date: a.startLocal.slice(0, 10), label: a.name ?? a.typeKey }));
+    const seen = new Set(near.map((a) => a.id));
+    const extra = candidates.filter((a) => !seen.has(a.id)).map((a) => ({ id: a.id, date: a.date, label: a.name ?? a.typeKey }));
+    return [...near, ...extra].sort((a, b) => b.date.localeCompare(a.date));
+  })();
   const remove = useMutation({
     mutationFn: () => fetchJson(`/api/workouts/${workout!.id}`, { method: "DELETE" }),
     onSuccess: () => done("Workout deleted"),
+    onError: (e) => toast.error(e.message),
   });
 
   return (
@@ -281,7 +336,8 @@ export function WorkoutDialog({
             <Switch size="sm" checked={form.fixed} onCheckedChange={(fixed) => set({ fixed })} />
             Fixed commitment (e.g. a padel match): generated plans plan around it
           </label>
-          {workout && candidates.length > 0 && (
+          {workout && <ExecutionBreakdown w={workout} />}
+          {workout && linkable.length > 0 && (
             <div className="grid gap-1.5 sm:col-span-2">
               <Label>Done as</Label>
               <Select value={form.activityId || "auto"} onValueChange={(v) => set({ activityId: v === "auto" ? "" : v })}>
@@ -290,9 +346,9 @@ export function WorkoutDialog({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="auto">Match automatically</SelectItem>
-                  {candidates.map((a) => (
+                  {linkable.map((a) => (
                     <SelectItem key={a.id} value={String(a.id)}>
-                      {a.date} · {a.name ?? a.typeKey}
+                      {a.date} · {a.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -310,6 +366,16 @@ export function WorkoutDialog({
               <Button variant="outline" disabled={toggleSkip.isPending} onClick={() => toggleSkip.mutate()}>
                 {workout.status === "skipped" ? "Restore" : "Skip"}
               </Button>
+              {workout.match && (
+                <Button
+                  variant="outline"
+                  disabled={unlink.isPending}
+                  title="This activity was not this workout: never count it for it again"
+                  onClick={() => unlink.mutate(workout.match!.activity.id)}
+                >
+                  <Unlink /> Unlink
+                </Button>
+              )}
               {/* Padel has no FIT workout to follow; every other sport does. */}
               {workout.sport !== "racket" && (
                 <Button variant="ghost" asChild>

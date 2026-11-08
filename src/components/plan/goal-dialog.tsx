@@ -10,12 +10,19 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Switch } from "@/components/ui/switch";
+import { useActivities } from "@/hooks/use-data";
 import { useRefreshPlanning } from "@/hooks/use-planning";
 import { fetchJson } from "@/lib/api";
 import { SPORT_LABELS } from "@/lib/metrics/sport";
-import { formatDuration } from "@/lib/metrics/units";
+import { formatDate, formatDuration } from "@/lib/metrics/units";
 import type { Goal } from "@/lib/queries/plans";
+import { sameSport } from "@/lib/training/goal-reference";
 import { GOAL_SPORTS, goalInput } from "@/lib/training/plan-schemas";
+
+// How far from the goal's distance a race can be and still be offered as its reference (a trail race
+// is compared by climbing too, so this is wider than the 15% the automatic match uses).
+const REFERENCE_DISTANCE_TOLERANCE = 0.35;
 
 const sportLabel = (s: string) => (s === "multisport" ? "Multisport" : SPORT_LABELS[s as keyof typeof SPORT_LABELS]);
 
@@ -43,7 +50,19 @@ export function GoalDialog({ goal, trigger }: { goal?: Goal; trigger: ReactNode 
     targetTime: goal?.targetTimeS ? formatDuration(goal.targetTimeS) : "",
     priority: goal?.priority ?? "A",
     notes: goal?.notes ?? "",
+    tentative: goal?.dateStatus === "tentative",
+    referenceActivityId: goal?.referenceActivityId ? String(goal.referenceActivityId) : "",
   }));
+  const { data: allActivities } = useActivities();
+  // Efforts of the same sport before the event, near its distance when it has one, and always the one
+  // already chosen.
+  const referenceChoices = (allActivities ?? [])
+    .filter((a) => {
+      const distanceKm = Number(form.distanceKm);
+      const close = !distanceKm || (a.distanceM !== null && Math.abs(a.distanceM / 1000 - distanceKm) <= distanceKm * REFERENCE_DISTANCE_TOLERANCE);
+      return a.id === goal?.referenceActivityId || (sameSport(form.sport, a.sport) && close && a.durationS !== null && (!form.eventDate || a.startLocal.slice(0, 10) < form.eventDate));
+    })
+    .slice(0, 40);
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
 
   const payload = {
@@ -55,6 +74,8 @@ export function GoalDialog({ goal, trigger }: { goal?: Goal; trigger: ReactNode 
     targetTimeS: parseDuration(form.targetTime),
     priority: form.priority,
     notes: form.notes || null,
+    dateStatus: form.tentative ? "tentative" : "confirmed",
+    referenceActivityId: form.referenceActivityId ? Number(form.referenceActivityId) : null,
   };
   const parsed = goalInput.safeParse(payload);
 
@@ -127,6 +148,26 @@ export function GoalDialog({ goal, trigger }: { goal?: Goal; trigger: ReactNode 
               <ToggleGroupItem value="B">B</ToggleGroupItem>
               <ToggleGroupItem value="C">C</ToggleGroupItem>
             </ToggleGroup>
+          </div>
+          <label className="flex items-center gap-2 text-sm sm:col-span-2">
+            <Switch size="sm" checked={form.tentative} onCheckedChange={(tentative) => set({ tentative })} />
+            Race still to be chosen: the date only places the phases of the season
+          </label>
+          <div className="grid gap-1.5 sm:col-span-2">
+            <Label>Measured against</Label>
+            <Select value={form.referenceActivityId || "auto"} onValueChange={(v) => set({ referenceActivityId: v === "auto" ? "" : v })}>
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="auto">Automatic: the earlier edition, else your best similar race</SelectItem>
+                {referenceChoices.map((a) => (
+                  <SelectItem key={a.id} value={String(a.id)}>
+                    {formatDate(a.startLocal)} · {a.name ?? a.typeKey} · {formatDuration(a.durationS)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div className="grid gap-1.5 sm:col-span-2">
             <Label htmlFor="goal-notes">Notes</Label>
