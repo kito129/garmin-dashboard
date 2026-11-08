@@ -17,7 +17,7 @@ export function useSetVdot() {
   return useMutation({
     mutationFn: (vars: { value: number; note: string | null; setAt: string }) =>
       fetchJson("/api/settings/training.vdot", { method: "PUT", body: JSON.stringify({ value: vars }) }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: fitnessKeys.all }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: fitnessKeys.all }),
   });
 }
 
@@ -25,6 +25,6 @@ export function useClearVdot() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => fetchJson("/api/settings/training.vdot", { method: "DELETE" }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: fitnessKeys.all }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: fitnessKeys.all }),
   });
 }

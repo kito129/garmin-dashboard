@@ -79,6 +79,6 @@ export function useCreateBackup() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => fetchJson<Backup>("/api/backup", { method: "POST", body: "{}" }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: backupKeys.all }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: backupKeys.all }),
   });
 }

@@ -23,7 +23,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { settingQuery, useClearSetting, useSaveSetting } from "@/hooks/use-settings";
-import { useSync } from "@/hooks/use-sync";
+import { syncQuery } from "@/hooks/use-sync";
 import {
   DEFAULT_LAYOUT,
   DEFAULT_SIZE,
@@ -116,7 +116,7 @@ function AddWidgetMenu({ items, onAdd }: { items: DashboardItem[]; onAdd: (type:
 
 // Shown when the last sync failed because Garmin rejected the API key (expired or revoked).
 function KeyProblem() {
-  const { data } = useSync();
+  const { data } = useQuery({ ...syncQuery(), refetchInterval: false, staleTime: 60_000 });
   if (!data?.last?.error || !/Token request failed with (401|403)/.test(data.last.error)) return null;
   return (
     <Alert variant="destructive" className="mb-4">

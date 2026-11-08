@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { activitiesQuery } from "./use-activities";
-import { healthKeys, healthQuery } from "./use-health";
+import { healthQuery } from "./use-health";
 import { syncQuery } from "./use-sync";
 
 describe("query keys", () => {
@@ -9,7 +9,8 @@ describe("query keys", () => {
   });
 
   it("healthQuery keys start with the health root", () => {
-    expect(healthQuery(90).queryKey[0]).toBe(healthKeys.all[0]);
+    expect(healthQuery(90).queryKey).toEqual(["health", "90"]);
+    expect(healthQuery("90").queryKey).toEqual(["health", "90"]);
   });
 
   it("syncQuery polls every 1500 ms while running and 60 s otherwise", () => {
