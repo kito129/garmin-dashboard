@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/kito129/garmin-dashboard/compare/v0.2.0...v0.3.0) (2026-11-08)
+
+
+### Features
+
+* **plan:** training models, session rationale and weekly review v3 ([#3](https://github.com/kito129/garmin-dashboard/issues/3)) ([54fbe38](https://github.com/kito129/garmin-dashboard/commit/54fbe38cbc0905a0486b0cbc32c9b5c36cc79678))
+
 ## [0.2.0](https://github.com/kito129/garmin-dashboard/compare/v0.1.0...v0.2.0) (2026-11-08)
 
 
