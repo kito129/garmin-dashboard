@@ -19,7 +19,12 @@ const run = (id: number, date: string): ActivitySummary => ({
 describe("activitiesWithoutFeedback", () => {
   it("picks recent activities that have no feedback yet, newest first", () => {
     const db = createDb(":memory:");
-    upsertActivities(db, [run(1, "2026-10-18"), run(2, "2026-10-22"), run(3, "2026-10-23"), run(4, "2026-10-24")].map((a) => toActivityRow(a, 0)!));
+    upsertActivities(
+      db,
+      [run(1, "2026-10-18"), run(2, "2026-10-22"), run(3, "2026-10-23"), run(4, "2026-10-24")].map((a) =>
+        toActivityRow(a, 0)!,
+      ),
+    );
     saveInsight({ scope: "activity", ref: "3", content: "x", model: "m", promptVersion: 1, inputHash: "h" }, db);
     expect(activitiesWithoutFeedback(db, "2026-10-24")).toEqual([4, 2]);
   });

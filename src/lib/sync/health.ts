@@ -24,7 +24,9 @@ export const garminHealthFetchers: Record<HealthKind, HealthFetcher> = {
   summary: {
     maxDays: 360,
     fetch: async (startDate, endDate) => {
-      const res = await unwrap(garmin().GET("/usersummary-service/v2/dailysummaries", { params: { query: { startDate, endDate } } }));
+      const res = await unwrap(
+        garmin().GET("/usersummary-service/v2/dailysummaries", { params: { query: { startDate, endDate } } }),
+      );
       return (res.data ?? []).flatMap((d) => (d.calendarDate ? [{ date: d.calendarDate, raw: d }] : []));
     },
   },
@@ -40,7 +42,9 @@ export const garminHealthFetchers: Record<HealthKind, HealthFetcher> = {
   hrv: {
     maxDays: 30,
     fetch: async (fromDate, toDate) => {
-      const res = await unwrap(garmin().GET("/hrv-service/hrv/daily/{fromDate}/{toDate}", { params: { path: { fromDate, toDate } } }));
+      const res = await unwrap(
+        garmin().GET("/hrv-service/hrv/daily/{fromDate}/{toDate}", { params: { path: { fromDate, toDate } } }),
+      );
       return (res.hrvSummaries ?? []).flatMap((d) => (d.calendarDate ? [{ date: d.calendarDate, raw: d }] : []));
     },
   },
@@ -48,7 +52,9 @@ export const garminHealthFetchers: Record<HealthKind, HealthFetcher> = {
     maxDays: 90,
     fetch: async (startDate, endDate) => {
       const res = await unwrap(
-        garmin().GET("/weight-service/weight/range/{startDate}/{endDate}", { params: { path: { startDate, endDate } } }),
+        garmin().GET("/weight-service/weight/range/{startDate}/{endDate}", {
+          params: { path: { startDate, endDate } },
+        }),
       );
       return (res.dailyWeightSummaries ?? []).flatMap((d) => (d.summaryDate ? [{ date: d.summaryDate, raw: d }] : []));
     },
@@ -67,7 +73,10 @@ export function dateChunks(start: string, end: string, maxDays: number): [string
 
 // Without history, start a week before the first synced activity (or a year back).
 function backfillStart(db: Db, today: string): string {
-  const first = db.select({ start: min(activities.startLocal) }).from(activities).get()?.start;
+  const first = db
+    .select({ start: min(activities.startLocal) })
+    .from(activities)
+    .get()?.start;
   return first ? addDays(first.slice(0, 10), -7) : addDays(today, -DEFAULT_BACKFILL_DAYS);
 }
 

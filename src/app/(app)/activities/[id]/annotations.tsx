@@ -76,7 +76,7 @@ export function NotesCard({ activityId, initial }: { activityId: number; initial
           aria-label="Notes"
         />
         <div className="flex items-center justify-end gap-2">
-          <span className="text-muted-foreground mr-auto text-xs">{dirty ? "Unsaved changes · ⌘↵ to save" : ""}</span>
+          <span className="mr-auto text-xs text-muted-foreground">{dirty ? "Unsaved changes · ⌘↵ to save" : ""}</span>
           {dirty && (
             <Button size="sm" variant="ghost" onClick={() => setText(saved)} disabled={busy}>
               Discard
@@ -131,7 +131,9 @@ export function PadelScoreCard({ activityId, initial }: { activityId: number; in
   const result = validateMatch(sets);
 
   const setCell = (i: number, side: keyof Row, value: string) =>
-    setRows((current) => current.map((row, k) => (k === i ? { ...row, [side]: value.replace(/\D/g, "").slice(0, 2) } : row)));
+    setRows((current) =>
+      current.map((row, k) => (k === i ? { ...row, [side]: value.replace(/\D/g, "").slice(0, 2) } : row)),
+    );
 
   const save = async () => {
     setBusy(true);
@@ -174,13 +176,15 @@ export function PadelScoreCard({ activityId, initial }: { activityId: number; in
     <Card>
       <CardHeader>
         <CardTitle>Match score</CardTitle>
-        <CardDescription>Best of 3 sets. Games per set from your side; the third set can be a super tie-break to 10.</CardDescription>
+        <CardDescription>
+          Best of 3 sets. Games per set from your side; the third set can be a super tie-break to 10.
+        </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="grid grid-cols-[4rem_repeat(2,4.5rem)] items-center gap-x-3 gap-y-2 text-sm">
           <span />
-          <span className="text-muted-foreground text-center text-xs font-medium">Us</span>
-          <span className="text-muted-foreground text-center text-xs font-medium">Them</span>
+          <span className="text-center text-xs font-medium text-muted-foreground">Us</span>
+          <span className="text-center text-xs font-medium text-muted-foreground">Them</span>
           {rows.map((row, i) => {
             const disabled = i === 1 ? !filled(rows[0]) : i === 2 ? !thirdOpen : false;
             return (
@@ -210,15 +214,27 @@ export function PadelScoreCard({ activityId, initial }: { activityId: number; in
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="partner">Partner</Label>
-            <Input id="partner" value={partner} maxLength={120} onChange={(e) => setPartner(e.target.value)} placeholder="Optional" />
+            <Input
+              id="partner"
+              value={partner}
+              maxLength={120}
+              onChange={(e) => setPartner(e.target.value)}
+              placeholder="Optional"
+            />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="opponents">Opponents</Label>
-            <Input id="opponents" value={opponents} maxLength={120} onChange={(e) => setOpponents(e.target.value)} placeholder="Optional" />
+            <Input
+              id="opponents"
+              value={opponents}
+              maxLength={120}
+              onChange={(e) => setOpponents(e.target.value)}
+              placeholder="Optional"
+            />
           </div>
         </div>
         {sets.length > 0 && !result.ok && (
-          <ul className="text-destructive list-disc pl-5 text-sm">
+          <ul className="list-disc pl-5 text-sm text-destructive">
             {result.errors.map((error) => (
               <li key={error}>{error}</li>
             ))}
@@ -227,7 +243,7 @@ export function PadelScoreCard({ activityId, initial }: { activityId: number; in
         <div className="flex flex-wrap items-center justify-end gap-2">
           {summary && (
             <span className="mr-auto inline-flex items-center gap-1.5 text-sm font-medium">
-              {result.winner === "us" && <Trophy className="text-brand size-4" aria-hidden />}
+              {result.winner === "us" && <Trophy className="size-4 text-brand" aria-hidden />}
               {summary}
             </span>
           )}

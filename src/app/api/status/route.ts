@@ -11,7 +11,10 @@ function folderSize(dir: string): { files: number; bytes: number } {
   try {
     const names = fs.readdirSync(/*turbopackIgnore: true*/ dir);
     return names.reduce(
-      (acc, name) => ({ files: acc.files + 1, bytes: acc.bytes + fs.statSync(path.join(/*turbopackIgnore: true*/ dir, name)).size }),
+      (acc, name) => ({
+        files: acc.files + 1,
+        bytes: acc.bytes + fs.statSync(path.join(/*turbopackIgnore: true*/ dir, name)).size,
+      }),
       { files: 0, bytes: 0 },
     );
   } catch {
@@ -24,7 +27,13 @@ async function garminStatus() {
   try {
     const token = await getTokenInfo();
     const zones = await unwrap(garmin().GET("/biometric-service/heartRateZones/v2")).catch(() => []);
-    return { configured: true as const, ok: true as const, tokenExpiresAt: token.expiresAt.toISOString(), scopes: token.scopes, hrZones: zones };
+    return {
+      configured: true as const,
+      ok: true as const,
+      tokenExpiresAt: token.expiresAt.toISOString(),
+      scopes: token.scopes,
+      hrZones: zones,
+    };
   } catch (error) {
     return {
       configured: true as const,

@@ -20,6 +20,7 @@ Use this to check a UI or query change against the owner's real history. It neve
 
    - `SYNC_INTERVAL_MINUTES=0` turns the background sync off, so the copy never requests a Garmin token (Garmin answers 429 when tokens are requested too often).
    - Migrations in `drizzle/` run when the DB opens, so this also tests a new migration against real data.
+
 5. Check it answers: `curl -s -o /dev/null -w '%{http_code}' localhost:3010/login`. Expect 200 or 307.
 6. Look at the changed pages, then stop the server and say what was and was not checked.
 

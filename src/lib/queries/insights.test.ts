@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 import { createDb } from "../db";
 import { deleteInsight, getInsight, saveInsight } from "./insights";
 
-const insight = { scope: "activity" as const, ref: "42", content: "Solid aerobic run.", model: "gpt-oss:20b", promptVersion: 1, inputHash: "abc" };
+const insight = {
+  scope: "activity" as const,
+  ref: "42",
+  content: "Solid aerobic run.",
+  model: "gpt-oss:20b",
+  promptVersion: 1,
+  inputHash: "abc",
+};
 
 describe("insights", () => {
   it("saves, replaces and deletes one insight per scope and ref", () => {

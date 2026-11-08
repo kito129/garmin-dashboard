@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatDistance, formatDuration, formatHM, formatHours, formatMinutes, formatPace, formatSpeed, formatSportSpeed, paceSeconds } from "./units";
+import {
+  formatDate,
+  formatDistance,
+  formatDuration,
+  formatHM,
+  formatHours,
+  formatMinutes,
+  formatPace,
+  formatSpeed,
+  formatSportSpeed,
+  paceSeconds,
+} from "./units";
 
 describe("formatDuration", () => {
   it("formats minutes and hours", () => {

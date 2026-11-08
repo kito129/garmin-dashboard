@@ -17,7 +17,14 @@ import { FitnessCard } from "@/components/training/fitness-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLocalStorage } from "@/hooks/use-local-storage";
@@ -38,7 +45,9 @@ function usePlanAction() {
   const router = useRouter();
   return useMutation({
     mutationFn: ({ id, action }: { id: number; action: "activate" | "archive" | "delete" }) =>
-      fetchJson(action === "delete" ? `/api/plans/${id}` : `/api/plans/${id}/${action}`, { method: action === "delete" ? "DELETE" : "POST" }),
+      fetchJson(action === "delete" ? `/api/plans/${id}` : `/api/plans/${id}/${action}`, {
+        method: action === "delete" ? "DELETE" : "POST",
+      }),
     onSuccess: (_, { action }) => {
       refresh();
       if (action === "delete") router.push("/plan");
@@ -68,7 +77,12 @@ function PlanList({ plans, title }: { plans: Plan[]; title: string }) {
               </span>
               <span className="ml-auto flex gap-1">
                 {p.status === "draft" && (
-                  <Button size="sm" variant="outline" disabled={action.isPending} onClick={() => action.mutate({ id: p.id, action: "activate" })}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={action.isPending}
+                    onClick={() => action.mutate({ id: p.id, action: "activate" })}
+                  >
                     Activate
                   </Button>
                 )}
@@ -91,7 +105,8 @@ function NoPlan({ data }: { data: PlanningOverview }) {
           <CardHeader>
             <CardTitle>No active plan</CardTitle>
             <CardDescription>
-              Write a plan week by week, or build one toward a goal. Planned workouts are checked against what you actually did.
+              Write a plan week by week, or build one toward a goal. Planned workouts are checked against what you
+              actually did.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
@@ -170,7 +185,11 @@ export function PlanView({ selectedId }: { selectedId: number | null }) {
         }
       >
         {plan.status === "draft" && (
-          <Button size="sm" disabled={action.isPending} onClick={() => action.mutate({ id: plan.id, action: "activate" })}>
+          <Button
+            size="sm"
+            disabled={action.isPending}
+            onClick={() => action.mutate({ id: plan.id, action: "activate" })}
+          >
             Activate
           </Button>
         )}
@@ -193,17 +212,24 @@ export function PlanView({ selectedId }: { selectedId: number | null }) {
                   .map((p) => (
                     <DropdownMenuItem key={p.id} asChild>
                       <Link href={`/plan?plan=${p.id}`}>
-                        {p.name} <span className="text-muted-foreground ml-auto text-xs">{STATUS_LABEL[p.status]}</span>
+                        {p.name} <span className="ml-auto text-xs text-muted-foreground">{STATUS_LABEL[p.status]}</span>
                       </Link>
                     </DropdownMenuItem>
                   ))}
               </>
             )}
             <DropdownMenuSeparator />
-            {plan.status === "active" && <DropdownMenuItem onSelect={() => action.mutate({ id: plan.id, action: "archive" })}>Archive</DropdownMenuItem>}
+            {plan.status === "active" && (
+              <DropdownMenuItem onSelect={() => action.mutate({ id: plan.id, action: "archive" })}>
+                Archive
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem
               className="text-destructive"
-              onSelect={() => window.confirm(`Delete “${plan.name}” and all its workouts?`) && action.mutate({ id: plan.id, action: "delete" })}
+              onSelect={() =>
+                window.confirm(`Delete “${plan.name}” and all its workouts?`) &&
+                action.mutate({ id: plan.id, action: "delete" })
+              }
             >
               Delete plan
             </DropdownMenuItem>
@@ -221,7 +247,12 @@ export function PlanView({ selectedId }: { selectedId: number | null }) {
             <TabsTrigger value="goals">Goals</TabsTrigger>
           </TabsList>
           <TabsContent value="week" className="mt-4">
-            <WeekView planId={plan.id} weekStart={week} onWeekChange={setWeek} skeleton={plan.skeleton as PlanSkeleton | null} />
+            <WeekView
+              planId={plan.id}
+              weekStart={week}
+              onWeekChange={setWeek}
+              skeleton={plan.skeleton as PlanSkeleton | null}
+            />
           </TabsContent>
           <TabsContent value="overview" className="mt-4">
             <PlanOverview plan={plan} goal={goal ?? null} goals={data.goals} />

@@ -50,10 +50,21 @@ export function VolumeChart({
   }));
   if (!series.length) {
     // Activities with none of this measure (distance of a yoga class) are not the same as none at all.
-    const none = activities.length ? `No ${VOLUME_METRICS[metric].label.toLowerCase()} recorded in this range.` : "No activities in this range.";
-    return <p className="text-muted-foreground text-sm">{none}</p>;
+    const none = activities.length
+      ? `No ${VOLUME_METRICS[metric].label.toLowerCase()} recorded in this range.`
+      : "No activities in this range.";
+    return <p className="text-sm text-muted-foreground">{none}</p>;
   }
-  return <DailyChart dates={periods} series={series} format={VOLUME_METRICS[metric].format} min={0} height={height} staticLegend={staticLegend} />;
+  return (
+    <DailyChart
+      dates={periods}
+      series={series}
+      format={VOLUME_METRICS[metric].format}
+      min={0}
+      height={height}
+      staticLegend={staticLegend}
+    />
+  );
 }
 
 export function FitnessCharts({
@@ -70,7 +81,7 @@ export function FitnessCharts({
 }) {
   const palette = useChartPalette();
   const days = useMemo(() => trainingLoadSeries(activities, today()).filter((d) => d.date >= from), [activities, from]);
-  if (!days.length) return <p className="text-muted-foreground text-sm">No training load recorded yet.</p>;
+  if (!days.length) return <p className="text-sm text-muted-foreground">No training load recorded yet.</p>;
   const dates = days.map((d) => d.date);
 
   return (
@@ -87,7 +98,7 @@ export function FitnessCharts({
       />
       {!compact && (
         <>
-          <p className="text-muted-foreground text-xs font-medium">Form (TSB = fitness − fatigue)</p>
+          <p className="text-xs font-medium text-muted-foreground">Form (TSB = fitness − fatigue)</p>
           <DailyChart
             dates={dates}
             height={160}
@@ -102,7 +113,15 @@ export function FitnessCharts({
 }
 
 // Calendar heatmap of daily training load: one sequential hue, light (little) to dark (a lot).
-export function TrainingCalendar({ activities, from, height = 180 }: { activities: ActivityListItem[]; from: string; height?: number }) {
+export function TrainingCalendar({
+  activities,
+  from,
+  height = 180,
+}: {
+  activities: ActivityListItem[];
+  from: string;
+  height?: number;
+}) {
   const palette = useChartPalette();
   const option = useMemo<EChartsOption>(() => {
     const loads = new Map<string, number>();

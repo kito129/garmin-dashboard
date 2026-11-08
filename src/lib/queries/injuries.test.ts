@@ -20,7 +20,10 @@ const run = (id: number, date: string, km: number): ActivitySummary => ({
 describe("injuries", () => {
   it("keeps the history, finds the current injury and ends a resolved one", () => {
     const db = createDb(":memory:");
-    const itbs = createInjury({ area: "knee", side: "left", kind: "iliotibial band syndrome", startDate: "2026-08-30", status: "returning" }, db);
+    const itbs = createInjury(
+      { area: "knee", side: "left", kind: "iliotibial band syndrome", startDate: "2026-08-30", status: "returning" },
+      db,
+    );
     expect(currentInjury(db)?.id).toBe(itbs.id);
     const resolved = updateInjury(itbs.id, { status: "resolved" }, db)!;
     expect(resolved.endDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -38,8 +41,16 @@ describe("injuries", () => {
 
   it("puts the limits together: a returning injury, the runs and the pain", () => {
     const db = createDb(":memory:");
-    upsertActivities(db, [run(1, "2026-10-22", 7.5), run(2, "2026-10-27", 6), run(3, "2026-11-03", 6), run(4, "2026-11-06", 11)].map((a) => toActivityRow(a, 0)!));
-    const i = createInjury({ area: "knee", side: "left", kind: "ITBS", startDate: "2026-08-30", status: "returning" }, db);
+    upsertActivities(
+      db,
+      [run(1, "2026-10-22", 7.5), run(2, "2026-10-27", 6), run(3, "2026-11-03", 6), run(4, "2026-11-06", 11)].map((a) =>
+        toActivityRow(a, 0)!,
+      ),
+    );
+    const i = createInjury(
+      { area: "knee", side: "left", kind: "ITBS", startDate: "2026-08-30", status: "returning" },
+      db,
+    );
     addPain(i.id, { date: "2026-11-07", during: 2, nextMorning: 3 }, db);
     const { injuries, risk } = injuryOverview("2026-11-08", db);
     expect(injuries[0].pain).toHaveLength(1);
@@ -53,8 +64,10 @@ describe("injuries", () => {
     const db = createDb(":memory:");
     const i = createInjury({ area: "knee", kind: "ITBS", startDate: "2026-08-30" }, db);
     updateInjury(i.id, { status: "resolved", endDate: "2026-10-22" }, db);
-    expect(updateInjury(i.id, { status: "resolved", notes: "all good" }, db)).toMatchObject({ endDate: "2026-10-22", notes: "all good" });
+    expect(updateInjury(i.id, { status: "resolved", notes: "all good" }, db)).toMatchObject({
+      endDate: "2026-10-22",
+      notes: "all good",
+    });
     expect(updateInjury(i.id, { status: "returning" }, db)).toMatchObject({ status: "returning", endDate: null });
   });
 });
-

@@ -31,7 +31,10 @@ export function GenerationBanner({ plan }: { plan: Plan }) {
     mutationFn: (action: "resume" | "template" | "cancel") =>
       action === "cancel"
         ? fetchJson(`/api/plans/${plan.id}/generate/cancel`, { method: "POST" })
-        : fetchJson(`/api/plans/${plan.id}/generate`, { method: "POST", body: JSON.stringify(action === "resume" ? { mode: "ai" } : { mode: "template", weeks: pending }) }),
+        : fetchJson(`/api/plans/${plan.id}/generate`, {
+            method: "POST",
+            body: JSON.stringify(action === "resume" ? { mode: "ai" } : { mode: "template", weeks: pending }),
+          }),
     onSuccess: (_, action) => {
       refresh();
       if (action === "template") toast.success("The remaining weeks were filled from templates");
@@ -63,9 +66,16 @@ export function GenerationBanner({ plan }: { plan: Plan }) {
         <AlertDescription className="flex flex-col gap-2">
           <Progress value={(g.done / Math.max(1, g.total)) * 100} className="max-w-md" />
           <span>
-            Each week takes a minute or more with a local model ({g.model}). Weeks appear in the calendar as they are written; you can leave this page.
+            Each week takes a minute or more with a local model ({g.model}). Weeks appear in the calendar as they are
+            written; you can leave this page.
           </span>
-          <Button size="sm" variant="outline" className="w-fit" disabled={act.isPending} onClick={() => act.mutate("cancel")}>
+          <Button
+            size="sm"
+            variant="outline"
+            className="w-fit"
+            disabled={act.isPending}
+            onClick={() => act.mutate("cancel")}
+          >
             <Square />
             Stop
           </Button>
@@ -104,8 +114,8 @@ export function GenerationBanner({ plan }: { plan: Plan }) {
           {g.fallbacks} of {g.total} weeks kept the template draft
         </AlertTitle>
         <AlertDescription>
-          The model&apos;s answer broke the plan&apos;s rules even after retries, so those weeks use the rule-checked template instead. You can rebuild any
-          week with the coach.
+          The model&apos;s answer broke the plan&apos;s rules even after retries, so those weeks use the rule-checked
+          template instead. You can rebuild any week with the coach.
         </AlertDescription>
       </Alert>
     );

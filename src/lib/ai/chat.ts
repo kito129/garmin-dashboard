@@ -49,15 +49,20 @@ export async function streamCoachReply(
 ): Promise<Response> {
   const key = threadKey(thread.id);
   const controller = beginRun(key);
-  if (!controller) return Response.json({ error: "The coach is still answering in this conversation" }, { status: 409 });
+  if (!controller)
+    return Response.json({ error: "The coach is still answering in this conversation" }, { status: 409 });
 
   const tools = coachTools({ db, today, threadId: thread.id });
   const history = [...sanitizeHistory(thread.messages, new Set(Object.keys(tools))), question];
   // Saved before the model runs, so the question survives a failed answer.
   saveMessages(thread.id, history, db);
 
-  const { messages, earlierQuestions } = trimForModel(history, { budgetChars: numCtx * HISTORY_SHARE * CHARS_PER_TOKEN });
-  const attached = thread.context.activityId ? listActivities(db).find((a) => a.id === thread.context.activityId) : null;
+  const { messages, earlierQuestions } = trimForModel(history, {
+    budgetChars: numCtx * HISTORY_SHARE * CHARS_PER_TOKEN,
+  });
+  const attached = thread.context.activityId
+    ? listActivities(db).find((a) => a.id === thread.context.activityId)
+    : null;
   const activePlan = getActivePlan(db);
   const goal = activePlan?.goalId ? getGoal(activePlan.goalId, db) : null;
   const instructions = coachInstructions({
@@ -65,7 +70,9 @@ export async function streamCoachReply(
     profile: athleteProfile(currentFitness(today, db)),
     attached: attached ? summarizeActivity(attached) : null,
     earlierQuestions,
-    plan: activePlan ? `"${activePlan.name}", ${activePlan.startDate} to ${activePlan.endDate}${goal ? `, toward ${goal.name} on ${goal.eventDate}` : ""}` : null,
+    plan: activePlan
+      ? `"${activePlan.name}", ${activePlan.startDate} to ${activePlan.endDate}${goal ? `, toward ${goal.name} on ${goal.eventDate}` : ""}`
+      : null,
   });
 
   const result = streamText({
@@ -87,11 +94,17 @@ export async function streamCoachReply(
   // One copy goes to the browser, the other is read here to save the answer, so it is saved
   // even if the browser navigates away mid-answer (the response stream is then cancelled).
   const [toBrowser, toSave] = ui.tee();
-  void saveAnswer(toSave, history, { threadId: thread.id, tools: new Set(Object.keys(tools)), db }).finally(() => endRun(key, controller));
+  void saveAnswer(toSave, history, { threadId: thread.id, tools: new Set(Object.keys(tools)), db }).finally(() =>
+    endRun(key, controller),
+  );
   return createUIMessageStreamResponse({ stream: toBrowser });
 }
 
-async function saveAnswer(stream: ReadableStream<UIMessageChunk>, history: UIMessage[], { threadId, tools, db }: { threadId: string; tools: Set<string>; db: Db }) {
+async function saveAnswer(
+  stream: ReadableStream<UIMessageChunk>,
+  history: UIMessage[],
+  { threadId, tools, db }: { threadId: string; tools: Set<string>; db: Db },
+) {
   let answer: UIMessage | undefined;
   for await (const snapshot of readUIMessageStream({ stream, terminateOnError: false })) answer = snapshot;
   if (answer?.parts.length) saveMessages(threadId, sanitizeHistory([...history, answer], tools), db);

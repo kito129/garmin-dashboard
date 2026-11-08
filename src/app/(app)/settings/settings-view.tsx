@@ -42,7 +42,12 @@ type Status = {
 };
 
 const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-const HEALTH_LABELS: Record<string, string> = { summary: "Daily summaries", sleep: "Sleep", hrv: "HRV", weight: "Weigh-ins" };
+const HEALTH_LABELS: Record<string, string> = {
+  summary: "Daily summaries",
+  sleep: "Sleep",
+  hrv: "HRV",
+  weight: "Weigh-ins",
+};
 
 function reportLine(report: SyncReport) {
   const parts: string[] = [];
@@ -54,10 +59,10 @@ function reportLine(report: SyncReport) {
 
 function KeyHelp() {
   return (
-    <ol className="text-muted-foreground mt-2 list-decimal space-y-1 pl-5 text-sm">
+    <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
       <li>
-        Open Garmin Connect on the web, go to the <b>Personal API Key</b> page in your account settings and create a new key
-        (Garmin shows it only once).
+        Open Garmin Connect on the web, go to the <b>Personal API Key</b> page in your account settings and create a new
+        key (Garmin shows it only once).
       </li>
       <li>
         Put it in <code>.env</code> as <code>GARMIN_API_KEY=…</code> and restart the app (in Docker:{" "}
@@ -116,7 +121,9 @@ function StatusCards({ data }: { data: Status }) {
             <Alert variant="destructive">
               <CircleAlert />
               <AlertTitle>
-                {garmin.status === 401 || garmin.status === 403 ? "The API key is invalid, revoked or expired" : "Garmin is not reachable"}
+                {garmin.status === 401 || garmin.status === 403
+                  ? "The API key is invalid, revoked or expired"
+                  : "Garmin is not reachable"}
               </AlertTitle>
               <AlertDescription>
                 <p className="font-mono text-xs">{garmin.error}</p>
@@ -131,10 +138,11 @@ function StatusCards({ data }: { data: Status }) {
                 </span>
               </Row>
               <Row label="Access token">
-                renews automatically; current one expires {formatDistanceToNow(new Date(garmin.tokenExpiresAt), { addSuffix: true })}
+                renews automatically; current one expires{" "}
+                {formatDistanceToNow(new Date(garmin.tokenExpiresAt), { addSuffix: true })}
               </Row>
               <Row label="Permissions">
-                <span className="text-muted-foreground text-xs">{garmin.scopes.join(", ")}</span>
+                <span className="text-xs text-muted-foreground">{garmin.scopes.join(", ")}</span>
               </Row>
             </dl>
           )}
@@ -152,7 +160,12 @@ function StatusCards({ data }: { data: Status }) {
             </CardDescription>
           </div>
           <div className="flex gap-2">
-            <Button size="sm" variant="outline" disabled={status.running || sync.isPending} onClick={() => sync.mutate(true)}>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={status.running || sync.isPending}
+              onClick={() => sync.mutate(true)}
+            >
               Full re-sync
             </Button>
             <Button size="sm" disabled={status.running || sync.isPending} onClick={() => sync.mutate(false)}>
@@ -168,7 +181,7 @@ function StatusCards({ data }: { data: Status }) {
                 <>
                   {formatDistanceToNow(last.finishedAt, { addSuffix: true })}
                   {last.full && " (full)"}
-                  <div className={last.error ? "text-destructive text-xs" : "text-muted-foreground text-xs"}>
+                  <div className={last.error ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
                     {last.error ?? reportLine(last)}
                   </div>
                 </>
@@ -178,7 +191,9 @@ function StatusCards({ data }: { data: Status }) {
             </Row>
             <Row label="Activities">
               {status.counts.activities}
-              {status.latestActivity && <span className="text-muted-foreground"> · latest {status.latestActivity.slice(0, 10)}</span>}
+              {status.latestActivity && (
+                <span className="text-muted-foreground"> · latest {status.latestActivity.slice(0, 10)}</span>
+              )}
             </Row>
             <Row label="FIT files">
               {status.counts.fit.done ?? 0} parsed
@@ -188,7 +203,10 @@ function StatusCards({ data }: { data: Status }) {
             </Row>
             {health.map((h) => (
               <Row key={h.kind} label={HEALTH_LABELS[h.kind] ?? h.kind}>
-                {h.days} days <span className="text-muted-foreground">· {h.from} → {h.to}</span>
+                {h.days} days{" "}
+                <span className="text-muted-foreground">
+                  · {h.from} → {h.to}
+                </span>
               </Row>
             ))}
           </dl>
@@ -206,7 +224,9 @@ function StatusCards({ data }: { data: Status }) {
               const floors = [z.zone1Floor, z.zone2Floor, z.zone3Floor, z.zone4Floor, z.zone5Floor];
               return (
                 <dl key={i}>
-                  <Row label="Applies to">{(z.sport ?? "default").toLowerCase()} · {(z.trainingMethod ?? "").toLowerCase().replace(/_/g, " ")}</Row>
+                  <Row label="Applies to">
+                    {(z.sport ?? "default").toLowerCase()} · {(z.trainingMethod ?? "").toLowerCase().replace(/_/g, " ")}
+                  </Row>
                   <Row label="Resting / max">
                     {z.restingHeartRateUsed ?? "–"} / {z.maxHeartRateUsed ?? "–"} bpm
                     {z.lactateThresholdHeartRateUsed ? ` · LTHR ${z.lactateThresholdHeartRateUsed}` : ""}
@@ -226,7 +246,9 @@ function StatusCards({ data }: { data: Status }) {
       <Card>
         <CardHeader>
           <CardTitle>Local data</CardTitle>
-          <CardDescription>Everything is cached on this server so pages are instant and Garmin is asked only for news.</CardDescription>
+          <CardDescription>
+            Everything is cached on this server so pages are instant and Garmin is asked only for news.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <dl>
@@ -246,7 +268,9 @@ function StatusCards({ data }: { data: Status }) {
                   </button>
                 </form>
               ) : (
-                <span className="text-muted-foreground">Open to anyone who can reach this server (set DASHBOARD_PASSWORD to protect it)</span>
+                <span className="text-muted-foreground">
+                  Open to anyone who can reach this server (set DASHBOARD_PASSWORD to protect it)
+                </span>
               )}
             </Row>
           </dl>

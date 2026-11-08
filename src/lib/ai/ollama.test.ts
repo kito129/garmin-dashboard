@@ -40,12 +40,20 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("ollama client", () => {
   it("lists models with capabilities and marks cloud models", async () => {
-    vi.stubGlobal("fetch", fakeOllama({ "gpt-oss:20b": ["completion", "tools", "thinking"], "kimi-k2.6:cloud": ["completion", "tools"] }));
+    vi.stubGlobal(
+      "fetch",
+      fakeOllama({ "gpt-oss:20b": ["completion", "tools", "thinking"], "kimi-k2.6:cloud": ["completion", "tools"] }),
+    );
     const { baseUrl } = cfg("x");
     expect(await ollamaVersion(baseUrl)).toBe("0.17.5");
     const models = await listModels(baseUrl);
     expect(models).toHaveLength(2);
-    expect(models[0]).toMatchObject({ name: "gpt-oss:20b", cloud: false, capabilities: ["completion", "tools", "thinking"], contextLength: 131072 });
+    expect(models[0]).toMatchObject({
+      name: "gpt-oss:20b",
+      cloud: false,
+      capabilities: ["completion", "tools", "thinking"],
+      contextLength: 131072,
+    });
     expect(models[1]).toMatchObject({ name: "kimi-k2.6:cloud", cloud: true });
   });
 });
@@ -60,7 +68,9 @@ describe("prepareModel", () => {
   it("requires tool calling when asked to", async () => {
     vi.stubGlobal("fetch", fakeOllama({ "gemma3:27b": ["completion", "vision"] }));
     await expect(prepareModel({ require: "tools" }, cfg("gemma3:27b"))).rejects.toMatchObject({ code: "capability" });
-    await expect(prepareModel({}, cfg("gemma3:27b"))).resolves.toMatchObject({ capabilities: ["completion", "vision"] });
+    await expect(prepareModel({}, cfg("gemma3:27b"))).resolves.toMatchObject({
+      capabilities: ["completion", "vision"],
+    });
   });
 
   it("fails with a 404 for a model that is not installed", async () => {

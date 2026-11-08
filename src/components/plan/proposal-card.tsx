@@ -15,10 +15,22 @@ export const PROPOSALS_KEY = ["proposals"];
 
 // A change the coach suggested, with Apply and Dismiss. Reads the proposal itself so it shows its
 // current status wherever it appears (in the chat, on the plan page).
-export function ProposalCard({ id, initial, compact = false }: { id: number; initial?: ProposalView; compact?: boolean }) {
+export function ProposalCard({
+  id,
+  initial,
+  compact = false,
+}: {
+  id: number;
+  initial?: ProposalView;
+  compact?: boolean;
+}) {
   const queryClient = useQueryClient();
   const refresh = useRefreshPlanning();
-  const { data: p } = useQuery({ queryKey: [...PROPOSALS_KEY, id], queryFn: () => fetchJson<ProposalView>(`/api/proposals/${id}`), initialData: initial });
+  const { data: p } = useQuery({
+    queryKey: [...PROPOSALS_KEY, id],
+    queryFn: () => fetchJson<ProposalView>(`/api/proposals/${id}`),
+    initialData: initial,
+  });
   const done = () => {
     void queryClient.invalidateQueries({ queryKey: PROPOSALS_KEY });
     refresh();
@@ -27,22 +39,28 @@ export function ProposalCard({ id, initial, compact = false }: { id: number; ini
     mutationFn: () => fetchJson<ApplyResult>(`/api/proposals/${id}/apply`, { method: "POST" }),
     onSuccess: (r) => {
       done();
-      if (r.skipped.length) toast.warning(`Applied ${r.applied} change${r.applied === 1 ? "" : "s"}; skipped ${r.skipped.length}`, { description: r.skipped.map((s) => `${s.change}: ${s.reason}`).join("\n") });
+      if (r.skipped.length)
+        toast.warning(`Applied ${r.applied} change${r.applied === 1 ? "" : "s"}; skipped ${r.skipped.length}`, {
+          description: r.skipped.map((s) => `${s.change}: ${s.reason}`).join("\n"),
+        });
       else toast.success("The plan was updated");
     },
     onError: (e) => toast.error(e.message),
   });
-  const dismiss = useMutation({ mutationFn: () => fetchJson(`/api/proposals/${id}/dismiss`, { method: "POST" }), onSuccess: done });
+  const dismiss = useMutation({
+    mutationFn: () => fetchJson(`/api/proposals/${id}/dismiss`, { method: "POST" }),
+    onSuccess: done,
+  });
 
   if (!p) return null;
   const pending = p.status === "pending";
   return (
-    <div className={cn("bg-card flex flex-col gap-2 rounded-lg border p-3 text-sm", !pending && "opacity-70")}>
+    <div className={cn("flex flex-col gap-2 rounded-lg border bg-card p-3 text-sm", !pending && "opacity-70")}>
       <div className="flex items-start gap-2">
-        <Sparkles className="text-brand mt-0.5 size-4 shrink-0" aria-hidden />
+        <Sparkles className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
         <div className="min-w-0 flex-1">
           <p className="font-medium">{p.summary}</p>
-          <p className="text-muted-foreground text-xs">
+          <p className="text-xs text-muted-foreground">
             Suggested by the coach{p.origin === "review" ? " in the weekly review" : ""}
             {!compact && p.threadId ? (
               <>
@@ -56,7 +74,7 @@ export function ProposalCard({ id, initial, compact = false }: { id: number; ini
         </div>
         {!pending && <Badge variant={p.status === "applied" ? "default" : "secondary"}>{p.status}</Badge>}
       </div>
-      <ul className="text-muted-foreground list-disc space-y-0.5 pl-9">
+      <ul className="list-disc space-y-0.5 pl-9 text-muted-foreground">
         {p.lines.map((line) => (
           <li key={line}>{line}</li>
         ))}
@@ -67,7 +85,12 @@ export function ProposalCard({ id, initial, compact = false }: { id: number; ini
             <Check />
             Apply
           </Button>
-          <Button size="sm" variant="ghost" disabled={apply.isPending || dismiss.isPending} onClick={() => dismiss.mutate()}>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={apply.isPending || dismiss.isPending}
+            onClick={() => dismiss.mutate()}
+          >
             <X />
             Dismiss
           </Button>
@@ -78,7 +101,10 @@ export function ProposalCard({ id, initial, compact = false }: { id: number; ini
 }
 
 export function PendingProposals({ planId }: { planId: number }) {
-  const { data } = useQuery({ queryKey: [...PROPOSALS_KEY, "plan", planId], queryFn: () => fetchJson<ProposalView[]>(`/api/plans/${planId}/proposals`) });
+  const { data } = useQuery({
+    queryKey: [...PROPOSALS_KEY, "plan", planId],
+    queryFn: () => fetchJson<ProposalView[]>(`/api/plans/${planId}/proposals`),
+  });
   if (!data?.length) return null;
   return (
     <div className="flex flex-col gap-2">

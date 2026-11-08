@@ -9,7 +9,9 @@ export async function GET(request: Request) {
   try {
     const [heart, hrv] = await Promise.all([
       unwrap(garmin().GET("/wellness-service/wellness/dailyHeartRate", { params: { query: { date } } })),
-      unwrap(garmin().GET("/hrv-service/hrv/{calendarDate}", { params: { path: { calendarDate: date } } })).catch(() => null),
+      unwrap(garmin().GET("/hrv-service/hrv/{calendarDate}", { params: { path: { calendarDate: date } } })).catch(
+        () => null,
+      ),
     ]);
     return Response.json({
       date,

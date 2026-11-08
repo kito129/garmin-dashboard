@@ -26,7 +26,12 @@ export function activitiesWithoutFeedback(db: Db = getDb(), today = todayLocal()
     .where(
       and(
         gte(activities.startLocal, addDays(today, -DAYS)),
-        notExists(db.select().from(aiInsights).where(and(eq(aiInsights.scope, "activity"), eq(aiInsights.ref, activities.id)))),
+        notExists(
+          db
+            .select()
+            .from(aiInsights)
+            .where(and(eq(aiInsights.scope, "activity"), eq(aiInsights.ref, activities.id))),
+        ),
       ),
     )
     .orderBy(desc(activities.startUtc))
@@ -46,7 +51,11 @@ export async function afterSync(db: Db = getDb()) {
   });
   if (!prepared) return;
   startAiJob(
-    { kind: "feedback", ref: "auto-feedback", label: `Writing feedback on ${ids.length} new ${ids.length === 1 ? "activity" : "activities"}` },
+    {
+      kind: "feedback",
+      ref: "auto-feedback",
+      label: `Writing feedback on ${ids.length} new ${ids.length === 1 ? "activity" : "activities"}`,
+    },
     async (job) => {
       const all = listActivities(db);
       let done = 0;
@@ -63,7 +72,17 @@ export async function afterSync(db: Db = getDb()) {
           abortSignal: AbortSignal.any([job.signal, AbortSignal.timeout(CALL_TIMEOUT_MS)]),
         });
         if (result.text.trim()) {
-          saveInsight({ scope: "activity", ref: String(id), content: result.text.trim(), model: prepared.name, promptVersion: ACTIVITY_FEEDBACK_VERSION, inputHash }, db);
+          saveInsight(
+            {
+              scope: "activity",
+              ref: String(id),
+              content: result.text.trim(),
+              model: prepared.name,
+              promptVersion: ACTIVITY_FEEDBACK_VERSION,
+              inputHash,
+            },
+            db,
+          );
         }
         job.progress(++done, ids.length);
       }

@@ -8,7 +8,14 @@ const TODAY = "2026-11-08";
 const min = (m: number) => m * 60;
 
 let wid = 0;
-const w = (date: string, sport: EvalWorkout["sport"], kind: string, minutes: number | null, intensity: EvalWorkout["intensity"] = "low", over: Partial<EvalWorkout> = {}): EvalWorkout => ({
+const w = (
+  date: string,
+  sport: EvalWorkout["sport"],
+  kind: string,
+  minutes: number | null,
+  intensity: EvalWorkout["intensity"] = "low",
+  over: Partial<EvalWorkout> = {},
+): EvalWorkout => ({
   id: ++wid,
   date,
   slot: 0,
@@ -21,7 +28,15 @@ const w = (date: string, sport: EvalWorkout["sport"], kind: string, minutes: num
   ...over,
 });
 
-const act = (id: number, date: string, sport: EvalActivity["sport"], typeKey: string, minutes: number, load: number, over: Partial<EvalActivity> = {}): EvalActivity => ({
+const act = (
+  id: number,
+  date: string,
+  sport: EvalActivity["sport"],
+  typeKey: string,
+  minutes: number,
+  load: number,
+  over: Partial<EvalActivity> = {},
+): EvalActivity => ({
   id,
   date,
   startUtc: Date.parse(`${date}T17:00:00Z`),
@@ -60,18 +75,49 @@ const workouts = (): EvalWorkout[] => {
 
 const activities: EvalActivity[] = [
   act(101, "2026-10-26", "mindbody", "yoga", 35, 2),
-  act(102, "2026-10-27", "running", "running", 33, 94, { zoneS: zones(0, 2, 15, 15, 1), teLabel: "TEMPO", distanceM: 6000, elevGainM: 44 }),
-  act(103, "2026-10-29", "swimming", "lap_swimming", 44, 117, { zoneS: zones(5, 14, 19, 5, 1), teLabel: "AEROBIC_BASE" }),
-  act(104, "2026-10-31", "hiking", "hiking", 443, 106, { zoneS: zones(10, 134, 92, 5, 0), teLabel: "AEROBIC_BASE", distanceM: 23_100, elevGainM: 1437 }),
+  act(102, "2026-10-27", "running", "running", 33, 94, {
+    zoneS: zones(0, 2, 15, 15, 1),
+    teLabel: "TEMPO",
+    distanceM: 6000,
+    elevGainM: 44,
+  }),
+  act(103, "2026-10-29", "swimming", "lap_swimming", 44, 117, {
+    zoneS: zones(5, 14, 19, 5, 1),
+    teLabel: "AEROBIC_BASE",
+  }),
+  act(104, "2026-10-31", "hiking", "hiking", 443, 106, {
+    zoneS: zones(10, 134, 92, 5, 0),
+    teLabel: "AEROBIC_BASE",
+    distanceM: 23_100,
+    elevGainM: 1437,
+  }),
   act(105, "2026-11-02", "mindbody", "yoga", 30, 3),
-  act(106, "2026-11-03", "running", "running", 33, 103, { zoneS: zones(0, 7, 4, 18, 4), teLabel: "TEMPO", distanceM: 6000, elevGainM: 43 }),
-  act(107, "2026-11-05", "swimming", "lap_swimming", 43, 86, { zoneS: zones(3, 14, 25, 1, 0), teLabel: "AEROBIC_BASE" }),
-  act(108, "2026-11-06", "running", "running", 40, 121, { zoneS: zones(0, 2, 13, 23, 0), teLabel: "TEMPO", distanceM: 7300, elevGainM: 44 }),
+  act(106, "2026-11-03", "running", "running", 33, 103, {
+    zoneS: zones(0, 7, 4, 18, 4),
+    teLabel: "TEMPO",
+    distanceM: 6000,
+    elevGainM: 43,
+  }),
+  act(107, "2026-11-05", "swimming", "lap_swimming", 43, 86, {
+    zoneS: zones(3, 14, 25, 1, 0),
+    teLabel: "AEROBIC_BASE",
+  }),
+  act(108, "2026-11-06", "running", "running", 40, 121, {
+    zoneS: zones(0, 2, 13, 23, 0),
+    teLabel: "TEMPO",
+    distanceM: 7300,
+    elevGainM: 44,
+  }),
   act(109, "2026-11-07", "racket", "paddelball", 86, 26, { zoneS: zones(10, 51, 4, 0, 0), teLabel: "AEROBIC_BASE" }),
-  act(110, "2026-11-07", "cycling", "e_bike_fitness", 123, 53, { zoneS: zones(5, 51, 41, 1, 0), teLabel: "AEROBIC_BASE", elevGainM: 1374 }),
+  act(110, "2026-11-07", "cycling", "e_bike_fitness", 123, 53, {
+    zoneS: zones(5, 51, 41, 1, 0),
+    teLabel: "AEROBIC_BASE",
+    elevGainM: 1374,
+  }),
 ];
 
-const evaluator = (ws = workouts(), acts = activities) => planEvaluator({ workouts: ws, activities: acts, calibration: calibrate([]), today: TODAY });
+const evaluator = (ws = workouts(), acts = activities) =>
+  planEvaluator({ workouts: ws, activities: acts, calibration: calibrate([]), today: TODAY });
 
 describe("planEvaluator on two real weeks", () => {
   it("lets the mountain hike stand in for the long run and yoga do the mobility (26 Oct)", () => {
@@ -128,7 +174,10 @@ describe("planEvaluator on two real weeks", () => {
 describe("activities linked across weeks", () => {
   it("count once, in the week of the workout they were linked to", () => {
     const ws = [w("2026-11-01", "running", "long", 60, "low", { activityId: 301 })];
-    const acts = [act(301, "2026-11-03", "running", "running", 62, 120), act(302, "2026-11-04", "running", "running", 30, 50)];
+    const acts = [
+      act(301, "2026-11-03", "running", "running", 62, 120),
+      act(302, "2026-11-04", "running", "running", 30, 50),
+    ];
     const ev = evaluator(ws, acts);
     const first = ev.week("2026-10-26");
     const second = ev.week("2026-11-02");

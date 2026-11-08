@@ -17,13 +17,26 @@ const day = (date: string) => format(new Date(`${date}T12:00:00`), "EEE d MMM");
 const minutes = (w: PlannedWorkout) => `${Math.round((w.durationS ?? 0) / 60)} min`;
 
 export function createProposal(
-  input: { planId: number; origin: Proposal["origin"]; summary: string; changes: ProposalOp[]; weekStart?: string | null; threadId?: string | null },
+  input: {
+    planId: number;
+    origin: Proposal["origin"];
+    summary: string;
+    changes: ProposalOp[];
+    weekStart?: string | null;
+    threadId?: string | null;
+  },
   db: Db = getDb(),
 ): Proposal {
   const plan = getPlan(input.planId, db)!;
   const row = db
     .insert(planProposals)
-    .values({ ...input, weekStart: input.weekStart ?? null, threadId: input.threadId ?? null, baseRevision: plan.revision, createdAt: Date.now() })
+    .values({
+      ...input,
+      weekStart: input.weekStart ?? null,
+      threadId: input.threadId ?? null,
+      baseRevision: plan.revision,
+      createdAt: Date.now(),
+    })
     .returning()
     .get();
   return toProposal(row);
@@ -34,7 +47,11 @@ export function getProposal(id: number, db: Db = getDb()): Proposal | null {
   return row ? toProposal(row) : null;
 }
 
-export function listProposals(planId: number, status: Proposal["status"] | null = "pending", db: Db = getDb()): Proposal[] {
+export function listProposals(
+  planId: number,
+  status: Proposal["status"] | null = "pending",
+  db: Db = getDb(),
+): Proposal[] {
   return db
     .select()
     .from(planProposals)
@@ -61,7 +78,13 @@ export function describeChanges(changes: ProposalOp[], db: Db = getDb()): string
       case "add":
         return `Add ${day(c.date)}: ${c.title} (${c.min} min${c.work ? `, ${c.work.reps}× ${c.work.min ?? c.work.km}${c.work.min ? " min" : " km"} @ ${c.work.zone}` : ""})`;
       case "update": {
-        const parts = [c.title && `“${c.title}”`, c.min && `${c.min} min`, c.kind, c.intensity && `${c.intensity} intensity`, c.work && `${c.work.reps}× @ ${c.work.zone}`].filter(Boolean);
+        const parts = [
+          c.title && `“${c.title}”`,
+          c.min && `${c.min} min`,
+          c.kind,
+          c.intensity && `${c.intensity} intensity`,
+          c.work && `${c.work.reps}× @ ${c.work.zone}`,
+        ].filter(Boolean);
         return `Change ${name(c.workoutId)} → ${parts.join(", ") || "as described"}`;
       }
     }
@@ -94,7 +117,11 @@ export function applyProposal(id: number, db: Db = getDb(), today = todayLocal()
       return w;
     };
     const update = (w: PlannedWorkout, set: Partial<typeof plannedWorkouts.$inferInsert>) =>
-      tx.update(plannedWorkouts).set({ ...set, edited: w.source !== "manual" ? true : w.edited, updatedAt: Date.now() }).where(eq(plannedWorkouts.id, w.id)).run();
+      tx
+        .update(plannedWorkouts)
+        .set({ ...set, edited: w.source !== "manual" ? true : w.edited, updatedAt: Date.now() })
+        .where(eq(plannedWorkouts.id, w.id))
+        .run();
 
     proposal.changes.forEach((c, i) => {
       const skip = (reason: string) => result.skipped.push({ change: lines[i], reason });
@@ -139,7 +166,11 @@ export function applyProposal(id: number, db: Db = getDb(), today = todayLocal()
       } else if (c.op === "skip") {
         update(w, { status: "skipped" });
       } else {
-        const base: WorkoutSpec = w.spec ?? { sport: w.sport, kind: w.kind, min: Math.round((w.durationS ?? 1800) / 60) };
+        const base: WorkoutSpec = w.spec ?? {
+          sport: w.sport,
+          kind: w.kind,
+          min: Math.round((w.durationS ?? 1800) / 60),
+        };
         const { work: _old, ...rest } = base;
         const spec: WorkoutSpec = {
           ...rest,
@@ -174,5 +205,7 @@ export function dismissProposal(id: number, db: Db = getDb()): boolean {
 // The workouts a change refers to must belong to the plan (checked when the coach proposes it).
 export function unknownWorkouts(planId: number, changes: ProposalOp[], db: Db = getDb()): number[] {
   const ids = new Set(listWorkouts(planId, {}, db).map((w) => w.id));
-  return changes.flatMap((c) => (c.op === "swap" ? [c.a, c.b] : c.op === "add" ? [] : [c.workoutId])).filter((id) => !ids.has(id));
+  return changes
+    .flatMap((c) => (c.op === "swap" ? [c.a, c.b] : c.op === "add" ? [] : [c.workoutId]))
+    .filter((id) => !ids.has(id));
 }

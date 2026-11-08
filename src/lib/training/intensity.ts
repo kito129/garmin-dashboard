@@ -33,7 +33,11 @@ export function zoneShares(zoneS: number[] | null | undefined): Split | null {
   if (!zoneS || zoneS.length < 5) return null;
   const total = zoneS.reduce((sum, s) => sum + (s || 0), 0);
   if (total < 60) return null;
-  return { low: ((zoneS[0] || 0) + (zoneS[1] || 0)) / total, moderate: (zoneS[2] || 0) / total, high: ((zoneS[3] || 0) + (zoneS[4] || 0)) / total };
+  return {
+    low: ((zoneS[0] || 0) + (zoneS[1] || 0)) / total,
+    moderate: (zoneS[2] || 0) / total,
+    high: ((zoneS[3] || 0) + (zoneS[4] || 0)) / total,
+  };
 }
 
 export type DistItem = {
@@ -72,7 +76,10 @@ export type Distribution = { split: Split; unratedS: number };
 
 // Endurance time by intensity. Strength and yoga are never counted. Fixed commitments and races
 // are, unless the caller judges only what the plan can change (validate.ts).
-export function intensityDistribution(items: DistItem[], options: { includeFixed?: boolean; includeRace?: boolean } = {}): Distribution {
+export function intensityDistribution(
+  items: DistItem[],
+  options: { includeFixed?: boolean; includeRace?: boolean } = {},
+): Distribution {
   const { includeFixed = true, includeRace = true } = options;
   const split = emptySplit();
   let unratedS = 0;

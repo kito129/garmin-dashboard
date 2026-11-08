@@ -25,7 +25,14 @@ describe("athleteProfile", () => {
   it("summarises sports, VDOT paces and heart-rate zones", () => {
     const profile = athleteProfile(
       snapshot({
-        vdot: { value: 45, measured: 47.2, confidence: "medium", source: null, detraining: { gapDays: 20, factor: 0.95 }, manual: false },
+        vdot: {
+          value: 45,
+          measured: 47.2,
+          confidence: "medium",
+          source: null,
+          detraining: { gapDays: 20, factor: 0.95 },
+          manual: false,
+        },
         paces: trainingPaces(50),
         zones: { hrBounds: [99, 115, 137, 158, 178, 198], maxHr: 198, thresholdHr: 179, restingHr: 53, ftpW: 320 },
         volume: [

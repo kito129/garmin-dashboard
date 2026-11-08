@@ -4,7 +4,15 @@ import { useMutation } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -59,8 +67,17 @@ export function GoalDialog({ goal, trigger }: { goal?: Goal; trigger: ReactNode 
   const referenceChoices = (allActivities ?? [])
     .filter((a) => {
       const distanceKm = Number(form.distanceKm);
-      const close = !distanceKm || (a.distanceM !== null && Math.abs(a.distanceM / 1000 - distanceKm) <= distanceKm * REFERENCE_DISTANCE_TOLERANCE);
-      return a.id === goal?.referenceActivityId || (sameSport(form.sport, a.sport) && close && a.durationS !== null && (!form.eventDate || a.startLocal.slice(0, 10) < form.eventDate));
+      const close =
+        !distanceKm ||
+        (a.distanceM !== null &&
+          Math.abs(a.distanceM / 1000 - distanceKm) <= distanceKm * REFERENCE_DISTANCE_TOLERANCE);
+      return (
+        a.id === goal?.referenceActivityId ||
+        (sameSport(form.sport, a.sport) &&
+          close &&
+          a.durationS !== null &&
+          (!form.eventDate || a.startLocal.slice(0, 10) < form.eventDate))
+      );
     })
     .slice(0, 40);
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
@@ -81,7 +98,10 @@ export function GoalDialog({ goal, trigger }: { goal?: Goal; trigger: ReactNode 
 
   const save = useMutation({
     mutationFn: () =>
-      fetchJson(goal ? `/api/goals/${goal.id}` : "/api/goals", { method: goal ? "PATCH" : "POST", body: JSON.stringify(payload) }),
+      fetchJson(goal ? `/api/goals/${goal.id}` : "/api/goals", {
+        method: goal ? "PATCH" : "POST",
+        body: JSON.stringify(payload),
+      }),
     onSuccess: () => {
       refresh();
       setOpen(false);
@@ -108,7 +128,13 @@ export function GoalDialog({ goal, trigger }: { goal?: Goal; trigger: ReactNode 
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="grid gap-1.5 sm:col-span-2">
             <Label htmlFor="goal-name">Name</Label>
-            <Input id="goal-name" value={form.name} maxLength={80} placeholder="e.g. Sgamelaa 2027" onChange={(e) => set({ name: e.target.value })} />
+            <Input
+              id="goal-name"
+              value={form.name}
+              maxLength={80}
+              placeholder="e.g. Sgamelaa 2027"
+              onChange={(e) => set({ name: e.target.value })}
+            />
           </div>
           <div className="grid gap-1.5">
             <Label>Sport</Label>
@@ -127,23 +153,54 @@ export function GoalDialog({ goal, trigger }: { goal?: Goal; trigger: ReactNode 
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="goal-date">Date</Label>
-            <Input id="goal-date" type="date" value={form.eventDate} onChange={(e) => set({ eventDate: e.target.value })} />
+            <Input
+              id="goal-date"
+              type="date"
+              value={form.eventDate}
+              onChange={(e) => set({ eventDate: e.target.value })}
+            />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="goal-distance">Distance (km)</Label>
-            <Input id="goal-distance" type="number" inputMode="decimal" min={0} step="0.1" value={form.distanceKm} onChange={(e) => set({ distanceKm: e.target.value })} />
+            <Input
+              id="goal-distance"
+              type="number"
+              inputMode="decimal"
+              min={0}
+              step="0.1"
+              value={form.distanceKm}
+              onChange={(e) => set({ distanceKm: e.target.value })}
+            />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="goal-elevation">Elevation gain (m)</Label>
-            <Input id="goal-elevation" type="number" inputMode="numeric" min={0} value={form.elevGainM} onChange={(e) => set({ elevGainM: e.target.value })} />
+            <Input
+              id="goal-elevation"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              value={form.elevGainM}
+              onChange={(e) => set({ elevGainM: e.target.value })}
+            />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="goal-time">Target time (h:mm:ss)</Label>
-            <Input id="goal-time" placeholder="optional" value={form.targetTime} onChange={(e) => set({ targetTime: e.target.value })} />
+            <Input
+              id="goal-time"
+              placeholder="optional"
+              value={form.targetTime}
+              onChange={(e) => set({ targetTime: e.target.value })}
+            />
           </div>
           <div className="grid gap-1.5">
             <Label>Priority</Label>
-            <ToggleGroup type="single" variant="outline" size="sm" value={form.priority} onValueChange={(p) => p && set({ priority: p as "A" | "B" | "C" })}>
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              size="sm"
+              value={form.priority}
+              onValueChange={(p) => p && set({ priority: p as "A" | "B" | "C" })}
+            >
               <ToggleGroupItem value="A">A · main</ToggleGroupItem>
               <ToggleGroupItem value="B">B</ToggleGroupItem>
               <ToggleGroupItem value="C">C</ToggleGroupItem>
@@ -155,7 +212,10 @@ export function GoalDialog({ goal, trigger }: { goal?: Goal; trigger: ReactNode 
           </label>
           <div className="grid gap-1.5 sm:col-span-2">
             <Label>Measured against</Label>
-            <Select value={form.referenceActivityId || "auto"} onValueChange={(v) => set({ referenceActivityId: v === "auto" ? "" : v })}>
+            <Select
+              value={form.referenceActivityId || "auto"}
+              onValueChange={(v) => set({ referenceActivityId: v === "auto" ? "" : v })}
+            >
               <SelectTrigger className="w-full">
                 <SelectValue />
               </SelectTrigger>
@@ -171,12 +231,23 @@ export function GoalDialog({ goal, trigger }: { goal?: Goal; trigger: ReactNode 
           </div>
           <div className="grid gap-1.5 sm:col-span-2">
             <Label htmlFor="goal-notes">Notes</Label>
-            <Textarea id="goal-notes" rows={2} maxLength={2000} value={form.notes} onChange={(e) => set({ notes: e.target.value })} />
+            <Textarea
+              id="goal-notes"
+              rows={2}
+              maxLength={2000}
+              value={form.notes}
+              onChange={(e) => set({ notes: e.target.value })}
+            />
           </div>
         </div>
         <DialogFooter>
           {goal && (
-            <Button variant="ghost" className="text-destructive mr-auto" disabled={remove.isPending} onClick={() => remove.mutate()}>
+            <Button
+              variant="ghost"
+              className="mr-auto text-destructive"
+              disabled={remove.isPending}
+              onClick={() => remove.mutate()}
+            >
               Delete
             </Button>
           )}

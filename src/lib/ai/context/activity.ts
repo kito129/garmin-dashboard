@@ -23,10 +23,13 @@ const RECENT_DAYS = 7;
 const DURATION_SPORTS: Sport[] = ["racket", "strength", "mindbody"]; // moving time means nothing there
 
 type Num = number | null | undefined;
-const round = (v: Num, digits = 0) => (typeof v === "number" && Number.isFinite(v) ? Number(v.toFixed(digits)) : undefined);
-const num = (raw: Fields | null | undefined, key: string) => (typeof raw?.[key] === "number" ? (raw[key] as number) : null);
+const round = (v: Num, digits = 0) =>
+  typeof v === "number" && Number.isFinite(v) ? Number(v.toFixed(digits)) : undefined;
+const num = (raw: Fields | null | undefined, key: string) =>
+  typeof raw?.[key] === "number" ? (raw[key] as number) : null;
 const minutes = (s: Num) => round(typeof s === "number" ? s / 60 : null);
-const label = (v: unknown) => (typeof v === "string" && v !== "UNKNOWN" ? v.toLowerCase().replace(/_/g, " ") : undefined);
+const label = (v: unknown) =>
+  typeof v === "string" && v !== "UNKNOWN" ? v.toLowerCase().replace(/_/g, " ") : undefined;
 const dayOf = (startLocal: string) => startLocal.slice(0, 10);
 
 function speedFields(sport: Sport, mps: Num): { pace?: string; speed?: string } {
@@ -146,7 +149,10 @@ function recovery(date: string, db: Db) {
   const days = healthRange(addDays(date, -28), date, db);
   const today = days.at(-1);
   if (!today) return undefined;
-  const prior = days.slice(0, -1).map((d) => d.restingHr).filter((v): v is number => v !== null);
+  const prior = days
+    .slice(0, -1)
+    .map((d) => d.restingHr)
+    .filter((v): v is number => v !== null);
   const restingAvg = prior.length >= 7 ? prior.reduce((a, b) => a + b, 0) / prior.length : null;
   const out = {
     sleepScore: round(today.sleepScore),
@@ -154,7 +160,9 @@ function recovery(date: string, db: Db) {
     hrvLastNightMs: round(today.hrvLastNight),
     hrvWeeklyMs: round(today.hrvWeekly),
     hrvBaselineMs:
-      today.hrvBalancedLow !== null && today.hrvBalancedUpper !== null ? `${today.hrvBalancedLow}-${today.hrvBalancedUpper}` : undefined,
+      today.hrvBalancedLow !== null && today.hrvBalancedUpper !== null
+        ? `${today.hrvBalancedLow}-${today.hrvBalancedUpper}`
+        : undefined,
     hrvStatus: label(today.hrvStatus),
     restingHr: round(today.restingHr),
     restingHr28dAvg: round(restingAvg),
@@ -178,7 +186,10 @@ function loadOn(target: ActivityDetail["activity"], all: ActivityListItem[]) {
 
 export type ActivityContext = ReturnType<typeof buildActivityContext>;
 
-export function buildActivityContext(detail: ActivityDetail, { all, db = getDb() }: { all: ActivityListItem[]; db?: Db }) {
+export function buildActivityContext(
+  detail: ActivityDetail,
+  { all, db = getDb() }: { all: ActivityListItem[]; db?: Db },
+) {
   const { activity: a, raw, session } = detail;
   const item = all.find((x) => x.id === a.id);
   const date = dayOf(a.startLocal);
@@ -206,7 +217,10 @@ export function buildActivityContext(detail: ActivityDetail, { all, db = getDb()
       elapsedMin: a.elapsedS && time && a.elapsedS - time > 120 ? minutes(a.elapsedS) : undefined,
       distanceKm: a.distanceM && hasDistance(a.sport) ? round(a.distanceM / 1000, 2) : undefined,
       ...speedFields(a.sport, a.avgSpeedMps),
-      gradeAdjustedPace: a.sport === "running" && num(raw, "avgGradeAdjustedSpeed") ? formatPace(num(raw, "avgGradeAdjustedSpeed")) : undefined,
+      gradeAdjustedPace:
+        a.sport === "running" && num(raw, "avgGradeAdjustedSpeed")
+          ? formatPace(num(raw, "avgGradeAdjustedSpeed"))
+          : undefined,
       upM: round(a.elevGainM),
       downM: round(a.elevLossM),
       avgHr: round(a.avgHr),
@@ -236,7 +250,11 @@ export function buildActivityContext(detail: ActivityDetail, { all, db = getDb()
         : undefined,
     athleteNote: note ? note.slice(0, MAX_NOTE_CHARS) : undefined,
     padel: padel
-      ? { result: padel.label === "W" ? "won" : padel.label === "L" ? "lost" : "unfinished", sets: padel.text, partner: item?.padelPartner ?? undefined }
+      ? {
+          result: padel.label === "W" ? "won" : padel.label === "L" ? "lost" : "unfinished",
+          sets: padel.text,
+          partner: item?.padelPartner ?? undefined,
+        }
       : undefined,
     similarEarlier: similar.length ? similar.map((s) => compactListItem(s, a)) : undefined,
     previous7Days: recent.length ? recent.map((r) => compactListItem(r, a)) : undefined,

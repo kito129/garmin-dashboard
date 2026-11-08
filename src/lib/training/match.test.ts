@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import { workoutState } from "./compliance";
 import { type MatchActivity, type MatchPlanned, matchWorkouts } from "./match";
 
-const p = (id: number, date: string, sport: MatchPlanned["sport"], minutes: number, extra: Partial<MatchPlanned> = {}): MatchPlanned => ({
+const p = (
+  id: number,
+  date: string,
+  sport: MatchPlanned["sport"],
+  minutes: number,
+  extra: Partial<MatchPlanned> = {},
+): MatchPlanned => ({
   id,
   date,
   slot: 0,
@@ -24,8 +30,16 @@ const a = (id: number, date: string, sport: MatchActivity["sport"], minutes: num
 describe("matchWorkouts", () => {
   it("pairs same-day sessions by sport and closest duration, two in a day included", () => {
     const { matches, unplanned } = matchWorkouts(
-      [p(1, "2026-10-27", "running", 45), p(2, "2026-10-27", "strength", 30, { slot: 1 }), p(3, "2026-10-28", "running", 60, { kind: "tempo" })],
-      [a(10, "2026-10-27", "strength", 35, 19), a(11, "2026-10-27", "running", 50, 7), a(12, "2026-10-28", "hiking", 60)],
+      [
+        p(1, "2026-10-27", "running", 45),
+        p(2, "2026-10-27", "strength", 30, { slot: 1 }),
+        p(3, "2026-10-28", "running", 60, { kind: "tempo" }),
+      ],
+      [
+        a(10, "2026-10-27", "strength", 35, 19),
+        a(11, "2026-10-27", "running", 50, 7),
+        a(12, "2026-10-28", "hiking", 60),
+      ],
       "2026-11-02",
     );
     expect(matches.map((m) => [m.plannedId, m.activityId, m.specificity])).toEqual([
@@ -46,7 +60,11 @@ describe("matchWorkouts", () => {
 
   it("does not shift future sessions, ignores skipped ones and honours manual links", () => {
     const { matches } = matchWorkouts(
-      [p(1, "2026-10-30", "running", 45), p(2, "2026-10-27", "running", 45, { status: "skipped" }), p(3, "2026-10-28", "running", 90, { activityId: 12 })],
+      [
+        p(1, "2026-10-30", "running", 45),
+        p(2, "2026-10-27", "running", 45, { status: "skipped" }),
+        p(3, "2026-10-28", "running", 90, { activityId: 12 }),
+      ],
       [a(10, "2026-10-29", "running", 45), a(11, "2026-10-27", "running", 45), a(12, "2026-10-28", "hiking", 120)],
       "2026-10-29",
     );
@@ -54,14 +72,28 @@ describe("matchWorkouts", () => {
   });
 
   it("rejects pairs more than three times off, and lets cross-training take any aerobic sport", () => {
-    expect(matchWorkouts([p(1, "2026-10-27", "running", 90)], [a(10, "2026-10-27", "running", 20)], "2026-10-28").matches).toEqual([]);
-    expect(matchWorkouts([p(1, "2026-10-27", "other", 60, { kind: "cross" })], [a(10, "2026-10-27", "cycling", 70)], "2026-10-28").matches).toHaveLength(1);
+    expect(
+      matchWorkouts([p(1, "2026-10-27", "running", 90)], [a(10, "2026-10-27", "running", 20)], "2026-10-28").matches,
+    ).toEqual([]);
+    expect(
+      matchWorkouts(
+        [p(1, "2026-10-27", "other", 60, { kind: "cross" })],
+        [a(10, "2026-10-27", "cycling", 70)],
+        "2026-10-28",
+      ).matches,
+    ).toHaveLength(1);
   });
 });
 
 // The week of 26 Oct 2026 as it really went: a 7-hour mountain hike on Saturday, nothing on Sunday.
 describe("stand-ins", () => {
-  const hike: MatchActivity = { ...a(20, "2026-10-31", "hiking", 443, 10), typeKey: "hiking", trainingLoad: 106, elevGainM: 1437, distanceM: 23_100 };
+  const hike: MatchActivity = {
+    ...a(20, "2026-10-31", "hiking", 443, 10),
+    typeKey: "hiking",
+    trainingLoad: 106,
+    elevGainM: 1437,
+    distanceM: 23_100,
+  };
   const yoga: MatchActivity = { ...a(21, "2026-10-26", "mindbody", 35, 19), typeKey: "yoga", trainingLoad: 2 };
 
   it("lets the mountain hike stand in for the long run, not for the short swim next to it", () => {
@@ -78,7 +110,12 @@ describe("stand-ins", () => {
   });
 
   it("is more specific when the plan is a trail one", () => {
-    const { matches } = matchWorkouts([p(2, "2026-10-31", "running", 35, { kind: "long", estLoad: 84 })], [hike], "2026-11-02", { trail: true });
+    const { matches } = matchWorkouts(
+      [p(2, "2026-10-31", "running", 35, { kind: "long", estLoad: 84 })],
+      [hike],
+      "2026-11-02",
+      { trail: true },
+    );
     expect(matches[0].specificity).toBe(0.85);
   });
 
@@ -86,7 +123,11 @@ describe("stand-ins", () => {
     const padel = { ...a(22, "2026-10-27", "racket", 86), typeKey: "paddelball", trainingLoad: 26 };
     const ebike = { ...a(23, "2026-10-28", "cycling", 120), typeKey: "e_bike_fitness", trainingLoad: 53 };
     const { matches, unplanned } = matchWorkouts(
-      [p(1, "2026-10-26", "mindbody", 20, { kind: "mobility" }), p(2, "2026-10-27", "running", 30), p(3, "2026-10-28", "running", 30)],
+      [
+        p(1, "2026-10-26", "mindbody", 20, { kind: "mobility" }),
+        p(2, "2026-10-27", "running", 30),
+        p(3, "2026-10-28", "running", 30),
+      ],
       [yoga, padel, ebike],
       "2026-11-02",
     );
@@ -103,9 +144,14 @@ describe("stand-ins", () => {
 
   it("never pairs an activity unlinked by hand, and floors a manual link to an unrelated sport", () => {
     const run = a(40, "2026-10-27", "running", 45);
-    expect(matchWorkouts([p(1, "2026-10-27", "running", 45, { excludedActivityIds: [40] })], [run], "2026-11-02").matches).toEqual([]);
+    expect(
+      matchWorkouts([p(1, "2026-10-27", "running", 45, { excludedActivityIds: [40] })], [run], "2026-11-02").matches,
+    ).toEqual([]);
     const padel = { ...a(41, "2026-10-27", "racket", 90), typeKey: "paddelball" };
-    expect(matchWorkouts([p(1, "2026-10-27", "running", 45, { activityId: 41 })], [padel], "2026-11-02").matches[0].specificity).toBe(0.5);
+    expect(
+      matchWorkouts([p(1, "2026-10-27", "running", 45, { activityId: 41 })], [padel], "2026-11-02").matches[0]
+        .specificity,
+    ).toBe(0.5);
   });
 });
 

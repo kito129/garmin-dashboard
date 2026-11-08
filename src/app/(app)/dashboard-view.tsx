@@ -47,27 +47,25 @@ const QUERY_KEY = ["settings", "dashboard.layout"];
 // Height in pixels available to a widget's chart for a given number of grid rows.
 const chartHeight = (rows: number) => rows * ROW_HEIGHT + (rows - 1) * MARGIN - CHROME;
 
-function Widget({
-  item,
-  editing,
-  onRemove,
-}: {
-  item: DashboardItem;
-  editing: boolean;
-  onRemove: () => void;
-}) {
+function Widget({ item, editing, onRemove }: { item: DashboardItem; editing: boolean; onRemove: () => void }) {
   const definition = WIDGETS[item.type];
   const Component = definition.component;
   return (
-    <section className="bg-card flex h-full flex-col overflow-hidden rounded-lg border" aria-label={definition.title}>
+    <section className="flex h-full flex-col overflow-hidden rounded-lg border bg-card" aria-label={definition.title}>
       <header
         className={`flex h-10 shrink-0 items-center gap-1 px-4 pt-2 ${editing ? "widget-drag cursor-move" : ""}`}
         title={editing ? "Drag to move" : undefined}
       >
-        {editing && <GripVertical className="text-muted-foreground -ml-2 size-4" aria-hidden />}
+        {editing && <GripVertical className="-ml-2 size-4 text-muted-foreground" aria-hidden />}
         <h2 className="flex-1 truncate text-sm font-semibold">{definition.title}</h2>
         {editing ? (
-          <Button size="icon" variant="ghost" className="size-7" onClick={onRemove} aria-label={`Remove ${definition.title}`}>
+          <Button
+            size="icon"
+            variant="ghost"
+            className="size-7"
+            onClick={onRemove}
+            aria-label={`Remove ${definition.title}`}
+          >
             <X />
           </Button>
         ) : (
@@ -106,9 +104,9 @@ function AddWidgetMenu({ items, onAdd }: { items: DashboardItem[]; onAdd: (type:
           <DropdownMenuItem key={type} onSelect={() => onAdd(type)} className="flex flex-col items-start gap-0">
             <span className="font-medium">
               {WIDGETS[type].title}
-              {used.has(type) && <span className="text-muted-foreground ml-1 text-xs">(on the dashboard)</span>}
+              {used.has(type) && <span className="ml-1 text-xs text-muted-foreground">(on the dashboard)</span>}
             </span>
-            <span className="text-muted-foreground text-xs">{WIDGETS[type].description}</span>
+            <span className="text-xs text-muted-foreground">{WIDGETS[type].description}</span>
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
@@ -174,7 +172,10 @@ export function DashboardView() {
 
   return (
     <>
-      <PageHeader title="Dashboard" description={editing ? "Drag widgets by their title, resize from the corner" : undefined}>
+      <PageHeader
+        title="Dashboard"
+        description={editing ? "Drag widgets by their title, resize from the corner" : undefined}
+      >
         {editing ? (
           <>
             <AddWidgetMenu items={items} onAdd={add} />
@@ -217,7 +218,12 @@ export function DashboardView() {
             <ReactGridLayout
               width={width}
               layout={items.map((it) => ({ ...it, minW: MIN_SIZE[it.type].w, minH: MIN_SIZE[it.type].h }))}
-              gridConfig={{ cols: GRID_COLS, rowHeight: ROW_HEIGHT, margin: [MARGIN, MARGIN], containerPadding: [0, 0] }}
+              gridConfig={{
+                cols: GRID_COLS,
+                rowHeight: ROW_HEIGHT,
+                margin: [MARGIN, MARGIN],
+                containerPadding: [0, 0],
+              }}
               dragConfig={{ enabled: editing, handle: ".widget-drag" }}
               resizeConfig={{ enabled: editing }}
               onLayoutChange={onLayoutChange}

@@ -22,9 +22,7 @@ function Hint({ text }: { text?: string }) {
   if (!text) return null;
   // Hints quote commands in backticks; show them as code.
   return (
-    <p className="text-sm">
-      {text.split(/`([^`]+)`/).map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part))}
-    </p>
+    <p className="text-sm">{text.split(/`([^`]+)`/).map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part))}</p>
   );
 }
 
@@ -67,11 +65,16 @@ export function AiCoachCard() {
         <div>
           <CardTitle>AI coach</CardTitle>
           <CardDescription>
-            Activity feedback, the coach chat and training plans run on a model served by Ollama. Local models keep your data
-            on this machine.
+            Activity feedback, the coach chat and training plans run on a model served by Ollama. Local models keep your
+            data on this machine.
           </CardDescription>
         </div>
-        <Button size="sm" variant="outline" disabled={!ai?.features.feedback || runTest.isPending} onClick={() => runTest.mutate()}>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={!ai?.features.feedback || runTest.isPending}
+          onClick={() => runTest.mutate()}
+        >
           <Sparkles className={runTest.isPending ? "animate-pulse" : undefined} />
           {runTest.isPending ? "Waiting for the model…" : "Test"}
         </Button>
@@ -86,8 +89,8 @@ export function AiCoachCard() {
             <AlertDescription className="flex flex-col gap-1">
               <Hint text={ai.error?.hint} />
               <p className="text-sm">
-                Install it from ollama.com, then run <code>ollama pull {ai.model}</code>. Everything else in the app works
-                without it.
+                Install it from ollama.com, then run <code>ollama pull {ai.model}</code>. Everything else in the app
+                works without it.
               </p>
             </AlertDescription>
           </Alert>
@@ -106,11 +109,14 @@ export function AiCoachCard() {
               <Row label="Ollama">
                 <span className="inline-flex items-center gap-1.5">
                   <CircleCheck className="size-4 text-status-success" aria-hidden /> {ai.version}
-                  <span className="text-muted-foreground text-xs">· {ai.baseUrl}</span>
+                  <span className="text-xs text-muted-foreground">· {ai.baseUrl}</span>
                 </span>
               </Row>
               <Row label="Model">
-                <Select value={ai.installed ? ai.model : undefined} onValueChange={(value) => save.mutate({ key: "ai.model", value })}>
+                <Select
+                  value={ai.installed ? ai.model : undefined}
+                  onValueChange={(value) => save.mutate({ key: "ai.model", value })}
+                >
                   <SelectTrigger size="sm" className="w-full max-w-80">
                     <SelectValue placeholder={`${ai.model} (not installed)`} />
                   </SelectTrigger>
@@ -118,8 +124,11 @@ export function AiCoachCard() {
                     {ai.models.map((m) => (
                       <SelectItem key={m.name} value={m.name}>
                         {m.name}
-                        <span className="text-muted-foreground text-xs">
-                          {[m.cloud ? "cloud" : gb(m.sizeBytes), m.capabilities.includes("tools") ? "tools" : "no tools"]
+                        <span className="text-xs text-muted-foreground">
+                          {[
+                            m.cloud ? "cloud" : gb(m.sizeBytes),
+                            m.capabilities.includes("tools") ? "tools" : "no tools",
+                          ]
                             .filter(Boolean)
                             .join(" · ")}
                         </span>
@@ -145,7 +154,7 @@ export function AiCoachCard() {
                     onCheckedChange={(value) => save.mutate({ key: "ai.allowCloud", value })}
                     aria-label="Allow Ollama Cloud models"
                   />
-                  <span className="text-muted-foreground text-xs">
+                  <span className="text-xs text-muted-foreground">
                     {ai.allowCloud ? (
                       "Allowed: with a :cloud model your training data is sent to ollama.com."
                     ) : (
@@ -157,7 +166,10 @@ export function AiCoachCard() {
                 </span>
               </Row>
               <Row label="Feedback language">
-                <Select value={ai.language} onValueChange={(value) => save.mutate({ key: "ai.language", value: value as AiLanguage })}>
+                <Select
+                  value={ai.language}
+                  onValueChange={(value) => save.mutate({ key: "ai.language", value: value as AiLanguage })}
+                >
                   <SelectTrigger size="sm" className="w-40">
                     <SelectValue />
                   </SelectTrigger>
@@ -178,8 +190,9 @@ export function AiCoachCard() {
                     onCheckedChange={(value) => save.mutate({ key: "ai.autoFeedback", value })}
                     aria-label="Write feedback on new activities after each sync"
                   />
-                  <span className="text-muted-foreground text-xs">
-                    Write the coach&apos;s take on new activities automatically (last 3 days, up to 5 per sync), in the background.
+                  <span className="text-xs text-muted-foreground">
+                    Write the coach&apos;s take on new activities automatically (last 3 days, up to 5 per sync), in the
+                    background.
                   </span>
                 </span>
               </Row>
@@ -188,7 +201,7 @@ export function AiCoachCard() {
               </Row>
               {test && (
                 <Row label="Last test">
-                  “{test.text}” <span className="text-muted-foreground text-xs">· {(test.ms / 1000).toFixed(1)} s</span>
+                  “{test.text}” <span className="text-xs text-muted-foreground">· {(test.ms / 1000).toFixed(1)} s</span>
                 </Row>
               )}
             </dl>

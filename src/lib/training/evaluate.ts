@@ -110,7 +110,23 @@ export const emptyTally = (): Tally => ({
   unratedS: 0,
 });
 
-const NUMERIC = ["sessions", "plannedS", "plannedLoad", "doneS", "actualLoad", "dueCount", "done", "substituted", "partial", "missed", "keyDue", "keyDone", "scoreSum", "scoreWeight", "unratedS"] as const;
+const NUMERIC = [
+  "sessions",
+  "plannedS",
+  "plannedLoad",
+  "doneS",
+  "actualLoad",
+  "dueCount",
+  "done",
+  "substituted",
+  "partial",
+  "missed",
+  "keyDue",
+  "keyDone",
+  "scoreSum",
+  "scoreWeight",
+  "unratedS",
+] as const;
 
 export function mergeTallies(a: Tally, b: Tally): Tally {
   const out = emptyTally();
@@ -189,7 +205,9 @@ export function planEvaluator(input: EvaluatorInput): PlanEvaluator {
   // Which week each activity counts in.
   const home = new Map<number, string>();
   const ordered = [...input.workouts].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
-  for (const w of ordered) if (w.status === "planned" && w.activityId && byId.has(w.activityId) && !home.has(w.activityId)) home.set(w.activityId, weekOf(w.date));
+  for (const w of ordered)
+    if (w.status === "planned" && w.activityId && byId.has(w.activityId) && !home.has(w.activityId))
+      home.set(w.activityId, weekOf(w.date));
   const homeOf = (a: EvalActivity) => home.get(a.id) ?? weekOf(a.date);
   const poolByWeek = Map.groupBy(input.activities, homeOf);
   const workoutsByWeek = Map.groupBy(input.workouts, (w) => weekOf(w.date));
@@ -205,17 +223,22 @@ export function planEvaluator(input: EvaluatorInput): PlanEvaluator {
     const { matches, unplanned } = matchWorkouts(workouts, pool, today, { trail: hints.trail });
     const matchOf = new Map(matches.map((m) => [m.plannedId, m]));
     // The long session of the week carries its climbing target.
-    const longId = hints.longClimbM ? workouts.filter((w) => w.kind === "long").sort((a, b) => (b.durationS ?? 0) - (a.durationS ?? 0))[0]?.id : undefined;
+    const longId = hints.longClimbM
+      ? workouts.filter((w) => w.kind === "long").sort((a, b) => (b.durationS ?? 0) - (a.durationS ?? 0))[0]?.id
+      : undefined;
 
     const outcomes = workouts.map((w): Outcome => {
       const m = matchOf.get(w.id);
       const a = m ? byId.get(m.activityId)! : null;
-      const execution = m && a ? scoreExecution({ ...w, climbM: w.id === longId ? hints.longClimbM : null }, a, m.specificity) : null;
+      const execution =
+        m && a ? scoreExecution({ ...w, climbM: w.id === longId ? hints.longClimbM : null }, a, m.specificity) : null;
       return {
         plannedId: w.id,
         state: workoutState(w, execution?.ratio, Boolean(m), today),
         substitute: Boolean(a && !isSameSport(w, a)),
-        match: m ? { activityId: m.activityId, shiftDays: m.shiftDays, manual: m.manual, specificity: m.specificity } : null,
+        match: m
+          ? { activityId: m.activityId, shiftDays: m.shiftDays, manual: m.manual, specificity: m.specificity }
+          : null,
         execution,
         estLoad: w.estLoad,
         due: w.status === "planned" && (w.date < today || Boolean(m)),
@@ -224,7 +247,9 @@ export function planEvaluator(input: EvaluatorInput): PlanEvaluator {
 
     const tally = (only: (o: Outcome) => boolean): Tally => {
       const t = emptyTally();
-      const counted = workouts.map((w, i) => ({ w, o: outcomes[i] })).filter(({ w, o }) => w.status === "planned" && only(o));
+      const counted = workouts
+        .map((w, i) => ({ w, o: outcomes[i] }))
+        .filter(({ w, o }) => w.status === "planned" && only(o));
       for (const { w, o } of counted) {
         const s = w.durationS ?? 0;
         t.sessions++;
@@ -264,7 +289,9 @@ export function planEvaluator(input: EvaluatorInput): PlanEvaluator {
         }
       }
       t.actualLoad = Math.round(t.actualLoad);
-      const actual = intensityDistribution(pool.map((a) => ({ sport: a.sport, kind: "", seconds: a.seconds, zoneS: a.zoneS, teLabel: a.teLabel })));
+      const actual = intensityDistribution(
+        pool.map((a) => ({ sport: a.sport, kind: "", seconds: a.seconds, zoneS: a.zoneS, teLabel: a.teLabel })),
+      );
       t.intensityActual = actual.split;
       t.unratedS = actual.unratedS;
       return t;
@@ -275,7 +302,9 @@ export function planEvaluator(input: EvaluatorInput): PlanEvaluator {
       weekStart,
       outcomes,
       unplanned,
-      claimedElsewhere: input.activities.filter((a) => inWeek(a.date) && homeOf(a) !== weekStart).map((a) => ({ activityId: a.id, weekStart: homeOf(a) })),
+      claimedElsewhere: input.activities
+        .filter((a) => inWeek(a.date) && homeOf(a) !== weekStart)
+        .map((a) => ({ activityId: a.id, weekStart: homeOf(a) })),
       pool,
       week: tally(() => true),
       due: tally((o) => o.due),

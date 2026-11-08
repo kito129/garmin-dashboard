@@ -1,6 +1,17 @@
 "use client";
 
-import { Activity, CalendarDays, GitCompareArrows, HeartPulse, LayoutDashboard, MessagesSquare, Moon, Settings, Sun, TrendingUp } from "lucide-react";
+import {
+  Activity,
+  CalendarDays,
+  GitCompareArrows,
+  HeartPulse,
+  LayoutDashboard,
+  MessagesSquare,
+  Moon,
+  Settings,
+  Sun,
+  TrendingUp,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -57,7 +68,7 @@ export function AppSidebar() {
                 <BrandMark />
                 <div className="grid flex-1 text-left leading-tight">
                   <span className="truncate font-semibold">{APP_NAME}</span>
-                  <span className="text-muted-foreground text-xs">Training &amp; AI Coach</span>
+                  <span className="text-xs text-muted-foreground">Training &amp; AI Coach</span>
                 </div>
               </Link>
             </SidebarMenuButton>

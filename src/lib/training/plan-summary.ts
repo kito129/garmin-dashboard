@@ -10,7 +10,15 @@ import type { Phase, PlanSkeleton } from "./skeleton";
 // cutback, target); the planned workouts say what is actually in it. How each week went comes from
 // the plan evaluator (evaluate.ts), the same one the Week tab reads, so the numbers agree with it.
 
-type SummaryWorkout = { id: number; date: string; sport: Sport; kind: string; durationS: number | null; status: "planned" | "skipped"; intensity: Intensity };
+type SummaryWorkout = {
+  id: number;
+  date: string;
+  sport: Sport;
+  kind: string;
+  durationS: number | null;
+  status: "planned" | "skipped";
+  intensity: Intensity;
+};
 
 export type PlanSummaryInput = {
   startDate: string;
@@ -70,7 +78,6 @@ export type PlanTotals = {
 
 export type PlanSummary = { weeks: PlanWeekRow[]; totals: PlanTotals };
 
-
 // Every Monday from the plan's first week to its last. A workout dated outside the plan extends
 // the axis rather than being dropped, so the weeks always add up to the totals.
 function weekAxis(startDate: string, endDate: string, workouts: SummaryWorkout[]): string[] {
@@ -119,7 +126,10 @@ export function summarizePlan(input: PlanSummaryInput): PlanSummary {
 
   const plannedWeeks = weeks.filter((w) => w.plannedS > 0);
   const plannedS = weeks.reduce((sum, w) => sum + w.plannedS, 0);
-  const peak = plannedWeeks.reduce<PlanWeekRow | null>((best, w) => (!best || w.plannedS > best.plannedS ? w : best), null);
+  const peak = plannedWeeks.reduce<PlanWeekRow | null>(
+    (best, w) => (!best || w.plannedS > best.plannedS ? w : best),
+    null,
+  );
 
   // The long session of the goal sport, or of any sport for a plan without one.
   const goalSport = skeleton?.goalSport ?? null;
@@ -127,7 +137,8 @@ export function summarizePlan(input: PlanSummaryInput): PlanSummary {
     .filter((w) => w.status === "planned" && w.kind === "long" && w.durationS && (!goalSport || w.sport === goalSport))
     .sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id)
     .reduce<PlanTotals["longPeak"]>(
-      (best, w) => (!best || w.durationS! > best.seconds ? { seconds: w.durationS!, date: w.date, sport: w.sport } : best),
+      (best, w) =>
+        !best || w.durationS! > best.seconds ? { seconds: w.durationS!, date: w.date, sport: w.sport } : best,
       null,
     );
 

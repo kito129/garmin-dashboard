@@ -82,7 +82,10 @@ async function requestToken(): Promise<TokenState> {
   const backoffUntil = readStored<number>(BACKOFF_KEY) ?? 0;
   if (backoffUntil > nowS()) {
     const minutes = Math.ceil((backoffUntil - nowS()) / 60);
-    throw new GarminApiError(`Token request failed with 429 (Garmin rate limit; retrying in about ${minutes} min)`, 429);
+    throw new GarminApiError(
+      `Token request failed with 429 (Garmin rate limit; retrying in about ${minutes} min)`,
+      429,
+    );
   }
 
   const res = await fetch(TOKEN_URL, {
@@ -94,11 +97,13 @@ async function requestToken(): Promise<TokenState> {
     const retryAfter = Number(res.headers.get("retry-after"));
     const wait = retryAfter > 0 ? retryAfter : DEFAULT_TOKEN_BACKOFF_S;
     writeStored(BACKOFF_KEY, nowS() + wait);
-    throw new GarminApiError(`Token request failed with 429 (Garmin rate limit; retrying in about ${Math.ceil(wait / 60)} min)`, 429);
+    throw new GarminApiError(
+      `Token request failed with 429 (Garmin rate limit; retrying in about ${Math.ceil(wait / 60)} min)`,
+      429,
+    );
   }
   if (!res.ok) {
-    const hint =
-      res.status === 401 || res.status === 403 ? " (the API key is invalid, revoked or expired)" : "";
+    const hint = res.status === 401 || res.status === 403 ? " (the API key is invalid, revoked or expired)" : "";
     throw new GarminApiError(`Token request failed with ${res.status}${hint}`, res.status);
   }
   const state = parseToken((await res.text()).trim());
@@ -188,9 +193,7 @@ export async function unwrap<T>(result: Promise<FetchResult<T>>): Promise<T> {
 
 // The activity file endpoint returns a zip that contains the .fit file.
 export async function downloadActivityFile(activityId: number): Promise<Uint8Array> {
-  const res = await authedFetch(
-    new Request(`${GARMIN_BASE_URL}/download-service/files/activity/${activityId}`),
-  );
+  const res = await authedFetch(new Request(`${GARMIN_BASE_URL}/download-service/files/activity/${activityId}`));
   if (!res.ok) throw new GarminApiError(`FIT download for ${activityId} → ${res.status}`, res.status);
   return new Uint8Array(await res.arrayBuffer());
 }

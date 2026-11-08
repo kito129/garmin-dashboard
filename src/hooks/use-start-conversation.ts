@@ -10,8 +10,12 @@ export function useStartConversation() {
   const router = useRouter();
   return useMutation({
     mutationFn: ({ activityId }: { activityId?: number; question?: string }) =>
-      fetchJson<Thread>("/api/coach", { method: "POST", body: JSON.stringify(activityId ? { context: { activityId } } : {}) }),
-    onSuccess: (thread, { question }) => router.push(`/coach/${thread.id}${question ? `?q=${encodeURIComponent(question)}` : ""}`),
+      fetchJson<Thread>("/api/coach", {
+        method: "POST",
+        body: JSON.stringify(activityId ? { context: { activityId } } : {}),
+      }),
+    onSuccess: (thread, { question }) =>
+      router.push(`/coach/${thread.id}${question ? `?q=${encodeURIComponent(question)}` : ""}`),
     onError: (e) => toast.error(`Could not start a conversation: ${e.message}`),
   });
 }

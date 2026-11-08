@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { type EffortRun, effortSeries, personalBests } from "./best-efforts";
 
-const run = (id: number, startLocal: string, times: Partial<Record<"best1k" | "best5k" | "best10k" | "bestHalf", number | null>> = {}): EffortRun => ({
+const run = (
+  id: number,
+  startLocal: string,
+  times: Partial<Record<"best1k" | "best5k" | "best10k" | "bestHalf", number | null>> = {},
+): EffortRun => ({
   id,
   startLocal,
   best1k: null,
@@ -32,12 +36,18 @@ describe("personalBests", () => {
   });
 
   it("ignores missing and zero times", () => {
-    const [k1] = personalBests([run(1, "2026-01-01 07:00:00", { best1k: 0 }), run(2, "2026-01-02 07:00:00", { best1k: null })]);
+    const [k1] = personalBests([
+      run(1, "2026-01-01 07:00:00", { best1k: 0 }),
+      run(2, "2026-01-02 07:00:00", { best1k: null }),
+    ]);
     expect(k1.best).toBeNull();
   });
 
   it("keeps the first run of the list on an exact tie", () => {
-    const [k1] = personalBests([run(2, "2026-06-01 07:00:00", { best1k: 230 }), run(1, "2026-03-01 07:00:00", { best1k: 230 })]);
+    const [k1] = personalBests([
+      run(2, "2026-06-01 07:00:00", { best1k: 230 }),
+      run(1, "2026-03-01 07:00:00", { best1k: 230 }),
+    ]);
     expect(k1.best?.id).toBe(2);
   });
 
@@ -94,7 +104,9 @@ describe("effortSeries", () => {
   });
 
   it("keeps the fastest dot on the axis however many dots there are", () => {
-    const many = Array.from({ length: 60 }, (_, i) => run(i + 1, `2026-06-${String((i % 28) + 1).padStart(2, "0")} 07:00:00`, { best5k: 1500 + i * 5 }));
+    const many = Array.from({ length: 60 }, (_, i) =>
+      run(i + 1, `2026-06-${String((i % 28) + 1).padStart(2, "0")} 07:00:00`, { best5k: 1500 + i * 5 }),
+    );
     many.push(run(99, "2026-06-15 08:00:00", { best5k: 1100 }));
     const { axis } = effortSeries(many, "best5k", window);
     expect(axis!.min).toBeLessThanOrEqual(1100);
@@ -121,7 +133,11 @@ describe("effortSeries", () => {
   });
 
   it("keeps the line flat when a run in the window does not beat the record", () => {
-    const { record, axis } = effortSeries([run(2, "2026-06-01 07:00:00", { best5k: 1550 }), run(1, "2026-01-10 07:00:00", { best5k: 1500 })], "best5k", window);
+    const { record, axis } = effortSeries(
+      [run(2, "2026-06-01 07:00:00", { best5k: 1550 }), run(1, "2026-01-10 07:00:00", { best5k: 1500 })],
+      "best5k",
+      window,
+    );
     // No new record: one level for the whole window, here the edge of the axis since 1500 is off it.
     expect(record.map((p) => p.seconds)).toEqual([axis!.min, axis!.min]);
   });

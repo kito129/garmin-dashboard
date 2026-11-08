@@ -1,7 +1,16 @@
 import { CHART_PALETTES, type ChartPalette } from "./chart-theme";
 
 // Chrome colors (card, text, grid) are the shadcn tokens in globals.css, which Tailwind already reads.
-const CHROME: (keyof ChartPalette)[] = ["surface", "text", "textSecondary", "muted", "grid", "axis", "tooltipBg", "tooltipBorder"];
+const CHROME: (keyof ChartPalette)[] = [
+  "surface",
+  "text",
+  "textSecondary",
+  "muted",
+  "grid",
+  "axis",
+  "tooltipBg",
+  "tooltipBorder",
+];
 
 const kebab = (key: string) => key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
@@ -33,7 +42,9 @@ export function paletteVars(palette: ChartPalette): Record<string, string> {
 }
 
 const block = (selector: string, vars: Record<string, string>) =>
-  `${selector}{${Object.entries(vars).map(([name, value]) => `${name}:${value};`).join("")}}`;
+  `${selector}{${Object.entries(vars)
+    .map(([name, value]) => `${name}:${value};`)
+    .join("")}}`;
 
 // The stylesheet for the document head. `.dark` comes second so it wins over `:root` at equal specificity.
 export const paletteCss = () =>

@@ -35,7 +35,12 @@ async function main() {
   console.log(`context: ${prompt.length} characters (~${Math.round(prompt.length / 3.5)} tokens)\n`);
   const started = Date.now();
   let firstToken = 0;
-  const result = streamText({ model: prepared.model, instructions: activityFeedbackInstructions(cfg.language), prompt, temperature: 0.4 });
+  const result = streamText({
+    model: prepared.model,
+    instructions: activityFeedbackInstructions(cfg.language),
+    prompt,
+    temperature: 0.4,
+  });
   for await (const delta of result.textStream) {
     if (!firstToken) firstToken = Date.now();
     process.stdout.write(delta);
@@ -43,7 +48,9 @@ async function main() {
   const usage = await result.usage;
   const tokens = usage.inputTokens ? ` · tokens in ${usage.inputTokens} / out ${usage.outputTokens}` : "";
   step("Timing");
-  console.log(`first token after ${((firstToken - started) / 1000).toFixed(1)} s (includes loading the model if it was not in memory)`);
+  console.log(
+    `first token after ${((firstToken - started) / 1000).toFixed(1)} s (includes loading the model if it was not in memory)`,
+  );
   console.log(`total ${((Date.now() - started) / 1000).toFixed(1)} s${tokens}`);
 }
 

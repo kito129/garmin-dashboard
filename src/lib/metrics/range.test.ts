@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { isRangeKey, rangeStart } from "./range";
 
-const runs = [{ startLocal: "2026-09-01 07:00:00" }, { startLocal: "2025-11-20 18:30:00" }, { startLocal: "2026-02-03 06:00:00" }];
+const runs = [
+  { startLocal: "2026-09-01 07:00:00" },
+  { startLocal: "2025-11-20 18:30:00" },
+  { startLocal: "2026-02-03 06:00:00" },
+];
 
 describe("rangeStart", () => {
   it("goes back whole months from today", () => {

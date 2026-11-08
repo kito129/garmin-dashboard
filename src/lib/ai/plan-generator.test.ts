@@ -20,7 +20,12 @@ function answering(texts: (string | Error)[]): { prepared: PreparedModel; calls:
     doGenerate: async () => {
       const next = texts[Math.min(n++, texts.length - 1)];
       if (next instanceof Error) throw next;
-      return { content: [{ type: "text", text: next }], finishReason: { unified: "stop", raw: undefined }, usage, warnings: [] };
+      return {
+        content: [{ type: "text", text: next }],
+        finishReason: { unified: "stop", raw: undefined },
+        usage,
+        warnings: [],
+      };
     },
   });
   return { prepared: { model, name: "mock:1b", capabilities: ["completion"] }, calls: () => n };
@@ -38,7 +43,11 @@ const inputs: PlanInputs = {
 
 function setup(): { db: Db; planId: number; firstWeek: string } {
   const db = createDb(":memory:");
-  const plan = createBuiltPlan({ name: "Base", goalId: null, startDate: "2027-01-04", endDate: "2027-02-28", inputs }, "ai", db);
+  const plan = createBuiltPlan(
+    { name: "Base", goalId: null, startDate: "2027-01-04", endDate: "2027-02-28", inputs },
+    "ai",
+    db,
+  );
   return { db, planId: plan.id, firstWeek: (plan.skeleton as PlanSkeleton).weeks[0].weekStart };
 }
 
@@ -77,7 +86,16 @@ describe("generatePlan", () => {
 
   it("retries with the broken rules, then keeps the template draft", async () => {
     const { db, planId, firstWeek } = setup();
-    const tooMuch = JSON.stringify({ sessions: WEEKDAYS.map((day) => ({ day, sport: "running", kind: "intervals", min: 60, title: "Hard", work: { reps: 6, min: 4, zone: "I" } })) });
+    const tooMuch = JSON.stringify({
+      sessions: WEEKDAYS.map((day) => ({
+        day,
+        sport: "running",
+        kind: "intervals",
+        min: 60,
+        title: "Hard",
+        work: { reps: 6, min: 4, zone: "I" },
+      })),
+    });
     const { prepared, calls } = answering([tooMuch, "not json at all", tooMuch]);
     await generatePlan(planId, { prepared, signal: new AbortController().signal, weeks: [firstWeek] }, db);
 
@@ -89,7 +107,9 @@ describe("generatePlan", () => {
 
   it("stops with a hint when Ollama is down and leaves the remaining weeks to resume", async () => {
     const { db, planId } = setup();
-    const down = Object.assign(new TypeError("fetch failed"), { cause: new Error("connect ECONNREFUSED 127.0.0.1:11434") });
+    const down = Object.assign(new TypeError("fetch failed"), {
+      cause: new Error("connect ECONNREFUSED 127.0.0.1:11434"),
+    });
     const { prepared } = answering([down]);
     await generatePlan(planId, { prepared, signal: new AbortController().signal }, db);
 

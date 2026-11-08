@@ -35,8 +35,8 @@ export function BackupCard() {
         <div>
           <CardTitle>Backup</CardTitle>
           <CardDescription>
-            A consistent copy of the database: activities, plans, notes, health, coach chats and dashboard layout. FIT files are
-            not included; Garmin sends them again when needed.
+            A consistent copy of the database: activities, plans, notes, health, coach chats and dashboard layout. FIT
+            files are not included; Garmin sends them again when needed.
           </CardDescription>
         </div>
         <Button size="sm" disabled={backup.isPending} onClick={() => backup.mutate()}>
@@ -53,7 +53,7 @@ export function BackupCard() {
               {last ? (
                 <>
                   {formatDistanceToNow(last.createdAt, { addSuffix: true })}
-                  <div className="text-muted-foreground text-xs">
+                  <div className="text-xs text-muted-foreground">
                     {last.name} · {mb(last.bytes)}
                   </div>
                 </>

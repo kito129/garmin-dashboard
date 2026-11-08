@@ -5,7 +5,8 @@ import { addDays } from "../dates";
 // race result implies; it predicts other race times and sets the training paces.
 
 const vo2AtSpeed = (v: number) => -4.6 + 0.182258 * v + 0.000104 * v * v;
-const sustainableFraction = (t: number) => 0.8 + 0.1894393 * Math.exp(-0.012778 * t) + 0.2989558 * Math.exp(-0.1932605 * t);
+const sustainableFraction = (t: number) =>
+  0.8 + 0.1894393 * Math.exp(-0.012778 * t) + 0.2989558 * Math.exp(-0.1932605 * t);
 
 export function vdotFromEffort(distanceM: number, timeS: number): number {
   const t = timeS / 60;
@@ -132,7 +133,8 @@ export function pickVdot(
 
   const ranked = pool.map((c) => ({ c, v: vdotFromEffort(c.distanceM, c.timeS) })).sort((a, b) => b.v - a.v);
   // A split far above everything else is more likely GPS noise than fitness.
-  const chosen = ranked[0].c.kind === "split" && ranked[1] && ranked[0].v - ranked[1].v > GLITCH_POINTS ? ranked[1] : ranked[0];
+  const chosen =
+    ranked[0].c.kind === "split" && ranked[1] && ranked[0].v - ranked[1].v > GLITCH_POINTS ? ranked[1] : ranked[0];
 
   const gap = longestRunGap(runDates, chosen.c.date, today, addDays(today, -RECENT_BREAK_DAYS));
   const weeks = Math.max(1, gap.days / 7);

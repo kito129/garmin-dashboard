@@ -34,7 +34,8 @@ const LOCK_KEY = "sync_lock";
 const LEASE_MS = 10 * 60_000;
 
 const readLock = (db: Db) => readLease<{ report: SyncReport }>(db, LOCK_KEY);
-const acquireLock = (db: Db, owner: string, report: SyncReport) => acquireLease(db, LOCK_KEY, owner, { report }, LEASE_MS);
+const acquireLock = (db: Db, owner: string, report: SyncReport) =>
+  acquireLease(db, LOCK_KEY, owner, { report }, LEASE_MS);
 const releaseLock = (db: Db, owner: string) => releaseLease(db, LOCK_KEY, owner);
 
 async function run(db: Db, owner: string, report: SyncReport) {
@@ -65,7 +66,10 @@ async function run(db: Db, owner: string, report: SyncReport) {
     releaseLock(db, owner);
   }
   // Optional AI feedback on new activities, after the lock is released so it never holds up a sync.
-  if (!report.error) void import("../ai/auto-feedback").then((m) => m.afterSync(db)).catch((e) => console.warn("[ai] automatic feedback failed:", e));
+  if (!report.error)
+    void import("../ai/auto-feedback")
+      .then((m) => m.afterSync(db))
+      .catch((e) => console.warn("[ai] automatic feedback failed:", e));
 }
 
 export function startSync(options: { full?: boolean } = {}): { started: boolean; report: SyncReport } {

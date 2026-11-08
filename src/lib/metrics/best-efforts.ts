@@ -56,7 +56,10 @@ export function effortSeries(runs: EffortRun[], key: EffortKey, window: EffortWi
   }
   if (level !== null) record.push({ at: `${window.to} 23:59:59`, seconds: level });
 
-  const axis = fitRange(dots.map((d) => d.seconds), true);
+  const axis = fitRange(
+    dots.map((d) => d.seconds),
+    true,
+  );
   const onAxis = (seconds: number) => (axis ? Math.min(axis.max, Math.max(axis.min, seconds)) : seconds);
   return { dots, best, carryIn, record: record.map((p) => ({ ...p, seconds: onAxis(p.seconds) })), axis };
 }

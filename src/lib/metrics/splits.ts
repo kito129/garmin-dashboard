@@ -125,7 +125,8 @@ export function averageSpeedMps(splits: Split[]): number | null {
   return time ? full.reduce((d, s) => d + s.distanceM, 0) / time : null;
 }
 
-const lapNumber = (lap: Record<string, unknown>, key: string) => (typeof lap[key] === "number" ? (lap[key] as number) : null);
+const lapNumber = (lap: Record<string, unknown>, key: string) =>
+  typeof lap[key] === "number" ? (lap[key] as number) : null;
 
 // Pool swims have no distance stream, only FIT laps. Each lap with distance becomes a split so the
 // split charts can draw it; rest laps (no distance) are skipped but keep their number, so bar labels

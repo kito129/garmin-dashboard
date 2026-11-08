@@ -21,10 +21,19 @@ describe("healthRange", () => {
         {
           kind: "sleep",
           date: "2026-10-20",
-          raw: { sleepTimeSeconds: 27000, deepSleepSeconds: 5400, sleepScores: { overall: { value: 72, qualifierKey: "FAIR" } } },
+          raw: {
+            sleepTimeSeconds: 27000,
+            deepSleepSeconds: 5400,
+            sleepScores: { overall: { value: 72, qualifierKey: "FAIR" } },
+          },
           syncedAt: 0,
         },
-        { kind: "hrv", date: "2026-10-21", raw: { lastNightAvg: 61, baseline: { balancedLow: 52, balancedUpper: 70 } }, syncedAt: 0 },
+        {
+          kind: "hrv",
+          date: "2026-10-21",
+          raw: { lastNightAvg: 61, baseline: { balancedLow: 52, balancedUpper: 70 } },
+          syncedAt: 0,
+        },
         { kind: "weight", date: "2026-10-21", raw: { latestWeight: { weight: 72500 } }, syncedAt: 0 },
       ])
       .run();

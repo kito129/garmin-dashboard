@@ -53,7 +53,16 @@ const REVIEW_SCHEMA: JSONSchema7 = {
                 sport: { type: "string" },
                 a: { type: "integer" },
                 b: { type: "integer" },
-                work: { type: "object", properties: { reps: { type: "integer" }, min: { type: "number" }, km: { type: "number" }, zone: { type: "string", enum: [...SPEC_ZONES] }, recMin: { type: "number" } } },
+                work: {
+                  type: "object",
+                  properties: {
+                    reps: { type: "integer" },
+                    min: { type: "number" },
+                    km: { type: "number" },
+                    zone: { type: "string", enum: [...SPEC_ZONES] },
+                    recMin: { type: "number" },
+                  },
+                },
               },
               required: ["op"],
             },
@@ -68,7 +77,11 @@ const REVIEW_SCHEMA: JSONSchema7 = {
 
 const answerSchema = z.object({
   summary: z.string().trim().min(1).max(2_000),
-  proposals: z.array(z.object({ summary: z.string().trim().min(1).max(300), changes: z.array(z.unknown()) })).max(MAX_PROPOSALS).catch([]).optional(),
+  proposals: z
+    .array(z.object({ summary: z.string().trim().min(1).max(300), changes: z.array(z.unknown()) }))
+    .max(MAX_PROPOSALS)
+    .catch([])
+    .optional(),
 });
 
 export function reviewInput(planId: number, weekStart: string, today: string, db: Db = getDb()) {
@@ -88,7 +101,15 @@ export function reviewInput(planId: number, weekStart: string, today: string, db
       formTsb: fitness.load ? Math.round(fitness.load.tsb) : null,
     },
     nextWeek: next.days.flatMap((d) =>
-      d.workouts.map((w) => ({ id: w.id, date: w.date, title: w.title, kind: w.kind, min: w.durationS ? Math.round(w.durationS / 60) : undefined, intensity: w.intensity, fixed: w.fixed || undefined })),
+      d.workouts.map((w) => ({
+        id: w.id,
+        date: w.date,
+        title: w.title,
+        kind: w.kind,
+        min: w.durationS ? Math.round(w.durationS / 60) : undefined,
+        intensity: w.intensity,
+        fixed: w.fixed || undefined,
+      })),
     ),
   };
   return { week, next, context, inputHash: hashOf({ v: REVIEW_VERSION, ctx: context }) };
@@ -107,7 +128,12 @@ Write "summary": at most 150 words, Markdown, in ${language}: how the week went 
 Then "proposals": up to ${MAX_PROPOSALS} concrete changes to next week, only if the data calls for them (missed key sessions, flags, fatigue, a much lighter or heavier week than planned). Each has a short "summary" (why) and "changes" using next week's workout ids: {"op":"move","workoutId":1,"toDate":"YYYY-MM-DD"}, {"op":"update","workoutId":1,"min":40,"intensity":"low"}, {"op":"skip","workoutId":1}, {"op":"swap","a":1,"b":2}, {"op":"add","date":"YYYY-MM-DD","sport":"running","kind":"easy","min":30,"title":"Easy run"}. Never touch fixed sessions. An empty list is fine when the plan still fits.`;
 }
 
-export async function runReview(planId: number, weekStart: string, { prepared, signal, today = todayLocal() }: { prepared: PreparedModel; signal: AbortSignal; today?: string }, db: Db = getDb()) {
+export async function runReview(
+  planId: number,
+  weekStart: string,
+  { prepared, signal, today = todayLocal() }: { prepared: PreparedModel; signal: AbortSignal; today?: string },
+  db: Db = getDb(),
+) {
   const { week, next, context, inputHash } = reviewInput(planId, weekStart, today, db);
   const cfg = aiConfig(db);
   const result = await generateText({
@@ -119,7 +145,17 @@ export async function runReview(planId: number, weekStart: string, { prepared, s
     abortSignal: AbortSignal.any([signal, AbortSignal.timeout(CALL_TIMEOUT_MS)]),
   });
   const answer = answerSchema.parse(result.output);
-  saveInsight({ scope: "week", ref: reviewRef(planId, week.weekStart), content: answer.summary, model: prepared.name, promptVersion: REVIEW_VERSION, inputHash }, db);
+  saveInsight(
+    {
+      scope: "week",
+      ref: reviewRef(planId, week.weekStart),
+      content: answer.summary,
+      model: prepared.name,
+      promptVersion: REVIEW_VERSION,
+      inputHash,
+    },
+    db,
+  );
 
   // Only well-formed changes to next week's workouts become proposals; the rest is dropped.
   const nextIds = new Set(next.days.flatMap((d) => d.workouts.map((w) => w.id)));
@@ -129,7 +165,8 @@ export async function runReview(planId: number, weekStart: string, { prepared, s
       return parsed.success ? [parsed.data] : [];
     });
     const touches = changes.flatMap((c) => (c.op === "swap" ? [c.a, c.b] : c.op === "add" ? [] : [c.workoutId]));
-    if (!changes.length || touches.some((id) => !nextIds.has(id)) || unknownWorkouts(planId, changes, db).length) continue;
+    if (!changes.length || touches.some((id) => !nextIds.has(id)) || unknownWorkouts(planId, changes, db).length)
+      continue;
     createProposal({ planId, origin: "review", summary: p.summary, changes, weekStart: week.weekStart }, db);
   }
 }

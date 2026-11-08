@@ -4,7 +4,14 @@ import { useQuery } from "@tanstack/react-query";
 import { format, subDays } from "date-fns";
 import { useMemo, useState } from "react";
 import { DailyChart } from "@/components/charts/daily-chart";
-import { EChart, axisStyle, baseOption, tooltipBase, useChartPalette, type EChartsOption } from "@/components/charts/echart";
+import {
+  EChart,
+  axisStyle,
+  baseOption,
+  tooltipBase,
+  useChartPalette,
+  type EChartsOption,
+} from "@/components/charts/echart";
 import { tooltipRow } from "@/components/charts/stream-panels";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -43,15 +50,23 @@ const titleCase = (s: string | null) => (s ? s.charAt(0) + s.slice(1).toLowerCas
 
 function Tile({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="bg-card rounded-lg border p-3">
-      <div className="text-muted-foreground text-xs">{label}</div>
+    <div className="rounded-lg border bg-card p-3">
+      <div className="text-xs text-muted-foreground">{label}</div>
       <div className="mt-1 text-xl font-semibold">{value}</div>
-      {sub && <div className="text-muted-foreground mt-0.5 text-xs">{sub}</div>}
+      {sub && <div className="mt-0.5 text-xs text-muted-foreground">{sub}</div>}
     </div>
   );
 }
 
-function ChartCard({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
+function ChartCard({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+}) {
   return (
     <Card>
       <CardHeader>
@@ -82,38 +97,76 @@ function Overview({ days }: { days: HealthDay[] }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-        <Tile label="Resting heart rate" value={rhr ? `${rhr.value} bpm` : "–"} sub={`7-day avg ${show(avg7("restingHr"))}`} />
+        <Tile
+          label="Resting heart rate"
+          value={rhr ? `${rhr.value} bpm` : "–"}
+          sub={`7-day avg ${show(avg7("restingHr"))}`}
+        />
         <Tile
           label="HRV last night"
           value={hrv ? `${hrv.value} ms` : "–"}
-          sub={hrvDay?.hrvStatus ? `${titleCase(hrvDay.hrvStatus)} · 7-day avg ${show(avg7("hrvLastNight"))}` : undefined}
+          sub={
+            hrvDay?.hrvStatus ? `${titleCase(hrvDay.hrvStatus)} · 7-day avg ${show(avg7("hrvLastNight"))}` : undefined
+          }
         />
         <Tile
           label="Sleep last night"
           value={sleep ? hm(sleep.value / 3600) : "–"}
           sub={sleepDay?.sleepScore ? `Score ${sleepDay.sleepScore} · ${titleCase(sleepDay.sleepQuality)}` : undefined}
         />
-        <Tile label="Body Battery high" value={bb ? String(bb.value) : "–"} sub={`7-day avg ${show(avg7("bodyBatteryMax"))}`} />
-        <Tile label="Avg stress" value={stress ? String(stress.value) : "–"} sub={`7-day avg ${show(avg7("stressAvg"))}`} />
-        <Tile label="Steps" value={steps ? steps.value.toLocaleString("en-GB") : "–"} sub={`7-day avg ${show(avg7("steps"), (v) => Math.round(v).toLocaleString("en-GB"))}`} />
+        <Tile
+          label="Body Battery high"
+          value={bb ? String(bb.value) : "–"}
+          sub={`7-day avg ${show(avg7("bodyBatteryMax"))}`}
+        />
+        <Tile
+          label="Avg stress"
+          value={stress ? String(stress.value) : "–"}
+          sub={`7-day avg ${show(avg7("stressAvg"))}`}
+        />
+        <Tile
+          label="Steps"
+          value={steps ? steps.value.toLocaleString("en-GB") : "–"}
+          sub={`7-day avg ${show(avg7("steps"), (v) => Math.round(v).toLocaleString("en-GB"))}`}
+        />
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <ChartCard title="Resting heart rate">
-          <DailyChart dates={dates} series={[{ name: "Resting HR", values: values(days, "restingHr"), color: palette.metric.hr }]} format={(v) => `${int(v)}`} />
+          <DailyChart
+            dates={dates}
+            series={[{ name: "Resting HR", values: values(days, "restingHr"), color: palette.metric.hr }]}
+            format={(v) => `${int(v)}`}
+          />
         </ChartCard>
         <ChartCard title="HRV (nightly average, ms)">
           <DailyChart
             dates={dates}
             series={[{ name: "Last night", values: values(days, "hrvLastNight"), color: palette.health.hrv }]}
-            band={{ name: "Balanced range", low: values(days, "hrvBalancedLow"), high: values(days, "hrvBalancedUpper"), color: palette.health.hrv }}
+            band={{
+              name: "Balanced range",
+              low: values(days, "hrvBalancedLow"),
+              high: values(days, "hrvBalancedUpper"),
+              color: palette.health.hrv,
+            }}
             format={int}
           />
         </ChartCard>
         <ChartCard title="Sleep score">
-          <DailyChart dates={dates} series={[{ name: "Score", values: values(days, "sleepScore"), color: palette.sleep.deep }]} format={int} min={0} max={100} />
+          <DailyChart
+            dates={dates}
+            series={[{ name: "Score", values: values(days, "sleepScore"), color: palette.sleep.deep }]}
+            format={int}
+            min={0}
+            max={100}
+          />
         </ChartCard>
         <ChartCard title="Average stress">
-          <DailyChart dates={dates} series={[{ name: "Stress", values: values(days, "stressAvg"), color: palette.stress[2] }]} format={int} min={0} />
+          <DailyChart
+            dates={dates}
+            series={[{ name: "Stress", values: values(days, "stressAvg"), color: palette.stress[2] }]}
+            format={int}
+            min={0}
+          />
         </ChartCard>
       </div>
     </div>
@@ -130,7 +183,11 @@ function Sleep({ days }: { days: HealthDay[] }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Tile label="Avg sleep" value={avg("sleepSeconds") ? hm(avg("sleepSeconds")! / 3600) : "–"} sub={`${nights.length} nights`} />
+        <Tile
+          label="Avg sleep"
+          value={avg("sleepSeconds") ? hm(avg("sleepSeconds")! / 3600) : "–"}
+          sub={`${nights.length} nights`}
+        />
         <Tile label="Avg score" value={avg("sleepScore") ? int(avg("sleepScore")!) : "–"} />
         <Tile label="Avg deep" value={avg("deepSeconds") ? hm(avg("deepSeconds")! / 3600) : "–"} />
         <Tile label="Avg REM" value={avg("remSeconds") ? hm(avg("remSeconds")! / 3600) : "–"} />
@@ -157,12 +214,20 @@ function Sleep({ days }: { days: HealthDay[] }) {
             format={(v) => `${v.toFixed(1)}h`}
             series={[
               { name: "Slept", values: days.map((d) => hours(d.sleepSeconds)), color: palette.sleep.deep },
-              { name: "Need", values: days.map((d) => (d.sleepNeedMin === null ? null : d.sleepNeedMin / 60)), color: palette.muted },
+              {
+                name: "Need",
+                values: days.map((d) => (d.sleepNeedMin === null ? null : d.sleepNeedMin / 60)),
+                color: palette.muted,
+              },
             ]}
           />
         </ChartCard>
         <ChartCard title="Heart rate during sleep">
-          <DailyChart dates={dates} series={[{ name: "Avg HR asleep", values: values(days, "sleepAvgHr"), color: palette.metric.hr }]} format={int} />
+          <DailyChart
+            dates={dates}
+            series={[{ name: "Avg HR asleep", values: values(days, "sleepAvgHr"), color: palette.metric.hr }]}
+            format={int}
+          />
         </ChartCard>
       </div>
     </div>
@@ -206,14 +271,24 @@ function Hrv({ days }: { days: HealthDay[] }) {
             { name: "Last night", values: values(days, "hrvLastNight"), color: palette.health.hrv },
             { name: "7-day avg", values: values(days, "hrvWeekly"), color: palette.health.hrvAvg },
           ]}
-          band={{ name: "Balanced range", low: values(days, "hrvBalancedLow"), high: values(days, "hrvBalancedUpper"), color: palette.health.hrv }}
+          band={{
+            name: "Balanced range",
+            low: values(days, "hrvBalancedLow"),
+            high: values(days, "hrvBalancedUpper"),
+            color: palette.health.hrv,
+          }}
         />
       </ChartCard>
     </div>
   );
 }
 
-type DayDetail = { date: string; restingHr: number | null; heartRate: [number, number][]; hrv: { time: string; value: number }[] };
+type DayDetail = {
+  date: string;
+  restingHr: number | null;
+  heartRate: [number, number][];
+  hrv: { time: string; value: number }[];
+};
 
 function IntradayHeart({ date }: { date: string }) {
   const palette = useChartPalette();
@@ -234,10 +309,17 @@ function IntradayHeart({ date }: { date: string }) {
         trigger: "axis",
         formatter: (params: unknown) => {
           const [p] = params as { value: [number, number] }[];
-          return p ? `${format(p.value[0], "HH:mm")}${tooltipRow(palette.metric.hr, "Heart rate", `${p.value[1]} bpm`, palette)}` : "";
+          return p
+            ? `${format(p.value[0], "HH:mm")}${tooltipRow(palette.metric.hr, "Heart rate", `${p.value[1]} bpm`, palette)}`
+            : "";
         },
       },
-      xAxis: { type: "time", ...axis, splitLine: { show: false }, axisLabel: { ...axis.axisLabel, formatter: "{HH}:{mm}" } },
+      xAxis: {
+        type: "time",
+        ...axis,
+        splitLine: { show: false },
+        axisLabel: { ...axis.axisLabel, formatter: "{HH}:{mm}" },
+      },
       yAxis: { type: "value", scale: true, ...axis, axisLine: { show: false } },
       series: [
         {
@@ -261,8 +343,9 @@ function IntradayHeart({ date }: { date: string }) {
   }, [data, palette]);
 
   if (isLoading) return <Skeleton className="h-[240px] w-full" />;
-  if (error) return <p className="text-destructive text-sm">Could not load this day from Garmin: {String(error.message)}</p>;
-  if (!option) return <p className="text-muted-foreground text-sm">No heart rate recorded on this day.</p>;
+  if (error)
+    return <p className="text-sm text-destructive">Could not load this day from Garmin: {String(error.message)}</p>;
+  if (!option) return <p className="text-sm text-muted-foreground">No heart rate recorded on this day.</p>;
   return <EChart option={option} height={240} />;
 }
 
@@ -335,7 +418,12 @@ function StressBattery({ days }: { days: HealthDay[] }) {
             max={100}
             format={int}
             series={[{ name: "Highest", values: values(days, "bodyBatteryMax"), color: palette.health.battery }]}
-            band={{ name: "Daily range", low: values(days, "bodyBatteryMin"), high: values(days, "bodyBatteryMax"), color: palette.health.battery }}
+            band={{
+              name: "Daily range",
+              low: values(days, "bodyBatteryMin"),
+              high: values(days, "bodyBatteryMax"),
+              color: palette.health.battery,
+            }}
           />
         </ChartCard>
         <ChartCard title="Body Battery charged">
@@ -343,7 +431,14 @@ function StressBattery({ days }: { days: HealthDay[] }) {
             dates={dates}
             min={0}
             format={int}
-            series={[{ name: "Charged", values: values(days, "bodyBatteryCharged"), color: palette.health.battery, type: "bar" }]}
+            series={[
+              {
+                name: "Charged",
+                values: values(days, "bodyBatteryCharged"),
+                color: palette.health.battery,
+                type: "bar",
+              },
+            ]}
           />
         </ChartCard>
       </div>
@@ -370,25 +465,53 @@ function ActivityBody({ days }: { days: HealthDay[] }) {
             goal={stepsGoal ? { value: stepsGoal, label: `Goal ${stepsGoal.toLocaleString("en-GB")}` } : undefined}
           />
         </ChartCard>
-        <ChartCard title="Intensity minutes" description={intensityGoal ? `Weekly goal ${intensityGoal} min` : undefined}>
+        <ChartCard
+          title="Intensity minutes"
+          description={intensityGoal ? `Weekly goal ${intensityGoal} min` : undefined}
+        >
           <DailyChart
             dates={dates}
             min={0}
             format={int}
             series={[
-              { name: "Moderate", values: values(days, "intensityModerate"), color: palette.intensity.moderate, type: "bar", stack: "im" },
-              { name: "Vigorous", values: values(days, "intensityVigorous"), color: palette.intensity.high, type: "bar", stack: "im" },
+              {
+                name: "Moderate",
+                values: values(days, "intensityModerate"),
+                color: palette.intensity.moderate,
+                type: "bar",
+                stack: "im",
+              },
+              {
+                name: "Vigorous",
+                values: values(days, "intensityVigorous"),
+                color: palette.intensity.high,
+                type: "bar",
+                stack: "im",
+              },
             ]}
           />
         </ChartCard>
         <ChartCard title="Respiration (breaths/min)">
-          <DailyChart dates={dates} format={int} series={[{ name: "Avg respiration", values: values(days, "respirationAvg"), color: palette.health.respiration }]} />
+          <DailyChart
+            dates={dates}
+            format={int}
+            series={[
+              { name: "Avg respiration", values: values(days, "respirationAvg"), color: palette.health.respiration },
+            ]}
+          />
         </ChartCard>
         <ChartCard title="Blood oxygen (SpO₂ %)">
-          <DailyChart dates={dates} format={int} series={[{ name: "Avg SpO₂", values: values(days, "spo2Avg"), color: palette.health.spo2 }]} />
+          <DailyChart
+            dates={dates}
+            format={int}
+            series={[{ name: "Avg SpO₂", values: values(days, "spo2Avg"), color: palette.health.spo2 }]}
+          />
         </ChartCard>
       </div>
-      <ChartCard title="Weight" description={weights.length ? `${weights.length} weigh-ins in this range` : "No weigh-ins in this range"}>
+      <ChartCard
+        title="Weight"
+        description={weights.length ? `${weights.length} weigh-ins in this range` : "No weigh-ins in this range"}
+      >
         {weights.length > 0 && (
           <DailyChart
             dates={weights.map((d) => d.date)}
@@ -404,7 +527,11 @@ function ActivityBody({ days }: { days: HealthDay[] }) {
 export function HealthView() {
   const [range, setRange] = useLocalStorage<Range>("health.range", "90");
   const [tab, setTab] = useLocalStorage<string>("health.tab", "overview");
-  const { data = [], isLoading, isFetching } = useQuery({
+  const {
+    data = [],
+    isLoading,
+    isFetching,
+  } = useQuery({
     queryKey: ["health", range],
     queryFn: () => fetchJson<HealthDay[]>(`/api/health?days=${range}`),
     placeholderData: (previous) => previous,

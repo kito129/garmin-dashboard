@@ -49,7 +49,9 @@ export function projectLoadSeries(
   today: string,
   to: string,
 ): ProjectedDay[] {
-  const future = planned.filter((p) => p.date > today && p.date <= to).map((p) => ({ startLocal: `${p.date} 12:00:00`, trainingLoad: p.load }));
+  const future = planned
+    .filter((p) => p.date > today && p.date <= to)
+    .map((p) => ({ startLocal: `${p.date} 12:00:00`, trainingLoad: p.load }));
   const past = activities.filter((a) => a.startLocal.slice(0, 10) <= today);
   return trainingLoadSeries([...past, ...future], to).map((d) => ({ ...d, projected: d.date > today }));
 }
@@ -105,7 +107,7 @@ export function volumeByPeriod(
   to: string,
 ): { periods: string[]; bySport: Map<Sport, number[]> } {
   const periods: string[] = [];
-  for (let p = periodStart(from, period); p <= to; ) {
+  for (let p = periodStart(from, period); p <= to;) {
     periods.push(p);
     p = period === "week" ? addDays(p, 7) : addMonths(p, 1);
   }

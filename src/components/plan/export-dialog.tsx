@@ -2,11 +2,26 @@
 
 import { CalendarDays, Download, Watch } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 // FIT workouts go onto the watch over USB: Garmin's API cannot write, and on macOS the watch is an
 // MTP device that Finder does not show.
-export function ExportDialog({ planId, weekStart, weekLabel }: { planId: number; weekStart: string; weekLabel: string }) {
+export function ExportDialog({
+  planId,
+  weekStart,
+  weekLabel,
+}: {
+  planId: number;
+  weekStart: string;
+  weekLabel: string;
+}) {
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -28,17 +43,18 @@ export function ExportDialog({ planId, weekStart, weekLabel }: { planId: number;
               <Download /> FIT files for {weekLabel} (.zip)
             </a>
           </Button>
-          <ol className="text-muted-foreground list-decimal space-y-1 pl-5 text-sm">
+          <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
             <li>Unzip the download. Padel is left out: there is nothing for the watch to guide.</li>
             <li>
-              Connect the watch with its USB cable and open <b>OpenMTP</b> (openmtp.org); Finder does not show Garmin watches.
+              Connect the watch with its USB cable and open <b>OpenMTP</b> (openmtp.org); Finder does not show Garmin
+              watches.
             </li>
             <li>
               Copy the <code>.fit</code> files into <code>GARMIN/NewFiles</code>.
             </li>
             <li>Unplug the watch. The workouts appear under Training › Workouts.</li>
           </ol>
-          <p className="text-muted-foreground text-xs">A single workout can be downloaded from its dialog too.</p>
+          <p className="text-xs text-muted-foreground">A single workout can be downloaded from its dialog too.</p>
         </section>
         <section className="flex flex-col gap-2 border-t pt-3">
           <h3 className="flex items-center gap-2 text-sm font-medium">
@@ -49,7 +65,7 @@ export function ExportDialog({ planId, weekStart, weekLabel }: { planId: number;
               <Download /> Whole plan (.ics)
             </a>
           </Button>
-          <p className="text-muted-foreground text-sm">
+          <p className="text-sm text-muted-foreground">
             A one-off import into a calendar of its own: after the plan changes, delete that calendar and import again.
           </p>
         </section>

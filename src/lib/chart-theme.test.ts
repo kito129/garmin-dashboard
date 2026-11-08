@@ -73,16 +73,22 @@ describe.each(modes)("%s palette", (_mode, p) => {
     }
   });
 
-  it.each(Object.entries(ramps))("runs the %s ramp from pale to dark on white and dim to bright on dark", (_name, ramp) => {
-    const lum = ramp.map(luminance);
-    const dark = p.surface !== "#ffffff";
-    expect(lum).toEqual([...lum].sort((a, b) => (dark ? a - b : b - a)));
-    expect(new Set(ramp).size).toBe(ramp.length);
-  });
+  it.each(Object.entries(ramps))(
+    "runs the %s ramp from pale to dark on white and dim to bright on dark",
+    (_name, ramp) => {
+      const lum = ramp.map(luminance);
+      const dark = p.surface !== "#ffffff";
+      expect(lum).toEqual([...lum].sort((a, b) => (dark ? a - b : b - a)));
+      expect(new Set(ramp).size).toBe(ramp.length);
+    },
+  );
 
-  it.each(Object.entries(ramps).filter(([name]) => name !== "heatmap"))("keeps every %s stop visible against the card", (_name, ramp) => {
-    for (const stop of ramp) expect(Math.abs(luminance(stop) - luminance(p.surface))).toBeGreaterThan(0.12);
-  });
+  it.each(Object.entries(ramps).filter(([name]) => name !== "heatmap"))(
+    "keeps every %s stop visible against the card",
+    (_name, ramp) => {
+      for (const stop of ramp) expect(Math.abs(luminance(stop) - luminance(p.surface))).toBeGreaterThan(0.12);
+    },
+  );
 
   // The route ramp sits on a map, not on the card: it always climbs from dark to bright, so a high
   // value reads as hot on either basemap.
@@ -100,7 +106,8 @@ describe.each(modes)("%s palette", (_mode, p) => {
   });
 
   it("keeps the whole calendar ramp apart from an empty day", () => {
-    for (const stop of p.heatmap.ramp) expect(Math.abs(luminance(stop) - luminance(p.heatmap.empty))).toBeGreaterThan(0.04);
+    for (const stop of p.heatmap.ramp)
+      expect(Math.abs(luminance(stop) - luminance(p.heatmap.empty))).toBeGreaterThan(0.04);
   });
 
   // Concepts that can share a chart or a legend must not share a hue. Elsewhere hues repeat on purpose:
@@ -109,7 +116,15 @@ describe.each(modes)("%s palette", (_mode, p) => {
     sports: Object.values(p.sport),
     "activity metrics": Object.values(p.metric),
     // hrvAvg and weight are neutral blue greys, told apart by their chart, not their hue.
-    "health charts": [p.metric.hr, p.health.hrv, p.health.spo2, p.health.respiration, p.health.battery, p.health.steps, p.stress[2]],
+    "health charts": [
+      p.metric.hr,
+      p.health.hrv,
+      p.health.spo2,
+      p.health.respiration,
+      p.health.battery,
+      p.health.steps,
+      p.stress[2],
+    ],
     "training load": Object.values(p.training),
     "compare slots": p.series,
     "sleep stages": Object.values(p.sleep),

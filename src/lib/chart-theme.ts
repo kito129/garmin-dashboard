@@ -38,7 +38,15 @@ export type ChartPalette = {
   // stops the basemap would swallow.
   route: { ramp: [string, string, string, string, string]; casing: string };
   // Metrics of the Health page (heart rate is `metric.hr` there too).
-  health: { hrv: string; hrvAvg: string; spo2: string; respiration: string; battery: string; steps: string; weight: string };
+  health: {
+    hrv: string;
+    hrvAvg: string;
+    spo2: string;
+    respiration: string;
+    battery: string;
+    steps: string;
+    weight: string;
+  };
   // Fitness, fatigue and form of the training load model, and how well plan sessions were executed.
   training: { fitness: string; fatigue: string; form: string; execution: string };
   // Categorical slots for comparing activities (selection order), one per activity MAX_COMPARE allows.

@@ -31,7 +31,11 @@ export function CoachCard({ activityId, initial }: { activityId: number; initial
   const text = completion || initial.insight?.content || "";
   const saved = initial.insight;
   const unavailable =
-    ai && !ai.features.feedback ? (ai.error?.message ?? "The AI coach is not available") : ai?.busy ? `The coach is busy: ${ai.busy.label}` : null;
+    ai && !ai.features.feedback
+      ? (ai.error?.message ?? "The AI coach is not available")
+      : ai?.busy
+        ? `The coach is busy: ${ai.busy.label}`
+        : null;
 
   const generate = () => {
     setProblem(null);
@@ -43,12 +47,16 @@ export function CoachCard({ activityId, initial }: { activityId: number; initial
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
         <div>
           <CardTitle className="flex items-center gap-2">
-            <Sparkles className="text-brand size-4" aria-hidden />
+            <Sparkles className="size-4 text-brand" aria-hidden />
             Coach&apos;s take
           </CardTitle>
           <CardDescription className="flex flex-wrap items-center gap-x-2">
             {isLoading ? (
-              completion ? "Writing…" : waitingLabel
+              completion ? (
+                "Writing…"
+              ) : (
+                waitingLabel
+              )
             ) : saved ? (
               <>
                 <span>
@@ -74,7 +82,12 @@ export function CoachCard({ activityId, initial }: { activityId: number; initial
             Stop
           </Button>
         ) : (
-          <Button size="sm" variant={text ? "outline" : "default"} disabled={!ai || Boolean(unavailable)} onClick={generate}>
+          <Button
+            size="sm"
+            variant={text ? "outline" : "default"}
+            disabled={!ai || Boolean(unavailable)}
+            onClick={generate}
+          >
             {text ? <RefreshCw /> : <Sparkles />}
             {text ? "Regenerate" : "Get feedback"}
           </Button>
@@ -83,16 +96,16 @@ export function CoachCard({ activityId, initial }: { activityId: number; initial
       {(text || problem || unavailable) && (
         <CardContent className="flex flex-col gap-3">
           {problem && (
-            <p className="text-destructive flex items-start gap-2 text-sm">
+            <p className="flex items-start gap-2 text-sm text-destructive">
               <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
               <span>
                 {problem.message}
-                {problem.hint && <span className="text-muted-foreground block">{problem.hint}</span>}
+                {problem.hint && <span className="block text-muted-foreground">{problem.hint}</span>}
               </span>
             </p>
           )}
           {!text && !problem && unavailable && (
-            <p className="text-muted-foreground text-sm">
+            <p className="text-sm text-muted-foreground">
               {unavailable}.{" "}
               <Link href="/settings" className="underline underline-offset-2">
                 Check Settings › AI coach

@@ -26,24 +26,35 @@ const all = (db, sql) => db.$client.prepare(sql).all();
 
 const addActivity = (db, id, name = "run") =>
   db.$client
-    .prepare("insert into activities (id, name, type_key, sport, start_local, start_utc, raw, synced_at) values (?, ?, 'running', 'running', '2026-10-22 18:11:54', 1, '{}', 1)")
+    .prepare(
+      "insert into activities (id, name, type_key, sport, start_local, start_utc, raw, synced_at) values (?, ?, 'running', 'running', '2026-10-22 18:11:54', 1, '{}', 1)",
+    )
     .run(id, name);
 
 // A plan with one workout, optionally linked by hand to an activity. Returns the plan id.
 const addPlan = (db, name, activityId = null) => {
   const plan = db.$client
-    .prepare("insert into training_plans (name, start_date, end_date, created_at, updated_at) values (?, '2026-10-26', '2027-03-01', 1, 1)")
+    .prepare(
+      "insert into training_plans (name, start_date, end_date, created_at, updated_at) values (?, '2026-10-26', '2027-03-01', 1, 1)",
+    )
     .run(name);
   db.$client
-    .prepare("insert into planned_workouts (plan_id, date, sport, kind, title, activity_id, created_at, updated_at) values (?, '2026-10-27', 'running', 'easy', 'Lento', ?, 1, 1)")
+    .prepare(
+      "insert into planned_workouts (plan_id, date, sport, kind, title, activity_id, created_at, updated_at) values (?, '2026-10-27', 'running', 'easy', 'Lento', ?, 1, 1)",
+    )
     .run(plan.lastInsertRowid, activityId);
   return Number(plan.lastInsertRowid);
 };
 
-const addHealth = (db, date) => db.$client.prepare("insert into health_days (kind, date, raw, synced_at) values ('summary', ?, '{}', 1)").run(date);
+const addHealth = (db, date) =>
+  db.$client.prepare("insert into health_days (kind, date, raw, synced_at) values ('summary', ?, '{}', 1)").run(date);
 
 const addInsight = (db, scope, ref) =>
-  db.$client.prepare("insert into ai_insights (scope, ref, content, model, prompt_version, input_hash, created_at) values (?, ?, 'text', 'm', 1, 'h', 1)").run(scope, ref);
+  db.$client
+    .prepare(
+      "insert into ai_insights (scope, ref, content, model, prompt_version, input_hash, created_at) values (?, ?, 'text', 'm', 1, 'h', 1)",
+    )
+    .run(scope, ref);
 
 describe("copyData", () => {
   it("replaces the plan and leaves activities and health alone", () => {
@@ -84,8 +95,16 @@ describe("copyData", () => {
 
   it("copies injuries and their pain logs with health, dropping a link to an activity the target lacks", () => {
     const add = (db) => {
-      db.$client.prepare("insert into injuries (id, area, kind, start_date, status, created_at, updated_at) values (1, 'knee', 'ITBS', '2026-08-30', 'returning', 1, 1)").run();
-      db.$client.prepare("insert into pain_logs (injury_id, date, during, activity_id, created_at) values (1, '2026-11-01', 2, 999, 1)").run();
+      db.$client
+        .prepare(
+          "insert into injuries (id, area, kind, start_date, status, created_at, updated_at) values (1, 'knee', 'ITBS', '2026-08-30', 'returning', 1, 1)",
+        )
+        .run();
+      db.$client
+        .prepare(
+          "insert into pain_logs (injury_id, date, during, activity_id, created_at) values (1, '2026-11-01', 2, 999, 1)",
+        )
+        .run();
     };
     addActivity(src, 999);
     add(src);
@@ -102,7 +121,10 @@ describe("copyData", () => {
 
     copyData({ ...files(), what: ["health"] });
 
-    expect(all(dst, "select date from health_days order by date")).toEqual([{ date: "2026-10-26" }, { date: "2026-10-27" }]);
+    expect(all(dst, "select date from health_days order by date")).toEqual([
+      { date: "2026-10-26" },
+      { date: "2026-10-27" },
+    ]);
     expect(all(dst, "select name from training_plans")).toEqual([{ name: "Keep me" }]);
   });
 
@@ -139,7 +161,9 @@ describe("copyData", () => {
   it("stops and changes nothing when the databases are at different versions", () => {
     addPlan(src, "Plan");
     addPlan(dst, "Keep me");
-    src.$client.prepare("delete from __drizzle_migrations where rowid = (select max(rowid) from __drizzle_migrations)").run();
+    src.$client
+      .prepare("delete from __drizzle_migrations where rowid = (select max(rowid) from __drizzle_migrations)")
+      .run();
 
     expect(() => copyData({ ...files(), what: ["plan"] })).toThrow(/different versions/);
     expect(all(dst, "select name from training_plans")).toEqual([{ name: "Keep me" }]);

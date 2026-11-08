@@ -35,6 +35,7 @@ New route handlers or pages need `next typegen` (part of `npm run typecheck`) be
 **Data flow:** Garmin API → `src/lib/sync` → SQLite + FIT files in `DATA_DIR` (default `./data`) → server components / route handlers → browser. Pages read from the local cache, never from Garmin.
 
 **Startup hooks** (easy to miss because nothing imports them):
+
 - `src/instrumentation.ts` starts the background sync scheduler (`src/lib/sync/scheduler.ts`, every `SYNC_INTERVAL_MINUTES`, skipped during `next build`).
 - `src/proxy.ts` is the Next 16 replacement for middleware: when `DASHBOARD_PASSWORD` is set it redirects pages to `/login` and returns 401 for `/api/*` without a valid session cookie (`src/lib/auth.ts`).
 - `src/lib/db/index.ts` opens the DB lazily (a `globalThis` singleton) and runs the `drizzle/` migrations on open, so schema changes need only `db:generate`, not a manual migrate step. Tests use `createDb(":memory:")`.
@@ -46,12 +47,14 @@ New route handlers or pages need `next typegen` (part of `npm run typecheck`) be
 **FIT streams:** the FIT file is the only source of second-by-second data. The stream `t` is wall-clock elapsed time and includes pauses, so route sports should use distance as the x-axis.
 
 **AI coach (`src/lib/ai`):** Ollama only, via `ai` v7 (Vercel AI SDK) and `ai-sdk-ollama`.
+
 - Every model call goes through `prepareModel` in `provider.ts`, which keeps `num_ctx` identical between requests (a different value makes Ollama reload the model), refuses `:cloud` models unless the `ai.allowCloud` setting is on, and checks capabilities (chat and plans need tool calling, e.g. gpt-oss; gemma3 can only write feedback).
 - Chat uses the AI SDK data stream protocol (not plain text) so mid-stream errors reach the UI.
 - The model never writes plan rows: it creates proposals (`queries/proposals.ts`) that the user applies.
 - Background AI work (plan generation, reviews, automatic feedback) runs one job at a time through the lease in `jobs/ai-job.ts`.
 
 **UI:**
+
 - `src/app/(app)/*` are the pages (dashboard, activities, compare, trends, health, plan, coach, settings); `src/components/ui` is shadcn.
 - Dashboard widgets are declared in `components/dashboard/registry.tsx` and typed by `lib/dashboard-layout.ts`; the layout is saved server-side.
 - Colors live in one place, `lib/chart-theme.ts` (Material hues from `lib/material.ts`, one hue per concept). ECharts draws on canvas and reads that palette directly; `<ColorTokens />` in the root layout turns the groups HTML reads (sport, metric, series, intensity, status) into CSS variables (`--sport-running`, `--status-done`, ...), and `globals.css` maps them to Tailwind utilities (`bg-status-done`; `palette-css.test.ts` keeps that list complete). Never write a hex or a Tailwind palette class (`bg-red-500`) for a data color: add it to the palette. Chart option builders (`components/charts/*-option.ts`, `splits-bars.ts`) are pure functions and are unit tested.

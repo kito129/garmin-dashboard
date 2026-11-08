@@ -13,14 +13,24 @@ import { formatDate } from "@/lib/metrics/units";
 import type { Goal, Plan } from "@/lib/queries/plans";
 import type { PlanSkeleton } from "@/lib/training/skeleton";
 
-const SOURCE_LABEL: Record<Plan["source"], string> = { manual: "Written by hand", template: "Built from a template", ai: "Built with the AI coach" };
+const SOURCE_LABEL: Record<Plan["source"], string> = {
+  manual: "Written by hand",
+  template: "Built from a template",
+  ai: "Built with the AI coach",
+};
 
 export function PlanOverview({ plan, goal, goals = [] }: { plan: Plan; goal: Goal | null; goals?: Goal[] }) {
   const weeks = Math.ceil((daysBetween(plan.startDate, plan.endDate) + 1) / 7);
   const left = daysBetween(todayLocal(), plan.endDate);
   const { data: summary, isError } = usePlanSummary(plan.id);
   // The races of a season, in order.
-  const seasonRaces = [...new Set(((plan.skeleton as PlanSkeleton | null)?.weeks ?? []).filter((w) => w.raceWeek && w.goal).map((w) => w.goal!.name))];
+  const seasonRaces = [
+    ...new Set(
+      ((plan.skeleton as PlanSkeleton | null)?.weeks ?? [])
+        .filter((w) => w.raceWeek && w.goal)
+        .map((w) => w.goal!.name),
+    ),
+  ];
   return (
     <div className="flex flex-col gap-4">
       {summary ? (
@@ -29,7 +39,7 @@ export function PlanOverview({ plan, goal, goals = [] }: { plan: Plan; goal: Goa
           <PlanWeeksCard summary={summary} raceName={goal?.name} />
         </>
       ) : isError ? (
-        <p className="text-muted-foreground text-sm">Could not load the plan summary.</p>
+        <p className="text-sm text-muted-foreground">Could not load the plan summary.</p>
       ) : (
         <Skeleton className="h-64 w-full" />
       )}
@@ -68,13 +78,17 @@ export function PlanOverview({ plan, goal, goals = [] }: { plan: Plan; goal: Goa
                 </>
               )}
             </dl>
-            {plan.rationale && <p className="text-muted-foreground mt-4 text-sm whitespace-pre-line">{plan.rationale}</p>}
+            {plan.rationale && (
+              <p className="mt-4 text-sm whitespace-pre-line text-muted-foreground">{plan.rationale}</p>
+            )}
           </CardContent>
         </Card>
         <Card>
           <CardHeader>
             <CardTitle>Fitness, fatigue and form</CardTitle>
-            <CardDescription>So far, and where the planned sessions would take you{goal ? " by race day" : ""}.</CardDescription>
+            <CardDescription>
+              So far, and where the planned sessions would take you{goal ? " by race day" : ""}.
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <ProjectionChart planId={plan.id} raceName={goal?.name} />

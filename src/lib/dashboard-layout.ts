@@ -49,7 +49,13 @@ export const DEFAULT_SIZE: Record<WidgetType, { w: number; h: number }> = {
   planWeek: { w: 6, h: 4 },
 };
 
-const item = (type: WidgetType, x: number, y: number, w = DEFAULT_SIZE[type].w, h = DEFAULT_SIZE[type].h): DashboardItem => ({
+const item = (
+  type: WidgetType,
+  x: number,
+  y: number,
+  w = DEFAULT_SIZE[type].w,
+  h = DEFAULT_SIZE[type].h,
+): DashboardItem => ({
   i: type,
   type,
   x,

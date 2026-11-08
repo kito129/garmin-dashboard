@@ -9,7 +9,17 @@ import { SwimLapBars } from "./swim-lap-bars";
 
 // Zones are ordered categories of one measure, so a single hue; the bar length is the value and
 // every value is printed, so nothing depends on color.
-export function ZonesCard({ title, zones, unit, color }: { title: string; zones: Zone[]; unit: string; color: string }) {
+export function ZonesCard({
+  title,
+  zones,
+  unit,
+  color,
+}: {
+  title: string;
+  zones: Zone[];
+  unit: string;
+  color: string;
+}) {
   const total = zones.reduce((sum, z) => sum + z.seconds, 0) || 1;
   const max = Math.max(...zones.map((z) => z.seconds), 1);
   const top = zones.at(-1)?.zone;
@@ -32,9 +42,9 @@ export function ZonesCard({ title, zones, unit, color }: { title: string; zones:
             <li key={z.zone} className="grid grid-cols-[6.5rem_1fr_5.5rem] items-center gap-3 text-sm">
               <div>
                 <div className="font-medium">{z.zone === 0 ? "Below Z1" : `Zone ${z.zone}`}</div>
-                <div className="text-muted-foreground text-xs">{range(z)}</div>
+                <div className="text-xs text-muted-foreground">{range(z)}</div>
               </div>
-              <div className="bg-muted h-3 rounded-sm">
+              <div className="h-3 rounded-sm bg-muted">
                 <div
                   className="h-3 rounded-r-sm"
                   style={{ width: `${(z.seconds / max) * 100}%`, background: color, minWidth: z.seconds > 0 ? 2 : 0 }}
@@ -42,7 +52,7 @@ export function ZonesCard({ title, zones, unit, color }: { title: string; zones:
               </div>
               <div className="text-right tabular-nums">
                 {formatDuration(z.seconds)}
-                <span className="text-muted-foreground ml-1 text-xs">{Math.round((z.seconds / total) * 100)}%</span>
+                <span className="ml-1 text-xs text-muted-foreground">{Math.round((z.seconds / total) * 100)}%</span>
               </div>
             </li>
           ))}
@@ -69,57 +79,57 @@ export function SplitsTable({
   const fastest = Math.max(...splits.filter((s) => !s.partial).map((s) => s.avgSpeedMps ?? 0));
 
   const table = (
-  <Table>
-    <TableHeader>
-      <TableRow>
-        <TableHead>#</TableHead>
-        <TableHead className="text-right">Distance</TableHead>
-        <TableHead className="text-right">Time</TableHead>
-        <TableHead className="text-right">{sport === "cycling" ? "Speed" : "Pace"}</TableHead>
-        <TableHead className="text-right">Avg HR</TableHead>
-        {hasPower && <TableHead className="text-right">Power</TableHead>}
-        {hasCadence && <TableHead className="text-right">Cadence</TableHead>}
-        <TableHead className="text-right">Elev. +/−</TableHead>
-      </TableRow>
-    </TableHeader>
-    <TableBody className="tabular-nums">
-      {splits.map((s) => (
-        <TableRow key={s.index}>
-          <TableCell>{s.index}</TableCell>
-          <TableCell className="text-right">{formatDistance(s.partial ? s.distanceM : every)}</TableCell>
-          <TableCell className="text-right">{formatDuration(s.durationS)}</TableCell>
-          <TableCell className={`text-right ${s.avgSpeedMps === fastest ? "font-semibold" : ""}`}>
-            {formatSportSpeed(sport, s.avgSpeedMps)}
-          </TableCell>
-          <TableCell className="text-right">{formatNumber(s.avgHr, 0)}</TableCell>
-          {hasPower && <TableCell className="text-right">{formatNumber(s.avgPower, 0, " W")}</TableCell>}
-          {hasCadence && <TableCell className="text-right">{formatNumber(s.avgCadence, 0)}</TableCell>}
-          <TableCell className="text-right">
-            +{Math.round(s.elevGainM)} / −{Math.round(s.elevLossM)}
-          </TableCell>
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>#</TableHead>
+          <TableHead className="text-right">Distance</TableHead>
+          <TableHead className="text-right">Time</TableHead>
+          <TableHead className="text-right">{sport === "cycling" ? "Speed" : "Pace"}</TableHead>
+          <TableHead className="text-right">Avg HR</TableHead>
+          {hasPower && <TableHead className="text-right">Power</TableHead>}
+          {hasCadence && <TableHead className="text-right">Cadence</TableHead>}
+          <TableHead className="text-right">Elev. +/−</TableHead>
         </TableRow>
-      ))}
-    </TableBody>
-  </Table>
-);
-if (bare) return <div className="overflow-x-auto">{table}</div>;
-return (
-  <Card>
-    <CardHeader>
-      <CardTitle>Splits ({formatDistance(every)})</CardTitle>
-    </CardHeader>
-    <CardContent className="overflow-x-auto">{table}</CardContent>
-  </Card>
-);
+      </TableHeader>
+      <TableBody className="tabular-nums">
+        {splits.map((s) => (
+          <TableRow key={s.index}>
+            <TableCell>{s.index}</TableCell>
+            <TableCell className="text-right">{formatDistance(s.partial ? s.distanceM : every)}</TableCell>
+            <TableCell className="text-right">{formatDuration(s.durationS)}</TableCell>
+            <TableCell className={`text-right ${s.avgSpeedMps === fastest ? "font-semibold" : ""}`}>
+              {formatSportSpeed(sport, s.avgSpeedMps)}
+            </TableCell>
+            <TableCell className="text-right">{formatNumber(s.avgHr, 0)}</TableCell>
+            {hasPower && <TableCell className="text-right">{formatNumber(s.avgPower, 0, " W")}</TableCell>}
+            {hasCadence && <TableCell className="text-right">{formatNumber(s.avgCadence, 0)}</TableCell>}
+            <TableCell className="text-right">
+              +{Math.round(s.elevGainM)} / −{Math.round(s.elevLossM)}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+  if (bare) return <div className="overflow-x-auto">{table}</div>;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Splits ({formatDistance(every)})</CardTitle>
+      </CardHeader>
+      <CardContent className="overflow-x-auto">{table}</CardContent>
+    </Card>
+  );
 }
 
 const num = (lap: Fields, key: string) => (typeof lap[key] === "number" ? (lap[key] as number) : null);
 
 export function LapsTable({ laps, sport }: { laps: Fields[]; sport: Sport }) {
-const hasPower = laps.some((lap) => num(lap, "avgPower") !== null);
-// A pool swim has no route to cut into splits, so its laps are the splits: bars beside the table, as for a run.
-const swimLaps = sport === "swimming" ? lapsToSplits(laps) : [];
-const table = (
+  const hasPower = laps.some((lap) => num(lap, "avgPower") !== null);
+  // A pool swim has no route to cut into splits, so its laps are the splits: bars beside the table, as for a run.
+  const swimLaps = sport === "swimming" ? lapsToSplits(laps) : [];
+  const table = (
     <Table>
       <TableHeader>
         <TableRow>

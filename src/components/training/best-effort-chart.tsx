@@ -15,6 +15,9 @@ export function BestEffortChart({
   window: EffortWindow;
 }) {
   const palette = useChartPalette();
-  const option = useMemo(() => bestEffortOption({ effort, series, window, palette }), [effort, series, window, palette]);
+  const option = useMemo(
+    () => bestEffortOption({ effort, series, window, palette }),
+    [effort, series, window, palette],
+  );
   return <EChart option={option} height={200} />;
 }

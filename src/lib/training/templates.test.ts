@@ -24,7 +24,14 @@ const fitness = {
   longestRunGap90d: 5,
 } as unknown as FitnessSnapshot;
 
-const padel = (day: number) => ({ day, sport: "racket" as const, kind: "match", title: "Padel", minutes: 90, intensity: "high" as const });
+const padel = (day: number) => ({
+  day,
+  sport: "racket" as const,
+  kind: "match",
+  title: "Padel",
+  minutes: 90,
+  intensity: "high" as const,
+});
 const athlete: PlanInputs = {
   availability: [60, 120, 60, 90, 60, 150, 180],
   longDay: 6,
@@ -36,10 +43,42 @@ const athlete: PlanInputs = {
 };
 
 const goals: Record<string, PlanGoal | null> = {
-  trail: { name: "Sgamelaa", sport: "running", eventDate: "2027-08-29", distanceM: 25_500, elevGainM: 550, targetTimeS: null, priority: "A" },
-  marathon: { name: "Marathon", sport: "running", eventDate: "2027-08-29", distanceM: 42_195, elevGainM: 80, targetTimeS: 4 * 3600, priority: "A" },
-  "10k": { name: "10K", sport: "running", eventDate: "2027-08-29", distanceM: 10_000, elevGainM: 20, targetTimeS: 50 * 60, priority: "A" },
-  cycling: { name: "Gran fondo", sport: "cycling", eventDate: "2027-08-29", distanceM: 120_000, elevGainM: 1800, targetTimeS: 5 * 3600, priority: "A" },
+  trail: {
+    name: "Sgamelaa",
+    sport: "running",
+    eventDate: "2027-08-29",
+    distanceM: 25_500,
+    elevGainM: 550,
+    targetTimeS: null,
+    priority: "A",
+  },
+  marathon: {
+    name: "Marathon",
+    sport: "running",
+    eventDate: "2027-08-29",
+    distanceM: 42_195,
+    elevGainM: 80,
+    targetTimeS: 4 * 3600,
+    priority: "A",
+  },
+  "10k": {
+    name: "10K",
+    sport: "running",
+    eventDate: "2027-08-29",
+    distanceM: 10_000,
+    elevGainM: 20,
+    targetTimeS: 50 * 60,
+    priority: "A",
+  },
+  cycling: {
+    name: "Gran fondo",
+    sport: "cycling",
+    eventDate: "2027-08-29",
+    distanceM: 120_000,
+    elevGainM: 1800,
+    targetTimeS: 5 * 3600,
+    priority: "A",
+  },
   none: null,
 };
 
@@ -49,7 +88,14 @@ function generate(goal: PlanGoal | null, inputs: PlanInputs) {
   let previousLong: number | null = null;
   let peakLong = 0;
   return sk.weeks.map((w) => {
-    const workouts = templateWeek(w, { inputs, goal, kind, goalSport: sk.goalSport, trail, raceTimeS: goal?.targetTimeS ?? 3 * 3600 });
+    const workouts = templateWeek(w, {
+      inputs,
+      goal,
+      kind,
+      goalSport: sk.goalSport,
+      trail,
+      raceTimeS: goal?.targetTimeS ?? 3 * 3600,
+    });
     const long = Math.max(0, ...workouts.filter((x) => x.kind === "long").map((x) => (x.durationS ?? 0) / 60));
     const result = validateWeek(workouts, {
       week: w,
@@ -82,7 +128,10 @@ describe("templateWeek", () => {
       ["2027-06-05", "Padel"],
     ]);
     expect(full.find((w) => w.kind === "long")).toMatchObject({ date: "2027-06-06" });
-    expect(full.find((w) => w.kind === "long")).toMatchObject({ title: "Long run", description: expect.stringMatching(/m of climbing/) });
+    expect(full.find((w) => w.kind === "long")).toMatchObject({
+      title: "Long run",
+      description: expect.stringMatching(/m of climbing/),
+    });
     const race = weeks.at(-1)!.workouts.find((w) => w.kind === "race");
     expect(race).toMatchObject({ date: "2027-08-29", title: "Sgamelaa" });
     expect(weeks.at(-1)!.workouts.every((w) => w.date <= "2027-08-29")).toBe(true);
@@ -92,13 +141,32 @@ describe("templateWeek", () => {
     const weeks = generate(goals.trail, athlete);
     const kinds = new Set(weeks.flatMap((w) => w.workouts.map((x) => x.kind)));
     expect(kinds.has("hills")).toBe(true);
-    expect(kinds.has("intervals") && weeks.some((w) => w.workouts.some((x) => x.kind === "intervals" && x.spec?.work?.zone === "I"))).toBe(false);
+    expect(
+      kinds.has("intervals") &&
+        weeks.some((w) => w.workouts.some((x) => x.kind === "intervals" && x.spec?.work?.zone === "I")),
+    ).toBe(false);
   });
 
   it("caps every run while recovering from an injury and still breaks no rule", () => {
     const { kind, trail } = goalKind(goals.trail);
-    const sk = buildSkeleton({ goal: goals.trail, startDate: "2027-04-05", endDate: "2027-08-29", inputs: athlete, fitness });
-    const weekDrafts = sk.weeks.map((w) => templateWeek(w, { inputs: athlete, goal: goals.trail, kind, goalSport: sk.goalSport, trail, raceTimeS: 3 * 3600, injuryRunCapMin: 50 }));
+    const sk = buildSkeleton({
+      goal: goals.trail,
+      startDate: "2027-04-05",
+      endDate: "2027-08-29",
+      inputs: athlete,
+      fitness,
+    });
+    const weekDrafts = sk.weeks.map((w) =>
+      templateWeek(w, {
+        inputs: athlete,
+        goal: goals.trail,
+        kind,
+        goalSport: sk.goalSport,
+        trail,
+        raceTimeS: 3 * 3600,
+        injuryRunCapMin: 50,
+      }),
+    );
     const runs = weekDrafts.flatMap((d) => d.filter((x) => x.sport === "running" && x.kind !== "race" && !x.fixed));
     expect(runs.length).toBeGreaterThan(0);
     expect(Math.max(...runs.map((x) => (x.durationS ?? 0) / 60))).toBe(50);
@@ -112,7 +180,12 @@ describe("templateWeek", () => {
       fixed: [],
       support: [{ sport: "swimming", sessionsPerWeek: 2 }],
       availability: [75, 90, 60, 150, 60, 150, 180],
-      preferences: { qualityDays: [1, 3], qualityPlace: "Domodossola", supportDays: { swimming: [0, 3] }, supportPlace: {} },
+      preferences: {
+        qualityDays: [1, 3],
+        qualityPlace: "Domodossola",
+        supportDays: { swimming: [0, 3] },
+        supportPlace: {},
+      },
     };
     const weeks = generate(goals["10k"], prefs);
     const build = weeks.filter((w) => w.week.phase === "build" && !w.week.cutback);
@@ -122,7 +195,7 @@ describe("templateWeek", () => {
     expect(quality.filter((q) => q.kind !== "hills").every((q) => q.description?.includes("Domodossola"))).toBe(true);
     const swims = build.flatMap((w) => w.workouts.filter((x) => x.sport === "swimming"));
     expect(swims.length).toBeGreaterThan(0);
-    for (const sw of swims) expect([0, 3], `${sw.date} ${sw.durationS}`).toContain((new Date(`${sw.date}T12:00:00Z`).getUTCDay() + 6) % 7);
+    for (const sw of swims)
+      expect([0, 3], `${sw.date} ${sw.durationS}`).toContain((new Date(`${sw.date}T12:00:00Z`).getUTCDay() + 6) % 7);
   });
 });
-

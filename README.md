@@ -87,18 +87,18 @@ Optional. Without Ollama everything else works.
 
 Environment variables, read from `.env`:
 
-| Variable                | Purpose                                                                  |
-| ----------------------- | ------------------------------------------------------------------------ |
-| `GARMIN_API_KEY`        | **Required.** Garmin Connect Personal API key.                           |
-| `DASHBOARD_PASSWORD`    | Password for the whole app. Set it whenever the app is on a network.     |
-| `AUTH_SECRET`           | Change it to sign every browser out without changing the password.       |
-| `SYNC_INTERVAL_MINUTES` | Background sync interval, default `30`; `0` turns it off.                |
-| `DATA_DIR`              | Database and FIT files, default `./data` (`/data` in Docker).            |
-| `BACKUP_DIR`            | Backups folder, default `DATA_DIR/backups` (`/backups` in Docker).       |
-| `TZ`                    | Time zone for "today" in health data (compose sets `Europe/Rome`).       |
-| `OLLAMA_BASE_URL`       | Ollama server, default `http://localhost:11434`.                         |
-| `AI_MODEL`              | Default model, `gpt-oss:20b`.                                            |
-| `AI_NUM_CTX`            | Context window in tokens, default `16384`. Larger needs more memory.     |
+| Variable                | Purpose                                                              |
+| ----------------------- | -------------------------------------------------------------------- |
+| `GARMIN_API_KEY`        | **Required.** Garmin Connect Personal API key.                       |
+| `DASHBOARD_PASSWORD`    | Password for the whole app. Set it whenever the app is on a network. |
+| `AUTH_SECRET`           | Change it to sign every browser out without changing the password.   |
+| `SYNC_INTERVAL_MINUTES` | Background sync interval, default `30`; `0` turns it off.            |
+| `DATA_DIR`              | Database and FIT files, default `./data` (`/data` in Docker).        |
+| `BACKUP_DIR`            | Backups folder, default `DATA_DIR/backups` (`/backups` in Docker).   |
+| `TZ`                    | Time zone for "today" in health data (compose sets `Europe/Rome`).   |
+| `OLLAMA_BASE_URL`       | Ollama server, default `http://localhost:11434`.                     |
+| `AI_MODEL`              | Default model, `gpt-oss:20b`.                                        |
+| `AI_NUM_CTX`            | Context window in tokens, default `16384`. Larger needs more memory. |
 
 ## How it works
 

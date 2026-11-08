@@ -21,7 +21,17 @@ import {
 import { workoutPatch } from "../training/plan-schemas";
 
 const plan = { name: "Autumn base", startDate: "2026-10-26", endDate: "2026-12-20" };
-const easy = (date: string, extra = {}) => ({ date, sport: "running" as const, kind: "easy", title: "Easy run", durationS: 2700, intensity: "low" as const, fixed: false, status: "planned" as const, ...extra });
+const easy = (date: string, extra = {}) => ({
+  date,
+  sport: "running" as const,
+  kind: "easy",
+  title: "Easy run",
+  durationS: 2700,
+  intensity: "low" as const,
+  fixed: false,
+  status: "planned" as const,
+  ...extra,
+});
 
 describe("plans", () => {
   it("keeps a single active plan, archiving the previous one", () => {
@@ -32,7 +42,9 @@ describe("plans", () => {
     activatePlan(b.id, db);
     expect(getActivePlan(db)?.id).toBe(b.id);
     expect(getPlan(a.id, db)?.status).toBe("archived");
-    expect(() => db.update(trainingPlans).set({ status: "active" }).where(eq(trainingPlans.id, a.id)).run()).toThrow(/UNIQUE/);
+    expect(() => db.update(trainingPlans).set({ status: "active" }).where(eq(trainingPlans.id, a.id)).run()).toThrow(
+      /UNIQUE/,
+    );
   });
 
   it("drops a deleted goal from its plans and deletes workouts with their plan", () => {
@@ -61,16 +73,29 @@ describe("plans", () => {
     const p = createPlan(plan, db);
     createWorkout(p.id, { ...easy("2026-10-27"), source: "ai", title: "old AI run" }, db);
     createWorkout(p.id, { ...easy("2026-10-28"), title: "my own run" }, db);
-    createWorkout(p.id, { ...easy("2026-10-31"), source: "template", sport: "racket", kind: "match", title: "Padel", fixed: true }, db);
+    createWorkout(
+      p.id,
+      { ...easy("2026-10-31"), source: "template", sport: "racket", kind: "match", title: "Padel", fixed: true },
+      db,
+    );
     const edited = createWorkout(p.id, { ...easy("2026-10-29"), source: "ai", title: "edited AI run" }, db);
     updateWorkout(edited.id, { title: "edited AI run, longer" }, db);
     createWorkout(p.id, { ...easy("2026-11-03"), source: "ai", title: "next week" }, db);
 
-    const week = [easy("2026-10-27", { title: "new AI run", source: "ai" }), easy("2026-11-05", { title: "outside the week", source: "ai" })];
+    const week = [
+      easy("2026-10-27", { title: "new AI run", source: "ai" }),
+      easy("2026-11-05", { title: "outside the week", source: "ai" }),
+    ];
     replaceWeek(p.id, "2026-10-26", week, db);
     replaceWeek(p.id, "2026-10-26", week, db); // a retry must not duplicate
 
-    expect(listWorkouts(p.id, {}, db).map((w) => w.title)).toEqual(["new AI run", "my own run", "edited AI run, longer", "Padel", "next week"]);
+    expect(listWorkouts(p.id, {}, db).map((w) => w.title)).toEqual([
+      "new AI run",
+      "my own run",
+      "edited AI run, longer",
+      "Padel",
+      "next week",
+    ]);
   });
 
   it("remembers an unlinked activity without marking a generated workout as edited", () => {
@@ -91,7 +116,20 @@ describe("plans", () => {
 
   it("gives an activity to one workout: linking it again takes it from the first", () => {
     const db = createDb(":memory:");
-    upsertActivities(db, [toActivityRow({ activityId: 7, activityName: "Run", activityType: { typeKey: "running" }, startTimeLocal: "2026-10-27 18:00:00", startTimeGMT: "2026-10-27 16:00:00", beginTimestamp: Date.parse("2026-10-27T16:00:00Z"), duration: 2700 }, 0)!]);
+    upsertActivities(db, [
+      toActivityRow(
+        {
+          activityId: 7,
+          activityName: "Run",
+          activityType: { typeKey: "running" },
+          startTimeLocal: "2026-10-27 18:00:00",
+          startTimeGMT: "2026-10-27 16:00:00",
+          beginTimestamp: Date.parse("2026-10-27T16:00:00Z"),
+          duration: 2700,
+        },
+        0,
+      )!,
+    ]);
     const p = createPlan(plan, db);
     const a = createWorkout(p.id, easy("2026-10-27"), db);
     const b = createWorkout(p.id, easy("2026-10-28"), db);

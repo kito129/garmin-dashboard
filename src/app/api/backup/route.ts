@@ -1,7 +1,11 @@
 import { backupDatabase, backupDir, listBackups } from "@/lib/backup";
 import { getDb } from "@/lib/db";
 
-const toJson = ({ name, bytes, createdAt }: { name: string; bytes: number; createdAt: number }) => ({ name, bytes, createdAt });
+const toJson = ({ name, bytes, createdAt }: { name: string; bytes: number; createdAt: number }) => ({
+  name,
+  bytes,
+  createdAt,
+});
 
 export async function GET() {
   const dir = backupDir();

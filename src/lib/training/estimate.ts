@@ -30,7 +30,14 @@ export function sessionSeconds(a: { sport: Sport; movingS: number | null; durati
   return DURATION_SPORTS.includes(a.sport) ? a.durationS : (a.movingS ?? a.durationS);
 }
 
-type LoadSample = { sport: Sport; typeKey: string; teLabel: string | null; trainingLoad: number | null; movingS: number | null; durationS: number | null };
+type LoadSample = {
+  sport: Sport;
+  typeKey: string;
+  teLabel: string | null;
+  trainingLoad: number | null;
+  movingS: number | null;
+  durationS: number | null;
+};
 export type Calibration = Record<Sport, Record<Intensity, { perMin: number; n: number }>>;
 
 const MIN_SAMPLES = 3;

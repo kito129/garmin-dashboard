@@ -32,7 +32,12 @@ const paceLabel = (secondsPerKm: number) => formatDuration(secondsPerKm);
 // Running dynamics stay in the FIT units (mm, ms, %) so axis and color ranges round to whole numbers;
 // only the labels convert. A zero is the sensor not reporting, not a measurement.
 const dynamics = (values: Series | undefined) =>
-  values ? rollingMean(values.map((v) => (v === 0 ? null : v)), 5) : null;
+  values
+    ? rollingMean(
+        values.map((v) => (v === 0 ? null : v)),
+        5,
+      )
+    : null;
 
 const RUNNING_DYNAMICS: Metric[] = [
   {
@@ -113,7 +118,13 @@ export function metricsFor(sport: Sport): Metric[] {
       key: "cadence",
       label: "Cadence",
       color: (p) => p.metric.cadence,
-      extract: (s) => (s.cadence ? rollingMean(s.cadence.map((v) => (v === 0 ? null : v)), 5) : null),
+      extract: (s) =>
+        s.cadence
+          ? rollingMean(
+              s.cadence.map((v) => (v === 0 ? null : v)),
+              5,
+            )
+          : null,
       format: (v) => `${Math.round(v)} ${onFoot ? "spm" : "rpm"}`,
     });
   }

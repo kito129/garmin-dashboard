@@ -45,7 +45,11 @@ export async function getAiStatus(): Promise<AiStatus> {
     const error = !current
       ? describeAiError(Object.assign(new Error("not found"), { status: 404 }), cfg.model)
       : base.cloud && !cfg.allowCloud
-        ? { code: "cloud-disabled" as const, message: `${cfg.model} is an Ollama Cloud model`, hint: "Allow cloud models below, or pick a local model." }
+        ? {
+            code: "cloud-disabled" as const,
+            message: `${cfg.model} is an Ollama Cloud model`,
+            hint: "Allow cloud models below, or pick a local model.",
+          }
         : undefined;
     return {
       ...base,

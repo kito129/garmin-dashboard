@@ -95,17 +95,27 @@ export function DailyChart({
       tooltip: {
         ...tooltipBase(palette),
         trigger: "axis",
-        axisPointer: { type: series.some((s) => s.type === "bar") ? "shadow" : "line", lineStyle: { color: palette.muted } },
+        axisPointer: {
+          type: series.some((s) => s.type === "bar") ? "shadow" : "line",
+          lineStyle: { color: palette.muted },
+        },
         formatter: (params: unknown) => {
           const list = params as { dataIndex: number }[];
           const index = list[0]?.dataIndex;
           if (index === undefined) return "";
           const rows = series
-            .map((s) => (s.values[index] === null ? "" : tooltipRow(s.color, s.name, formatValue(s.values[index]!), palette)))
+            .map((s) =>
+              s.values[index] === null ? "" : tooltipRow(s.color, s.name, formatValue(s.values[index]!), palette),
+            )
             .join("");
           const bandRow =
             band && band.low[index] !== null && band.high[index] !== null
-              ? tooltipRow(band.color, band.name, `${formatValue(band.low[index]!)}–${formatValue(band.high[index]!)}`, palette)
+              ? tooltipRow(
+                  band.color,
+                  band.name,
+                  `${formatValue(band.low[index]!)}–${formatValue(band.high[index]!)}`,
+                  palette,
+                )
               : "";
           return `<div style="min-width:170px"><div style="color:${palette.muted};margin-bottom:4px">${dayTitle(dates[index])}</div>${rows}${bandRow || (rows ? "" : "No data")}</div>`;
         },

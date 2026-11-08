@@ -116,7 +116,11 @@ const PREFERRED: Partial<Record<Sport, MetricKey>> = { running: "pace", cycling:
 // A metric, or the plain line in the sport's color.
 export type ColorBy = MetricKey | "plain";
 
-export function defaultRouteView(sport: Sport, typeKey: string, available: MetricKey[]): { colorBy: ColorBy; terrain: boolean } {
+export function defaultRouteView(
+  sport: Sport,
+  typeKey: string,
+  available: MetricKey[],
+): { colorBy: ColorBy; terrain: boolean } {
   const preferred = PREFERRED[sport] ?? "hr";
   const colorBy = available.includes(preferred) ? preferred : (available[0] ?? "plain");
   const terrain = sport === "hiking" || /trail|mountain/.test(typeKey);

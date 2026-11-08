@@ -29,7 +29,11 @@ async function main() {
 
   console.log("Syncing health data…");
   const health = await syncHealth(db, { full: flag("full") });
-  console.log(`  ${Object.entries(health).map(([kind, n]) => `${kind} ${n}`).join(", ")} days`);
+  console.log(
+    `  ${Object.entries(health)
+      .map(([kind, n]) => `${kind} ${n}`)
+      .join(", ")} days`,
+  );
 
   if (flag("reparse")) db.update(activities).set({ fitStatus: "pending" }).run();
 
@@ -43,7 +47,9 @@ async function main() {
       }
     },
   });
-  console.log(`  done ${fits.done}, missing ${fits.missing}, errors ${fits.error} in ${((Date.now() - started) / 1000).toFixed(1)}s`);
+  console.log(
+    `  done ${fits.done}, missing ${fits.missing}, errors ${fits.error} in ${((Date.now() - started) / 1000).toFixed(1)}s`,
+  );
 }
 
 main().catch((error) => {

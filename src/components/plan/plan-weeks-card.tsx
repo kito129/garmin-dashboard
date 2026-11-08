@@ -14,12 +14,14 @@ import { PHASE_LABEL, type Phase } from "@/lib/training/skeleton";
 const VIEWS = {
   volume: {
     label: "Volume",
-    description: "Planned time per week, by phase. The dark bar is what you did, the dashed line is the week's target and the line is how well the sessions went (execution).",
+    description:
+      "Planned time per week, by phase. The dark bar is what you did, the dashed line is the week's target and the line is how well the sessions went (execution).",
     option: planVolumeOption,
   },
   intensity: {
     label: "Intensity",
-    description: "Endurance time per week at each intensity: planned (light, left) and done in every activity from heart-rate zones (solid, right). Strength and yoga are left out.",
+    description:
+      "Endurance time per week at each intensity: planned (light, left) and done in every activity from heart-rate zones (solid, right). Strength and yoga are left out.",
     option: planIntensityOption,
   },
 } as const;
@@ -37,7 +39,13 @@ function Swatch({ color, kind = "box" }: { color: string; kind?: SwatchKind }) {
     line: { borderTop: `1.5px dashed ${color}` },
     "solid-line": { borderTop: `2px solid ${color}` },
   }[kind];
-  const size = { box: "h-2.5 w-3.5 rounded-[2px]", bar: "h-2.5 w-1.5 rounded-[1px]", "dashed-box": "h-2.5 w-3.5 rounded-[2px]", line: "w-4", "solid-line": "w-4" }[kind];
+  const size = {
+    box: "h-2.5 w-3.5 rounded-[2px]",
+    bar: "h-2.5 w-1.5 rounded-[1px]",
+    "dashed-box": "h-2.5 w-3.5 rounded-[2px]",
+    line: "w-4",
+    "solid-line": "w-4",
+  }[kind];
   return <span aria-hidden className={`inline-block ${size}`} style={style} />;
 }
 
@@ -90,11 +98,11 @@ export function PlanWeeksCard({ summary, raceName }: { summary: PlanSummary; rac
       </CardHeader>
       <CardContent className="flex flex-col gap-2">
         {nothing ? (
-          <p className="text-muted-foreground text-sm">No sessions are planned yet. Add workouts in the Week tab.</p>
+          <p className="text-sm text-muted-foreground">No sessions are planned yet. Add workouts in the Week tab.</p>
         ) : (
           <>
             <EChart option={option} height={320} />
-            <ul className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-xs">
+            <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
               {view === "volume" ? (
                 <>
                   {phases.map((p) => (
@@ -102,12 +110,22 @@ export function PlanWeeksCard({ summary, raceName }: { summary: PlanSummary; rac
                       {PHASE_LABEL[p]}
                     </LegendItem>
                   ))}
-                  {!phases.length && <LegendItem swatch={<Swatch color={phaseColor(null, palette)} />}>Planned</LegendItem>}
+                  {!phases.length && (
+                    <LegendItem swatch={<Swatch color={phaseColor(null, palette)} />}>Planned</LegendItem>
+                  )}
                   <LegendItem swatch={<Swatch color={palette.text} kind="bar" />}>Done</LegendItem>
-                  {weeks.some((w) => w.targetS !== null) && <LegendItem swatch={<Swatch color={palette.text} kind="line" />}>Target</LegendItem>}
-                  {weeks.some((w) => w.execution !== null) && <LegendItem swatch={<Swatch color={palette.training.execution} kind="solid-line" />}>Execution %</LegendItem>}
+                  {weeks.some((w) => w.targetS !== null) && (
+                    <LegendItem swatch={<Swatch color={palette.text} kind="line" />}>Target</LegendItem>
+                  )}
+                  {weeks.some((w) => w.execution !== null) && (
+                    <LegendItem swatch={<Swatch color={palette.training.execution} kind="solid-line" />}>
+                      Execution %
+                    </LegendItem>
+                  )}
                   {weeks.some((w) => w.cutback) && (
-                    <LegendItem swatch={<Swatch color={palette.textSecondary} kind="dashed-box" />}>Easier week</LegendItem>
+                    <LegendItem swatch={<Swatch color={palette.textSecondary} kind="dashed-box" />}>
+                      Easier week
+                    </LegendItem>
                   )}
                 </>
               ) : (

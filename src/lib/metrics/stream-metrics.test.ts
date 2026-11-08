@@ -26,7 +26,13 @@ describe("metricsFor", () => {
   });
 
   it("keeps running dynamics in FIT units and converts only the labels", () => {
-    const streams: Streams = { t: [0, 1, 2], vo: [96, 0, 96], gct: [263, 263, 263], vr: [8.8, 8.8, 8.8], stride: [1080, 1080, 1080] };
+    const streams: Streams = {
+      t: [0, 1, 2],
+      vo: [96, 0, 96],
+      gct: [263, 263, 263],
+      vr: [8.8, 8.8, 8.8],
+      stride: [1080, 1080, 1080],
+    };
     const byKey = Object.fromEntries(metricsFor("running").map((m) => [m.key, m]));
     // A zero means the pod did not report; it is dropped, not averaged in.
     expect(byKey.vo.extract(streams)).toEqual([96, null, 96]);

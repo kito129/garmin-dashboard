@@ -69,10 +69,24 @@ function buildStats({ activity: a, raw }: ActivityDetail): Stat[] {
     stats.push({ label: "Avg speed", value: formatSpeed(a.avgSpeedMps), sub: `max ${formatSpeed(a.maxSpeedMps)}` });
   }
   if (hasRoute(sport) && a.elevGainM !== null) {
-    stats.push({ label: "Elevation gain", value: formatNumber(a.elevGainM, 0, " m"), sub: `−${formatNumber(a.elevLossM, 0, " m")}` });
+    stats.push({
+      label: "Elevation gain",
+      value: formatNumber(a.elevGainM, 0, " m"),
+      sub: `−${formatNumber(a.elevLossM, 0, " m")}`,
+    });
   }
-  if (a.avgHr) stats.push({ label: "Avg heart rate", value: formatNumber(a.avgHr, 0, " bpm"), sub: `max ${formatNumber(a.maxHr, 0)}` });
-  if (a.avgPowerW) stats.push({ label: "Avg power", value: formatNumber(a.avgPowerW, 0, " W"), sub: a.normPowerW ? `NP ${Math.round(a.normPowerW)} W` : undefined });
+  if (a.avgHr)
+    stats.push({
+      label: "Avg heart rate",
+      value: formatNumber(a.avgHr, 0, " bpm"),
+      sub: `max ${formatNumber(a.maxHr, 0)}`,
+    });
+  if (a.avgPowerW)
+    stats.push({
+      label: "Avg power",
+      value: formatNumber(a.avgPowerW, 0, " W"),
+      sub: a.normPowerW ? `NP ${Math.round(a.normPowerW)} W` : undefined,
+    });
   if (a.avgCadence && sport !== "racket") {
     stats.push({ label: "Cadence", value: formatNumber(a.avgCadence, 0, sport === "cycling" ? " rpm" : " spm") });
   }
@@ -96,7 +110,12 @@ function buildStats({ activity: a, raw }: ActivityDetail): Stat[] {
   }
   if (sport === "swimming") {
     if (n(raw, "averageSwolf")) stats.push({ label: "SWOLF", value: formatNumber(n(raw, "averageSwolf"), 0) });
-    if (n(raw, "poolLength")) stats.push({ label: "Pool", value: formatNumber(n(raw, "poolLength"), 0, " m"), sub: `${formatNumber(n(raw, "avgStrokes"), 1)} strokes/length` });
+    if (n(raw, "poolLength"))
+      stats.push({
+        label: "Pool",
+        value: formatNumber(n(raw, "poolLength"), 0, " m"),
+        sub: `${formatNumber(n(raw, "avgStrokes"), 1)} strokes/length`,
+      });
   }
   if (a.trainingLoad !== null) {
     stats.push({
@@ -172,14 +191,14 @@ export default async function ActivityPage({ params }: PageProps<"/activities/[i
         </div>
 
         {typeof raw.description === "string" && raw.description && (
-          <p className="text-muted-foreground border-l-2 pl-3 text-sm whitespace-pre-line">{raw.description}</p>
+          <p className="border-l-2 pl-3 text-sm whitespace-pre-line text-muted-foreground">{raw.description}</p>
         )}
 
         {streams ? (
           <ActivityCharts streams={streams} sport={sport} typeKey={a.typeKey} distanceM={a.distanceM} />
         ) : (
           <Card>
-            <CardContent className="text-muted-foreground py-6 text-sm">
+            <CardContent className="py-6 text-sm text-muted-foreground">
               {a.fitStatus === "pending"
                 ? "Detailed data is still downloading; it appears after the next sync."
                 : "No detailed recording is available for this activity (for example an imported GPX)."}
@@ -202,9 +221,11 @@ export default async function ActivityPage({ params }: PageProps<"/activities/[i
                     const meters = Number(key.split("_")[1]);
                     return (
                       <div key={key}>
-                        <dt className="text-muted-foreground text-xs">{name}</dt>
+                        <dt className="text-xs text-muted-foreground">{name}</dt>
                         <dd className="font-semibold">{formatDuration(seconds)}</dd>
-                        <dd className="text-muted-foreground text-xs">{formatSportSpeed("running", meters / seconds)}</dd>
+                        <dd className="text-xs text-muted-foreground">
+                          {formatSportSpeed("running", meters / seconds)}
+                        </dd>
                       </div>
                     );
                   })}

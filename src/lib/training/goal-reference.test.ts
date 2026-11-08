@@ -1,8 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { bestSimilar, compareGoal, nameTokens, type RefActivity, type RefGoal, suggestReference, suggestResult, targetFromNotes } from "./goal-reference";
+import {
+  bestSimilar,
+  compareGoal,
+  nameTokens,
+  type RefActivity,
+  type RefGoal,
+  suggestReference,
+  suggestResult,
+  targetFromNotes,
+} from "./goal-reference";
 
 // The races you ran in 2026 (from the production data) and the goals for 2027.
-const race = (id: number, name: string, date: string, durationS: number, distanceM: number, elevGainM: number, sport: RefActivity["sport"] = "running", eventType = "race"): RefActivity => ({
+const race = (
+  id: number,
+  name: string,
+  date: string,
+  durationS: number,
+  distanceM: number,
+  elevGainM: number,
+  sport: RefActivity["sport"] = "running",
+  eventType = "race",
+): RefActivity => ({
   id,
   name,
   sport,
@@ -32,9 +50,29 @@ const goal = (over: Partial<RefGoal>): RefGoal => ({
   resultActivityId: null,
   ...over,
 });
-const SGAMELAA = goal({ name: "Sgamelaa 2027", eventDate: "2027-08-29", distanceM: 26_000, elevGainM: 530, notes: "goals TOP 50" });
-const VBS = goal({ id: 2, name: "VBS 2027", eventDate: "2027-07-25", distanceM: 20_230, elevGainM: 1855, notes: "-30min 2026" });
-const HALF = goal({ id: 3, name: "PB Half Marathon", eventDate: "2027-03-01", distanceM: 21_142, elevGainM: 200, targetTimeS: 5580 });
+const SGAMELAA = goal({
+  name: "Sgamelaa 2027",
+  eventDate: "2027-08-29",
+  distanceM: 26_000,
+  elevGainM: 530,
+  notes: "goals TOP 50",
+});
+const VBS = goal({
+  id: 2,
+  name: "VBS 2027",
+  eventDate: "2027-07-25",
+  distanceM: 20_230,
+  elevGainM: 1855,
+  notes: "-30min 2026",
+});
+const HALF = goal({
+  id: 3,
+  name: "PB Half Marathon",
+  eventDate: "2027-03-01",
+  distanceM: 21_142,
+  elevGainM: 200,
+  targetTimeS: 5580,
+});
 const TODAY = "2026-11-08";
 
 describe("nameTokens", () => {
@@ -53,7 +91,13 @@ describe("suggestReference", () => {
   });
 
   it("does not take a race of a different name and distance", () => {
-    expect(suggestReference(goal({ name: "Trofeo Kima", eventDate: "2027-09-04", distanceM: 52_000, elevGainM: 4000 }), activities, TODAY)).toBeNull();
+    expect(
+      suggestReference(
+        goal({ name: "Trofeo Kima", eventDate: "2027-09-04", distanceM: 52_000, elevGainM: 4000 }),
+        activities,
+        TODAY,
+      ),
+    ).toBeNull();
   });
 
   it("ignores activities after the goal or in the future", () => {
@@ -96,7 +140,11 @@ describe("compareGoal", () => {
   });
 
   it("compares fitness on the reference day with today's", () => {
-    const history = [...activities, race(10, "Easy", "2026-06-01", 3000, 8000, 50, "running", "uncategorized"), race(11, "Easy", "2026-09-01", 3000, 8000, 50, "running", "uncategorized")];
+    const history = [
+      ...activities,
+      race(10, "Easy", "2026-06-01", 3000, 8000, 50, "running", "uncategorized"),
+      race(11, "Easy", "2026-09-01", 3000, 8000, 50, "running", "uncategorized"),
+    ];
     const c = compareGoal(VBS, history, TODAY, 41);
     expect(c.form?.then.ctl).not.toBeNull();
     expect(c.form?.now.ctl).not.toBeNull();

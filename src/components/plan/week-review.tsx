@@ -39,7 +39,7 @@ export function WeekReview({ planId, weekStart }: { planId: number; weekStart: s
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
         <div>
           <CardTitle className="flex items-center gap-2">
-            <ClipboardCheck className="text-brand size-4" aria-hidden />
+            <ClipboardCheck className="size-4 text-brand" aria-hidden />
             Weekly review
           </CardTitle>
           <CardDescription className="flex flex-wrap items-center gap-2">
@@ -53,7 +53,13 @@ export function WeekReview({ planId, weekStart }: { planId: number; weekStart: s
             )}
           </CardDescription>
         </div>
-        <Button size="sm" variant={data?.insight ? "outline" : "default"} disabled={disabled || running} title={ai?.busy ? `The coach is busy: ${ai.busy.label}` : undefined} onClick={() => start.mutate()}>
+        <Button
+          size="sm"
+          variant={data?.insight ? "outline" : "default"}
+          disabled={disabled || running}
+          title={ai?.busy ? `The coach is busy: ${ai.busy.label}` : undefined}
+          onClick={() => start.mutate()}
+        >
           {running ? <Loader2 className="animate-spin" /> : <ClipboardCheck />}
           {running ? "Reviewing…" : data?.insight ? "Review again" : "Review this week"}
         </Button>

@@ -2,8 +2,20 @@ import { describe, expect, it } from "vitest";
 import { readoutAt } from "./stream-readout";
 
 const panels = [
-  { key: "hr", label: "Heart rate", color: "#e34948", format: (v: number) => `${Math.round(v)} bpm`, values: [120, 130.4, null] },
-  { key: "power", label: "Power", color: "#6250d6", format: (v: number) => `${Math.round(v)} W`, values: [200, null, 220] },
+  {
+    key: "hr",
+    label: "Heart rate",
+    color: "#e34948",
+    format: (v: number) => `${Math.round(v)} bpm`,
+    values: [120, 130.4, null],
+  },
+  {
+    key: "power",
+    label: "Power",
+    color: "#6250d6",
+    format: (v: number) => `${Math.round(v)} W`,
+    values: [200, null, 220],
+  },
 ];
 
 describe("readoutAt", () => {

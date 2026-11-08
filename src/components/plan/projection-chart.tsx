@@ -22,18 +22,25 @@ function RaceDayNote({ projection }: { projection: PlanProjection }) {
   const gapDays = projection.lastPlanned ? daysBetween(projection.lastPlanned, race.date) : null;
   if (gapDays === null || gapDays > 10) {
     return (
-      <p className="text-muted-foreground text-sm">
-        Nothing is planned in the {gapDays === null ? "time" : `${gapDays} days`} before {formatDate(race.date)}, so the race-day numbers would only
-        show rest. Plan the final weeks to see where you would arrive.
+      <p className="text-sm text-muted-foreground">
+        Nothing is planned in the {gapDays === null ? "time" : `${gapDays} days`} before {formatDate(race.date)}, so the
+        race-day numbers would only show rest. Plan the final weeks to see where you would arrive.
       </p>
     );
   }
-  const verdict = race.tsb >= 0 ? "fresh for the race" : race.tsb < -10 ? "still tired: the taper may be too short" : "slightly tired";
+  const verdict =
+    race.tsb >= 0
+      ? "fresh for the race"
+      : race.tsb < -10
+        ? "still tired: the taper may be too short"
+        : "slightly tired";
   return (
-    <p className="text-muted-foreground text-sm">
-      On {formatDate(race.date)} the plan would leave you at fitness <b className="text-foreground">{Math.round(race.ctl)}</b>, fatigue{" "}
-      <b className="text-foreground">{Math.round(race.atl)}</b> and form <b className="text-foreground">{Math.round(race.tsb)}</b>: {verdict}. Planned
-      load is estimated from your own sessions.
+    <p className="text-sm text-muted-foreground">
+      On {formatDate(race.date)} the plan would leave you at fitness{" "}
+      <b className="text-foreground">{Math.round(race.ctl)}</b>, fatigue{" "}
+      <b className="text-foreground">{Math.round(race.atl)}</b> and form{" "}
+      <b className="text-foreground">{Math.round(race.tsb)}</b>: {verdict}. Planned load is estimated from your own
+      sessions.
     </p>
   );
 }
@@ -47,7 +54,7 @@ export function ProjectionChart({ planId, raceName }: { planId: number; raceName
     queryFn: () => fetchJson<PlanProjection>(`/api/plans/${planId}/projection?today=${today}`),
   });
   if (isLoading || !data) return <Skeleton className="h-72 w-full" />;
-  if (!data.days.length) return <p className="text-muted-foreground text-sm">No training load yet.</p>;
+  if (!data.days.length) return <p className="text-sm text-muted-foreground">No training load yet.</p>;
 
   const dates = data.days.map((d) => d.date);
   const lastReal = data.days.findLastIndex((d) => !d.projected);
@@ -55,14 +62,36 @@ export function ProjectionChart({ planId, raceName }: { planId: number; raceName
     const color = s.color(palette);
     const values = data.days.map((d) => Math.round(d[s.key]));
     return [
-      { name: s.name, type: "line", showSymbol: false, lineStyle: { color, width: 2 }, itemStyle: { color }, data: values.map((v, j) => (j <= lastReal ? v : null)) },
+      {
+        name: s.name,
+        type: "line",
+        showSymbol: false,
+        lineStyle: { color, width: 2 },
+        itemStyle: { color },
+        data: values.map((v, j) => (j <= lastReal ? v : null)),
+      },
       // The projection starts at the last real day so the two lines join.
-      { name: s.name, type: "line", showSymbol: false, lineStyle: { color, width: 2, type: "dashed" }, itemStyle: { color }, data: values.map((v, j) => (j >= lastReal ? v : null)) },
+      {
+        name: s.name,
+        type: "line",
+        showSymbol: false,
+        lineStyle: { color, width: 2, type: "dashed" },
+        itemStyle: { color },
+        data: values.map((v, j) => (j >= lastReal ? v : null)),
+      },
     ];
   });
   const marks = [
     { xAxis: today, label: { formatter: "today", color: palette.muted }, lineStyle: { color: palette.axis } },
-    ...(data.raceDay ? [{ xAxis: data.raceDay.date, label: { formatter: raceName ?? "race", color: palette.text }, lineStyle: { color: palette.text } }] : []),
+    ...(data.raceDay
+      ? [
+          {
+            xAxis: data.raceDay.date,
+            label: { formatter: raceName ?? "race", color: palette.text },
+            lineStyle: { color: palette.text },
+          },
+        ]
+      : []),
   ];
   (series[0] as Record<string, unknown>).markLine = { symbol: "none", silent: true, data: marks };
 
@@ -75,13 +104,22 @@ export function ProjectionChart({ planId, raceName }: { planId: number; raceName
           grid: { left: 40, right: 16, top: 32, bottom: 28 },
           legend: { top: 0, data: SERIES.map((s) => s.name), textStyle: { color: palette.textSecondary } },
           tooltip: { ...tooltipBase(palette), trigger: "axis" },
-          xAxis: { type: "category", data: dates, ...axisStyle(palette), axisLabel: { ...axisStyle(palette).axisLabel, formatter: (d: string) => d.slice(5) } },
+          xAxis: {
+            type: "category",
+            data: dates,
+            ...axisStyle(palette),
+            axisLabel: { ...axisStyle(palette).axisLabel, formatter: (d: string) => d.slice(5) },
+          },
           yAxis: { type: "value", ...axisStyle(palette) },
           series,
         }}
       />
       {data.raceDay && <RaceDayNote projection={data} />}
-      {!data.lastPlanned && <p className="text-muted-foreground text-sm">No sessions are planned after today, so the dashed lines show rest.</p>}
+      {!data.lastPlanned && (
+        <p className="text-sm text-muted-foreground">
+          No sessions are planned after today, so the dashed lines show rest.
+        </p>
+      )}
     </div>
   );
 }

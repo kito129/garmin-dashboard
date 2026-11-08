@@ -39,11 +39,17 @@ function NewPlanForm({ data, goalId }: { data: PlanningOverview; goalId: number 
     activate: !data.active,
   }));
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
-  const payload = { name: form.name, goalId: form.goalId === "none" ? null : Number(form.goalId), startDate: form.startDate, endDate: form.endDate };
+  const payload = {
+    name: form.name,
+    goalId: form.goalId === "none" ? null : Number(form.goalId),
+    startDate: form.startDate,
+    endDate: form.endDate,
+  };
   const parsed = planInput.safeParse(payload);
 
   const create = useMutation({
-    mutationFn: () => fetchJson<Plan>("/api/plans", { method: "POST", body: JSON.stringify({ ...payload, activate: form.activate }) }),
+    mutationFn: () =>
+      fetchJson<Plan>("/api/plans", { method: "POST", body: JSON.stringify({ ...payload, activate: form.activate }) }),
     onSuccess: (plan) => {
       refresh();
       router.push(`/plan?plan=${plan.id}`);
@@ -53,7 +59,15 @@ function NewPlanForm({ data, goalId }: { data: PlanningOverview; goalId: number 
 
   const chooseGoal = (value: string) => {
     const goal = goals.find((g) => String(g.id) === value);
-    set({ goalId: value, ...(goal ? { endDate: goal.eventDate, name: form.name === "My plan" || form.name.startsWith("Toward ") ? `Toward ${goal.name}` : form.name } : {}) });
+    set({
+      goalId: value,
+      ...(goal
+        ? {
+            endDate: goal.eventDate,
+            name: form.name === "My plan" || form.name.startsWith("Toward ") ? `Toward ${goal.name}` : form.name,
+          }
+        : {}),
+    });
   };
 
   return (
@@ -85,7 +99,12 @@ function NewPlanForm({ data, goalId }: { data: PlanningOverview; goalId: number 
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="plan-start">Starts</Label>
-          <Input id="plan-start" type="date" value={form.startDate} onChange={(e) => set({ startDate: e.target.value })} />
+          <Input
+            id="plan-start"
+            type="date"
+            value={form.startDate}
+            onChange={(e) => set({ startDate: e.target.value })}
+          />
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="plan-end">Ends</Label>
@@ -95,7 +114,7 @@ function NewPlanForm({ data, goalId }: { data: PlanningOverview; goalId: number 
           <Switch size="sm" checked={form.activate} onCheckedChange={(activate) => set({ activate })} />
           Make it the active plan{data.active ? ` (archives “${data.active.name}”)` : ""}
         </label>
-        {!parsed.success && <p className="text-destructive text-sm sm:col-span-2">{parsed.error.issues[0]?.message}</p>}
+        {!parsed.success && <p className="text-sm text-destructive sm:col-span-2">{parsed.error.issues[0]?.message}</p>}
         <div className="flex gap-2 sm:col-span-2">
           <Button disabled={!parsed.success || create.isPending} onClick={() => create.mutate()}>
             Create plan
