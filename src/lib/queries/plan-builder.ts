@@ -1,8 +1,9 @@
 import { addDays, todayLocal } from "../dates";
 import { getDb, type Db } from "../db";
-import { weekdayIndex } from "../metrics/load";
+import { periodStart, weekdayIndex } from "../metrics/load";
 import type { FitnessSnapshot } from "../training/fitness";
 import type { PlanInputs } from "../training/plan-schemas";
+import { buildSeason, type SeasonGoal } from "../training/season";
 import { buildSkeleton, goalKind, type PlanGoal, type PlanSkeleton, type SkeletonWeek } from "../training/skeleton";
 import { templateWeek, type TemplateContext } from "../training/templates";
 import { type DraftWorkout, type Validation, validateWeek } from "../training/validate";
@@ -54,15 +55,59 @@ export function expectedRaceSeconds(goal: PlanGoal | null, fitness: FitnessSnaps
   return goal.distanceM / (goal.sport === "cycling" ? 6.5 : 2.8);
 }
 
+// The goals of a season as the skeleton reads them; ones that no longer exist are left out.
+function seasonGoals(ids: number[], db: Db): SeasonGoal[] {
+  return ids.flatMap((id) => {
+    const goal = getGoal(id, db);
+    return goal ? [{ ...planGoalOf(goal)!, id: goal.id }] : [];
+  });
+}
+
+const endOfLastWeek = (skeleton: PlanSkeleton, fallback: string) => {
+  const last = skeleton.weeks.at(-1);
+  return last ? addDays(last.weekStart, 6) : fallback;
+};
+
 export function previewPlan(req: BuildRequest, db: Db = getDb(), today = todayLocal()): { skeleton: PlanSkeleton; fitness: FitnessSnapshot } {
-  const goal = req.goalId ? getGoal(req.goalId, db) : null;
   const fitness = currentFitness(today, db);
+  if (req.inputs.goalIds?.length) {
+    return { skeleton: buildSeason({ goals: seasonGoals(req.inputs.goalIds, db), startDate: req.startDate, inputs: req.inputs, fitness }), fitness };
+  }
+  const goal = req.goalId ? getGoal(req.goalId, db) : null;
   return { skeleton: buildSkeleton({ goal: planGoalOf(goal), startDate: req.startDate, endDate: req.endDate, inputs: req.inputs, fitness }), fitness };
 }
 
 export function createBuiltPlan(req: BuildRequest, source: "template" | "ai", db: Db = getDb()): Plan {
   const { skeleton } = previewPlan(req, db);
-  return createPlan({ name: req.name, goalId: req.goalId, startDate: req.startDate, endDate: req.endDate, source, inputs: req.inputs, skeleton }, db);
+  // A season runs to a week after its last race, whatever end date the form had.
+  const endDate = req.inputs.goalIds?.length ? endOfLastWeek(skeleton, req.endDate) : req.endDate;
+  return createPlan({ name: req.name, goalId: req.goalId, startDate: req.startDate, endDate, source, inputs: req.inputs, skeleton }, db);
+}
+
+// Turns a plan toward one race into a season over several: weeks up to this one stay as they are,
+// the following ones are rebuilt from templates (the ones you edited or wrote are kept).
+export function convertToSeason(planId: number, goalIds: number[], db: Db = getDb(), today = todayLocal()): Plan {
+  const plan = getPlan(planId, db);
+  if (!plan?.skeleton) throw new Error("Only a generated plan can become a season");
+  const old = plan.skeleton as PlanSkeleton;
+  const inputs: PlanInputs = { ...(plan.inputs as PlanInputs), goalIds };
+  const goals = seasonGoals(goalIds, db).filter((g) => g.eventDate >= today);
+  if (!goals.length) throw new Error("Choose at least one goal that is still ahead");
+  const nextWeek = addDays(periodStart(today, "week"), 7);
+  const fitness = currentFitness(today, db);
+  const season = buildSeason({ goals, startDate: nextWeek, inputs, fitness });
+
+  // What has happened stays; it is shown as working toward the race it was built for.
+  const planGoal = plan.goalId ? getGoal(plan.goalId, db) : null;
+  const past = old.weeks
+    .filter((w) => w.weekStart < nextWeek)
+    .map((w) => (planGoal && !w.goal ? { ...w, goal: { goalId: planGoal.id, name: planGoal.name, eventDate: planGoal.eventDate, ...goalKind(planGoalOf(planGoal)) } } : w));
+  const weeks = [...past, ...season.weeks].map((w, i) => ({ ...w, index: i + 1 }));
+  const skeleton: PlanSkeleton = { ...season, weeks, warnings: season.warnings };
+  const next = goals[0];
+  updatePlan(planId, { inputs, skeleton, endDate: endOfLastWeek(skeleton, plan.endDate), goalId: next.id ?? plan.goalId }, db);
+  fillPlanFromTemplate(planId, db, season.weeks.map((w) => w.weekStart));
+  return getPlan(planId, db)!;
 }
 
 // Everything needed to (re)build one week of a generated plan.
@@ -72,7 +117,9 @@ export function weekContext(plan: Plan, weekStart: string, db: Db = getDb()) {
   const index = skeleton.weeks.findIndex((w) => w.weekStart === weekStart);
   if (index < 0) throw new Error(`Week ${weekStart} is not part of this plan`);
   const week = skeleton.weeks[index];
-  const goal = planGoalOf(plan.goalId ? getGoal(plan.goalId, db) : null);
+  // In a season each week works toward its own race.
+  const goalId = week.goal?.goalId ?? plan.goalId;
+  const goal = planGoalOf(goalId ? getGoal(goalId, db) : null);
   const fitness = currentFitness(undefined, db);
   const { kind, trail } = goalKind(goal);
   const zones: ZoneContext = { paces: fitness.paces, hrBounds: fitness.zones?.hrBounds ?? null, trail };
@@ -80,10 +127,13 @@ export function weekContext(plan: Plan, weekStart: string, db: Db = getDb()) {
   const kept = existing.filter((w) => w.source === "manual" || w.edited || w.fixed);
   const longOf = (from: string) =>
     Math.max(0, ...listWorkouts(plan.id, { from, to: addDays(from, 6) }, db).filter((w) => w.kind === "long").map((w) => (w.durationS ?? 0) / 60));
-  const previous = skeleton.weeks[index - 1];
+  // The last full week of the same race: not an easier, recovery or taper week, whose long session
+  // is smaller on purpose and would make the next one look like a jump.
+  const sameRace = (w: SkeletonWeek) => (w.goal?.goalId ?? null) === (week.goal?.goalId ?? null);
+  const previous = skeleton.weeks.slice(0, index).reverse().find((w) => sameRace(w) && !w.cutback && !w.recovery && w.phase !== "taper");
   // Set while an injury is active or returning.
   const injuryRunCapMin = currentInjury(db) ? runCapMinutes(trainingActivities(db).map(toRiskActivity), todayLocal()) : null;
-  const peakLong = Math.max(0, ...skeleton.weeks.slice(0, index).map((w) => longOf(w.weekStart)));
+  const peakLong = Math.max(0, ...skeleton.weeks.slice(0, index).filter(sameRace).map((w) => longOf(w.weekStart)));
   const template: TemplateContext = {
     inputs,
     goal,
@@ -104,7 +154,7 @@ export function weekContext(plan: Plan, weekStart: string, db: Db = getDb()) {
     fitness,
     zones,
     template,
-    previousLongMin: previous && !week.cutback && week.phase !== "taper" ? longOf(previous.weekStart) || null : null,
+    previousLongMin: previous && !week.cutback && !week.recovery && week.phase !== "taper" ? longOf(previous.weekStart) || null : null,
     peakLongMin: peakLong || null,
     injuryRunCapMin,
   };

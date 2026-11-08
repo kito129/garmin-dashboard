@@ -10,6 +10,8 @@ const row = (index: number, weekStart: string, over: Partial<PlanWeekRow> = {}):
   phase: "base",
   cutback: false,
   raceWeek: false,
+  goalName: null,
+  recovery: false,
   targetS: null,
   plannedS: 3600 * 5,
   doneS: 3600 * 4,
@@ -49,3 +51,15 @@ describe("planVolumeOption", () => {
     expect((option.yAxis as unknown[]).length).toBe(2);
   });
 });
+
+describe("a season", () => {
+  it("draws a line for every race, each with its own name", () => {
+    const weeks = [row(1, "2026-10-26"), row(2, "2026-11-02"), row(3, "2026-11-09", { raceWeek: true, goalName: "Half" }), row(4, "2026-11-16", { raceWeek: true, goalName: "VBS" })];
+    const option = planVolumeOption({ ...input, summary: { weeks, totals: {} } as unknown as PlanSummary });
+    const planned = (option.series as { markLine?: { data: { xAxis: string; label: { formatter: () => string } }[] } }[])[0];
+    const lines = planned.markLine!.data.map((l) => [l.xAxis, l.label.formatter()]);
+    expect(lines).toContainEqual(["2026-11-09", "Half"]);
+    expect(lines).toContainEqual(["2026-11-16", "VBS"]);
+  });
+});
+

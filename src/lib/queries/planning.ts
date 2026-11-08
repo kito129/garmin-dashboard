@@ -100,7 +100,7 @@ export const toEvalActivity = (a: TrainingActivity): EvalActivity => ({
 function planHints(plan: Plan | null): (weekStart: string) => EvalHints {
   const skeleton = plan?.skeleton as PlanSkeleton | null;
   const byWeek = new Map(skeleton?.weeks.map((w) => [w.weekStart, w]));
-  return (weekStart) => ({ trail: skeleton?.trail ?? false, longClimbM: byWeek.get(weekStart)?.targets.longClimbM ?? null });
+  return (weekStart) => ({ trail: byWeek.get(weekStart)?.goal?.trail ?? skeleton?.trail ?? false, longClimbM: byWeek.get(weekStart)?.targets.longClimbM ?? null });
 }
 
 // The whole plan and every activity, loaded and calibrated once.

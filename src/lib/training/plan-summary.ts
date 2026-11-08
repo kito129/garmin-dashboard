@@ -30,6 +30,9 @@ export type PlanWeekRow = {
   phase: Phase | null;
   cutback: boolean;
   raceWeek: boolean;
+  // In a season: the race the week works toward, and whether it is a recovery week after one.
+  goalName: string | null;
+  recovery: boolean;
   // The skeleton's target for the week, in seconds.
   targetS: number | null;
   // Planned workouts only; a workout without a duration counts as a session of no time.
@@ -94,8 +97,11 @@ export function summarizePlan(input: PlanSummaryInput): PlanSummary {
       index: i + 1,
       phase: sk?.phase ?? null,
       cutback: sk?.cutback ?? false,
-      // The goal's own date wins over a skeleton that may predate a change of date.
-      raceWeek: raceDate ? weekOf(raceDate) === weekStart : (sk?.raceWeek ?? false),
+      // The goal's own date wins over a skeleton that may predate a change of date; in a season each
+      // week knows its own race.
+      raceWeek: sk?.goal ? sk.raceWeek : raceDate ? weekOf(raceDate) === weekStart : (sk?.raceWeek ?? false),
+      goalName: sk?.goal?.name ?? null,
+      recovery: sk?.recovery ?? false,
       targetS: sk ? sk.targets.totalMin * 60 : null,
       plannedS: week.plannedS,
       doneS: week.doneS,

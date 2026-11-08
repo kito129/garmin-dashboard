@@ -36,20 +36,19 @@ function annotations({ summary, palette, today, raceName }: Input) {
   ]);
 
   const todayIndex = weekIndexAt(weeks, today);
-  const raceIndex = weeks.findIndex((w) => w.raceWeek);
+  // Every race of a season gets its line; a plan toward one race has just the one.
+  const races = weeks.flatMap((w, index) => (w.raceWeek ? [{ index, name: w.goalName ?? raceName ?? "Race" }] : []));
   // The label ends at its line, so a line near the right edge does not push its name off the chart.
   const line = (index: number, name: string, color: string, type: "dashed" | "solid") => ({
     xAxis: dates[index],
     lineStyle: { color, type, width: 1.5 },
     label: { formatter: () => name, color: palette.textSecondary, fontSize: 11, position: "end", align: "right", padding: [0, 4, 0, 0] },
   });
-  const lines =
-    todayIndex !== null && todayIndex === raceIndex
-      ? [line(raceIndex, `${raceName ?? "Race"} · today`, palette.text, "solid")]
-      : [
-          ...(todayIndex === null ? [] : [line(todayIndex, "today", palette.muted, "dashed")]),
-          ...(raceIndex === -1 ? [] : [line(raceIndex, raceName ?? "Race", palette.text, "solid")]),
-        ];
+  const raceOnToday = races.find((r) => r.index === todayIndex);
+  const lines = [
+    ...(todayIndex === null || raceOnToday ? [] : [line(todayIndex, "today", palette.muted, "dashed")]),
+    ...races.map((r) => line(r.index, r.index === todayIndex ? `${r.name} · today` : r.name, palette.text, "solid")),
+  ];
 
   return {
     markArea: { silent: true, data: bands },

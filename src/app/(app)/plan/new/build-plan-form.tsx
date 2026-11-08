@@ -19,7 +19,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useAiStatus } from "@/hooks/use-data";
 import { useRefreshPlanning } from "@/hooks/use-planning";
 import { fetchJson } from "@/lib/api";
-import { addDays, todayLocal } from "@/lib/dates";
+import { addDays, daysBetween, todayLocal } from "@/lib/dates";
 import { periodStart } from "@/lib/metrics/load";
 import { SPORT_LABELS, SPORTS, type Sport } from "@/lib/metrics/sport";
 import { formatMinutes } from "@/lib/metrics/units";
@@ -123,11 +123,24 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
     endDate: initialGoal?.eventDate ?? addDays(nextMonday(), 8 * 7 - 1),
     activate: !data.active,
   }));
+  // A season plans the whole year: every race ahead (within about 14 months) sets the phases, and the
+  // next one is always the one the weeks work toward.
+  const [seasonOn, setSeasonOn] = useState(goals.length > 1);
+  const [seasonChoice, setSeasonChoice] = useState<number[] | null>(null);
+  const seasonIds = seasonChoice ?? goals.filter((g) => daysBetween(todayLocal(), g.eventDate) <= 430).map((g) => g.id);
   const [answers, setAnswers] = useState<PlanInputs | null>(null);
   const inputs = answers ?? suggested ?? null;
   const setInputs = (patch: Partial<PlanInputs>) => inputs && setAnswers({ ...inputs, ...patch });
 
-  const payload = inputs && { name: plan.name, goalId: plan.goalId === "none" ? null : Number(plan.goalId), startDate: plan.startDate, endDate: plan.endDate, inputs };
+  const season = seasonOn && seasonIds.length > 0;
+  const nextRace = season ? goals.filter((g) => seasonIds.includes(g.id)).sort((a, b) => a.eventDate.localeCompare(b.eventDate))[0] : null;
+  const payload = inputs && {
+    name: plan.name,
+    goalId: nextRace ? nextRace.id : plan.goalId === "none" ? null : Number(plan.goalId),
+    startDate: plan.startDate,
+    endDate: plan.endDate,
+    inputs: season ? { ...inputs, goalIds: seasonIds } : { ...inputs, goalIds: undefined },
+  };
   const parsed = payload ? buildInput.safeParse(payload) : null;
 
   const preview = useMutation({
@@ -190,13 +203,38 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
                 </SelectContent>
               </Select>
             </div>
+            {goals.length > 1 && (
+              <div className="grid gap-2 sm:col-span-2">
+                <label className="flex items-center gap-2 text-sm">
+                  <Switch size="sm" checked={seasonOn} onCheckedChange={(on) => (setSeasonOn(on), preview.reset())} />
+                  Plan the whole season: every race sets the phases and the next one is always the one that counts
+                </label>
+                {seasonOn && (
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 pl-9 text-sm">
+                    {goals.map((g) => (
+                      <label key={g.id} className="flex items-center gap-2">
+                        <Checkbox
+                          checked={seasonIds.includes(g.id)}
+                          onCheckedChange={(on) => (setSeasonChoice(on === true ? [...seasonIds, g.id] : seasonIds.filter((id) => id !== g.id)), preview.reset())}
+                        />
+                        {g.name} · {g.eventDate} · {g.priority}
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
             <div className="grid gap-1.5">
               <Label htmlFor="b-start">Starts</Label>
               <Input id="b-start" type="date" value={plan.startDate} onChange={(e) => setPlan((p) => ({ ...p, startDate: e.target.value }))} />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="b-end">Ends</Label>
-              <Input id="b-end" type="date" value={plan.endDate} onChange={(e) => setPlan((p) => ({ ...p, endDate: e.target.value }))} />
+              {season ? (
+                <p className="text-muted-foreground flex h-9 items-center text-sm">Two weeks after the last race</p>
+              ) : (
+                <Input id="b-end" type="date" value={plan.endDate} onChange={(e) => setPlan((p) => ({ ...p, endDate: e.target.value }))} />
+              )}
             </div>
           </div>
 

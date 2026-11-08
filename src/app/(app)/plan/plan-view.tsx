@@ -224,7 +224,7 @@ export function PlanView({ selectedId }: { selectedId: number | null }) {
             <WeekView planId={plan.id} weekStart={week} onWeekChange={setWeek} skeleton={plan.skeleton as PlanSkeleton | null} />
           </TabsContent>
           <TabsContent value="overview" className="mt-4">
-            <PlanOverview plan={plan} goal={goal ?? null} />
+            <PlanOverview plan={plan} goal={goal ?? null} goals={data.goals} />
           </TabsContent>
           <TabsContent value="goals" className="mt-4 flex flex-col gap-4">
             <Card>

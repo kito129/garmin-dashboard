@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createDb } from "../db";
 import type { PlanInputs } from "../training/plan-schemas";
 import type { PlanSkeleton } from "../training/skeleton";
-import { createBuiltPlan, fillPlanFromTemplate, fillWeekFromTemplate } from "./plan-builder";
+import { convertToSeason, createBuiltPlan, fillPlanFromTemplate, fillWeekFromTemplate } from "./plan-builder";
 import { createGoal, createWorkout, getPlan, listWorkouts, updateWorkout } from "./plans";
 
 const inputs: PlanInputs = {
@@ -47,4 +47,51 @@ describe("plan builder", () => {
     expect(again.map((w) => w.title)).toEqual(expect.arrayContaining(["Hills with Luca", "Club run"]));
     expect(again.filter((w) => w.kind === "hills")).toHaveLength(1); // the edited session is not repeated
   });
+
+  it("builds a season over several goals and keeps every week within the rules", () => {
+    const db = createDb(":memory:");
+    const half = createGoal({ name: "Half", sport: "running", eventDate: "2027-03-14", distanceM: 21_100, priority: "A" }, db);
+    const trail = createGoal({ name: "Mountain race", sport: "running", eventDate: "2027-07-18", distanceM: 20_000, elevGainM: 1800, priority: "A" }, db);
+    const plan = createBuiltPlan({ name: "Season", goalId: half.id, startDate: "2027-01-04", endDate: "2027-03-14", inputs: { ...inputs, goalIds: [trail.id, half.id] } }, "template", db);
+    const skeleton = getPlan(plan.id, db)!.skeleton as PlanSkeleton;
+
+    // The plan runs through the two recovery weeks after the last race, and every week knows its race.
+    expect(getPlan(plan.id, db)!.endDate).toBe("2027-08-01");
+    expect(skeleton.weeks.at(-1)!.weekStart).toBe("2027-07-26");
+    expect([...new Set(skeleton.weeks.map((w) => w.goal?.name))]).toEqual(["Half", "Mountain race"]);
+
+    const result = fillPlanFromTemplate(plan.id, db);
+    const broken = (getPlan(plan.id, db)!.skeleton as PlanSkeleton).weeks.filter((w) => w.violations?.length).map((w) => `${w.weekStart} ${w.phase}${w.recovery ? " recovery" : ""}: ${w.violations!.join(" | ")}`);
+    expect(broken).toEqual([]);
+    expect(result.errors).toBe(0);
+    const workouts = listWorkouts(plan.id, {}, db);
+    expect(workouts.filter((w) => w.kind === "race").map((w) => [w.date, w.title])).toEqual([
+      ["2027-03-14", "Half"],
+      ["2027-07-18", "Mountain race"],
+    ]);
+    // Recovery after the half: nothing hard and no long run longer than an easy hour.
+    const recovery = workouts.filter((w) => w.date >= "2027-03-15" && w.date <= "2027-03-28" && w.sport === "running");
+    expect(recovery.length).toBeGreaterThan(0);
+    expect(recovery.every((w) => w.intensity === "low")).toBe(true);
+  });
+
+  it("turns a plan toward one race into a season, keeping the weeks that have passed", () => {
+    const db = createDb(":memory:");
+    const half = createGoal({ name: "Half", sport: "running", eventDate: "2027-03-14", distanceM: 21_100, priority: "A" }, db);
+    const trail = createGoal({ name: "Mountain race", sport: "running", eventDate: "2027-07-18", distanceM: 20_000, elevGainM: 1800, priority: "A" }, db);
+    const plan = createBuiltPlan({ name: "Toward the half", goalId: half.id, startDate: "2027-01-04", endDate: "2027-03-14", inputs }, "template", db);
+    fillPlanFromTemplate(plan.id, db);
+    const before = listWorkouts(plan.id, { to: "2027-01-24" }, db).map((w) => w.id);
+
+    const season = convertToSeason(plan.id, [half.id, trail.id], db, "2027-01-20");
+    const skeleton = season.skeleton as PlanSkeleton;
+    expect(season.endDate).toBe("2027-08-01");
+    expect(season.goalId).toBe(half.id);
+    // Weeks up to the current one are the old ones; the rest belong to the season.
+    expect(skeleton.weeks.filter((w) => w.weekStart <= "2027-01-18").every((w) => w.goal?.name === "Half")).toBe(true);
+    expect(skeleton.weeks.map((w) => w.index)).toEqual(skeleton.weeks.map((_, i) => i + 1));
+    expect(listWorkouts(plan.id, { to: "2027-01-24" }, db).map((w) => w.id)).toEqual(before);
+    expect(listWorkouts(plan.id, {}, db).some((w) => w.kind === "race" && w.title === "Mountain race")).toBe(true);
+  });
 });
+

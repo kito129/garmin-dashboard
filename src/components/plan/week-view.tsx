@@ -128,7 +128,8 @@ function SkeletonInfo({ planId, week }: { planId: number; week: SkeletonWeek }) 
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <Badge variant="secondary">
           Week {week.index} · {PHASE_LABEL[week.phase]}
-          {week.cutback ? " · easier" : ""}
+          {week.recovery ? " · recovery" : week.cutback ? " · easier" : ""}
+          {week.goal ? ` · toward ${week.goal.name}` : ""}
           {week.raceWeek ? " · race" : ""}
         </Badge>
         <span className="text-muted-foreground">

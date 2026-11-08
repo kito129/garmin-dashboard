@@ -103,6 +103,8 @@ export const planInputs = z.object({
   fixed: z.array(fixedSession).max(10), // commitments the plan works around, e.g. padel
   constraints: z.string().trim().max(400).default(""),
   preferences: planPreferences.optional(),
+  // A season: the goals of the year, in any order. Without it the plan works toward its one goal.
+  goalIds: z.array(z.number().int()).max(8).optional(),
 });
 
 export type FixedSession = z.infer<typeof fixedSession>;
