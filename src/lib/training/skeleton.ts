@@ -2,6 +2,7 @@ import { addDays, daysBetween } from "../dates";
 import { periodStart } from "../metrics/load";
 import type { Sport } from "../metrics/sport";
 import type { FitnessSnapshot } from "./fitness";
+import { type ModelId, type PlanParams, resolveParams } from "./plan-params";
 import type { PlanInputs } from "./plan-schemas";
 
 // The deterministic frame of a generated plan: phases, weekly time per sport, the long session and
@@ -53,6 +54,10 @@ export type SkeletonWeek = {
   recovery?: boolean;
   // Set in a season: the race this week works toward. A single-goal plan has none.
   goal?: WeekGoal;
+  // The training model the week was built with (plan-params.ts); absent means classic.
+  model?: ModelId;
+  // The AI coach's one sentence on the week's focus.
+  note?: string;
   targets: WeekTargets;
   gen: "pending" | "ai" | "template" | "manual";
   violations?: string[];
@@ -128,14 +133,9 @@ const PROFILES: Record<GoalKind, Profile> = {
 };
 
 export const TRAIL_CLIMB_PER_KM = 20; // m per km: from here a run goal is planned as a trail race
-const GROWTH = 1.1; // at most +10% a week
 const RAMP_FROM = 0.6; // a plan starts at least at 60% of the profile's starting volume
-const CUTBACK = 0.75;
-const CUTBACK_EVERY = 4;
 const AVAILABILITY_USE = 0.9;
 const LONG_START_MIN = 60;
-const LONG_STEP_MIN = 10;
-const LONG_SHARE_MAX = 0.4; // of the goal sport's week
 const SUPPORT_SESSION_MIN = 60;
 
 export function goalKind(goal: PlanGoal | null): { kind: GoalKind; trail: boolean } {
@@ -186,6 +186,8 @@ export function buildSkeleton({
   inputs,
   fitness,
   carry,
+  model = "classic",
+  params = resolveParams(model),
 }: {
   goal: PlanGoal | null;
   startDate: string;
@@ -193,6 +195,8 @@ export function buildSkeleton({
   inputs: PlanInputs;
   fitness: FitnessSnapshot;
   carry?: Carry;
+  model?: ModelId;
+  params?: PlanParams;
 }): PlanSkeleton {
   const { kind, trail } = goalKind(goal);
   const profile = PROFILES[kind];
@@ -243,18 +247,18 @@ export function buildSkeleton({
   plan.forEach((phase, i) => {
     const weekStart = addDays(firstWeek, i * 7);
     const raceWeek = Boolean(goal && goal.eventDate >= weekStart && goal.eventDate <= addDays(weekStart, 6));
-    const cutback = phase !== "taper" && i > 0 && (i + 1) % CUTBACK_EVERY === 0;
+    const cutback = phase !== "taper" && i > 0 && (i + 1) % params.cutbackEvery === 0;
     const taperFactor = phase === "taper" ? (profile.taper[taperIndex++] ?? 0.5) : 1;
 
     if (phase === "taper") main = peakMain * taperFactor;
-    else if (cutback) main = lastFull * CUTBACK;
+    else if (cutback) main = lastFull * params.cutback;
     else {
-      if (i > 0) main = phase === "peak" ? lastFull : Math.min(peakMin, lastFull * GROWTH);
+      if (i > 0) main = phase === "peak" ? lastFull : Math.min(peakMin, lastFull * params.growth);
       lastFull = main;
       peakMain = Math.max(peakMain, main);
-      if (!goalSport && i > 0 && phase !== "peak") supportGrowth = Math.min(2, supportGrowth * GROWTH);
+      if (!goalSport && i > 0 && phase !== "peak") supportGrowth = Math.min(2, supportGrowth * params.growth);
     }
-    const ease = phase === "taper" ? taperFactor : cutback ? CUTBACK : 1;
+    const ease = phase === "taper" ? taperFactor : cutback ? params.cutback : 1;
 
     const strengthSessions =
       inputs.strength === 0 ? 0 : phase === "base" || phase === "build" ? Math.min(2, inputs.strength) : 1;
@@ -280,15 +284,15 @@ export function buildSkeleton({
 
     // The long session grows from last full week's by at most 10 minutes, never past the goal's
     // cap or 40% of the goal sport's week. A week too small for a 30-minute long session has none.
-    const cap = main * LONG_SHARE_MAX;
+    const cap = main * params.longShareMax;
     let long: number;
     if (!goalSport || cap < 30) long = 0;
     else if (phase === "taper") long = Math.min(cap, peakLong * (raceWeek ? 0.5 : taperFactor));
-    else if (cutback) long = Math.min(cap, lastFullLong * CUTBACK);
+    else if (cutback) long = Math.min(cap, lastFullLong * params.cutback);
     else {
       const next = !lastFullLong
         ? Math.max(LONG_START_MIN, Math.min(longestRecent, longPeak))
-        : lastFullLong + LONG_STEP_MIN;
+        : lastFullLong + params.longStepMin;
       long = Math.min(next, longPeak, cap);
       lastFullLong = long;
       peakLong = Math.max(peakLong, long);
@@ -310,13 +314,17 @@ export function buildSkeleton({
           trail && goal?.elevGainM && !raceWeek
             ? Math.round(goal.elevGainM * Math.min(0.8, 0.3 + (0.5 * i) / Math.max(1, count - taperWeeks)) * ease)
             : null,
-        quality: raceWeek && kind === "marathon" ? 0 : Math.max(0, profile.quality[phase] - (cutback ? 1 : 0)),
+        quality:
+          raceWeek && kind === "marathon"
+            ? 0
+            : Math.max(0, (params.quality ?? profile.quality)[phase] - (cutback ? 1 : 0)),
         strength: { sessions: strengthSessions, min: strengthMin },
         mobility: { sessions: inputs.mobility, min: mobilityMin },
         support: supportRounded,
         fixedMin,
       },
       gen: "pending",
+      ...(model !== "classic" ? { model } : {}),
     });
   });
 

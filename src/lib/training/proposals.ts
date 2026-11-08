@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { SPORTS } from "../metrics/sport";
+import { MODELS, paramsPatch } from "./plan-params";
 import { SPEC_ZONES } from "./workout";
 
 // Changes the coach can suggest to a plan. They are stored as proposals and only change the plan
@@ -24,6 +25,8 @@ export const proposalOp = z.discriminatedUnion("op", [
     title: z.string().trim().min(1).max(80).optional(),
     intensity: z.enum(["low", "moderate", "high"]).optional(),
     work: work.nullable().optional(),
+    // Why the change: kept as the session's rationale.
+    why: z.string().trim().max(300).optional(),
   }),
   z.object({ op: z.literal("skip"), workoutId: z.coerce.number().int() }),
   z.object({
@@ -35,9 +38,21 @@ export const proposalOp = z.discriminatedUnion("op", [
     title: z.string().trim().min(1).max(80),
     intensity: z.enum(["low", "moderate", "high"]).optional(),
     work: work.optional(),
+    why: z.string().trim().max(300).optional(),
   }),
   z.object({ op: z.literal("swap"), a: z.coerce.number().int(), b: z.coerce.number().int() }),
+  // A different training model or numbers from a week on (plan-params.ts); the plan is rebuilt from then.
+  z.object({
+    op: z.literal("setParams"),
+    fromDate: DATE,
+    model: z.enum(MODELS).optional(),
+    params: paramsPatch.optional(),
+  }),
 ]);
 export const proposalChanges = z.array(proposalOp).min(1).max(10);
 
 export type ProposalOp = z.infer<typeof proposalOp>;
+
+// The planned workouts a change refers to (none for an added session or a change of model).
+export const workoutIdsOf = (c: ProposalOp): number[] =>
+  c.op === "swap" ? [c.a, c.b] : c.op === "add" || c.op === "setParams" ? [] : [c.workoutId];

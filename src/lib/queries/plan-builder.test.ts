@@ -2,8 +2,14 @@ import { describe, expect, it } from "vitest";
 import { createDb } from "../db";
 import type { PlanInputs } from "../training/plan-schemas";
 import type { PlanSkeleton } from "../training/skeleton";
-import { convertToSeason, createBuiltPlan, fillPlanFromTemplate, fillWeekFromTemplate } from "./plan-builder";
-import { createGoal, createWorkout, getPlan, listWorkouts, updateWorkout } from "./plans";
+import {
+  convertToSeason,
+  createBuiltPlan,
+  retunePlan,
+  fillPlanFromTemplate,
+  fillWeekFromTemplate,
+} from "./plan-builder";
+import { createGoal, createWorkout, getPlan, listWorkouts, updatePlan, updateWorkout } from "./plans";
 
 const inputs: PlanInputs = {
   availability: [60, 120, 60, 90, 60, 150, 180],
@@ -238,5 +244,110 @@ describe("plan builder", () => {
     const season = convertToSeason(plan.id, [half.id, trail.id], db, "2027-01-27").skeleton as PlanSkeleton;
     const first = season.weeks.find((w) => w.weekStart === "2027-02-01")!;
     expect(first.targets.goalMin).toBeGreaterThanOrEqual(lastFull.targets.goalMin);
+  });
+
+  it("saves why each generated session is there, with the numbers it was decided from", () => {
+    const db = createDb(":memory:");
+    const goal = createGoal(
+      { name: "Lake 10K", sport: "running", eventDate: "2027-03-14", distanceM: 10_000, priority: "A" },
+      db,
+    );
+    const plan = createBuiltPlan(
+      { name: "10K plan", goalId: goal.id, startDate: "2027-01-04", endDate: "2027-03-14", inputs },
+      "template",
+      db,
+    );
+    fillPlanFromTemplate(plan.id, db);
+    const long = listWorkouts(plan.id, {}, db).find((w) => w.kind === "long")!;
+    expect(long.rationale).toMatchObject({
+      by: "template",
+      metrics: { race: "Lake 10K", "weeks to race": expect.any(Number), phase: expect.any(String) },
+    });
+    expect(long.rationale!.purpose).toMatch(/Lake 10K/);
+    const padel = listWorkouts(plan.id, {}, db).find((w) => w.title === "Padel")!;
+    expect(padel.rationale!.purpose).toMatch(/fixed commitment/);
+  });
+
+  it("retunes a plan from a week on: the earlier weeks stay, the later ones follow the new model", () => {
+    const db = createDb(":memory:");
+    const goal = createGoal(
+      { name: "Half", sport: "running", eventDate: "2027-04-11", distanceM: 21_100, priority: "A" },
+      db,
+    );
+    const plan = createBuiltPlan(
+      { name: "Half", goalId: goal.id, startDate: "2027-01-04", endDate: "2027-04-11", inputs },
+      "template",
+      db,
+    );
+    fillPlanFromTemplate(plan.id, db);
+    const before = (getPlan(plan.id, db)!.skeleton as PlanSkeleton).weeks;
+    const earlyIds = listWorkouts(plan.id, { to: "2027-01-31" }, db).map((w) => w.id);
+
+    const tuned = retunePlan(plan.id, "2027-02-01", { model: "return" }, db, "2027-01-28");
+    const weeks = (tuned.skeleton as PlanSkeleton).weeks;
+    expect(weeks.map((w) => w.phase)).toEqual(before.map((w) => w.phase)); // the phases stay
+    expect(weeks.filter((w) => w.weekStart < "2027-02-01").every((w) => !w.model)).toBe(true);
+    expect(weeks.filter((w) => w.weekStart >= "2027-02-01").every((w) => w.model === "return")).toBe(true);
+    expect((tuned.inputs as PlanInputs).model).toBe("return");
+    expect(listWorkouts(plan.id, { to: "2027-01-31" }, db).map((w) => w.id)).toEqual(earlyIds);
+    // Return to running has no quality before the peak.
+    const later = listWorkouts(plan.id, { from: "2027-02-01", to: "2027-02-28" }, db);
+    expect(later.some((w) => w.spec?.work)).toBe(false);
+  });
+
+  it("never retunes the week under way: it starts next Monday at the earliest", () => {
+    const db = createDb(":memory:");
+    const goal = createGoal(
+      { name: "Half", sport: "running", eventDate: "2027-04-11", distanceM: 21_100, priority: "A" },
+      db,
+    );
+    const plan = createBuiltPlan(
+      { name: "Half", goalId: goal.id, startDate: "2027-01-04", endDate: "2027-04-11", inputs },
+      "template",
+      db,
+    );
+    fillPlanFromTemplate(plan.id, db);
+    const thisWeek = listWorkouts(plan.id, { from: "2027-02-01", to: "2027-02-07" }, db).map((w) => w.id);
+    retunePlan(plan.id, "2027-02-03", { model: "return" }, db, "2027-02-03");
+    expect(listWorkouts(plan.id, { from: "2027-02-01", to: "2027-02-07" }, db).map((w) => w.id)).toEqual(thisWeek);
+  });
+
+  it("fills a season week saved without the race's sport with the plan's sport", () => {
+    const db = createDb(":memory:");
+    const half = createGoal(
+      { name: "Half", sport: "running", eventDate: "2027-03-14", distanceM: 21_100, priority: "A" },
+      db,
+    );
+    const plan = createBuiltPlan(
+      {
+        name: "Season",
+        goalId: half.id,
+        startDate: "2027-01-04",
+        endDate: "2027-03-14",
+        inputs: { ...inputs, goalIds: [half.id] },
+      },
+      "template",
+      db,
+    );
+    const skeleton = getPlan(plan.id, db)!.skeleton as PlanSkeleton;
+    // As stored by the first version of seasons.
+    const old = {
+      ...skeleton,
+      weeks: skeleton.weeks.map((w) => ({
+        ...w,
+        goal: w.goal && {
+          goalId: w.goal.goalId,
+          name: w.goal.name,
+          eventDate: w.goal.eventDate,
+          kind: w.goal.kind,
+          trail: w.goal.trail,
+        },
+      })),
+    };
+    updatePlan(plan.id, { skeleton: old as PlanSkeleton }, db);
+    fillWeekFromTemplate(plan.id, "2027-01-18", db);
+    expect(listWorkouts(plan.id, { from: "2027-01-18", to: "2027-01-24" }, db).some((w) => w.sport === "running")).toBe(
+      true,
+    );
   });
 });

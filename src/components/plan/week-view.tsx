@@ -19,6 +19,7 @@ import { formatMinutes } from "@/lib/metrics/units";
 import type { WeekActivity, WeekWorkout } from "@/lib/queries/planning";
 import type { WorkoutState } from "@/lib/training/compliance";
 import { INTENSITIES } from "@/lib/training/estimate";
+import { MODEL_LABEL } from "@/lib/training/plan-params";
 import { PHASE_LABEL, type PlanSkeleton, type SkeletonWeek } from "@/lib/training/skeleton";
 import { describeSteps } from "@/lib/training/workout";
 import { cn } from "@/lib/utils";
@@ -59,6 +60,7 @@ function WorkoutTile({ w, onOpen }: { w: WeekWorkout; onOpen: () => void }) {
     <button
       type="button"
       onClick={onOpen}
+      title={w.rationale?.purpose}
       className={cn(
         "flex w-full flex-col gap-1 rounded-md border bg-card p-2 text-left text-xs transition-colors hover:bg-muted/50",
         w.state === "skipped" && "opacity-60",
@@ -158,6 +160,7 @@ function SkeletonInfo({ planId, week }: { planId: number; week: SkeletonWeek }) 
           Week {week.index} · {PHASE_LABEL[week.phase]}
           {week.recovery ? " · recovery" : week.cutback ? " · easier" : ""}
           {week.goal ? ` · toward ${week.goal.name}` : ""}
+          {week.model ? ` · ${MODEL_LABEL[week.model]}` : ""}
           {week.raceWeek ? " · race" : ""}
         </Badge>
         <span className="text-muted-foreground">
@@ -198,6 +201,7 @@ function SkeletonInfo({ planId, week }: { planId: number; week: SkeletonWeek }) 
           </Button>
         </span>
       </div>
+      {week.note && <p className="text-sm text-muted-foreground">{week.note}</p>}
       {week.violations?.map((v) => (
         <p key={v} className="text-xs text-destructive">
           {v}

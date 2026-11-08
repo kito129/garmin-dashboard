@@ -2,6 +2,7 @@ import { addDays, daysBetween } from "../dates";
 import { periodStart } from "../metrics/load";
 import type { Sport } from "../metrics/sport";
 import type { FitnessSnapshot } from "./fitness";
+import { modelFor, resolveParams } from "./plan-params";
 import type { PlanInputs } from "./plan-schemas";
 import { buildSkeleton, type Carry, goalKind, type PlanGoal, type PlanSkeleton, type SkeletonWeek } from "./skeleton";
 
@@ -34,6 +35,7 @@ export function buildSeason({
   inputs,
   fitness,
   carry: startCarry,
+  injured = false,
 }: {
   goals: SeasonGoal[];
   startDate: string;
@@ -42,13 +44,26 @@ export function buildSeason({
   fitness: FitnessSnapshot;
   // Where the first week starts when the season continues a plan that is already running.
   carry?: Carry;
+  // An injury not yet resolved: with the "auto" model the first race starts with the return model.
+  injured?: boolean;
 }): PlanSkeleton {
   const firstWeek = periodStart(startDate, "week");
   const races = goals
     .filter((g) => g.eventDate >= startDate && g.priority !== "C" && (!endDate || g.eventDate <= endDate))
     .sort((a, b) => a.eventDate.localeCompare(b.eventDate));
-  if (!races.length)
-    return buildSkeleton({ goal: null, startDate, endDate: endDate ?? addDays(startDate, 83), inputs, fitness });
+  if (!races.length) {
+    const model = modelFor(inputs.model, { kind: "general", trail: false }, { injured });
+    const params = resolveParams(model, inputs.params);
+    return buildSkeleton({
+      goal: null,
+      startDate,
+      endDate: endDate ?? addDays(startDate, 83),
+      inputs,
+      fitness,
+      model,
+      params,
+    });
+  }
 
   const weeks: SkeletonWeek[] = [];
   const warnings: string[] = [];
@@ -69,7 +84,18 @@ export function buildSeason({
     };
     // Racing again within a week or two of the last race leaves no room for a segment.
     const segmentStart = cursor <= goal.eventDate ? cursor : periodStart(goal.eventDate, "week");
-    const segment = buildSkeleton({ goal, startDate: segmentStart, endDate: goal.eventDate, inputs, fitness, carry });
+    const model = modelFor(inputs.model, { kind, trail }, { injured: injured && goal === races[0] });
+    const params = resolveParams(model, inputs.params);
+    const segment = buildSkeleton({
+      goal,
+      startDate: segmentStart,
+      endDate: goal.eventDate,
+      inputs,
+      fitness,
+      carry,
+      model,
+      params,
+    });
     first ??= segment;
     warnings.push(...segment.warnings.map((w) => `${goal.name}: ${w}`));
     for (const w of segment.weeks) weeks.push({ ...w, goal: weekGoal });

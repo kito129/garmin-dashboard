@@ -1,6 +1,7 @@
 import { addDays, daysBetween } from "../dates";
 import type { Sport } from "../metrics/sport";
 import type { Intensity } from "./estimate";
+import type { QualityStyle } from "./plan-params";
 import type { PlanInputs } from "./plan-schemas";
 import type { GoalKind, PlanGoal, SkeletonWeek } from "./skeleton";
 import type { DraftWorkout } from "./validate";
@@ -20,12 +21,16 @@ export type TemplateContext = {
   placed?: DraftWorkout[];
   // While recovering from an injury: the longest a run may be, in minutes.
   injuryRunCapMin?: number | null;
+  // The kind of hard session the training model asks for (plan-params.ts).
+  qualityStyle?: QualityStyle;
 };
 
 type Day = { index: number; date: string; available: number; used: number; hard: boolean; workouts: DraftWorkout[] };
 
 const round5 = (n: number) => Math.max(5, Math.round(n / 5) * 5);
 const MIN_EASY = 20;
+// Minutes a structured session keeps around its main set, to warm up and cool down.
+const WARM_COOL_MIN = 15;
 
 function quality(
   phase: SkeletonWeek["phase"],
@@ -59,6 +64,36 @@ function quality(
         work: { reps: 4, min: 2, zone: ctx.trail ? "Z4" : "T", recMin: 2 },
       },
     };
+  // The training model's kind of hard session, outside the base phase's short hills.
+  const style = ctx.qualityStyle ?? "mixed";
+  if (style === "threshold") {
+    // Sub-threshold: several controlled efforts just under the second threshold, never a race.
+    const reps = phase === "base" ? 4 : 5;
+    // Work and recoveries, plus 15 minutes to warm up and cool down.
+    const fits = round5(reps * 6 + (reps - 1) + 15);
+    return {
+      title: `Sub-threshold ${reps}×6'`,
+      spec: {
+        kind: "threshold",
+        min: Math.max(minutes, fits),
+        work: { reps, min: 6, zone: ctx.trail ? "Z3" : "T", recMin: 1 },
+      },
+    };
+  }
+  if (style === "hills") {
+    const each = phase === "base" ? 1 : 2;
+    return {
+      title: `Hills 8×${each}'`,
+      spec: { kind: "hills", min: minutes, work: { reps: 8, min: each, zone: "hills", recMin: 2 } },
+    };
+  }
+  if (style === "intervals" && phase !== "base") {
+    const reps = Math.max(4, Math.min(6, Math.floor(iMax / 3)));
+    return {
+      title: `Intervals ${reps}×3'`,
+      spec: { kind: "intervals", min: minutes, work: { reps, min: 3, zone: "I", recMin: 3 } },
+    };
+  }
   if (phase === "base")
     return {
       title: ctx.trail ? "Hills 8×1'" : "Hills 6×1'",
@@ -213,6 +248,16 @@ export function templateWeek(week: SkeletonWeek, ctx: TemplateContext): DraftWor
     for (let n = placedQuality; n < t.quality; n++) {
       const q = quality(week.phase, n, ctx, t.goalMin, week.raceWeek);
       const min = round5(Math.min(q.spec.min ?? 50, Math.max(30, left)));
+      // A session cut short keeps fewer repeats rather than losing its warm-up and cool-down.
+      const work = q.spec.work;
+      if (work?.min) {
+        const each = work.min + (work.recMin ?? 0);
+        const reps = Math.max(2, Math.min(work.reps, Math.floor((min - WARM_COOL_MIN + (work.recMin ?? 0)) / each)));
+        if (reps < work.reps) {
+          q.spec.work = { ...work, reps };
+          q.title = q.title.replace(`${work.reps}×`, `${reps}×`);
+        }
+      }
       // Away from other hard days, and not the day after a hard commitment such as padel.
       // Quality goes on the days you usually do it (the track days) when they are free and fit.
       const qualityDays = inputs.preferences?.qualityDays ?? [];

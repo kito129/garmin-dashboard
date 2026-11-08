@@ -26,6 +26,7 @@ import { formatMinutes } from "@/lib/metrics/units";
 import type { PlanningOverview } from "@/lib/queries/planning";
 import type { Plan } from "@/lib/queries/plans";
 import { buildInput } from "@/lib/training/build-schemas";
+import { MODEL_DESCRIPTION, MODEL_LABEL, MODELS } from "@/lib/training/plan-params";
 import { type FixedSession, type PlanInputs, WEEKDAYS } from "@/lib/training/plan-schemas";
 import { PHASE_LABEL, type PlanSkeleton } from "@/lib/training/skeleton";
 
@@ -426,6 +427,31 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
                 );
               })}
             </div>
+          </div>
+
+          <div className="grid gap-1.5">
+            <Label>Training model</Label>
+            <Select
+              value={inputs.model ?? "classic"}
+              onValueChange={(model) => setInputs({ model: model as PlanInputs["model"] })}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="auto">Automatic: per race, and return to running first while injured</SelectItem>
+                {MODELS.map((m) => (
+                  <SelectItem key={m} value={m}>
+                    {MODEL_LABEL[m]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              {inputs.model && inputs.model !== "auto"
+                ? MODEL_DESCRIPTION[inputs.model]
+                : "Vertical for mountain races, pyramidal for road races, classic otherwise; return to running while an injury is not resolved."}
+            </p>
           </div>
 
           <div className="grid gap-2">

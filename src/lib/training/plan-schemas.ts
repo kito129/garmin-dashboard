@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MODELS, paramsPatch } from "./plan-params";
 import { SPORTS } from "../metrics/sport";
 import { specSchema, stepsSchema } from "./workout";
 
@@ -108,6 +109,9 @@ export const planInputs = z.object({
   preferences: planPreferences.optional(),
   // A season: the goals of the year, in any order. Without it the plan works toward its one goal.
   goalIds: z.array(z.number().int()).max(8).optional(),
+  // The training model (plan-params.ts) and single values changed by hand or by the AI reviewer.
+  model: z.enum([...MODELS, "auto"]).optional(),
+  params: paramsPatch.optional(),
 });
 
 export type FixedSession = z.infer<typeof fixedSession>;
