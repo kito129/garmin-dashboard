@@ -1,9 +1,10 @@
 import { addDays } from "../dates";
 import { getDb, type Db } from "../db";
 import { type ProjectedDay, periodStart, projectLoadSeries } from "../metrics/load";
-import { type ActivityForSummary, type WeekSummary, weekSummary, type WorkoutState, workoutState } from "../training/compliance";
-import { calibrate, estimateLoad, type Intensity, intensityOf, sessionSeconds } from "../training/estimate";
-import { matchWorkouts } from "../training/match";
+import type { WorkoutState } from "../training/compliance";
+import { calibrate, estimateLoad, type Intensity, sessionSeconds } from "../training/estimate";
+import { type EvalActivity, type EvalHints, planEvaluator, type TallyWithRates, withRates } from "../training/evaluate";
+import { actualIntensity, type Execution } from "../training/execution";
 import { type PlanSummary, summarizePlan } from "../training/plan-summary";
 import type { PlanSkeleton } from "../training/skeleton";
 import type { WorkoutInput } from "../training/plan-schemas";
@@ -43,74 +44,110 @@ export type WeekActivity = {
   distanceM: number | null;
   trainingLoad: number | null;
   intensity: Intensity | null;
+  // Set when the activity counts toward another week, linked by hand to a workout there.
+  countsToward?: string;
 };
 
 export type WeekWorkout = PlannedWorkout & {
   state: WorkoutState;
   estLoad: number | null;
-  match: { activity: WeekActivity; shiftDays: number; manual: boolean } | null;
+  // Done by an activity of another sport.
+  substitute: boolean;
+  execution: Execution | null;
+  match: { activity: WeekActivity; shiftDays: number; manual: boolean; specificity: number } | null;
 };
 
 export type PlanWeek = {
   weekStart: string;
   weekEnd: string;
   days: { date: string; workouts: WeekWorkout[]; unplanned: WeekActivity[] }[];
-  summary: WeekSummary;
+  // The whole week, and only the workouts due so far.
+  summary: TallyWithRates;
+  due: TallyWithRates;
 };
 
-const toWeekActivity = (a: TrainingActivity): WeekActivity => ({
+const toWeekActivity = (a: EvalActivity, countsToward?: string): WeekActivity => ({
   id: a.id,
-  name: a.name,
-  typeKey: a.typeKey,
+  name: a.name ?? null,
+  typeKey: a.typeKey ?? "",
   sport: a.sport,
-  date: a.startLocal.slice(0, 10),
-  seconds: sessionSeconds(a),
-  distanceM: a.distanceM,
-  trainingLoad: a.trainingLoad,
-  intensity: intensityOf(a.teLabel),
+  date: a.date,
+  seconds: a.seconds,
+  distanceM: a.distanceM ?? null,
+  trainingLoad: a.trainingLoad ?? null,
+  intensity: actualIntensity(a),
+  ...(countsToward ? { countsToward } : {}),
 });
 
-// What matching and the week sums need to know about an activity.
-const toMatchActivity = (a: TrainingActivity): ActivityForSummary => ({
+// What matching, scoring and the week sums need to know about an activity.
+export const toEvalActivity = (a: TrainingActivity): EvalActivity => ({
   id: a.id,
+  name: a.name,
   date: a.startLocal.slice(0, 10),
   startUtc: a.startUtc,
   sport: a.sport,
+  typeKey: a.typeKey,
   seconds: sessionSeconds(a),
+  distanceM: a.distanceM,
+  elevGainM: a.elevGainM,
   trainingLoad: a.trainingLoad,
+  teLabel: a.teLabel,
+  zoneS: a.zoneS,
 });
+
+// What the plan's skeleton says about each week that the workouts do not.
+function planHints(plan: Plan | null): (weekStart: string) => EvalHints {
+  const skeleton = plan?.skeleton as PlanSkeleton | null;
+  const byWeek = new Map(skeleton?.weeks.map((w) => [w.weekStart, w]));
+  return (weekStart) => ({ trail: skeleton?.trail ?? false, longClimbM: byWeek.get(weekStart)?.targets.longClimbM ?? null });
+}
+
+// The whole plan and every activity, loaded and calibrated once.
+function loadEvaluator(planId: number, today: string, db: Db) {
+  const plan = getPlan(planId, db);
+  const all = trainingActivities(db);
+  const calibration = calibrate(all);
+  const workouts = listWorkouts(planId, {}, db);
+  const evaluator = planEvaluator({ workouts, activities: all.map(toEvalActivity), calibration, today, hints: planHints(plan) });
+  return { plan, workouts, evaluator, calibration, all };
+}
 
 export function planWeek(planId: number, start: string, today: string, db: Db = getDb()): PlanWeek {
   const weekStart = periodStart(start, "week");
   const weekEnd = addDays(weekStart, 6);
-  const workouts = listWorkouts(planId, { from: weekStart, to: weekEnd }, db);
-  const all = trainingActivities(db);
-  const inWeek = all.filter((a) => a.startLocal.slice(0, 10) >= weekStart && a.startLocal.slice(0, 10) <= weekEnd);
-  const activities = inWeek.map(toWeekActivity);
-  const forMatch = inWeek.map(toMatchActivity);
-  const { matches, unplanned } = matchWorkouts(workouts, forMatch, today);
-  const calibration = calibrate(all);
-  const byId = new Map(activities.map((a) => [a.id, a]));
-  const matchOf = new Map(matches.map((m) => [m.plannedId, m]));
+  const { workouts, evaluator } = loadEvaluator(planId, today, db);
+  const ev = evaluator.week(weekStart);
+  const outcomeOf = new Map(ev.outcomes.map((o) => [o.plannedId, o]));
+  const elsewhere = new Map(ev.claimedElsewhere.map((c) => [c.activityId, c.weekStart]));
+  const inWeek = workouts.filter((w) => w.date >= weekStart && w.date <= weekEnd);
 
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)).map((date) => ({
     date,
-    workouts: workouts
+    workouts: inWeek
       .filter((w) => w.date === date)
       .map((w): WeekWorkout => {
-        const m = matchOf.get(w.id);
-        const activity = m ? byId.get(m.activityId)! : null;
+        const o = outcomeOf.get(w.id)!;
+        const activity = o.match ? evaluator.activity(o.match.activityId) : undefined;
         return {
           ...w,
-          state: workoutState(w, activity?.seconds, Boolean(m), today),
-          estLoad: w.durationS ? estimateLoad(w.sport, w.intensity, w.durationS, calibration) : null,
-          match: m && activity ? { activity, shiftDays: m.shiftDays, manual: m.manual } : null,
+          state: o.state,
+          estLoad: o.estLoad,
+          substitute: o.substitute,
+          execution: o.execution,
+          match: o.match && activity ? { activity: toWeekActivity(activity), shiftDays: o.match.shiftDays, manual: o.match.manual, specificity: o.match.specificity } : null,
         };
       }),
-    unplanned: activities.filter((a) => a.date === date && unplanned.includes(a.id)),
+    // Activities of the day that matched nothing here: unplanned extras, or done for another week.
+    unplanned: [
+      ...ev.pool.filter((a) => a.date === date && ev.unplanned.includes(a.id)).map((a) => toWeekActivity(a)),
+      ...ev.claimedElsewhere.flatMap((c) => {
+        const a = evaluator.activity(c.activityId);
+        return a && a.date === date ? [toWeekActivity(a, elsewhere.get(a.id))] : [];
+      }),
+    ],
   }));
 
-  return { weekStart, weekEnd, days, summary: weekSummary(workouts, forMatch, matches, calibration) };
+  return { weekStart, weekEnd, days, summary: withRates(ev.week), due: withRates(ev.due) };
 }
 
 export type PlanProjection = { days: ProjectedDay[]; until: string; raceDay: ProjectedDay | null; lastPlanned: string | null };
@@ -135,18 +172,15 @@ export function planProjection(planId: number, today: string, db: Db = getDb()):
 // Every week of the plan summed up. Everything is loaded and calibrated once, then matched week by
 // week with the same functions as planWeek, so the two agree.
 export function planSummary(planId: number, today: string, db: Db = getDb()): PlanSummary | null {
-  const plan = getPlan(planId, db);
+  const { plan, workouts, evaluator } = loadEvaluator(planId, today, db);
   if (!plan) return null;
   const goal = plan.goalId ? getGoal(plan.goalId, db) : null;
-  const all = trainingActivities(db);
   return summarizePlan({
     startDate: plan.startDate,
     endDate: plan.endDate,
     skeleton: plan.skeleton as PlanSkeleton | null,
     raceDate: goal?.eventDate ?? null,
-    workouts: listWorkouts(planId, {}, db),
-    activities: all.map(toMatchActivity),
-    calibration: calibrate(all),
-    today,
+    workouts,
+    evaluator,
   });
 }

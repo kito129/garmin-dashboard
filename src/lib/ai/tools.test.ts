@@ -103,7 +103,7 @@ describe("coach tools", () => {
     activatePlan(plan.id, db);
     const w = createWorkout(plan.id, { date: "2026-10-30", sport: "running", kind: "intervals", title: "Intervals", durationS: 3000, intensity: "high", fixed: false, status: "planned" }, db);
     const week = await call(tools.getPlanWeek, {});
-    expect(week).toMatchObject({ plan: "Base", weekStart: "2026-10-26", workouts: [{ id: w.id, title: "Intervals", min: 50, state: "upcoming" }] });
+    expect(week).toMatchObject({ plan: "Base", weekStart: "2026-10-26", sessions: [{ id: w.id, title: "Intervals", sport: "running", plannedMin: 50, state: "upcoming" }] });
 
     expect(await call(tools.proposePlanChanges, { summary: "x", changes: [{ op: "skip", workoutId: 999 }] })).toMatchObject({ error: expect.stringMatching(/999/) });
     const proposed = await call(tools.proposePlanChanges, { summary: "Rest after poor sleep", changes: [{ op: "move", workoutId: w.id, toDate: "2026-10-31" }] });

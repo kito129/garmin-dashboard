@@ -72,10 +72,26 @@ function WorkoutTile({ w, onOpen }: { w: WeekWorkout; onOpen: () => void }) {
       {steps && <span className="text-muted-foreground line-clamp-2">{steps}</span>}
       {STATE_LABEL[w.state] && (
         <span className="flex flex-wrap items-center gap-1">
-          <Badge variant={STATE_VARIANT[w.state]}>{STATE_LABEL[w.state]}</Badge>
-          {w.match && w.match.shiftDays !== 0 && <span className="text-muted-foreground">on {format(new Date(`${w.match.activity.date}T12:00:00`), "EEE")}</span>}
+          <Badge variant={STATE_VARIANT[w.state]}>{w.substitute && w.state !== "skipped" ? "Stood in" : STATE_LABEL[w.state]}</Badge>
+          {w.execution && (
+            <span className="text-foreground font-medium tabular-nums" title="How well it was done: volume, intensity and specificity">
+              {w.execution.score}%
+            </span>
+          )}
+          {w.match && w.match.shiftDays !== 0 && (
+            <span className="text-muted-foreground">on {format(new Date(`${w.match.activity.date}T12:00:00`), Math.abs(w.match.shiftDays) > 6 ? "EEE d MMM" : "EEE")}</span>
+          )}
           {w.match && <span className="text-muted-foreground truncate">{formatMinutes(w.match.activity.seconds)}</span>}
         </span>
+      )}
+      {w.substitute && w.match && (
+        <span className="text-muted-foreground flex items-center gap-1 truncate">
+          <SportIcon sport={w.match.activity.sport} className="size-3" />
+          {w.match.activity.name ?? SPORT_LABELS[w.match.activity.sport]}
+        </span>
+      )}
+      {w.execution?.notes.find((n) => !n.startsWith("Stand-in")) && (
+        <span className="text-muted-foreground line-clamp-2">{w.execution.notes.find((n) => !n.startsWith("Stand-in"))}</span>
       )}
     </button>
   );
@@ -89,8 +105,8 @@ function UnplannedTile({ a }: { a: WeekActivity }) {
         <span className="min-w-0 flex-1 truncate font-medium">{a.name ?? SPORT_LABELS[a.sport]}</span>
       </span>
       <span className="text-muted-foreground">
-        Unplanned · {formatMinutes(a.seconds)}
-        {a.trainingLoad ? ` · load ${Math.round(a.trainingLoad)}` : ""}
+        {a.countsToward ? `Counts for the week of ${format(new Date(`${a.countsToward}T12:00:00`), "d MMM")}` : "Extra"} · {formatMinutes(a.seconds)}
+        {a.trainingLoad && !a.countsToward ? ` · +${Math.round(a.trainingLoad)} load to the plan` : ""}
       </span>
     </Link>
   );
@@ -168,6 +184,7 @@ export function WeekView({
   const today = todayLocal();
   const candidates = week ? week.days.flatMap((d) => [...d.unplanned, ...d.workouts.flatMap((w) => (w.match ? [w.match.activity] : []))]) : [];
   const s = week?.summary;
+  const d = week?.due;
 
   return (
     <div className="flex flex-col gap-4">
@@ -183,14 +200,19 @@ export function WeekView({
         </Button>
         <span className="text-sm font-medium">{rangeLabel(weekStart, addDays(weekStart, 6))}</span>
         <ExportDialog planId={planId} weekStart={weekStart} weekLabel={rangeLabel(weekStart, addDays(weekStart, 6))} />
-        {s && (
+        {s && d && (
           <span className="text-muted-foreground ml-auto flex flex-wrap gap-x-4 gap-y-1 text-sm">
             <span>
-              Planned <b className="text-foreground">{formatMinutes(s.plannedSeconds)}</b>
+              Planned <b className="text-foreground">{formatMinutes(s.plannedS)}</b>
             </span>
-            {s.compliance !== null && (
-              <span>
-                Done <b className="text-foreground">{Math.round(s.compliance * 100)}%</b>
+            {d.adherence !== null && (
+              <span title="Sessions turned up for (done, stood in for or partly done) of those due">
+                Adherence <b className="text-foreground">{Math.round(d.adherence * 100)}%</b>
+              </span>
+            )}
+            {d.execution !== null && (
+              <span title="How well the done sessions went: volume, intensity and specificity, weighted by load">
+                Execution <b className="text-foreground">{d.execution}%</b>
               </span>
             )}
             {s.keySessions.total > 0 && (
@@ -198,8 +220,9 @@ export function WeekView({
                 Key sessions <b className="text-foreground">{s.keySessions.done}/{s.keySessions.total}</b>
               </span>
             )}
-            <span>
+            <span title="Training load of everything done this week, planned or not">
               Load <b className="text-foreground">{s.actualLoad}</b> / {s.plannedLoad} planned
+              {s.extraLoad > 0 ? ` (+${s.extraLoad} extra)` : ""}
             </span>
           </span>
         )}
@@ -212,7 +235,7 @@ export function WeekView({
           {Object.entries(s.bySport).map(([sport, v]) => (
             <span key={sport} className="bg-muted/50 inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5">
               <SportIcon sport={sport as Sport} className="size-3" />
-              {formatMinutes(v.actualSeconds)} / {formatMinutes(v.plannedSeconds)}
+              {formatMinutes(v.actualS)} / {formatMinutes(v.plannedS)}
             </span>
           ))}
         </div>

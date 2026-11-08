@@ -1,14 +1,16 @@
 import { addDays } from "../dates";
 import { periodStart } from "../metrics/load";
 import type { Sport } from "../metrics/sport";
-import { type ActivityForSummary, type PlannedForSummary, type WeekSummary, weekSummary } from "./compliance";
-import { type Calibration, INTENSITIES, type Intensity } from "./estimate";
-import { matchWorkouts } from "./match";
+import { emptyTally, mergeTallies, type PlanEvaluator, type TallyWithRates, withRates } from "./evaluate";
+import type { Intensity } from "./estimate";
+import type { Split } from "./intensity";
 import type { Phase, PlanSkeleton } from "./skeleton";
 
 // The whole plan at a glance, week by week. The skeleton says what each week is for (phase,
-// cutback, target); the planned workouts say what is actually in it. Matching to real activities
-// is done per week with the same functions as the Week tab, so the numbers agree with it.
+// cutback, target); the planned workouts say what is actually in it. How each week went comes from
+// the plan evaluator (evaluate.ts), the same one the Week tab reads, so the numbers agree with it.
+
+type SummaryWorkout = { id: number; date: string; sport: Sport; kind: string; durationS: number | null; status: "planned" | "skipped"; intensity: Intensity };
 
 export type PlanSummaryInput = {
   startDate: string;
@@ -16,11 +18,8 @@ export type PlanSummaryInput = {
   skeleton: PlanSkeleton | null;
   raceDate: string | null;
   // Every workout of the plan, any status.
-  workouts: PlannedForSummary[];
-  activities: ActivityForSummary[];
-  calibration: Calibration;
-  // "YYYY-MM-DD"
-  today: string;
+  workouts: SummaryWorkout[];
+  evaluator: PlanEvaluator;
 };
 
 export type PlanWeekRow = {
@@ -39,8 +38,16 @@ export type PlanWeekRow = {
   doneS: number;
   sessions: number;
   plannedLoad: number;
-  // Planned seconds by intensity; adds up to plannedS.
-  intensityS: Record<Intensity, number>;
+  // Endurance time by intensity (strength and yoga left out): planned, and done in all activities.
+  intensityS: Split;
+  actualIntensityS: Split;
+  // Rates of the workouts due so far; null for a week still to come.
+  adherence: number | null;
+  execution: number | null;
+  // Training load of everything done in the week, and of what matched no workout.
+  actualLoad: number;
+  extraLoad: number;
+  lowShare: TallyWithRates["lowShare"];
 };
 
 export type PlanTotals = {
@@ -55,7 +62,7 @@ export type PlanTotals = {
   longPeak: { seconds: number; date: string; sport: Sport } | null;
   // Measured against the work that is due: dated before today, or already done. A session still
   // to come is not a missed one.
-  toDate: { plannedS: number; doneS: number; compliance: number | null; keySessions: WeekSummary["keySessions"] };
+  toDate: TallyWithRates;
 };
 
 export type PlanSummary = { weeks: PlanWeekRow[]; totals: PlanTotals };
@@ -64,7 +71,7 @@ const weekOf = (date: string) => periodStart(date, "week");
 
 // Every Monday from the plan's first week to its last. A workout dated outside the plan extends
 // the axis rather than being dropped, so the weeks always add up to the totals.
-function weekAxis(startDate: string, endDate: string, workouts: PlannedForSummary[]): string[] {
+function weekAxis(startDate: string, endDate: string, workouts: SummaryWorkout[]): string[] {
   const dates = [startDate, endDate, ...workouts.map((w) => w.date)].sort();
   const weeks: string[] = [];
   for (let week = weekOf(dates[0]); week <= weekOf(dates.at(-1)!); week = addDays(week, 7)) weeks.push(week);
@@ -72,35 +79,16 @@ function weekAxis(startDate: string, endDate: string, workouts: PlannedForSummar
 }
 
 export function summarizePlan(input: PlanSummaryInput): PlanSummary {
-  const { skeleton, raceDate, calibration, today } = input;
+  const { skeleton, raceDate, evaluator } = input;
   const axis = weekAxis(input.startDate, input.endDate, input.workouts);
-  const workoutsByWeek = Map.groupBy(input.workouts, (w) => weekOf(w.date));
-  const activitiesByWeek = Map.groupBy(input.activities, (a) => weekOf(a.date));
   const skeletonByWeek = new Map(skeleton?.weeks.map((w) => [w.weekStart, w]));
 
-  const toDate = { plannedS: 0, doneS: 0, keyDone: 0, keyTotal: 0 };
+  let toDate = emptyTally();
   const weeks = axis.map((weekStart, i): PlanWeekRow => {
-    const workouts = workoutsByWeek.get(weekStart) ?? [];
-    const activities = activitiesByWeek.get(weekStart) ?? [];
-    const { matches } = matchWorkouts(workouts, activities, today);
-    const summary = weekSummary(workouts, activities, matches, calibration);
-
-    const matched = new Set(matches.map((m) => m.plannedId));
-    const planned = workouts.filter((w) => w.status === "planned");
-    const intensityS = Object.fromEntries(INTENSITIES.map((k) => [k, 0])) as Record<Intensity, number>;
-    for (const w of planned) intensityS[w.intensity] += w.durationS ?? 0;
-
-    const due = weekSummary(
-      planned.filter((w) => w.date < today || matched.has(w.id)),
-      activities,
-      matches,
-      calibration,
-    );
-    toDate.plannedS += due.plannedSeconds;
-    toDate.doneS += due.doneSeconds;
-    toDate.keyDone += due.keySessions.done;
-    toDate.keyTotal += due.keySessions.total;
-
+    const ev = evaluator.week(weekStart);
+    toDate = mergeTallies(toDate, ev.due);
+    const week = withRates(ev.week);
+    const due = withRates(ev.due);
     const sk = skeletonByWeek.get(weekStart);
     return {
       weekStart,
@@ -110,11 +98,17 @@ export function summarizePlan(input: PlanSummaryInput): PlanSummary {
       // The goal's own date wins over a skeleton that may predate a change of date.
       raceWeek: raceDate ? weekOf(raceDate) === weekStart : (sk?.raceWeek ?? false),
       targetS: sk ? sk.targets.totalMin * 60 : null,
-      plannedS: summary.plannedSeconds,
-      doneS: summary.doneSeconds,
-      sessions: planned.length,
-      plannedLoad: summary.plannedLoad,
-      intensityS,
+      plannedS: week.plannedS,
+      doneS: week.doneS,
+      sessions: week.sessions,
+      plannedLoad: week.plannedLoad,
+      intensityS: week.intensityPlanned,
+      actualIntensityS: week.intensityActual,
+      adherence: due.adherence,
+      execution: due.execution,
+      actualLoad: week.actualLoad,
+      extraLoad: week.extraLoad,
+      lowShare: week.lowShare,
     };
   });
 
@@ -142,12 +136,7 @@ export function summarizePlan(input: PlanSummaryInput): PlanSummary {
       weeklyAvgS: plannedWeeks.length ? plannedS / plannedWeeks.length : 0,
       peakWeek: peak ? { weekStart: peak.weekStart, index: peak.index, seconds: peak.plannedS } : null,
       longPeak,
-      toDate: {
-        plannedS: toDate.plannedS,
-        doneS: toDate.doneS,
-        compliance: toDate.plannedS > 0 ? toDate.doneS / toDate.plannedS : null,
-        keySessions: { done: toDate.keyDone, total: toDate.keyTotal },
-      },
+      toDate: withRates(toDate),
     },
   };
 }

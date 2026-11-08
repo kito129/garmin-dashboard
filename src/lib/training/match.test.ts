@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calibrate } from "./estimate";
-import { workoutState, weekSummary } from "./compliance";
+import { workoutState } from "./compliance";
 import { type MatchActivity, type MatchPlanned, matchWorkouts } from "./match";
 
 const p = (id: number, date: string, sport: MatchPlanned["sport"], minutes: number, extra: Partial<MatchPlanned> = {}): MatchPlanned => ({
@@ -110,25 +109,12 @@ describe("stand-ins", () => {
   });
 });
 
-describe("compliance", () => {
-  it("rates each workout and the week", () => {
-    expect(workoutState({ date: "2026-10-27", status: "planned", durationS: 3600 }, 3000, true, "2026-10-29")).toBe("done");
-    expect(workoutState({ date: "2026-10-27", status: "planned", durationS: 3600 }, 2000, true, "2026-10-29")).toBe("partial");
-    expect(workoutState({ date: "2026-10-27", status: "planned", durationS: 3600 }, null, false, "2026-10-29")).toBe("missed");
-    expect(workoutState({ date: "2026-10-29", status: "planned", durationS: 3600 }, null, false, "2026-10-29")).toBe("today");
-
-    const planned = [
-      { ...p(1, "2026-10-27", "running", 60), intensity: "low" as const },
-      { ...p(2, "2026-10-29", "running", 50, { kind: "intervals" }), intensity: "high" as const },
-    ];
-    const acts = [{ ...a(10, "2026-10-27", "running", 75), trainingLoad: 120 }, { ...a(11, "2026-10-30", "racket", 90), trainingLoad: 45 }];
-    const { matches } = matchWorkouts(planned, acts, "2026-11-02");
-    const summary = weekSummary(planned, acts, matches, calibrate([]));
-    expect(summary.plannedSeconds).toBe(110 * 60);
-    expect(summary.doneSeconds).toBe(60 * 60); // capped at the planned hour
-    expect(summary.compliance).toBeCloseTo(60 / 110, 5);
-    expect(summary.keySessions).toEqual({ done: 0, total: 1 });
-    expect(summary.actualLoad).toBe(165);
-    expect(summary.bySport.racket).toEqual({ plannedSeconds: 0, actualSeconds: 5400 });
+describe("workoutState", () => {
+  it("rates a workout by how much of it was done", () => {
+    expect(workoutState({ date: "2026-10-27", status: "planned" }, 3000 / 3600, true, "2026-10-29")).toBe("done");
+    expect(workoutState({ date: "2026-10-27", status: "planned" }, 2000 / 3600, true, "2026-10-29")).toBe("partial");
+    expect(workoutState({ date: "2026-10-27", status: "planned" }, 1.6, true, "2026-10-29")).toBe("longer");
+    expect(workoutState({ date: "2026-10-27", status: "planned" }, null, false, "2026-10-29")).toBe("missed");
+    expect(workoutState({ date: "2026-10-29", status: "planned" }, null, false, "2026-10-29")).toBe("today");
   });
 });

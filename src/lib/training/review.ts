@@ -32,25 +32,50 @@ export function readinessFlags(week: PlanWeek, health: HealthDay[], tsb: number 
   return flags;
 }
 
-// The week in a compact form for the model.
+const pctOf = (x: number | null) => (x === null ? null : Math.round(x * 100));
+const minOf = (s: number | null | undefined) => (s ? Math.round(s / 60) : undefined);
+
+// The week in a compact form for the model, with units in every name. The weekly review and the
+// chat's getPlanWeek tool both use it, so they never disagree.
 export function weekForReview(week: PlanWeek) {
+  const s = week.due;
   return {
     weekStart: week.weekStart,
     sessions: week.days.flatMap((d) =>
       d.workouts.map((w) => ({
+        id: w.id,
         date: w.date,
         title: w.title,
+        sport: w.sport,
         kind: w.kind,
-        plannedMin: w.durationS ? Math.round(w.durationS / 60) : undefined,
+        plannedMin: minOf(w.durationS),
         plannedIntensity: w.intensity,
+        fixed: w.fixed || undefined,
         state: w.state,
-        actualMin: w.match?.activity.seconds ? Math.round(w.match.activity.seconds / 60) : undefined,
+        doneAs: w.match ? `${w.match.activity.name ?? w.match.activity.typeKey} on ${w.match.activity.date}` : undefined,
+        standIn: w.substitute ? `${w.match?.activity.sport} for a planned ${w.sport} ${w.kind}` : undefined,
+        actualMin: minOf(w.match?.activity.seconds),
         actualIntensity: w.match?.activity.intensity ?? undefined,
+        executionPct: w.execution?.score,
+        executionNotes: w.execution?.notes.length ? w.execution.notes.slice(0, 2) : undefined,
       })),
     ),
-    unplanned: week.days.flatMap((d) => d.unplanned.map((a) => ({ date: a.date, what: a.name ?? a.typeKey, min: a.seconds ? Math.round(a.seconds / 60) : undefined, load: a.trainingLoad ? Math.round(a.trainingLoad) : undefined }))),
-    compliancePct: week.summary.compliance !== null ? Math.round(week.summary.compliance * 100) : null,
-    keySessions: `${week.summary.keySessions.done}/${week.summary.keySessions.total}`,
-    load: { planned: week.summary.plannedLoad, actual: week.summary.actualLoad },
+    unplanned: week.days.flatMap((d) =>
+      d.unplanned.map((a) => ({
+        date: a.date,
+        sport: a.sport,
+        what: a.name ?? a.typeKey,
+        min: minOf(a.seconds),
+        load: a.trainingLoad ? Math.round(a.trainingLoad) : undefined,
+        countsTowardWeekOf: a.countsToward,
+      })),
+    ),
+    adherencePct: pctOf(s.adherence),
+    executionPct: s.execution,
+    volumePct: pctOf(s.volume),
+    loadCompletionPct: pctOf(s.loadCompletion),
+    keySessions: `${s.keySessions.done}/${s.keySessions.total}`,
+    trainingLoad: { planned: s.plannedLoad, actual: s.actualLoad, extraFromUnplanned: s.extraLoad },
+    actualIntensityMin: { low: Math.round(s.intensityActual.low / 60), moderate: Math.round(s.intensityActual.moderate / 60), high: Math.round(s.intensityActual.high / 60) },
   };
 }

@@ -84,9 +84,10 @@ describe("planSummary", () => {
 
     for (const row of summary.weeks) {
       const week = planWeek(plan.id, row.weekStart, today, db).summary;
-      expect(row.plannedS).toBe(week.plannedSeconds);
-      expect(row.doneS).toBe(week.doneSeconds);
+      expect(row.plannedS).toBe(week.plannedS);
+      expect(row.doneS).toBe(week.doneS);
       expect(row.plannedLoad).toBe(week.plannedLoad);
+      expect(row.actualLoad).toBe(week.actualLoad);
     }
     expect(summary.weeks[0].plannedS).toBeGreaterThan(0);
     expect(summary.weeks[0].doneS).toBeGreaterThan(0);
@@ -98,7 +99,7 @@ describe("planSummary", () => {
     expect(totals.plannedS).toBe(weeks.reduce((sum, w) => sum + w.plannedS, 0));
     expect(totals.sessions).toBe(6); // the skipped workout is not one
     expect(totals.longPeak).toEqual({ seconds: 5400, date: "2026-11-01", sport: "running" });
-    expect(totals.toDate.compliance).not.toBeNull();
+    expect(totals.toDate.volume).not.toBeNull();
   });
 
   it("has no phases for a plan without a skeleton", () => {

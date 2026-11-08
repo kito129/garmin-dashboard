@@ -93,15 +93,15 @@ export function PlanWeekWidget() {
   if (loading) return <Skeleton className="h-full min-h-24 w-full" />;
   if (!plan) return <NoPlan />;
   if (!current) return null;
-  const s = current.summary;
+  const s = current.due;
   const today = todayLocal();
   return (
     <div className="flex flex-col gap-3 text-sm">
       <div className="grid grid-cols-3 gap-3">
         <div>
-          <div className="text-muted-foreground text-xs">Done</div>
-          <div className="text-lg font-semibold">{s.compliance === null ? "–" : `${Math.round(s.compliance * 100)}%`}</div>
-          <div className="text-muted-foreground text-xs">of {formatMinutes(s.plannedSeconds)} planned</div>
+          <div className="text-muted-foreground text-xs">Adherence</div>
+          <div className="text-lg font-semibold">{s.adherence === null ? "–" : `${Math.round(s.adherence * 100)}%`}</div>
+          <div className="text-muted-foreground text-xs">{s.execution === null ? `of ${formatMinutes(s.plannedS)} planned` : `executed ${s.execution}%`}</div>
         </div>
         <div>
           <div className="text-muted-foreground text-xs">Key sessions</div>
@@ -111,8 +111,8 @@ export function PlanWeekWidget() {
         </div>
         <div>
           <div className="text-muted-foreground text-xs">Load</div>
-          <div className="text-lg font-semibold">{s.actualLoad}</div>
-          <div className="text-muted-foreground text-xs">of {s.plannedLoad} planned</div>
+          <div className="text-lg font-semibold">{current.summary.actualLoad}</div>
+          <div className="text-muted-foreground text-xs">of {current.summary.plannedLoad} planned</div>
         </div>
       </div>
       <div className="grid grid-cols-7 gap-1 text-center">

@@ -5,6 +5,12 @@ import type { Sport } from "../metrics/sport";
 
 const { raw: _raw, syncedAt: _synced, fitError: _fitError, ...columns } = getTableColumns(activities);
 
+function parseZones(json: string | null): number[] | null {
+  if (!json) return null;
+  const zones = (JSON.parse(json) as (number | null)[]).map((s) => (typeof s === "number" ? s : 0));
+  return zones.some((s) => s > 0) ? zones : null;
+}
+
 // Every activity with the summary fields the training calculations need (no raw JSON, no streams).
 export function trainingActivities(db: Db = getDb()) {
   return db
@@ -16,11 +22,15 @@ export function trainingActivities(db: Db = getDb()) {
       best10k: sql<number | null>`json_extract(${activities.raw}, '$.fastestSplit_10000')`,
       bestHalf: sql<number | null>`json_extract(${activities.raw}, '$.fastestSplit_21098')`,
       bestMarathon: sql<number | null>`json_extract(${activities.raw}, '$.fastestSplit_42195')`,
+      // Seconds in heart-rate zones 1-5, as Garmin summarises them (also for GPX imports, unlike FIT).
+      zonesJson: sql<string | null>`json_array(${sql.raw(
+        [1, 2, 3, 4, 5].map((z) => `json_extract(raw, '$.hrTimeInZone_${z}')`).join(", "),
+      )})`,
     })
     .from(activities)
     .orderBy(desc(activities.startUtc))
     .all()
-    .map((row) => ({ ...row, sport: row.sport as Sport }));
+    .map(({ zonesJson, ...row }) => ({ ...row, sport: row.sport as Sport, zoneS: parseZones(zonesJson) }));
 }
 
 export type TrainingActivity = ReturnType<typeof trainingActivities>[number];
