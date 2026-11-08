@@ -82,7 +82,9 @@ Branch `chore/refactor-t0-split-views`. On `main`, these three files changed aft
 
 ---
 
-## T1. Keep HTTP out of `lib`, one config module
+## T1. Keep HTTP out of `lib`, one config module (done)
+
+**Status: done 2026-11-08.** Commits `4b36152` (env), `787569d` (queries), `f6c38da` (CLI sync lease), `5ea012b` (AI streams), `6acb95d` (HTTP helpers), `0125345` (`.catch` on the background sync, from the final review). 568 tests; `npm run build` passes. On the prod copy, 7 API routes and 4 pages answered 200, and `/api/activities/abc/note` gave a 404 JSON. Not checked: a real `npm run sync` (it would ask Garmin for a token) and `/api/status` (it calls Garmin). Carried into T2: in `ai/chat.ts`, a throw between `beginRun` and `.finally(endRun)` leaves the thread busy until a restart. The fix is a try/catch around that section that calls `endRun` and rethrows.
 
 Branch `chore/refactor-t1-lib-boundary`, cut from `chore/refactor-t0-split-views` because T0 is not merged yet. Merge T0 first, or rebase T1 onto `main` after T0 lands. Afterwards, nothing in `src/lib` builds a `Response` or reads `process.env` outside `env.ts`. Every DB access outside the sync pipeline goes through `queries/*`.
 
@@ -99,16 +101,16 @@ Branch `chore/refactor-t1-lib-boundary`, cut from `chore/refactor-t0-split-views
 
 `getEnv()` parses `process.env` on every call and is not a module constant. Tests stub env after import (`app/api/backup/route.test.ts:11`), and a constant would ignore those stubs. Use one `z.object` with `.catch()` fallbacks. Do not use t3-env: all these variables are server-only, so zod is enough. `instrumentation.ts` keeps reading `NEXT_RUNTIME`/`NEXT_PHASE` (framework variables), and `brand.tsx` keeps `NEXT_PUBLIC_APP_VERSION`.
 
-- [ ] **Step 1: Write the failing tests** in `env.test.ts`, using `vi.stubEnv`:
+- [x] **Step 1: Write the failing tests** in `env.test.ts`, using `vi.stubEnv`:
   - `"prefers GARMIN_API_KEY and falls back to API_KEY"`: with only `API_KEY=k`, `garminApiKey === "k"`.
   - `"defaults DATA_DIR to data and SYNC_INTERVAL_MINUTES to 30"`.
   - `"keeps SYNC_INTERVAL_MINUTES=0 so the scheduler can turn off"`: `syncIntervalMinutes === 0`.
   - `"falls back to 30 for a non-numeric SYNC_INTERVAL_MINUTES"`: `"abc"` gives 30. This is a deliberate behaviour change: today NaN disables the scheduler. Mention it in the commit message.
   - `"drops AI_NUM_CTX below 2048"`: `"1024"` gives `undefined`, and `"8192"` gives 8192.
-- [ ] **Step 2:** Run `npx vitest run src/lib/env.test.ts`. Expected: FAIL, module not found.
-- [ ] **Step 3:** Implement `getEnv()`, then replace every `process.env` read listed above with it. `ai/config.ts` keeps its `DEFAULT_NUM_CTX` fallback when `aiNumCtx` is undefined.
-- [ ] **Step 4:** Run `npm run check`. Expected: exit 0, and the existing `auth`, `backup` and `ai/config` tests still pass.
-- [ ] **Step 5:** Commit with the message "Read configuration from one validated env module".
+- [x] **Step 2:** Run `npx vitest run src/lib/env.test.ts`. Expected: FAIL, module not found.
+- [x] **Step 3:** Implement `getEnv()`, then replace every `process.env` read listed above with it. `ai/config.ts` keeps its `DEFAULT_NUM_CTX` fallback when `aiNumCtx` is undefined.
+- [x] **Step 4:** Run `npm run check`. Expected: exit 0, and the existing `auth`, `backup` and `ai/config` tests still pass.
+- [x] **Step 5:** Commit with the message "Read configuration from one validated env module".
 
 ### Task 1.2: Move stray DB access into `queries/*`
 
@@ -123,13 +125,13 @@ Branch `chore/refactor-t1-lib-boundary`, cut from `chore/refactor-t0-split-views
 
 `sync/activities.ts`, `sync/fit.ts` and `sync/health.ts` keep their own writes. They form the ingestion pipeline and will move to the backend as a whole. Change the `CLAUDE.md` Data access line to "all DB reads and writes live in `src/lib/queries/*`, except the ingestion writes in `src/lib/sync/*`".
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `sync-state.test.ts`: `"setState overwrites and getState reads back"`, on `createDb(":memory:")`.
   - In `queries/health.test.ts`: `"healthCoverage counts days per kind with the first and last date"`. Insert two `sleep` rows (2026-01-01, 2026-01-03) and one `hrv` row (2026-01-02). Expect `[{ kind: "hrv", days: 1, from: "2026-01-02", to: "2026-01-02" }, { kind: "sleep", days: 2, from: "2026-01-01", to: "2026-01-03" }]`, sorted by kind in the assertion.
-- [ ] **Step 2:** Run `npx vitest run src/lib/queries`. Expected: FAIL.
-- [ ] **Step 3:** Move the code, update the importers, and make `status/route.ts` call `healthCoverage()`.
-- [ ] **Step 4:** Run `npm run check`. Expected: exit 0. Then `grep -rln 'from "drizzle-orm"\|db/schema' src/app` should give no output (today it lists `src/app/api/status/route.ts`).
-- [ ] **Step 5:** Commit with the message "Move sync state and stray queries into queries/".
+- [x] **Step 2:** Run `npx vitest run src/lib/queries`. Expected: FAIL.
+- [x] **Step 3:** Move the code, update the importers, and make `status/route.ts` call `healthCoverage()`.
+- [x] **Step 4:** Run `npm run check`. Expected: exit 0. Then `grep -rln 'from "drizzle-orm"\|db/schema' src/app` should give no output (today it lists `src/app/api/status/route.ts`).
+- [x] **Step 5:** Commit with the message "Move sync state and stray queries into queries/".
 
 ### Task 1.3: The CLI sync takes the sync lease
 
@@ -148,14 +150,14 @@ Branch `chore/refactor-t1-lib-boundary`, cut from `chore/refactor-t0-split-views
 
   Automatic AI feedback therefore runs only for server syncs, and the CLI exits when its sync is done.
 
-- [ ] **Step 1: Write the failing tests** in `run.test.ts`:
+- [x] **Step 1: Write the failing tests** in `run.test.ts`:
   - `"syncNow returns null while another owner holds the sync lock"`: `acquireLease(db, "sync_lock", "other", {}, 60_000)`, then `expect(await syncNow({}, db)).toBeNull()`. The mocked `syncActivities` is not called.
   - `"syncNow writes last_sync and releases the lock"`: afterwards, `getSyncStatus(db).last` is not null and `running` is false.
   - `"syncNow with reparse marks every FIT pending before the FIT step"`.
-- [ ] **Step 2:** Run `npx vitest run src/lib/sync/run.test.ts`. Expected: FAIL, `syncNow` is not exported.
-- [ ] **Step 3:** Implement `syncNow`, move `run()`'s body into it, and rewrite `scripts/sync.ts` to call `syncNow` and print the report. On `null`, print "The server is syncing right now; try again when it has finished." and exit 1.
-- [ ] **Step 4:** Run `npm run check`. Expected: exit 0. Then, with the server down, run `npm run sync -- --fit-limit=1` against a copy of the data (`DATA_DIR=<scratch copy>`). Expected: a normal report.
-- [ ] **Step 5:** Commit with the message "Make the CLI sync take the sync lease".
+- [x] **Step 2:** Run `npx vitest run src/lib/sync/run.test.ts`. Expected: FAIL, `syncNow` is not exported.
+- [x] **Step 3:** Implement `syncNow`, move `run()`'s body into it, and rewrite `scripts/sync.ts` to call `syncNow` and print the report. On `null`, print "The server is syncing right now; try again when it has finished." and exit 1.
+- [x] **Step 4:** Run `npm run check`. Expected: exit 0. Then, with the server down, run `npm run sync -- --fit-limit=1` against a copy of the data (`DATA_DIR=<scratch copy>`). Expected: a normal report.
+- [x] **Step 5:** Commit with the message "Make the CLI sync take the sync lease".
 
 ### Task 1.4: AI streams return streams, not `Response`s
 
@@ -167,13 +169,13 @@ Branch `chore/refactor-t1-lib-boundary`, cut from `chore/refactor-t0-split-views
 
 - Produces: `streamCoachReply(...): Promise<ReadableStream<UIMessageChunk>>` and `streamActivityFeedback(...): ReadableStream<UIMessageChunk>`, with the same arguments as today. When a run for the same key is in progress, they throw `new AiUnavailableError(<today's message>, "busy")` (the class already exists in `ai/errors.ts:14`). The routes wrap the result with `createUIMessageStreamResponse({ stream })` and send any throw through `aiErrorResponse`, which already maps `busy` to 409.
 
-- [ ] **Step 1: Update the tests first.** Existing tests that read `res` read `createUIMessageStreamResponse({ stream: await streamCoachReply(...) })` instead. Add:
+- [x] **Step 1: Update the tests first.** Existing tests that read `res` read `createUIMessageStreamResponse({ stream: await streamCoachReply(...) })` instead. Add:
   - `"streamCoachReply throws a busy AiUnavailableError while the thread is answering"`: `await expect(second).rejects.toMatchObject({ code: "busy" })`.
   - The same for `streamActivityFeedback` with `toThrow`, replacing the current 409-status assertion at `feedback.test.ts:141-142`.
-- [ ] **Step 2:** Run `npx vitest run src/lib/ai`. Expected: FAIL.
-- [ ] **Step 3:** Implement the change and update both routes. Make sure the insight route's call sits inside a `try` that returns `aiErrorResponse(e, cfg.model)`.
-- [ ] **Step 4:** Run `npm run check`. Expected: exit 0. Also run `grep -rn "Response.json\|new Response\|createUIMessageStreamResponse" src/lib | grep -v "\.test\.ts"`. It should match only `src/lib/http.ts` and `src/lib/ai/errors.ts:85`, which Task 1.5 moves. Before this task it also matches `ai/chat.ts:4,53,100` and `ai/feedback.ts:1,48,78`.
-- [ ] **Step 5:** Commit with the message "Return UI message streams from the AI modules and let routes build the response".
+- [x] **Step 2:** Run `npx vitest run src/lib/ai`. Expected: FAIL.
+- [x] **Step 3:** Implement the change and update both routes. Make sure the insight route's call sits inside a `try` that returns `aiErrorResponse(e, cfg.model)`.
+- [x] **Step 4:** Run `npm run check`. Expected: exit 0. Also run `grep -rn "Response.json\|new Response\|createUIMessageStreamResponse" src/lib | grep -v "\.test\.ts"`. It should match only `src/lib/http.ts` and `src/lib/ai/errors.ts:85`, which Task 1.5 moves. Before this task it also matches `ai/chat.ts:4,53,100` and `ai/feedback.ts:1,48,78`.
+- [x] **Step 5:** Commit with the message "Return UI message streams from the AI modules and let routes build the response".
 
 ### Task 1.5: HTTP helpers live with the routes
 
@@ -184,14 +186,14 @@ Branch `chore/refactor-t1-lib-boundary`, cut from `chore/refactor-t0-split-views
 
 The `_lib` folder is private: Next skips `_`-prefixed folders when building routes. `DATE_RE` moves to `src/lib/dates.ts`, because `plan-schemas.ts:8` and `settings-schema.ts:16` also define it. Those two then import it, which leaves one copy.
 
-- [ ] **Step 1: Write the failing tests** in `http.test.ts`:
+- [x] **Step 1: Write the failing tests** in `http.test.ts`:
   - `"routeId returns 0 for a non-numeric id"`: `await routeId({ params: Promise.resolve({ id: "abc" }) })` returns 0.
   - `"readBody returns a 400 with the first issue path"`: the body `{}` against `z.object({ name: z.string() })` gives status 400 and an `error` starting with `name:`.
   - `"aiErrorResponse maps busy to 409 with code"`.
-- [ ] **Step 2:** Run `npx vitest run src/app/api/_lib`. Expected: FAIL, module not found.
-- [ ] **Step 3:** Move the files and update the imports. Delete `src/lib/http.ts`.
-- [ ] **Step 4:** Run `npm run check`. Expected: exit 0. Then `grep -rn "Response.json\|new Response\|createUIMessageStreamResponse" src/lib | grep -v "\.test\.ts"` should give no output.
-- [ ] **Step 5:** Commit with the message "Move the HTTP helpers next to the route handlers". Open the T1 PR when asked, titled `refactor: keep HTTP out of lib and read config from one module`.
+- [x] **Step 2:** Run `npx vitest run src/app/api/_lib`. Expected: FAIL, module not found.
+- [x] **Step 3:** Move the files and update the imports. Delete `src/lib/http.ts`.
+- [x] **Step 4:** Run `npm run check`. Expected: exit 0. Then `grep -rn "Response.json\|new Response\|createUIMessageStreamResponse" src/lib | grep -v "\.test\.ts"` should give no output.
+- [x] **Step 5:** Commit with the message "Move the HTTP helpers next to the route handlers". Open the T1 PR when asked, titled `refactor: keep HTTP out of lib and read config from one module`.
 
 ---
 
