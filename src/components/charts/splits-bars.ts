@@ -48,15 +48,21 @@ const PICK: Record<Exclude<SplitBarMetric, "pace">, (s: Split) => number | null>
   cadence: (s) => s.avgCadence,
 };
 
-// Null when the sport has no such metric (no cadence for racket sports, no pace for swimming).
+// A swim is cut into laps (an interval between two rests), not into fixed distances.
+const unitOf = (sport: Sport) => (sport === "swimming" ? "lap" : "split");
+
+// The swim has no pace stream panel (the Data chart is time based), so its bars bring their own name and color.
+const SWIM_PACE = { label: "Pace", color: (p: ChartPalette) => p.metric.speed };
+
+// Null when the sport has no such metric (no cadence for racket sports).
 export function splitBarSpec(metric: SplitBarMetric, sport: Sport): SplitBarSpec | null {
   const panels = metricsFor(sport);
   if (metric === "pace") {
-    const panel = panels.find((m) => m.key === "pace" || m.key === "speed");
+    const panel = sport === "swimming" ? SWIM_PACE : panels.find((m) => m.key === "pace" || m.key === "speed");
     if (!panel) return null;
     return {
       name: panel.label,
-      caption: `Average ${panel.label.toLowerCase()} per split · longer bar is faster`,
+      caption: `Average ${panel.label.toLowerCase()} per ${unitOf(sport)} · longer bar is faster`,
       color: panel.color,
       // Bar length is speed (km/h), so a longer bar is a faster split; the label shows pace for foot sports.
       value: (s) => (s.avgSpeedMps === null ? null : s.avgSpeedMps * 3.6),
@@ -72,7 +78,7 @@ export function splitBarSpec(metric: SplitBarMetric, sport: Sport): SplitBarSpec
   const pick = PICK[metric];
   return {
     name: panel.label,
-    caption: `Average ${panel.label.toLowerCase()} per split`,
+    caption: `Average ${panel.label.toLowerCase()} per ${unitOf(sport)}`,
     color: panel.color,
     value: pick,
     label: (s) => {
@@ -93,10 +99,13 @@ const BAR_METRICS: SplitBarMetric[] = ["pace", "hr", "power", "cadence"];
 
 // Every figure the split has, so the tooltip answers whichever tab is open.
 function splitTooltip(split: Split, splits: Split[], sport: Sport, palette: ChartPalette) {
+  const swim = sport === "swimming";
   const formatX = formatXFor("distance");
   const averageMps = averageSpeedMps(splits);
-  const pace = paceSeconds(split.avgSpeedMps);
-  const delta = pace !== null && averageMps && sport !== "cycling" ? Math.round(pace - paceSeconds(averageMps)!) : null;
+  // Pace is per 100 m in the pool, per km on foot.
+  const per = swim ? 100 : 1000;
+  const pace = paceSeconds(split.avgSpeedMps, per);
+  const delta = pace !== null && averageMps && sport !== "cycling" ? Math.round(pace - paceSeconds(averageMps, per)!) : null;
   const rows = BAR_METRICS.map((m) => {
     const spec = splitBarSpec(m, sport);
     return !spec || spec.value(split) === null ? "" : tooltipRow(spec.color(palette), spec.name, spec.label(split), palette);
@@ -109,8 +118,10 @@ function splitTooltip(split: Split, splits: Split[], sport: Sport, palette: Char
     delta !== null && delta !== 0
       ? `<div style="color:${palette.muted}">${delta > 0 ? "+" : "−"}${Math.abs(delta)}s vs average</div>`
       : "";
-  const range = `${formatX(split.startM / 1000)} – ${formatX(split.endM / 1000)}`;
-  return `<div style="min-width:170px"><div style="color:${palette.muted};margin-bottom:4px">Split ${split.index}${
+  const range = swim
+    ? `${Math.round(split.startM)} – ${Math.round(split.endM)} m`
+    : `${formatX(split.startM / 1000)} – ${formatX(split.endM / 1000)}`;
+  return `<div style="min-width:170px"><div style="color:${palette.muted};margin-bottom:4px">${swim ? "Lap" : "Split"} ${split.index}${
     split.partial ? ` · ${formatDistance(split.distanceM)}` : ""
   } · ${range}</div>${rows}${elevation}${note}</div>`;
 }
