@@ -4,6 +4,7 @@ import { addDays } from "@/lib/dates";
 import { periodStart } from "@/lib/metrics/load";
 import { formatHours } from "@/lib/metrics/units";
 import { INTENSITIES, INTENSITY_LABEL } from "@/lib/training/estimate";
+import { splitTotal } from "@/lib/training/intensity";
 import { type PlanSummary, type PlanWeekRow, phaseBands, weekIndexAt } from "@/lib/training/plan-summary";
 import { PHASE_LABEL, type Phase } from "@/lib/training/skeleton";
 import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
@@ -12,6 +13,7 @@ import { tooltipRow } from "./stream-panels";
 type Input = { summary: PlanSummary; palette: ChartPalette; today: string; raceName?: string };
 
 const hours = (seconds: number) => seconds / 3600;
+const pct = (x: number | null) => (x === null ? "–" : `${Math.round(x * 100)}%`);
 const day = (date: string) => format(new Date(`${date}T12:00:00`), "d MMM");
 
 // A phase's color, or a neutral blue when the plan has none (written by hand).
@@ -90,6 +92,12 @@ function chrome({ summary, palette }: Input, rows: (week: PlanWeekRow) => string
   };
 }
 
+// The shared chrome for a view that brings its own y axes.
+function chromeWithoutY(input: Input, rows: (week: PlanWeekRow) => string) {
+  const { yAxis: _yAxis, ...rest } = chrome(input, rows);
+  return rest;
+}
+
 function weekTitle(week: PlanWeekRow, palette: ChartPalette) {
   const tags = [week.phase ? PHASE_LABEL[week.phase] : null, week.cutback ? "easier week" : null, week.raceWeek ? "race week" : null].filter(Boolean);
   return `<div style="color:${palette.muted};margin-bottom:4px">Week ${week.index}${tags.length ? ` · ${tags.join(" · ")}` : ""}<br/>${day(week.weekStart)} – ${day(addDays(week.weekStart, 6))}</div>`;
@@ -102,13 +110,20 @@ export function planVolumeOption(input: Input): EChartsOption {
   const { weeks } = summary;
   const thisWeek = periodStart(today, "week");
   const hasTargets = weeks.some((w) => w.targetS !== null);
+  const base = chrome(input, () => "");
+  const hasExecution = weeks.some((w) => w.weekStart <= thisWeek && w.execution !== null);
 
   return {
-    ...chrome(input, (week) => {
+    // A hidden 0-100 axis for the execution line.
+    yAxis: [base.yAxis, { type: "value", min: 0, max: 100, show: false }],
+    ...chromeWithoutY(input, (week) => {
       const rows = [
         tooltipRow(phaseColor(week.phase, palette), "Planned", formatHours(week.plannedS), palette),
         week.targetS === null ? "" : tooltipRow(palette.text, "Target", formatHours(week.targetS), palette),
         week.weekStart <= thisWeek ? tooltipRow(palette.textSecondary, "Done", formatHours(week.doneS), palette) : "",
+        week.weekStart <= thisWeek && week.adherence !== null ? tooltipRow(palette.textSecondary, "Adherence", pct(week.adherence), palette) : "",
+        week.weekStart <= thisWeek && week.execution !== null ? tooltipRow(palette.series[1], "Execution", `${week.execution}%`, palette) : "",
+        week.weekStart <= thisWeek && week.actualLoad > 0 ? tooltipRow(palette.textSecondary, "Load", `${week.actualLoad} of ${week.plannedLoad}${week.extraLoad ? ` (+${week.extraLoad} extra)` : ""}`, palette) : "",
       ].join("");
       return week.sessions === 0 ? `${rows}<div style="color:${palette.muted}">Nothing planned yet</div>` : rows;
     }),
@@ -143,6 +158,22 @@ export function planVolumeOption(input: Input): EChartsOption {
         itemStyle: { color: palette.text, opacity: 0.75, borderRadius: [2, 2, 0, 0] },
         emphasis: { disabled: true },
       },
+      ...(hasExecution
+        ? [
+            {
+              type: "line",
+              name: "Execution",
+              yAxisIndex: 1,
+              z: 5,
+              data: weeks.map((w) => (w.weekStart <= thisWeek ? w.execution : null)),
+              connectNulls: false,
+              symbolSize: 5,
+              lineStyle: { width: 1.5, color: palette.series[1] },
+              itemStyle: { color: palette.series[1] },
+              emphasis: { disabled: true },
+            },
+          ]
+        : []),
       ...(hasTargets
         ? [
             {
@@ -162,32 +193,54 @@ export function planVolumeOption(input: Input): EChartsOption {
   };
 }
 
-// Planned hours per week at each intensity, stacked, the hardest on top.
+// Hours per week at each intensity, the hardest on top: planned as a wide light stack and, up to
+// this week, what was done (every activity, planned or not, from heart-rate zones) as a narrow
+// solid stack inside it. Strength and yoga are left out of both.
 export function planIntensityOption(input: Input): EChartsOption {
-  const { summary, palette } = input;
+  const { summary, palette, today } = input;
   const { weeks } = summary;
+  const thisWeek = periodStart(today, "week");
+  const past = (w: PlanWeekRow) => w.weekStart <= thisWeek;
+  const share = (part: number, total: number) => (total > 0 ? ` · ${Math.round((part / total) * 100)}%` : "");
 
   return {
-    ...chrome(input, (week) =>
-      [...INTENSITIES]
-        .reverse()
-        .map((k) => {
-          const share = week.plannedS ? ` · ${Math.round((week.intensityS[k] / week.plannedS) * 100)}%` : "";
-          return tooltipRow(palette.intensity[k], INTENSITY_LABEL[k], `${formatHours(week.intensityS[k])}${share}`, palette);
-        })
-        .join(""),
-    ),
-    series: INTENSITIES.map((k, i) => ({
-      type: "bar",
-      name: INTENSITY_LABEL[k],
-      stack: "intensity",
-      barWidth: "70%",
-      // Zero, not null: a week with nothing in it still answers the tooltip.
-      data: weeks.map((w) => hours(w.intensityS[k])),
-      itemStyle: { color: palette.intensity[k], borderColor: palette.surface, borderWidth: 1 },
-      emphasis: { disabled: true },
-      // Both views draw the phase bands and today/race lines from their first series.
-      ...(i === 0 ? annotations(input) : {}),
-    })),
+    ...chrome(input, (week) => {
+      const plannedTotal = splitTotal(week.intensityS);
+      const doneTotal = splitTotal(week.actualIntensityS);
+      const rows = [...INTENSITIES].reverse().map((k) => {
+        const planned = `${formatHours(week.intensityS[k])}${share(week.intensityS[k], plannedTotal)}`;
+        const done = past(week) ? ` · done ${formatHours(week.actualIntensityS[k])}${share(week.actualIntensityS[k], doneTotal)}` : "";
+        return tooltipRow(palette.intensity[k], INTENSITY_LABEL[k], `${planned}${done}`, palette);
+      });
+      const { planned, actual, target } = week.lowShare;
+      const easy = past(week) && actual !== null ? tooltipRow(palette.text, "Easy share", `${pct(actual)} done · ${pct(planned)} planned · aim ${pct(target)}`, palette) : "";
+      return rows.join("") + easy;
+    }),
+    series: [
+      ...INTENSITIES.map((k, i) => ({
+        type: "bar",
+        name: INTENSITY_LABEL[k],
+        stack: "planned",
+        barWidth: "70%",
+        barGap: "-100%",
+        // Zero, not null: a week with nothing in it still answers the tooltip.
+        data: weeks.map((w) => ({ value: hours(w.intensityS[k]), itemStyle: { opacity: past(w) ? 0.4 : 1 } })),
+        itemStyle: { color: palette.intensity[k], borderColor: palette.surface, borderWidth: 1 },
+        emphasis: { disabled: true },
+        // Both views draw the phase bands and today/race lines from their first series.
+        ...(i === 0 ? annotations(input) : {}),
+      })),
+      ...INTENSITIES.map((k) => ({
+        type: "bar",
+        name: `${INTENSITY_LABEL[k]} done`,
+        stack: "done",
+        barWidth: "30%",
+        barGap: "-100%",
+        z: 3,
+        data: weeks.map((w) => (past(w) ? hours(w.actualIntensityS[k]) : null)),
+        itemStyle: { color: palette.intensity[k], borderColor: palette.surface, borderWidth: 1 },
+        emphasis: { disabled: true },
+      })),
+    ],
   };
 }
