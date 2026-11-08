@@ -12,12 +12,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import type { Streams } from "@/lib/fit/parse";
+import type { CompareItem } from "@/lib/contract/activities";
 import type { XMode } from "@/lib/metrics/stream-metrics";
 import { hasRoute, type Sport } from "@/lib/metrics/sport";
-import type { Split } from "@/lib/metrics/splits";
 import { formatDate } from "@/lib/metrics/units";
-import type { Zone } from "@/lib/metrics/zones";
 import { Key, OverlayChart, SplitsCompare, ZonesCompare } from "./compare-panels";
 import { AddActivity } from "./compare-picker";
 import { CompareStats } from "./compare-stats";
@@ -26,31 +24,6 @@ const RouteMap = dynamic(() => import("../activities/[id]/route-map"), {
   ssr: false,
   loading: () => <Skeleton className="h-[360px] w-full" />,
 });
-
-export type CompareItem = {
-  id: number;
-  name: string;
-  sport: Sport;
-  typeKey: string;
-  startLocal: string;
-  stats: {
-    distanceM: number | null;
-    movingS: number | null;
-    avgSpeedMps: number | null;
-    gapMps: number | null;
-    elevGainM: number | null;
-    avgHr: number | null;
-    maxHr: number | null;
-    avgPowerW: number | null;
-    avgCadence: number | null;
-    trainingLoad: number | null;
-    aerobicTe: number | null;
-    calories: number | null;
-  };
-  streams: Streams | null;
-  splits: Split[];
-  hrZones: Zone[] | null;
-};
 
 // HTML marks use CSS tokens so server and client render the same markup in either theme;
 // the canvas chart and the map take the hex values from the chart palette.

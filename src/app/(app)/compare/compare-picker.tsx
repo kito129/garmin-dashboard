@@ -17,7 +17,7 @@ import { fetchJson } from "@/lib/api";
 import { findSimilar, MAX_COMPARE } from "@/lib/metrics/compare";
 import { formatDate, formatDistance } from "@/lib/metrics/units";
 import type { ActivityListItem } from "@/lib/queries/activities";
-import type { CompareItem } from "./compare-view";
+import type { CompareItem } from "@/lib/contract/activities";
 
 export function AddActivity({ items, onAdd }: { items: CompareItem[]; onAdd: (id: number) => void }) {
   const [open, setOpen] = useState(false);

@@ -14,7 +14,7 @@ import {
   paceSeconds,
 } from "@/lib/metrics/units";
 import { Key } from "./compare-panels";
-import type { CompareItem } from "./compare-view";
+import type { CompareItem } from "@/lib/contract/activities";
 
 type Stats = CompareItem["stats"];
 type Row = {

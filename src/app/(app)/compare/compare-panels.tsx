@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { formatXFor, metricsFor, xAxisFor, type XMode } from "@/lib/metrics/stream-metrics";
 import type { Sport } from "@/lib/metrics/sport";
 import { formatDate, formatDistance, formatNumber, formatSportSpeed, paceSeconds } from "@/lib/metrics/units";
-import type { CompareItem } from "./compare-view";
+import type { CompareItem } from "@/lib/contract/activities";
 
 export function Key({ color }: { color: string }) {
   return <span className="inline-block h-0.5 w-4 shrink-0 rounded-full" style={{ background: color }} aria-hidden />;
