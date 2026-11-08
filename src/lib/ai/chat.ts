@@ -39,52 +39,57 @@ export async function streamCoachReply(
   const controller = beginRun(key);
   if (!controller) throw new AiUnavailableError("The coach is still answering in this conversation", "busy");
 
-  const tools = coachTools({ db, today, threadId: thread.id });
-  const history = [...sanitizeHistory(thread.messages, new Set(Object.keys(tools))), question];
-  // Saved before the model runs, so the question survives a failed answer.
-  saveMessages(thread.id, history, db);
+  try {
+    const tools = coachTools({ db, today, threadId: thread.id });
+    const history = [...sanitizeHistory(thread.messages, new Set(Object.keys(tools))), question];
+    // Saved before the model runs, so the question survives a failed answer.
+    saveMessages(thread.id, history, db);
 
-  const { messages, earlierQuestions } = trimForModel(history, {
-    budgetChars: numCtx * HISTORY_SHARE * CHARS_PER_TOKEN,
-  });
-  const attached = thread.context.activityId
-    ? listActivities(db).find((a) => a.id === thread.context.activityId)
-    : null;
-  const activePlan = getActivePlan(db);
-  const goal = activePlan?.goalId ? getGoal(activePlan.goalId, db) : null;
-  const instructions = coachInstructions({
-    today,
-    profile: athleteProfile(currentFitness(today, db)),
-    attached: attached ? summarizeActivity(attached) : null,
-    earlierQuestions,
-    plan: activePlan
-      ? `"${activePlan.name}", ${activePlan.startDate} to ${activePlan.endDate}${goal ? `, toward ${goal.name} on ${goal.eventDate}` : ""}`
-      : null,
-  });
+    const { messages, earlierQuestions } = trimForModel(history, {
+      budgetChars: numCtx * HISTORY_SHARE * CHARS_PER_TOKEN,
+    });
+    const attached = thread.context.activityId
+      ? listActivities(db).find((a) => a.id === thread.context.activityId)
+      : null;
+    const activePlan = getActivePlan(db);
+    const goal = activePlan?.goalId ? getGoal(activePlan.goalId, db) : null;
+    const instructions = coachInstructions({
+      today,
+      profile: athleteProfile(currentFitness(today, db)),
+      attached: attached ? summarizeActivity(attached) : null,
+      earlierQuestions,
+      plan: activePlan
+        ? `"${activePlan.name}", ${activePlan.startDate} to ${activePlan.endDate}${goal ? `, toward ${goal.name} on ${goal.eventDate}` : ""}`
+        : null,
+    });
 
-  const result = streamText({
-    model: prepared.model,
-    instructions,
-    messages: await convertToModelMessages(messages, { tools, ignoreIncompleteToolCalls: true }),
-    tools,
-    stopWhen: isStepCount(MAX_STEPS),
-    temperature: 0.3,
-    abortSignal: controller.signal,
-  });
-  const ui = toUIMessageStream({
-    stream: result.stream,
-    originalMessages: history,
-    generateMessageId: createIdGenerator({ prefix: "msg", size: 16 }),
-    sendReasoning: false,
-    onError: (e) => streamErrorText(e, prepared.name),
-  });
-  // One copy goes to the browser, the other is read here to save the answer, so it is saved
-  // even if the browser navigates away mid-answer (the response stream is then cancelled).
-  const [toBrowser, toSave] = ui.tee();
-  void saveAnswer(toSave, history, { threadId: thread.id, tools: new Set(Object.keys(tools)), db }).finally(() =>
-    endRun(key, controller),
-  );
-  return toBrowser;
+    const result = streamText({
+      model: prepared.model,
+      instructions,
+      messages: await convertToModelMessages(messages, { tools, ignoreIncompleteToolCalls: true }),
+      tools,
+      stopWhen: isStepCount(MAX_STEPS),
+      temperature: 0.3,
+      abortSignal: controller.signal,
+    });
+    const ui = toUIMessageStream({
+      stream: result.stream,
+      originalMessages: history,
+      generateMessageId: createIdGenerator({ prefix: "msg", size: 16 }),
+      sendReasoning: false,
+      onError: (e) => streamErrorText(e, prepared.name),
+    });
+    // One copy goes to the browser, the other is read here to save the answer, so it is saved
+    // even if the browser navigates away mid-answer (the response stream is then cancelled).
+    const [toBrowser, toSave] = ui.tee();
+    void saveAnswer(toSave, history, { threadId: thread.id, tools: new Set(Object.keys(tools)), db }).finally(() =>
+      endRun(key, controller),
+    );
+    return toBrowser;
+  } catch (e) {
+    endRun(key, controller);
+    throw e;
+  }
 }
 
 async function saveAnswer(

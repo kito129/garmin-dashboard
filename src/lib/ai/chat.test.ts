@@ -6,7 +6,8 @@ import type { ActivitySummary } from "../garmin/types";
 import { createThread, getThread } from "../queries/coach";
 import { toActivityRow, upsertActivities } from "../sync/activities";
 import { incomingMessage } from "../contract/coach";
-import { streamCoachReply } from "./chat";
+import { streamCoachReply, threadKey } from "./chat";
+import { isRunning } from "./inflight";
 import type { PreparedModel } from "./provider";
 
 const usage = {
@@ -158,6 +159,27 @@ describe("streamCoachReply", () => {
     await expect(second).rejects.toMatchObject({ code: "busy" });
     await createUIMessageStreamResponse({ stream: first }).text();
     await settle(() => (getThread(thread.id, db)?.messages.length ?? 0) === 2);
+  });
+
+  it("a failure before streaming releases the thread so the next message is not busy", async () => {
+    const db = seed();
+    const thread = createThread({}, db);
+    const options = { numCtx: 8192, today: "2026-10-24" };
+    db.$client.close();
+    await expect(
+      streamCoachReply(thread, question("Runs?"), { ...options, prepared: toolThenAnswer().prepared, db }),
+    ).rejects.not.toMatchObject({ code: "busy" });
+    expect(isRunning(threadKey(thread.id))).toBe(false);
+
+    const freshDb = seed();
+    const sameThread = { ...createThread({}, freshDb), id: thread.id };
+    const stream = await streamCoachReply(sameThread, question("Again?"), {
+      ...options,
+      prepared: toolThenAnswer().prepared,
+      db: freshDb,
+    });
+    await createUIMessageStreamResponse({ stream }).text();
+    await settle(() => !isRunning(threadKey(thread.id)));
   });
 
   it("accepts only a text question from the browser", () => {
