@@ -1,14 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { AiUnavailableError } from "@/lib/ai/errors";
-import { aiErrorResponse, HttpError, readBody, readQuery, requireId, route, routeId } from "./http";
+import { aiErrorResponse, HttpError, readBody, readQuery, requireId, route } from "./http";
 
 describe("http helpers", () => {
-  it("routeId returns 0 for a non-numeric id", async () => {
-    expect(await routeId({ params: Promise.resolve({ id: "abc" }) })).toBe(0);
-    expect(await routeId({ params: Promise.resolve({ id: "7" }) })).toBe(7);
-  });
-
   it("readBody returns a 400 with the first issue path", async () => {
     const request = new Request("http://x/", { method: "POST", body: "{}" });
     const result = await readBody(request, z.object({ name: z.string() }));

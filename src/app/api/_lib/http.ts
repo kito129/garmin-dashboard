@@ -64,9 +64,7 @@ export async function readBody<S extends z.ZodType>(
   const body = await request.json().catch(() => undefined);
   const parsed = schema.safeParse(body);
   if (parsed.success) return { data: parsed.data };
-  const issue = parsed.error.issues[0];
-  const where = issue?.path.length ? `${issue.path.join(".")}: ` : "";
-  return { response: Response.json({ error: `${where}${issue?.message ?? "Invalid request"}` }, { status: 400 }) };
+  return { response: Response.json({ error: issueMessage(parsed.error) }, { status: 400 }) };
 }
 
 export const badRequest = (error: string) => Response.json({ error }, { status: 400 });
@@ -80,9 +78,6 @@ export const idParam = (value: string) => {
   const id = Number(value);
   return Number.isInteger(id) && id > 0 ? id : null;
 };
-
-// The numeric [id] of a route, or 0 (which matches no row) when it is not a positive integer.
-export const routeId = async (ctx: { params: Promise<{ id: string }> }) => idParam((await ctx.params).id) ?? 0;
 
 // A file the browser saves instead of showing.
 export const download = (body: Uint8Array | string, name: string, type: string) =>

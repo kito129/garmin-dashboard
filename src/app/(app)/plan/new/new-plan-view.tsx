@@ -20,8 +20,7 @@ import { fetchJson } from "@/lib/api";
 import { addDays, todayLocal } from "@/lib/dates";
 import { periodStart } from "@/lib/metrics/load";
 import type { PlanningOverview } from "@/lib/queries/planning";
-import type { Plan } from "@/lib/contract/plans";
-import { planInput } from "@/lib/contract/plans";
+import { type Plan, planInput } from "@/lib/contract/plans";
 import { BuildPlanForm } from "./build-plan-form";
 
 const nextMonday = () => addDays(periodStart(todayLocal(), "week"), 7);

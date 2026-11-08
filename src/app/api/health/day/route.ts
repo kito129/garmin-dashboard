@@ -9,7 +9,8 @@ export const GET = route(async (request) => {
   try {
     return Response.json(await dayDetail(date));
   } catch (error) {
-    const status = error instanceof GarminApiError ? error.status : 500;
+    if (!(error instanceof GarminApiError)) throw error;
+    const status = error.status;
     return Response.json({ error: String(error) }, { status: status >= 400 ? status : 502 });
   }
 });
