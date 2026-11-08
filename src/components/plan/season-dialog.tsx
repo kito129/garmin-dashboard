@@ -13,13 +13,18 @@ import { daysBetween, todayLocal } from "@/lib/dates";
 import { formatDate } from "@/lib/metrics/units";
 import type { Goal, Plan } from "@/lib/queries/plans";
 
+// Races within this many days (about 14 months) are in a season by default.
+const SEASON_DAYS = 430;
+
 // Turns the plan into a season: every race ahead sets the phases and the next one is always the one the
 // weeks work toward. What has happened stays; the weeks to come are rebuilt from templates.
 export function SeasonDialog({ plan, goals }: { plan: Plan; goals: Goal[] }) {
   const refresh = useRefreshPlanning();
   const [open, setOpen] = useState(false);
   const ahead = goals.filter((g) => g.eventDate >= todayLocal() && g.priority !== "C");
-  const [chosen, setChosen] = useState<number[]>(() => ahead.filter((g) => daysBetween(todayLocal(), g.eventDate) <= 430).map((g) => g.id));
+  const [picked, setPicked] = useState<number[] | null>(null);
+  // By default the races of the next 14 months; a goal that was deleted meanwhile drops out.
+  const chosen = (picked ?? ahead.filter((g) => daysBetween(todayLocal(), g.eventDate) <= SEASON_DAYS).map((g) => g.id)).filter((id) => ahead.some((g) => g.id === id));
   const save = useMutation({
     mutationFn: () => fetchJson(`/api/plans/${plan.id}/season`, { method: "POST", body: JSON.stringify({ goalIds: chosen }) }),
     onSuccess: () => {
@@ -50,7 +55,7 @@ export function SeasonDialog({ plan, goals }: { plan: Plan; goals: Goal[] }) {
           {ahead.map((g) => (
             <li key={g.id}>
               <label className="flex items-center gap-2">
-                <Checkbox checked={chosen.includes(g.id)} onCheckedChange={(on) => setChosen((c) => (on === true ? [...c, g.id] : c.filter((id) => id !== g.id)))} />
+                <Checkbox checked={chosen.includes(g.id)} onCheckedChange={(on) => setPicked(on === true ? [...chosen, g.id] : chosen.filter((id) => id !== g.id))} />
                 <span className="font-medium">{g.name}</span>
                 <span className="text-muted-foreground">
                   {formatDate(g.eventDate)} · {g.priority}

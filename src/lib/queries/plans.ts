@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, lte, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, lte, ne, sql } from "drizzle-orm";
 import { addDays } from "../dates";
 import { getDb, type Db } from "../db";
 import { type PlannedWorkoutRow, plannedWorkouts, type TrainingGoalRow, type TrainingPlanRow, trainingGoals, trainingPlans } from "../db/schema";
@@ -193,6 +193,14 @@ export function unlinkActivity(id: number, activityId: number, db: Db = getDb())
     .get();
   touchPlan(current.planId, db);
   return toWorkout(row);
+}
+
+// Removes what the template or the AI wrote after a date, keeping what you wrote or edited. Fixed
+// commitments the template added (padel) go too: they come back with the weeks that are still planned.
+export function deleteGeneratedAfter(planId: number, date: string, db: Db = getDb()) {
+  db.delete(plannedWorkouts)
+    .where(and(eq(plannedWorkouts.planId, planId), gt(plannedWorkouts.date, date), ne(plannedWorkouts.source, "manual"), eq(plannedWorkouts.edited, false)))
+    .run();
 }
 
 export function deleteWorkout(id: number, db: Db = getDb()) {

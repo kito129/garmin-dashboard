@@ -1,5 +1,6 @@
 import { addDays, daysBetween } from "../dates";
 import { periodStart } from "../metrics/load";
+import type { Sport } from "../metrics/sport";
 import type { FitnessSnapshot } from "./fitness";
 import type { PlanInputs } from "./plan-schemas";
 import { buildSkeleton, type Carry, goalKind, type PlanGoal, type PlanSkeleton, type SkeletonWeek } from "./skeleton";
@@ -18,6 +19,8 @@ const RECOVERY_WEEKS: Record<PlanGoal["priority"], number> = { A: 2, B: 1, C: 0 
 const RECOVERY_LOAD = 0.55;
 // The next build starts from this share of the previous peak.
 const CARRY_SHARE = 0.65;
+
+const segmentSport = (goal: SeasonGoal): Sport | null => (goal.sport === "multisport" ? null : goal.sport);
 
 const peakOf = (weeks: SkeletonWeek[], pick: (w: SkeletonWeek) => number) => Math.max(0, ...weeks.filter((w) => w.phase !== "taper" && !w.cutback).map(pick));
 
@@ -50,12 +53,14 @@ export function buildSeason({
 
   for (const goal of races) {
     const { kind, trail } = goalKind(goal);
+    // What each week of the segment works toward; a multisport race has no single sport.
+    const weekGoal = { goalId: goal.id, name: goal.name, eventDate: goal.eventDate, kind, trail, sport: segmentSport(goal) };
     // Racing again within a week or two of the last race leaves no room for a segment.
     const segmentStart = cursor <= goal.eventDate ? cursor : periodStart(goal.eventDate, "week");
     const segment = buildSkeleton({ goal, startDate: segmentStart, endDate: goal.eventDate, inputs, fitness, carry });
     first ??= segment;
     warnings.push(...segment.warnings.map((w) => `${goal.name}: ${w}`));
-    for (const w of segment.weeks) weeks.push({ ...w, goal: { goalId: goal.id, name: goal.name, eventDate: goal.eventDate, kind, trail } });
+    for (const w of segment.weeks) weeks.push({ ...w, goal: weekGoal });
 
     // A segment of only taper weeks (races close together) has no build: its biggest week stands in.
     const biggest = (pick: (w: SkeletonWeek) => number) => peakOf(segment.weeks, pick) || Math.max(0, ...segment.weeks.map(pick));
@@ -68,10 +73,12 @@ export function buildSeason({
     const recovery = RECOVERY_WEEKS[goal.priority];
     const last = segment.weeks.at(-1)!;
     const next = races[races.indexOf(goal) + 1];
+    let recoveryWeeks = 0;
     for (let r = 1; r <= recovery; r++) {
       const weekStart = addDays(raceWeek, r * 7);
-      // The next race's own build comes first when it is close.
-      if (next && periodStart(next.eventDate, "week") <= addDays(weekStart, 7)) break;
+      // The next race's own weeks come first when it is close: its race week is never a recovery.
+      if (next && periodStart(next.eventDate, "week") <= weekStart) break;
+      recoveryWeeks++;
       const strength = { sessions: Math.min(1, last.targets.strength.sessions), min: 30 };
       const support = Object.fromEntries(Object.entries(last.targets.support).map(([sport, min]) => [sport, Math.round(((min ?? 0) * RECOVERY_LOAD) / 5) * 5]));
       const goalMin = Math.round((peakMain * RECOVERY_LOAD) / 5) * 5;
@@ -96,10 +103,11 @@ export function buildSeason({
           // The fixed commitments (padel) and the mobility do not shrink: only the rest does.
           totalMin: goalMin + strength.sessions * strength.min + last.targets.mobility.sessions * last.targets.mobility.min + Object.values(support).reduce((a, b) => a + b, 0) + last.targets.fixedMin,
         },
-        goal: { goalId: goal.id, name: goal.name, eventDate: goal.eventDate, kind, trail },
+        goal: weekGoal,
       });
     }
-    cursor = addDays(raceWeek, 7 * (1 + recovery));
+    // The next segment starts after the recovery weeks that really fit.
+    cursor = addDays(raceWeek, 7 * (1 + recoveryWeeks));
   }
 
   // One continuous week axis, with weeks of a later race not overlapping an earlier one.
@@ -110,10 +118,6 @@ export function buildSeason({
     .map((w, i) => ({ ...w, index: i + 1 }));
 
   const lead = first!;
-  const lastGoal = races.at(-1)!;
-  if (daysBetween(firstWeek, lastGoal.eventDate) < 7) warnings.push("The first race is within a week of the start.");
+  if (daysBetween(firstWeek, races[0].eventDate) < 7) warnings.push("The first race is within a week of the start.");
   return { kind: lead.kind, goalSport: lead.goalSport, trail: lead.trail, weeks: ordered, warnings };
 }
-
-// The race a week works toward, from the week's own goal or, in a single-goal plan, the plan's.
-export const weekGoalName = (week: SkeletonWeek): string | null => week.goal?.name ?? null;

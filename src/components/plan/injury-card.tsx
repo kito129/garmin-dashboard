@@ -18,7 +18,7 @@ import { fetchJson } from "@/lib/api";
 import { todayLocal } from "@/lib/dates";
 import { formatDate, formatDistance } from "@/lib/metrics/units";
 import type { Injury } from "@/lib/queries/injuries";
-import type { RiskLevel } from "@/lib/training/injury-risk";
+import { LIMITS, type RiskLevel } from "@/lib/training/injury-risk";
 import { cn } from "@/lib/utils";
 
 // The status colors of the chart palette (lib/chart-theme.ts), as Tailwind utilities.
@@ -61,7 +61,7 @@ export function InjuryRiskCard() {
         </ul>
         {max !== null && (
           <p className="text-muted-foreground text-xs">
-            The next run can go up to <b className="text-foreground">{formatDistance(max)}</b> (the longest of the last 30 days, {formatDistance(risk.limits.longest30M)}, plus 10%)
+            The next run can go up to <b className="text-foreground">{formatDistance(max)}</b> (the longest of the last 30 days, {formatDistance(risk.limits.longest30M)}, plus {Math.round(LIMITS.returning.spikeHigh * 100)}%)
             {risk.limits.maxWeekDescentM !== null && <>; keep the downhill of the week under {Math.round(risk.limits.maxWeekDescentM)} m</>}.
           </p>
         )}
@@ -105,7 +105,7 @@ function InjuryDialog({ injury, trigger }: { injury?: Injury; trigger: ReactNode
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{injury ? "Edit injury" : "Add an injury"}</DialogTitle>
-          <DialogDescription>While an injury is active or returning, plans hold back: no run longer than 10% over your longest of the last 30 days, and less downhill.</DialogDescription>
+          <DialogDescription>While an injury is active or returning, plans hold back: no run longer than {Math.round(LIMITS.returning.spikeHigh * 100)}% over your longest of the last 30 days, and less downhill.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="grid gap-1.5">
@@ -290,6 +290,7 @@ export function InjuriesCard() {
                       />
                     )}
                     <InjuryDialog
+                      key={`${i.id}-${i.updatedAt}`}
                       injury={i}
                       trigger={
                         <Button size="icon" variant="ghost" className="size-8" aria-label={`Edit ${injuryName(i)}`}>

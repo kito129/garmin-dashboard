@@ -140,9 +140,9 @@ function main() {
   try {
     const report = copyData({ src: args.src, dst: args.dst, what: args.what.split(","), srcFit: args["src-fit"], dstFit: args["dst-fit"] });
     for (const t of report.tables) console.log(`  ${t.table.padEnd(18)} ${String(t.before).padStart(6)} -> ${t.after}`);
-    const { plannedWorkouts, goals, proposalThreads } = report.unlinked;
-    if (plannedWorkouts + goals + proposalThreads) {
-      console.log(`  unlinked: ${plannedWorkouts} workouts, ${goals} goals, ${proposalThreads} proposals (their activity or chat is not in the target)`);
+    const { plannedWorkouts, goals, painLogs, proposalThreads } = report.unlinked;
+    if (plannedWorkouts + goals + painLogs + proposalThreads) {
+      console.log(`  unlinked: ${plannedWorkouts} workouts, ${goals} goals, ${painLogs} pain logs, ${proposalThreads} proposals (their activity or chat is not in the target)`);
     }
     if (report.fit) console.log(`  FIT files: ${report.fit.copied} copied, ${report.fit.skipped} already there`);
   } catch (error) {

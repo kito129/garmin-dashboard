@@ -97,4 +97,28 @@ describe("buildSeason", () => {
     expect(kind).toBe("general");
     expect(weeks.length).toBeGreaterThan(0);
   });
+
+  it("leaves no gap week when races are close, however many recovery weeks fit", () => {
+    const monday = (iso: string) => iso;
+    for (const gapDays of [7, 14, 21, 28]) {
+      const first: SeasonGoal = { ...HALF, id: 1, eventDate: "2027-03-07" }; // Sunday of the week of 1 March
+      const second: SeasonGoal = { ...VBS, id: 2, priority: "B", eventDate: new Date(Date.parse("2027-03-07T12:00:00Z") + gapDays * 86_400_000).toISOString().slice(0, 10) };
+      const { weeks } = buildSeason({ goals: [first, second], startDate: "2026-11-09", inputs, fitness });
+      weeks.forEach((w, i) => {
+        if (i) expect(Date.parse(`${w.weekStart}T12:00:00Z`) - Date.parse(`${weeks[i - 1].weekStart}T12:00:00Z`), `${monday(w.weekStart)} for a ${gapDays}-day gap`).toBe(7 * 86_400_000);
+      });
+      expect(weeks.filter((w) => w.raceWeek)).toHaveLength(2);
+    }
+  });
+
+  it("knows the sport of each segment, a multisport race having none", () => {
+    const ride: SeasonGoal = { ...VBS, id: 5, name: "Gran fondo", sport: "cycling", elevGainM: 1500, eventDate: "2027-09-12" };
+    const multi: SeasonGoal = { ...VBS, id: 6, name: "Triathlon", sport: "multisport", eventDate: "2028-01-23" };
+    const { weeks } = buildSeason({ goals: [HALF, ride, multi], startDate: "2026-11-09", inputs, fitness });
+    const sports = new Map(weeks.map((w) => [w.goal!.name, w.goal!.sport]));
+    expect(sports.get("PB Half Marathon")).toBe("running");
+    expect(sports.get("Gran fondo")).toBe("cycling");
+    expect(sports.get("Triathlon")).toBeNull();
+  });
 });
+

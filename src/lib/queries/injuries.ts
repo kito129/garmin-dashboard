@@ -28,8 +28,15 @@ export function createInjury(input: InjuryInput, db: Db = getDb()): Injury {
 }
 
 export function updateInjury(id: number, patch: Partial<InjuryInput>, db: Db = getDb()): Injury | null {
-  // Resolving an injury gives it an end date, today unless one is given.
-  const endDate = patch.status === "resolved" && patch.endDate === undefined ? todayLocal() : patch.endDate;
+  const current = getInjury(id, db);
+  if (!current) return null;
+  // Resolving gives an injury an end date (today unless one is given); reopening takes it away; saving an
+  // injury that stays resolved leaves its history alone.
+  let endDate = patch.endDate;
+  if (endDate === undefined && patch.status) {
+    if (patch.status !== "resolved") endDate = null;
+    else if (current.status !== "resolved") endDate = todayLocal();
+  }
   return (
     db
       .update(injuries)
@@ -60,20 +67,6 @@ export function deletePain(id: number, injuryId: number, db: Db = getDb()) {
   db.delete(painLogs).where(and(eq(painLogs.id, id), eq(painLogs.injuryId, injuryId))).run();
 }
 
-export const toRiskActivity = (a: ReturnType<typeof trainingActivities>[number]): RiskActivity => ({
-  id: a.id,
-  startLocal: a.startLocal,
-  sport: a.sport,
-  typeKey: a.typeKey,
-  distanceM: a.distanceM,
-  durationS: a.durationS,
-  movingS: a.movingS,
-  elevLossM: a.elevLossM,
-  avgCadence: a.avgCadence,
-  trainingLoad: a.trainingLoad,
-  zoneS: a.zoneS,
-});
-
 export type InjuryOverview = { injuries: (Injury & { pain: PainLog[] })[]; risk: RiskReport };
 
 // Injuries with their pain logs, and the risk signals against the limits that apply to them.
@@ -81,7 +74,7 @@ export function injuryOverview(today: string, db: Db = getDb()): InjuryOverview 
   const all = listInjuries(db);
   const withPain = all.map((i) => ({ ...i, pain: listPain(i.id, db) }));
   const risk = assessRisk({
-    activities: trainingActivities(db).map(toRiskActivity),
+    activities: trainingActivities(db),
     injuries: all.map((i) => ({ ...i, side: i.side ?? null })),
     pain: withPain.flatMap((i) => i.pain.map((p) => ({ injuryId: i.id, date: p.date, during: p.during, nextMorning: p.nextMorning }))),
     today,

@@ -51,7 +51,7 @@ export function nameTokens(name: string | null | undefined): string[] {
     .filter((w) => w.length >= 3 && !GENERIC_WORDS.has(w));
 }
 
-const sameSport = (goalSport: string, a: Sport) => goalSport === a || (goalSport === "multisport" && a === "running");
+export const sameSport = (goalSport: string, a: Sport) => goalSport === a || (goalSport === "multisport" && a === "running");
 
 // The goal's effort as a flat distance, so a mountain race compares with a flat one by VDOT.
 export const effortMeters = (distanceM: number, elevGainM: number | null) => distanceM + (elevGainM ?? 0) * CLIMB_M_PER_FLAT_M;

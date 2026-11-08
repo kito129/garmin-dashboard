@@ -17,7 +17,12 @@ import { fetchJson } from "@/lib/api";
 import { SPORT_LABELS } from "@/lib/metrics/sport";
 import { formatDate, formatDuration } from "@/lib/metrics/units";
 import type { Goal } from "@/lib/queries/plans";
+import { sameSport } from "@/lib/training/goal-reference";
 import { GOAL_SPORTS, goalInput } from "@/lib/training/plan-schemas";
+
+// How far from the goal's distance a race can be and still be offered as its reference (a trail race
+// is compared by climbing too, so this is wider than the 15% the automatic match uses).
+const REFERENCE_DISTANCE_TOLERANCE = 0.35;
 
 const sportLabel = (s: string) => (s === "multisport" ? "Multisport" : SPORT_LABELS[s as keyof typeof SPORT_LABELS]);
 
@@ -49,12 +54,13 @@ export function GoalDialog({ goal, trigger }: { goal?: Goal; trigger: ReactNode 
     referenceActivityId: goal?.referenceActivityId ? String(goal.referenceActivityId) : "",
   }));
   const { data: allActivities } = useActivities();
-  // Races and long efforts of the same sport before the event, close to its distance when it has one.
+  // Efforts of the same sport before the event, near its distance when it has one, and always the one
+  // already chosen.
   const referenceChoices = (allActivities ?? [])
     .filter((a) => {
-      const sameSport = a.sport === form.sport || (form.sport === "multisport" && a.sport === "running");
-      const close = !form.distanceKm || (a.distanceM !== null && Math.abs(a.distanceM / 1000 - Number(form.distanceKm)) <= Number(form.distanceKm) * 0.35);
-      return sameSport && close && a.durationS !== null && (!form.eventDate || a.startLocal.slice(0, 10) < form.eventDate) && (a.eventType === "race" || a.id === goal?.referenceActivityId || close);
+      const distanceKm = Number(form.distanceKm);
+      const close = !distanceKm || (a.distanceM !== null && Math.abs(a.distanceM / 1000 - distanceKm) <= distanceKm * REFERENCE_DISTANCE_TOLERANCE);
+      return a.id === goal?.referenceActivityId || (sameSport(form.sport, a.sport) && close && a.durationS !== null && (!form.eventDate || a.startLocal.slice(0, 10) < form.eventDate));
     })
     .slice(0, 40);
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));

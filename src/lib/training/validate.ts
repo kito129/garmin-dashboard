@@ -76,7 +76,8 @@ export function validateWeek(workouts: DraftWorkout[], ctx: ValidationContext): 
   const goalMin = goalWork.reduce((sum, w) => sum + minutes(w), 0);
   if (goalSport && week.targets.goalMin >= 30) {
     // In race week the race stands in for volume: only too much is a problem.
-    const low = week.raceWeek ? 0 : week.targets.goalMin * 0.85;
+    // While recovering the cap can keep a week under target; only too much is a problem then.
+    const low = week.raceWeek || ctx.injuryRunCapMin ? 0 : week.targets.goalMin * 0.85;
     if (goalMin < low || goalMin > week.targets.goalMin * 1.1) {
       errors.push(`${SPORT_LABELS[goalSport]} adds up to ${Math.round(goalMin)} min; the target is ${week.targets.goalMin} min (85–110%).`);
     }

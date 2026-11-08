@@ -1,5 +1,6 @@
 import { addDays } from "../dates";
 import { weekdayIndex } from "../metrics/load";
+import { median } from "../metrics/stats";
 import type { Sport } from "../metrics/sport";
 import { isEbike } from "./estimate";
 import { itemSplit, type Split } from "./intensity";
@@ -45,12 +46,6 @@ export type Habit = {
   intensity: Split | null;
 };
 
-const median = (v: number[]) => {
-  const s = [...v].sort((a, b) => a - b);
-  const m = Math.floor(s.length / 2);
-  return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : 0;
-};
-
 // Habits per kind of session over the last 16 weeks, the most frequent first. E-bike rides are a
 // kind of their own: they are not cycling for this purpose.
 export function learnHabits(activities: HabitActivity[], today: string, weeks = HABIT_WEEKS): Habit[] {
@@ -84,7 +79,7 @@ export function learnHabits(activities: HabitActivity[], today: string, weeks = 
         .filter(({ n }) => n / list.length >= DAY_SHARE)
         .sort((a, b) => b.n - a.n || a.day - b.day)
         .map(({ day }) => day),
-      typicalMin: Math.round(median(list.map((a) => (a.durationS ?? a.movingS ?? 0) / 60))),
+      typicalMin: Math.round(median(list.map((a) => (a.durationS ?? a.movingS ?? 0) / 60)) ?? 0),
       places: places.slice(0, 3),
       intensity: total > 0 ? { low: split.low / total, moderate: split.moderate / total, high: split.high / total } : null,
     });

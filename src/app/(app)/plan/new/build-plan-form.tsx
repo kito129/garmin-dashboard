@@ -92,6 +92,9 @@ function SkeletonPreview({ skeleton }: { skeleton: PlanSkeleton }) {
   );
 }
 
+// Races within this many days (about 14 months) are in a season by default.
+const SEASON_DAYS = 430;
+
 // Weekday chips: the days a kind of session usually happens on.
 function DaysRow({ label, days, onChange, extra }: { label: string; days: number[]; onChange: (days: number[]) => void; extra?: React.ReactNode }) {
   return (
@@ -125,20 +128,24 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
   }));
   // A season plans the whole year: every race ahead (within about 14 months) sets the phases, and the
   // next one is always the one the weeks work toward.
-  const [seasonOn, setSeasonOn] = useState(goals.length > 1);
+  const [seasonOn, setSeasonOn] = useState(goals.filter((g) => g.priority !== "C").length > 1);
   const [seasonChoice, setSeasonChoice] = useState<number[] | null>(null);
-  const seasonIds = seasonChoice ?? goals.filter((g) => daysBetween(todayLocal(), g.eventDate) <= 430).map((g) => g.id);
+  // C races are training sessions: they set no phases, so a season leaves them out.
+  const seasonCandidates = goals.filter((g) => g.priority !== "C");
+  const seasonIds = seasonChoice ?? seasonCandidates.filter((g) => daysBetween(todayLocal(), g.eventDate) <= SEASON_DAYS).map((g) => g.id);
   const [answers, setAnswers] = useState<PlanInputs | null>(null);
   const inputs = answers ?? suggested ?? null;
   const setInputs = (patch: Partial<PlanInputs>) => inputs && setAnswers({ ...inputs, ...patch });
 
   const season = seasonOn && seasonIds.length > 0;
-  const nextRace = season ? goals.filter((g) => seasonIds.includes(g.id)).sort((a, b) => a.eventDate.localeCompare(b.eventDate))[0] : null;
+  const chosenRaces = season ? goals.filter((g) => seasonIds.includes(g.id)).sort((a, b) => a.eventDate.localeCompare(b.eventDate)) : [];
+  const nextRace = chosenRaces[0] ?? null;
   const payload = inputs && {
     name: plan.name,
     goalId: nextRace ? nextRace.id : plan.goalId === "none" ? null : Number(plan.goalId),
     startDate: plan.startDate,
-    endDate: plan.endDate,
+    // A season ends where its last race does, whatever the end date field held.
+    endDate: season ? (chosenRaces.at(-1)!.eventDate > plan.startDate ? chosenRaces.at(-1)!.eventDate : plan.startDate) : plan.endDate,
     inputs: season ? { ...inputs, goalIds: seasonIds } : { ...inputs, goalIds: undefined },
   };
   const parsed = payload ? buildInput.safeParse(payload) : null;
@@ -203,7 +210,7 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
                 </SelectContent>
               </Select>
             </div>
-            {goals.length > 1 && (
+            {seasonCandidates.length > 1 && (
               <div className="grid gap-2 sm:col-span-2">
                 <label className="flex items-center gap-2 text-sm">
                   <Switch size="sm" checked={seasonOn} onCheckedChange={(on) => (setSeasonOn(on), preview.reset())} />
@@ -211,7 +218,7 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
                 </label>
                 {seasonOn && (
                   <div className="flex flex-wrap gap-x-4 gap-y-1 pl-9 text-sm">
-                    {goals.map((g) => (
+                    {seasonCandidates.map((g) => (
                       <label key={g.id} className="flex items-center gap-2">
                         <Checkbox
                           checked={seasonIds.includes(g.id)}

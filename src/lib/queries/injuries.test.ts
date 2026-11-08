@@ -48,4 +48,13 @@ describe("injuries", () => {
     expect(risk.signals.find((s) => s.code === "spike")).toMatchObject({ level: "high" });
     expect(risk.limits.longest30M).toBe(11_000);
   });
+
+  it("keeps the end date of a resolved injury when only its notes change, and drops it on reopening", () => {
+    const db = createDb(":memory:");
+    const i = createInjury({ area: "knee", kind: "ITBS", startDate: "2026-08-30" }, db);
+    updateInjury(i.id, { status: "resolved", endDate: "2026-10-22" }, db);
+    expect(updateInjury(i.id, { status: "resolved", notes: "all good" }, db)).toMatchObject({ endDate: "2026-10-22", notes: "all good" });
+    expect(updateInjury(i.id, { status: "returning" }, db)).toMatchObject({ status: "returning", endDate: null });
+  });
 });
+

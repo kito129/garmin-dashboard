@@ -1,5 +1,6 @@
-import { addDays, daysBetween } from "../dates";
+import { addDays } from "../dates";
 import { dailyLoads } from "../metrics/load";
+import { mean, median } from "../metrics/stats";
 import type { Sport } from "../metrics/sport";
 import { isEbike } from "./estimate";
 import { zoneShares } from "./intensity";
@@ -50,12 +51,6 @@ export const LIMITS = {
 const isRun = (a: RiskActivity) => a.sport === "running";
 const isMotor = (a: RiskActivity) => isEbike(a.typeKey);
 const date = (a: RiskActivity) => a.startLocal.slice(0, 10);
-const median = (v: number[]) => {
-  const s = [...v].sort((a, b) => a - b);
-  const m = Math.floor(s.length / 2);
-  return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null;
-};
-const mean = (v: number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null);
 
 // --- Single-run spike ---------------------------------------------------------------------------
 
@@ -99,7 +94,7 @@ export function loadRatio(activities: RiskActivity[], today: string, only?: (a: 
 export function monotony(activities: RiskActivity[], today: string): { monotony: number | null; strain: number | null } {
   const byDay = dailyLoads(activities.map((a) => ({ startLocal: a.startLocal, trainingLoad: a.trainingLoad })));
   const days = Array.from({ length: 7 }, (_, i) => byDay.get(addDays(today, -i)) ?? 0);
-  const m = mean(days)!;
+  const m = mean(days) ?? 0;
   const sd = Math.sqrt(days.reduce((t, v) => t + (v - m) ** 2, 0) / days.length);
   return sd > 0 && m > 0 ? { monotony: m / sd, strain: m * 7 * (m / sd) } : { monotony: null, strain: null };
 }
@@ -258,10 +253,4 @@ export const RETURN_RUN_MIN = 30;
 export function runCapMinutes(activities: RiskActivity[], today: string): number {
   const recent = activities.filter((a) => isRun(a) && !isMotor(a) && a.durationS && date(a) <= today && date(a) > addDays(today, -30)).map((a) => a.durationS! / 60);
   return recent.length ? Math.round(Math.max(...recent) * (1 + LIMITS.returning.spikeHigh)) : RETURN_RUN_MIN;
-}
-
-// Days since the last run: after a long break the first runs are short whatever the 30 day rule says.
-export function daysSinceRun(activities: RiskActivity[], today: string): number | null {
-  const last = activities.filter((a) => isRun(a) && date(a) <= today).map(date).sort().at(-1);
-  return last ? daysBetween(last, today) : null;
 }

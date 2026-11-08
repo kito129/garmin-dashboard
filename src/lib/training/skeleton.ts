@@ -34,7 +34,7 @@ export type WeekTargets = {
 };
 
 // The race a week of a season builds toward (training/season.ts): the next one counts.
-export type WeekGoal = { goalId: number | null; name: string; eventDate: string; kind: GoalKind; trail: boolean };
+export type WeekGoal = { goalId: number | null; name: string; eventDate: string; kind: GoalKind; trail: boolean; sport: Sport | null };
 
 export type SkeletonWeek = {
   index: number; // 1-based

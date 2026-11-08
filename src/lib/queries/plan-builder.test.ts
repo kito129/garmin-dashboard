@@ -93,5 +93,21 @@ describe("plan builder", () => {
     expect(listWorkouts(plan.id, { to: "2027-01-24" }, db).map((w) => w.id)).toEqual(before);
     expect(listWorkouts(plan.id, {}, db).some((w) => w.kind === "race" && w.title === "Mountain race")).toBe(true);
   });
+
+  it("makes the nearest race the plan's goal, whatever the order the goals came in, and clears what lies beyond the new end", () => {
+    const db = createDb(":memory:");
+    const late = createGoal({ name: "Mountain race", sport: "running", eventDate: "2027-07-18", distanceM: 20_000, elevGainM: 1800, priority: "A" }, db);
+    const early = createGoal({ name: "Half", sport: "running", eventDate: "2027-03-14", distanceM: 21_100, priority: "A" }, db);
+    const long = createGoal({ name: "Autumn ultra", sport: "running", eventDate: "2027-10-10", distanceM: 50_000, elevGainM: 2500, priority: "A" }, db);
+    const plan = createBuiltPlan({ name: "Toward the ultra", goalId: long.id, startDate: "2027-01-04", endDate: "2027-10-10", inputs }, "template", db);
+    fillPlanFromTemplate(plan.id, db);
+    expect(listWorkouts(plan.id, { from: "2027-08-01" }, db).length).toBeGreaterThan(0);
+
+    const season = convertToSeason(plan.id, [late.id, long.id, early.id].slice(0, 2).concat(early.id).filter((id) => id !== long.id), db, "2027-01-20");
+    expect(season.goalId).toBe(early.id);
+    // The plan now ends after the mountain race; the ultra's autumn weeks are gone.
+    expect(season.endDate).toBe("2027-08-01");
+    expect(listWorkouts(plan.id, { from: "2027-08-02" }, db)).toEqual([]);
+  });
 });
 

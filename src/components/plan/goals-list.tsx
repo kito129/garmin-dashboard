@@ -44,6 +44,7 @@ export function GoalsList({ goals, withPlanLink = false }: { goals: Goal[]; with
               </Button>
             )}
             <GoalDialog
+              key={`${g.id}-${g.updatedAt}`}
               goal={g}
               trigger={
                 <Button size="icon" variant="ghost" className="size-8" aria-label={`Edit ${g.name}`}>
