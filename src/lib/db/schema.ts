@@ -196,6 +196,8 @@ export const plannedWorkouts = sqliteTable(
     source: text("source", { enum: ["manual", "template", "ai"] }).notNull().default("manual"),
     edited: integer("edited", { mode: "boolean" }).notNull().default(false), // changed by hand: never regenerated
     activityId: integer("activity_id").references(() => activities.id, { onDelete: "set null" }), // linked by hand
+    // Activities unlinked by hand: never matched to this workout again.
+    excludedActivityIds: text("excluded_activity_ids", { mode: "json" }).$type<number[]>(),
     status: text("status", { enum: ["planned", "skipped"] }).notNull().default("planned"),
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),

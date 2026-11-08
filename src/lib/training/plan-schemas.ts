@@ -53,7 +53,18 @@ export const workoutInput = z.object({
   status: z.enum(["planned", "skipped"]).default("planned"),
   activityId: z.number().int().nullish(),
 });
-export const workoutPatch = workoutInput.partial();
+// Zod applies defaults inside .partial(), so a patch that only links an activity would also reset
+// intensity, fixed and status; the patch states those fields without defaults.
+export const workoutPatch = workoutInput
+  .extend({
+    intensity: z.enum(["low", "moderate", "high"]),
+    fixed: z.boolean(),
+    status: z.enum(["planned", "skipped"]),
+    // Unlink this activity and never match it to the workout again.
+    excludeActivityId: z.number().int(),
+  })
+  .partial();
+export type WorkoutPatch = z.infer<typeof workoutPatch>;
 export type WorkoutInput = z.infer<typeof workoutInput>;
 
 // --- Plan builder (wizard) answers ---------------------------------------------------------------

@@ -8,13 +8,19 @@ import type { WorkoutSpec, WorkoutStep } from "../training/workout";
 
 export type Goal = TrainingGoalRow;
 export type Plan = TrainingPlanRow;
-export type PlannedWorkout = Omit<PlannedWorkoutRow, "spec" | "steps" | "sport"> & { sport: Sport; spec: WorkoutSpec | null; steps: WorkoutStep[] | null };
+export type PlannedWorkout = Omit<PlannedWorkoutRow, "spec" | "steps" | "sport" | "excludedActivityIds"> & {
+  sport: Sport;
+  spec: WorkoutSpec | null;
+  steps: WorkoutStep[] | null;
+  excludedActivityIds: number[];
+};
 
 const toWorkout = (row: PlannedWorkoutRow): PlannedWorkout => ({
   ...row,
   sport: row.sport as Sport,
   spec: (row.spec as WorkoutSpec | null) ?? null,
   steps: (row.steps as WorkoutStep[] | null) ?? null,
+  excludedActivityIds: row.excludedActivityIds ?? [],
 });
 
 // --- Goals ----------------------------------------------------------------------------------------
@@ -142,12 +148,39 @@ export function createWorkout(planId: number, input: NewWorkout, db: Db = getDb(
 }
 
 // A generated workout changed by hand is marked edited, so regenerating its week leaves it alone.
+// Linking an activity is not an edit of the workout itself. Linking clears that activity from the
+// workout's unlinked list.
 export function updateWorkout(id: number, patch: Partial<WorkoutInput>, db: Db = getDb()): PlannedWorkout | null {
+  const current = getWorkout(id, db);
+  if (!current) return null;
+  const edits = Object.keys(patch).some((key) => key !== "activityId");
+  const excluded = patch.activityId ? current.excludedActivityIds.filter((a) => a !== patch.activityId) : current.excludedActivityIds;
+  const row = db
+    .update(plannedWorkouts)
+    .set({
+      ...patch,
+      excludedActivityIds: excluded,
+      edited: edits && current.source !== "manual" ? true : current.edited,
+      updatedAt: Date.now(),
+    })
+    .where(eq(plannedWorkouts.id, id))
+    .returning()
+    .get();
+  touchPlan(current.planId, db);
+  return toWorkout(row);
+}
+
+// "This was not it": the activity stops counting for the workout, now and after any re-match.
+export function unlinkActivity(id: number, activityId: number, db: Db = getDb()): PlannedWorkout | null {
   const current = getWorkout(id, db);
   if (!current) return null;
   const row = db
     .update(plannedWorkouts)
-    .set({ ...patch, edited: current.source !== "manual" ? true : current.edited, updatedAt: Date.now() })
+    .set({
+      excludedActivityIds: [...new Set([...current.excludedActivityIds, activityId])],
+      activityId: current.activityId === activityId ? null : current.activityId,
+      updatedAt: Date.now(),
+    })
     .where(eq(plannedWorkouts.id, id))
     .returning()
     .get();

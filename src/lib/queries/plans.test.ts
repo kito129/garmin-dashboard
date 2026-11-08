@@ -13,8 +13,10 @@ import {
   getPlan,
   listWorkouts,
   replaceWeek,
+  unlinkActivity,
   updateWorkout,
 } from "./plans";
+import { workoutPatch } from "../training/plan-schemas";
 
 const plan = { name: "Autumn base", startDate: "2026-10-26", endDate: "2026-12-20" };
 const easy = (date: string, extra = {}) => ({ date, sport: "running" as const, kind: "easy", title: "Easy run", durationS: 2700, intensity: "low" as const, fixed: false, status: "planned" as const, ...extra });
@@ -67,5 +69,21 @@ describe("plans", () => {
     replaceWeek(p.id, "2026-10-26", week, db); // a retry must not duplicate
 
     expect(listWorkouts(p.id, {}, db).map((w) => w.title)).toEqual(["new AI run", "my own run", "edited AI run, longer", "Padel", "next week"]);
+  });
+
+  it("remembers an unlinked activity without marking a generated workout as edited", () => {
+    const db = createDb(":memory:");
+    const p = createPlan(plan, db);
+    const w = createWorkout(p.id, { ...easy("2026-10-27"), source: "template" }, db);
+    expect(w.excludedActivityIds).toEqual([]);
+    unlinkActivity(w.id, 42, db);
+    const after = unlinkActivity(w.id, 42, db)!;
+    expect(after.excludedActivityIds).toEqual([42]);
+    expect(after.edited).toBe(false);
+  });
+
+  it("reads a patch without filling in defaults it did not send", () => {
+    expect(workoutPatch.parse({ activityId: 5 })).toEqual({ activityId: 5 });
+    expect(workoutPatch.parse({ excludeActivityId: 7 })).toEqual({ excludeActivityId: 7 });
   });
 });
