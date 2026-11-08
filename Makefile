@@ -9,7 +9,7 @@ AI_MODEL    ?= gpt-oss:20b
 
 .DEFAULT_GOAL := help
 .PHONY: help install dev check test lint typecheck build start sync sync-full smoke gen-api db-generate \
-        image compose-up compose-down compose-restart compose-logs compose-ps compose-shell compose-backup \
+        image deploy deploy-status rollback compose-up compose-down compose-restart compose-logs compose-ps compose-shell compose-backup \
         copy restore snapshot-prod compose-dev-up compose-dev-down compose-dev-logs compose-dev-shell \
         ai-model ai-smoke clean
 
@@ -21,7 +21,7 @@ install: ## Install dependencies
 	npm install
 dev: ## Dev server with live reload on http://localhost:3000
 	npm run dev
-check: ## Typecheck, lint and tests (run before committing)
+check: ## Typecheck, lint, format check and tests (run before committing)
 	npm run check
 test: ## Unit tests
 	npm test
@@ -47,12 +47,18 @@ db-generate: ## Create a migration after changing src/lib/db/schema.ts
 ## Docker: production stack (http://localhost:3000)
 image: ## Build the production image
 	docker build -t $(IMAGE) .
-compose-up: snapshot-prod ## Build and start in the background (snapshots the running data first)
+deploy: ## Release to prod from a git tag: make deploy VERSION=0.2.0 (default: the newest tag)
+	@scripts/deploy.sh deploy "$(VERSION)"
+deploy-status: ## Which release runs in prod, its health and the last deploys
+	@scripts/deploy.sh status
+rollback: ## Run an older release again: make rollback VERSION=0.1.0 (mind the migrations)
+	@scripts/deploy.sh rollback "$(VERSION)"
+compose-up: snapshot-prod ## Build the working tree (not a release) and start it; snapshots the data first
 	$(COMPOSE) up -d --build
 compose-down: ## Stop and remove the container (data volume is kept)
 	$(COMPOSE) down
-compose-restart: snapshot-prod ## Recreate the container, e.g. after editing .env
-	$(COMPOSE) up -d --force-recreate
+compose-restart: snapshot-prod ## Recreate the container, e.g. after editing .env (keeps the running release)
+	APP_VERSION=$$(scripts/deploy.sh current) $(COMPOSE) up -d --force-recreate
 compose-logs: ## Follow the logs
 	$(COMPOSE) logs -f --tail=100
 compose-ps: ## Container status and health
