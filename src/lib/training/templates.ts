@@ -2,7 +2,7 @@ import { addDays, daysBetween } from "../dates";
 import type { Sport } from "../metrics/sport";
 import type { Intensity } from "./estimate";
 import type { QualityStyle } from "./plan-params";
-import type { PlanInputs } from "./plan-schemas";
+import type { PlanInputs } from "../contract/plans";
 import type { GoalKind, PlanGoal, SkeletonWeek } from "./skeleton";
 import type { DraftWorkout } from "./validate";
 import type { WorkoutSpec } from "./workout";

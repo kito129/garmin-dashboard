@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createDb } from "../db";
-import type { PlanInputs } from "../training/plan-schemas";
+import type { PlanInputs } from "../contract/plans";
 import type { PlanSkeleton } from "../training/skeleton";
 import {
   convertToSeason,

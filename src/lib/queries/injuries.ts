@@ -1,13 +1,12 @@
 import { and, desc, eq } from "drizzle-orm";
 import { todayLocal } from "../dates";
 import { getDb, type Db } from "../db";
-import { type InjuryRow, injuries, type PainLogRow, painLogs } from "../db/schema";
+import { injuries, painLogs } from "../db/schema";
 import { assessRisk, type RiskActivity, type RiskReport } from "../training/injury-risk";
-import type { InjuryInput, PainInput } from "../training/injury-schemas";
+import type { Injury, InjuryInput, PainInput, PainLog } from "../contract/injuries";
 import { trainingActivities } from "./training";
 
-export type Injury = InjuryRow;
-export type PainLog = PainLogRow;
+export type { Injury, PainLog };
 
 export function listInjuries(db: Db = getDb()): Injury[] {
   return db.select().from(injuries).orderBy(desc(injuries.startDate)).all();

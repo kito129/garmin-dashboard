@@ -5,7 +5,8 @@ import { createDb, type Db } from "../db";
 import type { ActivitySummary } from "../garmin/types";
 import { createThread, getThread } from "../queries/coach";
 import { toActivityRow, upsertActivities } from "../sync/activities";
-import { incomingMessage, streamCoachReply } from "./chat";
+import { incomingMessage } from "../contract/coach";
+import { streamCoachReply } from "./chat";
 import type { PreparedModel } from "./provider";
 
 const usage = {

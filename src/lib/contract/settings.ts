@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { AI_LANGUAGES } from "./ai/languages";
-import { DATE_RE } from "./dates";
+import { AI_LANGUAGES } from "../ai/languages";
+import { DATE_RE } from "../dates";
 
 // Every key the settings API accepts, with the shape its value must have. The dashboard layout
 // is sanitised by the client when it is read, so any JSON is stored as is.

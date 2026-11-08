@@ -2,7 +2,7 @@ import { notFound, readBody, requireId, route } from "@/app/api/_lib/http";
 import { activityExists } from "@/lib/queries/annotations";
 import { resolveWorkout } from "@/lib/queries/planning";
 import { deleteWorkout, getPlan, getWorkout, unlinkActivity, updateWorkout } from "@/lib/queries/plans";
-import { workoutPatch } from "@/lib/training/plan-schemas";
+import { workoutPatch } from "@/lib/contract/plans";
 
 export const PATCH = route(async (request, ctx: RouteContext<"/api/workouts/[id]">) => {
   const id = await requireId(ctx);

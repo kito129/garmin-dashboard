@@ -1,8 +1,8 @@
 import { addDays, daysBetween } from "../dates";
 import { SPORT_LABELS, type Sport } from "../metrics/sport";
 import type { Intensity } from "./estimate";
-import type { PlanInputs } from "./plan-schemas";
-import { WEEKDAYS } from "./plan-schemas";
+import type { PlanInputs } from "../contract/plans";
+import { WEEKDAYS } from "../contract/plans";
 import { isKeySession } from "./compliance";
 import { HIGH_ZONES, intensityDistribution, lowShare, workMinutes } from "./intensity";
 import { type PlanParams, resolveParams } from "./plan-params";

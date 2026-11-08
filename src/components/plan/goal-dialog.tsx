@@ -24,9 +24,9 @@ import { useRefreshPlanning } from "@/hooks/use-planning";
 import { fetchJson } from "@/lib/api";
 import { SPORT_LABELS } from "@/lib/metrics/sport";
 import { formatDate, formatDuration } from "@/lib/metrics/units";
-import type { Goal } from "@/lib/queries/plans";
+import type { Goal } from "@/lib/contract/plans";
 import { sameSport } from "@/lib/training/goal-reference";
-import { GOAL_SPORTS, goalInput } from "@/lib/training/plan-schemas";
+import { GOAL_SPORTS, goalInput } from "@/lib/contract/plans";
 
 // How far from the goal's distance a race can be and still be offered as its reference (a trail race
 // is compared by climbing too, so this is wider than the 15% the automatic match uses).

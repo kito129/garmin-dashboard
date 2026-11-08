@@ -3,6 +3,7 @@ import { format } from "date-fns";
 import { todayLocal } from "../dates";
 import { getDb, type Db } from "../db";
 import { type PlanProposalRow, planProposals, plannedWorkouts } from "../db/schema";
+import type { Proposal } from "../contract/plans";
 import { DEFAULT_INTENSITY, expandSpec, type WorkoutSpec } from "../training/workout";
 import { MODEL_LABEL } from "../training/plan-params";
 import { type ProposalOp, workoutIdsOf } from "../training/proposals";
@@ -11,7 +12,7 @@ import { currentFitness } from "./fitness";
 import { planZones, retunePlan } from "./plan-builder";
 import { getPlan, getWorkout, listWorkouts, type PlannedWorkout, touchPlan } from "./plans";
 
-export type Proposal = Omit<PlanProposalRow, "changes"> & { changes: ProposalOp[] };
+export type { Proposal };
 export type ProposalView = Proposal & { lines: string[] };
 
 const toProposal = (row: PlanProposalRow): Proposal => ({ ...row, changes: row.changes as ProposalOp[] });

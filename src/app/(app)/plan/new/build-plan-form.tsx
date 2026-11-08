@@ -24,10 +24,10 @@ import { periodStart } from "@/lib/metrics/load";
 import { SPORT_LABELS, SPORTS, type Sport } from "@/lib/metrics/sport";
 import { formatMinutes } from "@/lib/metrics/units";
 import type { PlanningOverview } from "@/lib/queries/planning";
-import type { Plan } from "@/lib/queries/plans";
-import { buildInput } from "@/lib/training/build-schemas";
+import type { Plan } from "@/lib/contract/plans";
+import { buildInput } from "@/lib/contract/build";
 import { MODEL_DESCRIPTION, MODEL_LABEL, MODELS } from "@/lib/training/plan-params";
-import { type FixedSession, type PlanInputs, WEEKDAYS } from "@/lib/training/plan-schemas";
+import { type FixedSession, type PlanInputs, WEEKDAYS } from "@/lib/contract/plans";
 import { PHASE_LABEL, type PlanSkeleton } from "@/lib/training/skeleton";
 
 const SUPPORT_SPORTS: Sport[] = ["cycling", "swimming", "hiking", "running"];

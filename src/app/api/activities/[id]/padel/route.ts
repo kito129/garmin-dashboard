@@ -1,16 +1,10 @@
-import { z } from "zod";
 import { badRequest, notFound, readBody, requireId, route } from "@/app/api/_lib/http";
+import { padelMatchInput } from "@/lib/contract/activities";
 import { validateMatch } from "@/lib/metrics/padel";
 import { activityExists, deletePadel, MAX_NAME_LENGTH, savePadel } from "@/lib/queries/annotations";
 
 const name = (value: unknown) =>
   typeof value === "string" && value.trim() ? value.trim().slice(0, MAX_NAME_LENGTH) : null;
-
-const matchBody = z.object({
-  sets: z.array(z.object({ us: z.coerce.number(), them: z.coerce.number(), superTiebreak: z.boolean().optional() })),
-  partner: z.unknown().optional(),
-  opponents: z.unknown().optional(),
-});
 
 export const PUT = route(async (request, ctx: RouteContext<"/api/activities/[id]/padel">) => {
   const id = await requireId(ctx);
@@ -18,7 +12,7 @@ export const PUT = route(async (request, ctx: RouteContext<"/api/activities/[id]
   if (!activity) return notFound("Activity");
   if (activity.sport !== "racket") return badRequest("Scores are only for racket sports");
 
-  const body = await readBody(request, matchBody);
+  const body = await readBody(request, padelMatchInput);
   if ("response" in body) return body.response;
   // Keep only the fields we know; superTiebreak is meaningful for the deciding set only.
   const sets = body.data.sets.map((s) => ({

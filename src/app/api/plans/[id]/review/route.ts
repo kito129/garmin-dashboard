@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { reviewState, startReview } from "@/lib/ai/review";
 import { aiErrorResponse, busy, notFound, readBody, readQuery, requireId, route } from "@/app/api/_lib/http";
+import { reviewStart } from "@/lib/contract/plans";
 import { getPlan } from "@/lib/queries/plans";
 import { DATE_RE, todayLocal } from "@/lib/dates";
 
@@ -16,7 +17,7 @@ export const GET = route(async (request, ctx: RouteContext<"/api/plans/[id]/revi
 export const POST = route(async (request, ctx: RouteContext<"/api/plans/[id]/review">) => {
   const id = await requireId(ctx);
   if (!getPlan(id)) return notFound("Plan");
-  const body = await readBody(request, z.object({ weekStart: z.string().regex(DATE_RE) }));
+  const body = await readBody(request, reviewStart);
   if ("response" in body) return body.response;
   try {
     const started = await startReview(id, body.data.weekStart);

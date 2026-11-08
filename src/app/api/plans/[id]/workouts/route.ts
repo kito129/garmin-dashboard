@@ -4,7 +4,7 @@ import { DATE_RE } from "@/lib/dates";
 import { activityExists } from "@/lib/queries/annotations";
 import { resolveWorkout } from "@/lib/queries/planning";
 import { createWorkout, getPlan, listWorkouts } from "@/lib/queries/plans";
-import { workoutInput } from "@/lib/training/plan-schemas";
+import { workoutInput } from "@/lib/contract/plans";
 
 const date = z.string().regex(DATE_RE, "must be YYYY-MM-DD").optional();
 

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DATE } from "./plan-schemas";
+import { DATE } from "./plans";
 
 const injuryFields = z.object({
   area: z.string().trim().min(1).max(40),
@@ -29,3 +29,28 @@ export const painInput = z
     path: ["during"],
   });
 export type PainInput = z.infer<typeof painInput>;
+
+// What the API returns for each row (a field added to a table must be added here by hand).
+export type Injury = {
+  id: number;
+  area: string;
+  side: "left" | "right" | "both" | null;
+  kind: string;
+  startDate: string;
+  endDate: string | null;
+  status: "active" | "returning" | "resolved";
+  notes: string | null;
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type PainLog = {
+  id: number;
+  injuryId: number;
+  date: string;
+  during: number | null;
+  nextMorning: number | null;
+  activityId: number | null;
+  note: string | null;
+  createdAt: number;
+};

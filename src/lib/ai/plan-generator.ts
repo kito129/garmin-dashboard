@@ -7,7 +7,7 @@ import { SPORT_LABELS, SPORTS, type Sport } from "../metrics/sport";
 import { formatMinutes } from "../metrics/units";
 import { saveWeek, validateDrafts, type WeekContext, weekContext } from "../queries/plan-builder";
 import { getPlan, listWorkouts, updatePlan } from "../queries/plans";
-import { WEEKDAYS } from "../training/plan-schemas";
+import { WEEKDAYS } from "../contract/plans";
 import type { PlanSkeleton } from "../training/skeleton";
 import { templateWeek } from "../training/templates";
 import type { DraftWorkout } from "../training/validate";

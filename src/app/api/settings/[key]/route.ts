@@ -1,6 +1,6 @@
 import { badRequest, route } from "@/app/api/_lib/http";
 import { deleteSetting, getSetting, setSetting } from "@/lib/queries/settings";
-import { isSettingKey, parseSetting } from "@/lib/settings-schema";
+import { isSettingKey, parseSetting } from "@/lib/contract/settings";
 
 // Only known keys can be stored, each validated against its schema; values are JSON, capped in size.
 const MAX_BYTES = 64 * 1024;

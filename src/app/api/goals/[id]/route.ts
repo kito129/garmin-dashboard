@@ -1,6 +1,6 @@
 import { notFound, readBody, requireId, route } from "@/app/api/_lib/http";
 import { deleteGoal, getGoal, updateGoal } from "@/lib/queries/plans";
-import { goalPatch } from "@/lib/training/plan-schemas";
+import { goalPatch } from "@/lib/contract/plans";
 
 export const PATCH = route(async (request, ctx: RouteContext<"/api/goals/[id]">) => {
   const id = await requireId(ctx);

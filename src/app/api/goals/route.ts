@@ -1,6 +1,6 @@
 import { readBody, route } from "@/app/api/_lib/http";
 import { createGoal, listGoals } from "@/lib/queries/plans";
-import { goalInput } from "@/lib/training/plan-schemas";
+import { goalInput } from "@/lib/contract/plans";
 
 export const GET = route(async () => Response.json(listGoals()));
 

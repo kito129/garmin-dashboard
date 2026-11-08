@@ -1,16 +1,8 @@
-import { z } from "zod";
 import { startPlanGeneration } from "@/lib/ai/plan-generator";
+import { planGenerate } from "@/lib/contract/plans";
 import { aiErrorResponse, busy, notFound, readBody, requireId, route } from "@/app/api/_lib/http";
 import { fillPlanFromTemplate } from "@/lib/queries/plan-builder";
 import { getPlan } from "@/lib/queries/plans";
-
-const generateBody = z.object({
-  mode: z.enum(["template", "ai"]),
-  weeks: z
-    .array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/))
-    .max(60)
-    .optional(),
-});
 
 // Rebuilds weeks of a generated plan: from templates right away, or with the AI coach in the
 // background (all weeks not written yet by default). Your own, edited and fixed workouts stay.
@@ -23,7 +15,7 @@ export const POST = route(async (request, ctx: RouteContext<"/api/plans/[id]/gen
       { error: "This plan was written by hand and has no skeleton to generate from" },
       { status: 409 },
     );
-  const body = await readBody(request, generateBody);
+  const body = await readBody(request, planGenerate);
   if ("response" in body) return body.response;
   if (body.data.mode === "template") return Response.json(fillPlanFromTemplate(id, undefined, body.data.weeks));
   try {

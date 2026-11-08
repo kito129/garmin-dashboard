@@ -1,5 +1,6 @@
 import { createUIMessageStreamResponse, type UIMessage } from "ai";
-import { incomingMessage, streamCoachReply } from "@/lib/ai/chat";
+import { streamCoachReply } from "@/lib/ai/chat";
+import { incomingMessage } from "@/lib/contract/coach";
 import { aiConfig } from "@/lib/ai/config";
 import { prepareModel } from "@/lib/ai/provider";
 import { todayLocal } from "@/lib/dates";

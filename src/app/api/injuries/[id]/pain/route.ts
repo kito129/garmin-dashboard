@@ -1,7 +1,7 @@
 import { activityExists } from "@/lib/queries/annotations";
 import { addPain, getInjury } from "@/lib/queries/injuries";
 import { notFound, readBody, requireId, route } from "@/app/api/_lib/http";
-import { painInput } from "@/lib/training/injury-schemas";
+import { painInput } from "@/lib/contract/injuries";
 
 // Logs pain for an injury: during the activity and the morning after, 0-10.
 export const POST = route(async (request, ctx: RouteContext<"/api/injuries/[id]/pain">) => {

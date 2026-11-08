@@ -1,27 +1,13 @@
 import { and, asc, desc, eq, gt, gte, inArray, lte, ne, sql } from "drizzle-orm";
 import { addDays } from "../dates";
 import { getDb, type Db } from "../db";
-import {
-  type PlannedWorkoutRow,
-  plannedWorkouts,
-  type TrainingGoalRow,
-  type TrainingPlanRow,
-  trainingGoals,
-  trainingPlans,
-} from "../db/schema";
+import { type PlannedWorkoutRow, plannedWorkouts, trainingGoals, trainingPlans } from "../db/schema";
 import type { Sport } from "../metrics/sport";
-import type { GoalInput, PlanInput, WorkoutInput } from "../training/plan-schemas";
+import type { Goal, GoalInput, Plan, PlanInput, PlannedWorkout, WorkoutInput } from "../contract/plans";
 import type { WorkoutRationale } from "../training/rationale";
 import type { WorkoutSpec, WorkoutStep } from "../training/workout";
 
-export type Goal = TrainingGoalRow;
-export type Plan = TrainingPlanRow;
-export type PlannedWorkout = Omit<PlannedWorkoutRow, "spec" | "steps" | "sport" | "excludedActivityIds"> & {
-  sport: Sport;
-  spec: WorkoutSpec | null;
-  steps: WorkoutStep[] | null;
-  excludedActivityIds: number[];
-};
+export type { Goal, Plan, PlannedWorkout };
 
 const toWorkout = (row: PlannedWorkoutRow): PlannedWorkout => ({
   ...row,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isSettingKey, parseSetting } from "./settings-schema";
+import { isSettingKey, parseSetting } from "./settings";
 
 describe("settings schema", () => {
   it("knows only the declared keys", () => {

@@ -8,7 +8,6 @@ import {
   type UIMessage,
   type UIMessageChunk,
 } from "ai";
-import { z } from "zod";
 import { getDb, type Db } from "../db";
 import { listActivities } from "../queries/activities";
 import { saveMessages, type Thread } from "../queries/coach";
@@ -25,20 +24,9 @@ import type { PreparedModel } from "./provider";
 import { coachTools } from "./tools";
 
 const MAX_STEPS = 6;
-const MAX_QUESTION_CHARS = 4_000;
 const CHARS_PER_TOKEN = 3.5;
 // Room left for history once instructions, tool definitions and the answer are counted.
 const HISTORY_SHARE = 0.55;
-
-// What the browser may send: one new question, as text. Everything else comes from the database.
-export const incomingMessage = z.object({
-  id: z.string().min(1).max(100),
-  role: z.literal("user"),
-  parts: z
-    .array(z.object({ type: z.literal("text"), text: z.string().trim().min(1).max(MAX_QUESTION_CHARS) }))
-    .min(1)
-    .max(4),
-});
 
 export const threadKey = (id: string) => `thread:${id}`;
 

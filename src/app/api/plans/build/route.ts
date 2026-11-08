@@ -2,7 +2,7 @@ import { startPlanGeneration } from "@/lib/ai/plan-generator";
 import { aiErrorResponse, busy, notFound, readBody, route } from "@/app/api/_lib/http";
 import { createBuiltPlan, fillPlanFromTemplate } from "@/lib/queries/plan-builder";
 import { activatePlan, getGoal, getPlan } from "@/lib/queries/plans";
-import { buildRequest } from "@/lib/training/build-schemas";
+import { buildRequest } from "@/lib/contract/build";
 
 // Creates a plan from the builder's answers and fills it from templates, or starts the AI coach
 // writing it in the background from the same skeleton.

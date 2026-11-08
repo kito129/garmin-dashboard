@@ -1,8 +1,10 @@
 import { z } from "zod";
-import { MODELS, paramsPatch } from "./plan-params";
+import { MODELS, paramsPatch } from "../training/plan-params";
 import { DATE_RE } from "../dates";
-import { SPORTS } from "../metrics/sport";
-import { specSchema, stepsSchema } from "./workout";
+import { SPORTS, type Sport } from "../metrics/sport";
+import type { ProposalOp } from "../training/proposals";
+import type { WorkoutRationale } from "../training/rationale";
+import { specSchema, stepsSchema, type WorkoutSpec, type WorkoutStep } from "../training/workout";
 
 // Client-safe shapes for goals, plans and workouts, shared by the API routes and the forms.
 
@@ -117,3 +119,90 @@ export const planInputs = z.object({
 
 export type FixedSession = z.infer<typeof fixedSession>;
 export type PlanInputs = z.infer<typeof planInputs>;
+
+// Bodies of the plan routes that were written inline in the handlers.
+export const planCreate = planInput.and(z.object({ activate: z.boolean().optional() }));
+export const planGenerate = z.object({
+  mode: z.enum(["template", "ai"]),
+  weeks: z
+    .array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/))
+    .max(60)
+    .optional(),
+});
+export const reviewStart = z.object({ weekStart: z.string().regex(DATE_RE) });
+export const seasonInput = z.object({ goalIds: z.array(z.number().int()).min(1).max(8) });
+
+// What the API returns for each row, written out so a client does not need the database types.
+// A field added to a table must be added here by hand.
+export type Goal = {
+  id: number;
+  name: string;
+  sport: string; // a Sport, or "multisport"
+  eventDate: string;
+  distanceM: number | null;
+  elevGainM: number | null;
+  targetTimeS: number | null;
+  priority: "A" | "B" | "C";
+  notes: string | null;
+  resultActivityId: number | null;
+  referenceActivityId: number | null;
+  dateStatus: "confirmed" | "tentative";
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type Plan = {
+  id: number;
+  goalId: number | null;
+  name: string;
+  startDate: string;
+  endDate: string;
+  status: "draft" | "active" | "archived";
+  source: "manual" | "template" | "ai";
+  inputs: unknown;
+  skeleton: unknown;
+  rationale: string | null;
+  generation: unknown;
+  revision: number;
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type PlannedWorkout = {
+  id: number;
+  planId: number;
+  date: string;
+  slot: number;
+  sport: Sport;
+  kind: string;
+  title: string;
+  description: string | null;
+  spec: WorkoutSpec | null;
+  steps: WorkoutStep[] | null;
+  durationS: number | null;
+  distanceM: number | null;
+  intensity: "low" | "moderate" | "high";
+  fixed: boolean;
+  source: "manual" | "template" | "ai";
+  edited: boolean;
+  activityId: number | null;
+  excludedActivityIds: number[];
+  rationale: WorkoutRationale | null;
+  status: "planned" | "skipped";
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type Proposal = {
+  id: number;
+  planId: number;
+  origin: "chat" | "review";
+  threadId: string | null;
+  weekStart: string | null;
+  baseRevision: number;
+  summary: string;
+  changes: ProposalOp[];
+  status: "pending" | "applied" | "dismissed";
+  createdAt: number;
+  resolvedAt: number | null;
+};

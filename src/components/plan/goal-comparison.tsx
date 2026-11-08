@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useGoalComparison, useRefreshPlanning } from "@/hooks/use-planning";
 import { fetchJson } from "@/lib/api";
 import { formatDate, formatDistance, formatDuration, formatPace } from "@/lib/metrics/units";
-import type { Goal } from "@/lib/queries/plans";
+import type { Goal } from "@/lib/contract/plans";
 import type { ReferenceSource } from "@/lib/training/goal-reference";
 
 const SOURCE_LABEL: Record<ReferenceSource, string> = {

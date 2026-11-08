@@ -25,7 +25,7 @@ import { useInjuries, useRefreshPlanning } from "@/hooks/use-planning";
 import { fetchJson } from "@/lib/api";
 import { todayLocal } from "@/lib/dates";
 import { formatDate, formatDistance } from "@/lib/metrics/units";
-import type { Injury } from "@/lib/queries/injuries";
+import type { Injury } from "@/lib/contract/injuries";
 import { LIMITS, type RiskLevel } from "@/lib/training/injury-risk";
 import { cn } from "@/lib/utils";
 

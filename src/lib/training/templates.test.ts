@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FitnessSnapshot } from "./fitness";
-import type { PlanInputs } from "./plan-schemas";
+import type { PlanInputs } from "../contract/plans";
 import { buildSkeleton, goalKind, type PlanGoal } from "./skeleton";
 import { templateWeek } from "./templates";
 import { validateWeek } from "./validate";

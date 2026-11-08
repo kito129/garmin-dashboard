@@ -8,7 +8,7 @@ import { actualIntensity, type Execution } from "../training/execution";
 import type { Match } from "../training/match";
 import { type PlanSummary, summarizePlan } from "../training/plan-summary";
 import type { PlanSkeleton } from "../training/skeleton";
-import type { PlanInputs, WorkoutInput } from "../training/plan-schemas";
+import type { PlanInputs, WorkoutInput } from "../contract/plans";
 import { expandSpec } from "../training/workout";
 import { planZones } from "./plan-builder";
 import { currentFitness } from "./fitness";

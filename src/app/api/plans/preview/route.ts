@@ -1,7 +1,7 @@
 import { notFound, readBody, route } from "@/app/api/_lib/http";
 import { previewPlan } from "@/lib/queries/plan-builder";
 import { getGoal } from "@/lib/queries/plans";
-import { buildInput } from "@/lib/training/build-schemas";
+import { buildInput } from "@/lib/contract/build";
 
 // The skeleton a plan would get, without saving anything.
 export const POST = route(async (request) => {

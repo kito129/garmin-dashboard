@@ -1,6 +1,6 @@
 import { notFound, readBody, requireId, route } from "@/app/api/_lib/http";
 import { deleteInjury, getInjury, updateInjury } from "@/lib/queries/injuries";
-import { injuryPatch } from "@/lib/training/injury-schemas";
+import { injuryPatch } from "@/lib/contract/injuries";
 
 export const PATCH = route(async (request, ctx: RouteContext<"/api/injuries/[id]">) => {
   const id = await requireId(ctx);

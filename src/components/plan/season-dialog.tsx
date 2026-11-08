@@ -19,7 +19,7 @@ import { useRefreshPlanning } from "@/hooks/use-planning";
 import { fetchJson } from "@/lib/api";
 import { daysBetween, todayLocal } from "@/lib/dates";
 import { formatDate } from "@/lib/metrics/units";
-import type { Goal, Plan } from "@/lib/queries/plans";
+import type { Goal, Plan } from "@/lib/contract/plans";
 
 // Races within this many days (about 14 months) are in a season by default.
 const SEASON_DAYS = 430;

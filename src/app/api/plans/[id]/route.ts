@@ -1,6 +1,6 @@
 import { badRequest, notFound, readBody, requireId, route } from "@/app/api/_lib/http";
 import { deletePlan, getGoal, getPlan, updatePlan } from "@/lib/queries/plans";
-import { planPatch } from "@/lib/training/plan-schemas";
+import { planPatch } from "@/lib/contract/plans";
 
 export const GET = route(async (_request, ctx: RouteContext<"/api/plans/[id]">) => {
   const plan = getPlan(await requireId(ctx));

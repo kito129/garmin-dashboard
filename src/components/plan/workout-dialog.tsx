@@ -26,7 +26,7 @@ import { addDays } from "@/lib/dates";
 import { formatPercent } from "@/lib/metrics/units";
 import { activityLabel, SPORT_LABELS, SPORTS, type Sport } from "@/lib/metrics/sport";
 import type { WeekActivity, WeekWorkout } from "@/lib/queries/planning";
-import type { PlannedWorkout } from "@/lib/queries/plans";
+import type { PlannedWorkout } from "@/lib/contract/plans";
 import type { Intensity } from "@/lib/training/estimate";
 import { goalKind, type PlanGoal } from "@/lib/training/skeleton";
 import {

@@ -10,7 +10,7 @@ import { Progress } from "@/components/ui/progress";
 import { isGenerating, useRefreshPlanning } from "@/hooks/use-planning";
 import type { GenerationState } from "@/lib/ai/plan-generator";
 import { ApiError, fetchJson } from "@/lib/api";
-import type { Plan } from "@/lib/queries/plans";
+import type { Plan } from "@/lib/contract/plans";
 import type { PlanSkeleton } from "@/lib/training/skeleton";
 
 // Where the AI coach is with writing this plan, and what to do if it stopped.

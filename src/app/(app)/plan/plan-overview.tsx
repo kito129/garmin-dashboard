@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { usePlanSummary } from "@/hooks/use-planning";
 import { daysBetween, todayLocal } from "@/lib/dates";
 import { formatDate } from "@/lib/metrics/units";
-import type { Goal, Plan } from "@/lib/queries/plans";
+import type { Goal, Plan } from "@/lib/contract/plans";
 import type { PlanSkeleton } from "@/lib/training/skeleton";
 
 const SOURCE_LABEL: Record<Plan["source"], string> = {
