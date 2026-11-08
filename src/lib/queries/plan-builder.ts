@@ -238,7 +238,8 @@ export function weekContext(plan: Plan, weekStart: string, db: Db = getDb()) {
   const fitness = currentFitness(undefined, db);
   const { kind, trail } = goalKind(goal);
   // In a season the sport can change from one race to the next.
-  const goalSport = week.goal ? week.goal.sport : skeleton.goalSport;
+  // Weeks saved before seasons recorded the sport have no `sport`: they keep the plan's.
+  const goalSport = week.goal?.sport !== undefined ? week.goal.sport : skeleton.goalSport;
   const zones: ZoneContext = { paces: fitness.paces, hrBounds: fitness.zones?.hrBounds ?? null, trail };
   const existing = listWorkouts(plan.id, { from: weekStart, to: addDays(weekStart, 6) }, db);
   const kept = existing.filter((w) => w.source === "manual" || w.edited || w.fixed);

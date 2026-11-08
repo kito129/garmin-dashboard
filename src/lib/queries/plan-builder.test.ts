@@ -9,7 +9,7 @@ import {
   fillPlanFromTemplate,
   fillWeekFromTemplate,
 } from "./plan-builder";
-import { createGoal, createWorkout, getPlan, listWorkouts, updateWorkout } from "./plans";
+import { createGoal, createWorkout, getPlan, listWorkouts, updatePlan, updateWorkout } from "./plans";
 
 const inputs: PlanInputs = {
   availability: [60, 120, 60, 90, 60, 150, 180],
@@ -310,5 +310,44 @@ describe("plan builder", () => {
     const thisWeek = listWorkouts(plan.id, { from: "2027-02-01", to: "2027-02-07" }, db).map((w) => w.id);
     retunePlan(plan.id, "2027-02-03", { model: "return" }, db, "2027-02-03");
     expect(listWorkouts(plan.id, { from: "2027-02-01", to: "2027-02-07" }, db).map((w) => w.id)).toEqual(thisWeek);
+  });
+
+  it("fills a season week saved without the race's sport with the plan's sport", () => {
+    const db = createDb(":memory:");
+    const half = createGoal(
+      { name: "Half", sport: "running", eventDate: "2027-03-14", distanceM: 21_100, priority: "A" },
+      db,
+    );
+    const plan = createBuiltPlan(
+      {
+        name: "Season",
+        goalId: half.id,
+        startDate: "2027-01-04",
+        endDate: "2027-03-14",
+        inputs: { ...inputs, goalIds: [half.id] },
+      },
+      "template",
+      db,
+    );
+    const skeleton = getPlan(plan.id, db)!.skeleton as PlanSkeleton;
+    // As stored by the first version of seasons.
+    const old = {
+      ...skeleton,
+      weeks: skeleton.weeks.map((w) => ({
+        ...w,
+        goal: w.goal && {
+          goalId: w.goal.goalId,
+          name: w.goal.name,
+          eventDate: w.goal.eventDate,
+          kind: w.goal.kind,
+          trail: w.goal.trail,
+        },
+      })),
+    };
+    updatePlan(plan.id, { skeleton: old as PlanSkeleton }, db);
+    fillWeekFromTemplate(plan.id, "2027-01-18", db);
+    expect(listWorkouts(plan.id, { from: "2027-01-18", to: "2027-01-24" }, db).some((w) => w.sport === "running")).toBe(
+      true,
+    );
   });
 });
