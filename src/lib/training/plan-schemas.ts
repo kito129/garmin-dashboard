@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MODELS } from "./plan-params";
+import { MODELS, paramsPatch } from "./plan-params";
 import { SPORTS } from "../metrics/sport";
 import { specSchema, stepsSchema } from "./workout";
 
@@ -111,17 +111,7 @@ export const planInputs = z.object({
   goalIds: z.array(z.number().int()).max(8).optional(),
   // The training model (plan-params.ts) and single values changed by hand or by the AI reviewer.
   model: z.enum([...MODELS, "auto"]).optional(),
-  params: z
-    .object({
-      growth: z.number().min(1).max(1.2),
-      cutbackEvery: z.number().int().min(2).max(6),
-      cutback: z.number().min(0.4).max(1),
-      longStepMin: z.number().min(0).max(30),
-      longShareMax: z.number().min(0.2).max(0.6),
-      lowShare: z.number().min(0.5).max(1),
-    })
-    .partial()
-    .optional(),
+  params: paramsPatch.optional(),
 });
 
 export type FixedSession = z.infer<typeof fixedSession>;

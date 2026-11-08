@@ -39,8 +39,10 @@ function purposeOf(d: DraftWorkout, b: RationaleBase): string {
   if (d.fixed) return "A fixed commitment the week is planned around.";
   switch (d.sport) {
     case "strength":
+      if (b.injury && /knee/i.test(b.injury))
+        return `Strength for the injured ${b.injury.split(":")[0]}: hip abductors, glutes and slow single-leg work, which protect the knee on descents.`;
       return b.injury
-        ? `Strength for the injured ${b.injury.split(":")[0]}: hip abductors, glutes and slow single-leg work, which protect the knee on descents.`
+        ? `Strength while the ${b.injury.split(":")[0]} recovers: slow, controlled and pain-free.`
         : "Strength for running economy and to protect tendons and knees.";
     case "mindbody":
       return "Mobility on an easy day: range of motion for the hips and calves, and recovery.";

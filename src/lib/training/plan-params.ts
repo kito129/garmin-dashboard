@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { GoalKind, Phase } from "./skeleton";
 
 // The numbers that shape a generated plan, gathered in one place so a training model (or the AI
@@ -92,7 +93,7 @@ export const MODEL_PARAMS: Record<ModelId, PlanParams> = {
     cutback: 0.8,
     longStepMin: 5,
     longShareMax: 0.35,
-    quality: { base: 0, build: 0, peak: 1, taper: 0 },
+    quality: { base: 0, build: 0, peak: 0, taper: 0 },
     qualityStyle: "none",
     lowShare: 0.95,
   },
@@ -123,3 +124,16 @@ export function modelFor(
   if (race.trail) return "vertical";
   return race.kind === "general" || race.kind === "cycling" || race.kind === "multisport" ? "classic" : "pyramidal";
 }
+
+// The numbers that can be changed by hand or by the reviewer, with their bounds. The same schema
+// checks the plan's inputs and the reviewer's setParams change.
+export const paramsPatch = z
+  .object({
+    growth: z.coerce.number().min(1).max(1.2),
+    cutbackEvery: z.coerce.number().int().min(2).max(6),
+    cutback: z.coerce.number().min(0.4).max(1),
+    longStepMin: z.coerce.number().min(0).max(30),
+    longShareMax: z.coerce.number().min(0.2).max(0.6),
+    lowShare: z.coerce.number().min(0.5).max(1),
+  })
+  .partial();

@@ -230,4 +230,34 @@ describe("templateWeek", () => {
     expect([...kinds("hills")]).toEqual(["hills"]);
     expect([...kinds("intervals")]).toEqual(["intervals"]);
   });
+
+  it("gives a sub-threshold session room for its warm-up, even in a small week", () => {
+    const { kind, trail } = goalKind(goals["10k"]);
+    const sk = buildSkeleton({
+      goal: goals["10k"],
+      startDate: "2027-04-05",
+      endDate: "2027-08-29",
+      inputs: athlete,
+      fitness,
+    });
+    const sessions = sk.weeks.flatMap((w) =>
+      templateWeek(
+        { ...w, targets: { ...w.targets, goalMin: 90, quality: 1 } },
+        {
+          inputs: athlete,
+          goal: goals["10k"],
+          kind,
+          goalSport: sk.goalSport,
+          trail,
+          raceTimeS: 3000,
+          qualityStyle: "threshold",
+        },
+      ).filter((x) => x.kind === "threshold"),
+    );
+    expect(sessions.length).toBeGreaterThan(0);
+    for (const x of sessions) {
+      expect(x.spec!.min).toBeGreaterThanOrEqual(x.spec!.work!.reps * 6 + (x.spec!.work!.reps - 1) + 15);
+      expect(x.title).toBe(`Sub-threshold ${x.spec!.work!.reps}×6'`);
+    }
+  });
 });

@@ -75,4 +75,9 @@ describe("workoutRationale", () => {
       expect(workoutRationale(draft(kind, sport), base).purpose.length).toBeGreaterThan(10);
     }
   });
+
+  it("names the knee only for a knee injury", () => {
+    const achilles = { ...base, injury: "left achilles: tendinopathy" };
+    expect(workoutRationale(draft("strength", "strength"), achilles).purpose).not.toMatch(/knee/);
+  });
 });

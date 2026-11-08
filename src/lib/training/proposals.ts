@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { SPORTS } from "../metrics/sport";
-import { MODELS } from "./plan-params";
+import { MODELS, paramsPatch } from "./plan-params";
 import { SPEC_ZONES } from "./workout";
 
 // Changes the coach can suggest to a plan. They are stored as proposals and only change the plan
@@ -46,17 +46,7 @@ export const proposalOp = z.discriminatedUnion("op", [
     op: z.literal("setParams"),
     fromDate: DATE,
     model: z.enum(MODELS).optional(),
-    params: z
-      .object({
-        growth: z.coerce.number().min(1).max(1.2),
-        cutbackEvery: z.coerce.number().int().min(2).max(6),
-        cutback: z.coerce.number().min(0.4).max(1),
-        longStepMin: z.coerce.number().min(0).max(30),
-        longShareMax: z.coerce.number().min(0.2).max(0.6),
-        lowShare: z.coerce.number().min(0.5).max(1),
-      })
-      .partial()
-      .optional(),
+    params: paramsPatch.optional(),
   }),
 ]);
 export const proposalChanges = z.array(proposalOp).min(1).max(10);

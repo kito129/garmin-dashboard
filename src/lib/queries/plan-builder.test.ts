@@ -294,4 +294,21 @@ describe("plan builder", () => {
     const later = listWorkouts(plan.id, { from: "2027-02-01", to: "2027-02-28" }, db);
     expect(later.some((w) => w.spec?.work)).toBe(false);
   });
+
+  it("never retunes the week under way: it starts next Monday at the earliest", () => {
+    const db = createDb(":memory:");
+    const goal = createGoal(
+      { name: "Half", sport: "running", eventDate: "2027-04-11", distanceM: 21_100, priority: "A" },
+      db,
+    );
+    const plan = createBuiltPlan(
+      { name: "Half", goalId: goal.id, startDate: "2027-01-04", endDate: "2027-04-11", inputs },
+      "template",
+      db,
+    );
+    fillPlanFromTemplate(plan.id, db);
+    const thisWeek = listWorkouts(plan.id, { from: "2027-02-01", to: "2027-02-07" }, db).map((w) => w.id);
+    retunePlan(plan.id, "2027-02-03", { model: "return" }, db, "2027-02-03");
+    expect(listWorkouts(plan.id, { from: "2027-02-01", to: "2027-02-07" }, db).map((w) => w.id)).toEqual(thisWeek);
+  });
 });

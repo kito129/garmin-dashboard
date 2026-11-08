@@ -2,7 +2,8 @@ import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it } from "vitest";
 import { createDb } from "../db";
 import { healthDays } from "../db/schema";
-import { createPlan, createWorkout } from "../queries/plans";
+import { createBuiltPlan } from "../queries/plan-builder";
+import { createGoal, createPlan, createWorkout } from "../queries/plans";
 import { listProposals } from "../queries/proposals";
 import { createInjury, addPain } from "../queries/injuries";
 import { reviewInput, reviewState, runReview } from "./review";
@@ -157,5 +158,34 @@ describe("weekly review v3", () => {
         .map((p) => p.summary)
         .sort(),
     ).toEqual(["Easier model", "Shorter long run"]);
+  });
+
+  it("names the race ahead of a plan toward one race", () => {
+    const db = createDb(":memory:");
+    const goal = createGoal(
+      { name: "Lake 10K", sport: "running", eventDate: "2026-11-22", distanceM: 10_000, priority: "A" },
+      db,
+    );
+    const plan = createBuiltPlan(
+      {
+        name: "10K",
+        goalId: goal.id,
+        startDate: "2026-10-19",
+        endDate: "2026-11-22",
+        inputs: {
+          availability: [60, 90, 60, 90, 60, 120, 150],
+          longDay: 6,
+          support: [],
+          strength: 0,
+          mobility: 0,
+          fixed: [],
+          constraints: "",
+        },
+      },
+      "template",
+      db,
+    );
+    const { context } = reviewInput(plan.id, "2026-10-19", "2026-10-26", db);
+    expect(context.nextWeekPlan?.raceAhead).toBe("Lake 10K on 2026-11-22");
   });
 });

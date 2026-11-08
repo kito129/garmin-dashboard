@@ -138,6 +138,8 @@ export function applyProposal(id: number, db: Db = getDb(), today = todayLocal()
       const skip = (reason: string) => result.skipped.push({ change: lines[i], reason });
       if (c.op === "setParams") {
         if (c.fromDate < today) return skip("the date is in the past");
+        if (!getPlan(proposal.planId, tx as unknown as Db)?.skeleton)
+          return skip("a plan written by hand has no model to change");
         retunes.push(c);
         result.applied++;
         return;

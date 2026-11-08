@@ -141,7 +141,7 @@ describe("training models", () => {
       params: resolveParams(model),
     });
 
-  it("keeps the return-to-running model free of quality until the peak, with an easier week every third", () => {
+  it("keeps the return-to-running model free of quality, with an easier week every third", () => {
     const weeks = build("return").weeks;
     expect(weeks.filter((w) => w.phase === "base" || w.phase === "build").every((w) => w.targets.quality === 0)).toBe(
       true,

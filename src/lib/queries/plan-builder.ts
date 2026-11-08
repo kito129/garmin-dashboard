@@ -195,23 +195,24 @@ export function retunePlan(
     model: change.model ?? prev.model,
     params: { ...prev.params, ...change.params },
   };
-  const fromWeek = periodStart(fromDate, "week");
+  // The current week has days already done: a retune starts next Monday at the earliest.
+  const nextWeek = addDays(periodStart(today, "week"), 7);
+  const fromWeek = periodStart(fromDate, "week") > nextWeek ? periodStart(fromDate, "week") : nextWeek;
   const fitness = currentFitness(today, db);
   const injured = Boolean(currentInjury(db));
+  // Rebuilt from the plan's own first week, so the volume ramps as it did, not from today's form.
+  const first = old.weeks[0];
+  const carry = first ? { mainMin: first.targets.goalMin, longMin: 0 } : undefined;
   let fresh: PlanSkeleton;
   if (inputs.goalIds?.length) {
-    fresh = buildSeason({
-      goals: seasonGoals(inputs.goalIds, db),
-      startDate: plan.startDate,
-      inputs,
-      fitness,
-      injured,
-    });
+    const goals = seasonGoals(inputs.goalIds, db);
+    fresh = buildSeason({ goals, startDate: plan.startDate, inputs, fitness, injured, carry });
   } else {
     const goal = planGoalOf(plan.goalId ? getGoal(plan.goalId, db) : null);
     const model = modelFor(inputs.model, goalKind(goal), { injured });
     const params = resolveParams(model, inputs.params);
-    fresh = buildSkeleton({ goal, startDate: plan.startDate, endDate: plan.endDate, inputs, fitness, model, params });
+    const { startDate, endDate } = plan;
+    fresh = buildSkeleton({ goal, startDate, endDate, inputs, fitness, model, params, carry });
   }
   const later = fresh.weeks.filter((w) => w.weekStart >= fromWeek);
   const weeks = [...old.weeks.filter((w) => w.weekStart < fromWeek), ...later].map((w, i) => ({ ...w, index: i + 1 }));
@@ -381,12 +382,12 @@ export function saveWeek(
   // The AI's one sentence on the week's focus.
   note: string | null = null,
 ) {
+  const base = rationaleBase(c);
+  const source = gen === "ai" ? "ai" : "template";
   replaceWeek(
     c.plan.id,
     c.week.weekStart,
-    drafts.map((d) =>
-      draftToWorkout(d, gen === "ai" ? "ai" : "template", c.zones, workoutRationale(d, rationaleBase(c))),
-    ),
+    drafts.map((d) => draftToWorkout(d, source, c.zones, workoutRationale(d, base))),
     db,
   );
   const fresh = getPlan(c.plan.id, db)!;

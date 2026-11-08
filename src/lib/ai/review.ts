@@ -10,7 +10,7 @@ import { healthRange } from "../queries/health";
 import { getInsight, saveInsight } from "../queries/insights";
 import { injuryOverview } from "../queries/injuries";
 import { planWeek } from "../queries/planning";
-import { getPlan } from "../queries/plans";
+import { getGoal, getPlan } from "../queries/plans";
 import { createProposal, listProposals, type ProposalView, proposalView, unknownWorkouts } from "../queries/proposals";
 import { proposalOp, workoutIdsOf } from "../training/proposals";
 import { MODEL_LABEL, MODELS } from "../training/plan-params";
@@ -116,6 +116,9 @@ export function reviewInput(planId: number, weekStart: string, today: string, db
   const nextSkeleton =
     (plan?.skeleton as PlanSkeleton | null)?.weeks.find((w) => w.weekStart === next.weekStart) ?? null;
   const { injuries, risk } = injuryOverview(asOf, db);
+  // A season names each week's race; a plan toward one race has it as the plan's goal.
+  const planGoal = plan?.goalId ? getGoal(plan.goalId, db) : null;
+  const raceAhead = nextSkeleton?.goal ?? (planGoal && planGoal.eventDate >= next.weekStart ? planGoal : null);
   const last7 = health.slice(-7);
   // avg rounds, so average tenths of an hour.
   const sleepTenths = avg(last7.map((d) => (d.sleepSeconds ? d.sleepSeconds / 360 : null)));
@@ -138,7 +141,8 @@ export function reviewInput(planId: number, weekStart: string, today: string, db
       ? {
           what: `${risk.injury.side ?? ""} ${risk.injury.area}: ${risk.injury.kind}`.trim(),
           status: risk.injury.status,
-          lastPain: injuries.find((i) => i.id === risk.injury!.id)?.pain[0] ?? null,
+          // Pain logged after the week ended stays out of its review.
+          lastPain: injuries.find((i) => i.id === risk.injury!.id)?.pain.find((p) => p.date <= asOf) ?? null,
         }
       : null,
     riskSignals: risk.signals
@@ -146,7 +150,7 @@ export function reviewInput(planId: number, weekStart: string, today: string, db
       .map((s) => ({ what: s.label, value: s.value, level: s.level, note: s.note })),
     limits: { longestRunKm30d: km(risk.limits.longest30M), maxNextRunKm: km(risk.limits.maxNextRunM) },
     nextWeekPlan: nextSkeleton && {
-      raceAhead: nextSkeleton.goal ? `${nextSkeleton.goal.name} on ${nextSkeleton.goal.eventDate}` : undefined,
+      raceAhead: raceAhead ? `${raceAhead.name} on ${raceAhead.eventDate}` : undefined,
       phase: nextSkeleton.phase,
       easier: nextSkeleton.cutback || undefined,
       model: MODEL_LABEL[nextSkeleton.model ?? "classic"],

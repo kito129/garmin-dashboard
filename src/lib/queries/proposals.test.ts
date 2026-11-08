@@ -184,4 +184,19 @@ describe("the reviewer's own changes", () => {
     );
     expect(applyProposal(p.id, db, "2026-11-02")!.skipped).toHaveLength(1);
   });
+
+  it("does not change the model of a plan written by hand", () => {
+    const db = createDb(":memory:");
+    const plan = createPlan({ name: "Mine", startDate: "2026-10-26", endDate: "2026-12-20" }, db);
+    const p = createProposal(
+      {
+        planId: plan.id,
+        origin: "chat",
+        summary: "x",
+        changes: [{ op: "setParams", fromDate: "2026-11-09", model: "return" }],
+      },
+      db,
+    );
+    expect(applyProposal(p.id, db, "2026-11-02")!.skipped[0].reason).toMatch(/by hand/);
+  });
 });
