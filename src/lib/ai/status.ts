@@ -1,28 +1,8 @@
+import type { AiStatus } from "../contract/ai";
 import { aiJobStatus } from "../jobs/ai-job";
 import { aiConfig, isCloudModel } from "./config";
-import { type AiErrorInfo, describeAiError } from "./errors";
-import type { AiLanguage } from "./languages";
-import { listModels, type OllamaModel, ollamaVersion } from "./ollama";
-
-export type AiStatus = {
-  reachable: boolean;
-  version: string | null;
-  baseUrl: string;
-  model: string;
-  installed: boolean;
-  capabilities: string[];
-  cloud: boolean;
-  allowCloud: boolean;
-  language: AiLanguage;
-  autoFeedback: boolean;
-  numCtx: number;
-  models: OllamaModel[];
-  // What each feature can do with the configured model right now.
-  features: { feedback: boolean; chat: boolean };
-  // A background AI job holding the model (a plan being written), if any.
-  busy: { label: string; progress?: { done: number; total: number } } | null;
-  error?: AiErrorInfo;
-};
+import { describeAiError } from "./errors";
+import { listModels, ollamaVersion } from "./ollama";
 
 export async function getAiStatus(): Promise<AiStatus> {
   const cfg = aiConfig();

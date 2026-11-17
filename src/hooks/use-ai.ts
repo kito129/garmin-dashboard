@@ -1,5 +1,5 @@
 import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
-import type { AiStatus } from "@/lib/ai/status";
+import type { AiStatus } from "@/lib/contract/ai";
 import { fetchJson } from "@/lib/api";
 
 export const aiKeys = { all: ["ai-status"] as const };

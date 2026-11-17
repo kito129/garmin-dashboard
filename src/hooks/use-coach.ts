@@ -2,7 +2,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/r
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { fetchJson } from "@/lib/api";
-import type { Thread, ThreadSummary } from "@/lib/queries/coach";
+import type { Thread, ThreadSummary } from "@/lib/contract/coach";
 
 export const coachKeys = {
   all: ["coach-threads"] as const,

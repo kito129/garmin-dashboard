@@ -2,26 +2,11 @@ import { randomUUID } from "node:crypto";
 import type { UIMessage } from "ai";
 import { desc, eq } from "drizzle-orm";
 import { getDb, type Db } from "../db";
-import { type CoachThreadContext, coachThreads } from "../db/schema";
+import type { CoachThreadContext, Thread, ThreadSummary } from "../contract/coach";
+import { coachThreads } from "../db/schema";
 
 export const NEW_THREAD_TITLE = "New conversation";
 const TITLE_CHARS = 80;
-
-export type ThreadSummary = {
-  id: string;
-  title: string;
-  context: CoachThreadContext;
-  updatedAt: number;
-  messages: number;
-};
-export type Thread = {
-  id: string;
-  title: string;
-  context: CoachThreadContext;
-  messages: UIMessage[];
-  createdAt: number;
-  updatedAt: number;
-};
 
 export function createThread(context: CoachThreadContext = {}, db: Db = getDb()): Thread {
   const now = Date.now();

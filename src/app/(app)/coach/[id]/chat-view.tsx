@@ -19,7 +19,7 @@ import { parseAiError } from "@/lib/ai/client-errors";
 import { toolLabel } from "@/lib/ai/tool-labels";
 import { fetchJson } from "@/lib/api";
 import { formatDate } from "@/lib/metrics/units";
-import type { Thread } from "@/lib/queries/coach";
+import type { Thread } from "@/lib/contract/coach";
 import { cn } from "@/lib/utils";
 
 type Part = UIMessage["parts"][number];

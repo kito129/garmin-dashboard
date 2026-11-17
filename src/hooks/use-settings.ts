@@ -1,7 +1,7 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { aiKeys } from "@/hooks/use-ai";
 import { fetchJson } from "@/lib/api";
-import type { SyncStatus } from "@/lib/sync/run";
+import type { StatusBody } from "@/lib/contract/status";
 
 export const settingKeys = {
   all: ["settings"] as const,
@@ -37,35 +37,10 @@ export function useClearSetting(key: string) {
   });
 }
 
-type HrZones = {
-  sport?: string;
-  trainingMethod?: string;
-  restingHeartRateUsed?: number;
-  maxHeartRateUsed?: number;
-  lactateThresholdHeartRateUsed?: number;
-  zone1Floor?: number;
-  zone2Floor?: number;
-  zone3Floor?: number;
-  zone4Floor?: number;
-  zone5Floor?: number;
-};
-
-export type Status = {
-  garmin:
-    | { configured: false }
-    | { configured: true; ok: true; tokenExpiresAt: string; scopes: string[]; hrZones: HrZones[] }
-    | { configured: true; ok: false; status: number | null; error: string };
-  sync: SyncStatus;
-  syncIntervalMinutes: number;
-  authEnabled: boolean;
-  health: { kind: string; days: number; from: string; to: string }[];
-  storage: { dataDir: string; dbBytes: number; fit: { files: number; bytes: number } };
-};
-
 export const statusKeys = { all: ["status"] as const };
 
 export const statusQuery = () =>
-  queryOptions({ queryKey: statusKeys.all, queryFn: () => fetchJson<Status>("/api/status") });
+  queryOptions({ queryKey: statusKeys.all, queryFn: () => fetchJson<StatusBody>("/api/status") });
 
 export type Backup = { name: string; bytes: number; createdAt: number };
 export type BackupList = { dir: string; backups: Backup[] };

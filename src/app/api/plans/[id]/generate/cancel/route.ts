@@ -1,4 +1,4 @@
-import type { GenerationState } from "@/lib/ai/plan-generator";
+import type { GenerationState } from "@/lib/contract/ai";
 import { notFound, requireId, route } from "@/app/api/_lib/http";
 import { cancelAiJob } from "@/lib/jobs/ai-job";
 import { getPlan, updatePlan } from "@/lib/queries/plans";

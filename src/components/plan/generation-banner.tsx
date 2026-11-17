@@ -7,7 +7,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { isGenerating, useGenerationAction, useRefreshPlanning } from "@/hooks/use-plans";
-import type { GenerationState } from "@/lib/ai/plan-generator";
+import type { GenerationState } from "@/lib/contract/ai";
 import type { Plan } from "@/lib/contract/plans";
 import type { PlanSkeleton } from "@/lib/training/skeleton";
 

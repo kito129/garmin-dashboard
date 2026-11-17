@@ -14,7 +14,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useAiStatus } from "@/hooks/use-ai";
 import { useWaitingLabel } from "@/hooks/use-waiting-label";
 import { type AiProblem, parseAiError } from "@/lib/ai/client-errors";
-import type { InsightState } from "@/lib/ai/feedback";
+import type { InsightState } from "@/lib/contract/ai";
 
 export function CoachCard({ activityId, initial }: { activityId: number; initial: InsightState }) {
   const router = useRouter();

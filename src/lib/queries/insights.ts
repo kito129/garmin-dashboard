@@ -1,7 +1,8 @@
 import { and, desc, eq, gte, notExists } from "drizzle-orm";
 import { addDays, todayLocal } from "../dates";
 import { getDb, type Db } from "../db";
-import { activities, type AiInsight, aiInsights } from "../db/schema";
+import type { AiInsight } from "../contract/ai";
+import { activities, aiInsights } from "../db/schema";
 
 export type InsightScope = AiInsight["scope"];
 

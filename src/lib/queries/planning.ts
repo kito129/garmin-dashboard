@@ -1,4 +1,5 @@
 import { addDays } from "../dates";
+import type { TrainingActivity } from "../contract/training";
 import { getDb, type Db } from "../db";
 import { periodStart, projectLoadSeries } from "../metrics/load";
 import { calibrate, estimateLoad, sessionSeconds } from "../training/estimate";
@@ -19,7 +20,7 @@ import { expandSpec } from "../training/workout";
 import { planZones } from "./plan-builder";
 import { currentFitness } from "./fitness";
 import { getActivePlan, getGoal, getPlan, listGoals, listPlans, listWorkouts, type Plan } from "./plans";
-import { type TrainingActivity, trainingActivities } from "./training";
+import { trainingActivities } from "./training";
 
 export function planningOverview(db: Db = getDb()): PlanningOverview {
   return { active: getActivePlan(db), plans: listPlans(db), goals: listGoals(db) };

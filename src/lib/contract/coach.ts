@@ -1,3 +1,4 @@
+import type { UIMessage } from "ai";
 import { z } from "zod";
 
 const MAX_QUESTION_CHARS = 4_000;
@@ -16,3 +17,23 @@ export const incomingMessage = z.object({
 export const threadStart = z.object({ context: z.object({ activityId: z.number().int() }).optional() }).default({});
 
 export const threadRename = z.object({ title: z.string() });
+
+// What a conversation is about; empty for a general one.
+export type CoachThreadContext = { activityId?: number };
+
+export type ThreadSummary = {
+  id: string;
+  title: string;
+  context: CoachThreadContext;
+  updatedAt: number;
+  messages: number;
+};
+
+export type Thread = {
+  id: string;
+  title: string;
+  context: CoachThreadContext;
+  messages: UIMessage[];
+  createdAt: number;
+  updatedAt: number;
+};

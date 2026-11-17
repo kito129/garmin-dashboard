@@ -10,10 +10,11 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { type Status, statusQuery } from "@/hooks/use-settings";
+import { statusQuery } from "@/hooks/use-settings";
 import { syncKeys, useStartSync } from "@/hooks/use-sync";
 import { ApiError } from "@/lib/api";
-import type { SyncReport } from "@/lib/sync/run";
+import type { StatusBody } from "@/lib/contract/status";
+import type { SyncReport } from "@/lib/contract/sync";
 import { AiCoachCard } from "./ai-card";
 import { BackupCard } from "./backup-card";
 import { Row } from "./row";
@@ -69,7 +70,7 @@ export function SettingsView() {
   );
 }
 
-function StatusCards({ data }: { data: Status }) {
+function StatusCards({ data }: { data: StatusBody }) {
   const queryClient = useQueryClient();
   const sync = useStartSync();
   const startSync = (full: boolean) =>
@@ -189,7 +190,7 @@ function StatusCards({ data }: { data: Status }) {
               <Row key={h.kind} label={HEALTH_LABELS[h.kind] ?? h.kind}>
                 {h.days} days{" "}
                 <span className="text-muted-foreground">
-                  · {h.from} → {h.to}
+                  · {h.from ?? "—"} → {h.to ?? "—"}
                 </span>
               </Row>
             ))}

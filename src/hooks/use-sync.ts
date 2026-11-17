@@ -1,6 +1,6 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchJson } from "@/lib/api";
-import type { SyncStatus } from "@/lib/sync/run";
+import type { SyncStatus } from "@/lib/contract/sync";
 
 export const syncKeys = { all: ["sync"] as const };
 

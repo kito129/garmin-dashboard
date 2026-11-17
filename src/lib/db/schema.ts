@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { blob, index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import type { PadelSet } from "../contract/activities";
+import type { CoachThreadContext } from "../contract/coach";
 import type { ActivitySummary } from "../garmin/types";
 import type { WorkoutRationale } from "../training/rationale";
 
@@ -110,8 +111,6 @@ export const aiInsights = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.scope, t.ref] })],
 );
-
-export type CoachThreadContext = { activityId?: number };
 
 // Conversations with the AI coach. Messages are stored whole, in the AI SDK's UI message format,
 // so a thread reopens exactly as it was shown.
@@ -295,7 +294,6 @@ export const settings = sqliteTable("settings", {
 });
 
 export type ActivityRow = typeof activities.$inferSelect;
-export type AiInsight = typeof aiInsights.$inferSelect;
 export type CoachThread = typeof coachThreads.$inferSelect;
 export type TrainingGoalRow = typeof trainingGoals.$inferSelect;
 export type TrainingPlanRow = typeof trainingPlans.$inferSelect;

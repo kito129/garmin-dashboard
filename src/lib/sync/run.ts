@@ -3,30 +3,12 @@ import { count, desc } from "drizzle-orm";
 import { getDb, type Db } from "../db";
 import { activities } from "../db/schema";
 import { acquireLease, readLease, releaseLease } from "../jobs/lease";
-import { syncActivities, type ActivitySyncResult } from "./activities";
-import { syncPendingFits, type FitSyncResult } from "./fit";
-import { syncHealth, type HealthSyncResult } from "./health";
+import type { SyncReport, SyncStatus } from "../contract/sync";
+import { syncActivities } from "./activities";
+import { syncPendingFits } from "./fit";
+import { syncHealth } from "./health";
 import { markAllFitsPending } from "../queries/activities";
 import { getState, setState } from "../queries/sync-state";
-
-export type SyncReport = {
-  full: boolean;
-  startedAt: number;
-  finishedAt?: number;
-  activities?: ActivitySyncResult;
-  health?: HealthSyncResult;
-  fits?: FitSyncResult;
-  progress?: { done: number; total: number };
-  error?: string;
-};
-
-export type SyncStatus = {
-  running: boolean;
-  current: SyncReport | null;
-  last: SyncReport | null;
-  counts: { activities: number; fit: Record<string, number> };
-  latestActivity: string | null;
-};
 
 const LAST_SYNC_KEY = "last_sync";
 // The lock lives in the database, not in memory: the server can run more than one JS context

@@ -8,9 +8,10 @@ import {
   type UIMessage,
   type UIMessageChunk,
 } from "ai";
+import type { Thread } from "../contract/coach";
 import { getDb, type Db } from "../db";
 import { listActivities } from "../queries/activities";
-import { saveMessages, type Thread } from "../queries/coach";
+import { saveMessages } from "../queries/coach";
 import { currentFitness } from "../queries/fitness";
 import { getActivePlan, getGoal } from "../queries/plans";
 import { summarizeActivity } from "./context/activity";

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { InsightState } from "../ai/feedback";
+import type { InsightState } from "./ai";
 import type { Streams } from "../fit/parse";
 import type { Sport } from "../metrics/sport";
 import type { Split } from "../metrics/splits";

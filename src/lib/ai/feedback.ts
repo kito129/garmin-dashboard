@@ -1,7 +1,7 @@
 import { streamText, toUIMessageStream, type UIMessageChunk } from "ai";
 import { getDb, type Db } from "../db";
-import type { AiInsight } from "../db/schema";
 import type { ActivityListItem } from "../contract/activities";
+import type { InsightState } from "../contract/ai";
 import type { ActivityDetail } from "../queries/activity-detail";
 import { getInsight, saveInsight } from "../queries/insights";
 import type { AiConfig } from "./config";
@@ -24,8 +24,6 @@ export function activityFeedbackInput(detail: ActivityDetail, { all, db = getDb(
   };
   return { context, inputHash: hashOf({ v: ACTIVITY_FEEDBACK_VERSION, lang: language, ctx: context }) };
 }
-
-export type InsightState = { insight: AiInsight | null; stale: boolean };
 
 // The saved feedback and whether what the model would see today differs from what it saw then.
 export function activityInsightState(detail: ActivityDetail, input: Input): InsightState {

@@ -2,8 +2,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient }
 import { aiKeys } from "@/hooks/use-ai";
 import { fetchJson } from "@/lib/api";
 import { todayLocal } from "@/lib/dates";
-import type { GenerationState } from "@/lib/ai/plan-generator";
-import type { ReviewState } from "@/lib/ai/review";
+import type { GenerationState, ReviewState } from "@/lib/contract/ai";
 import type { Plan, PlanInputs } from "@/lib/contract/plans";
 import type { PlanningOverview, PlanProjection, PlanWeek } from "@/lib/contract/plans";
 import type { PlanSkeleton } from "@/lib/training/skeleton";

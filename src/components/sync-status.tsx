@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useStartSync, useSync, syncKeys } from "@/hooks/use-sync";
 import { ApiError } from "@/lib/api";
-import type { SyncStatus } from "@/lib/sync/run";
+import type { SyncStatus } from "@/lib/contract/sync";
 
 function summary(status: SyncStatus): string {
   const last = status.last;

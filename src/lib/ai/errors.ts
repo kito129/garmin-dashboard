@@ -1,15 +1,4 @@
-export type AiErrorCode =
-  | "unreachable"
-  | "model-missing"
-  | "cloud-disabled"
-  | "cloud-auth"
-  | "outdated"
-  | "memory"
-  | "capability"
-  | "busy"
-  | "unknown";
-
-export type AiErrorInfo = { code: AiErrorCode; message: string; hint?: string };
+import type { AiErrorCode, AiErrorInfo } from "../contract/ai";
 
 export class AiUnavailableError extends Error {
   constructor(
