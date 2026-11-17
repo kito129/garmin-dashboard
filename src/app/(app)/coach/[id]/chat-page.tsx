@@ -39,19 +39,25 @@ export function ChatPage({ id, initialQuestion }: { id: string; initialQuestion?
   if (data === undefined) {
     if (error instanceof ApiError && error.status === 404) {
       return (
-        <EmptyState icon={SearchX} title="Conversation not found">
-          <p>There is no conversation with this id. It may have been deleted.</p>
-          <Button asChild className="mt-4">
-            <Link href="/coach">All conversations</Link>
-          </Button>
-        </EmptyState>
+        <>
+          <PageHeader title="Conversation" />
+          <EmptyState icon={SearchX} title="Conversation not found">
+            <p>There is no conversation with this id. It may have been deleted.</p>
+            <Button asChild className="mt-4">
+              <Link href="/coach">All conversations</Link>
+            </Button>
+          </EmptyState>
+        </>
       );
     }
     if (error) {
       return (
-        <EmptyState icon={SearchX} title="Could not load the conversation">
-          {errorToast(error).message}
-        </EmptyState>
+        <>
+          <PageHeader title="Conversation" />
+          <EmptyState icon={SearchX} title="Could not load the conversation">
+            {errorToast(error).message}
+          </EmptyState>
+        </>
       );
     }
     return <ChatSkeleton />;

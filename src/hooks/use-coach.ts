@@ -55,7 +55,7 @@ export function useDeleteThread() {
   return useMutation({
     mutationFn: (id: string) => fetchJson(`/api/coach/${id}`, { method: "DELETE" }),
     onSuccess: (_data, id) => {
-      queryClient.removeQueries({ queryKey: coachKeys.detail(id) });
+      queryClient.removeQueries({ queryKey: coachKeys.detail(id), type: "inactive" });
       void queryClient.invalidateQueries({ queryKey: coachKeys.list });
     },
   });

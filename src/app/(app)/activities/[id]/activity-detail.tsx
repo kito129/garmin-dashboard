@@ -47,16 +47,25 @@ export function ActivityDetail({ id }: { id: number }) {
   if (view === undefined) {
     if (error instanceof ApiError && error.status === 404) {
       return (
-        <EmptyState icon={SearchX} title="Activity not found">
-          There is no activity with this id in the dashboard.
-        </EmptyState>
+        <>
+          <PageHeader title="Activity" />
+          <EmptyState icon={SearchX} title="Activity not found">
+            <p>There is no activity with this id in the dashboard.</p>
+            <Button asChild className="mt-4">
+              <Link href="/activities">Go to activities</Link>
+            </Button>
+          </EmptyState>
+        </>
       );
     }
     if (error) {
       return (
-        <EmptyState icon={SearchX} title="Could not load the activity">
-          {errorToast(error).message}
-        </EmptyState>
+        <>
+          <PageHeader title="Activity" />
+          <EmptyState icon={SearchX} title="Could not load the activity">
+            {errorToast(error).message}
+          </EmptyState>
+        </>
       );
     }
     return <ActivitySkeleton />;

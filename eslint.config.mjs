@@ -25,6 +25,7 @@ const eslintConfig = defineConfig([
                 "@/lib/auth",
                 "@/lib/status",
                 "@/lib/env",
+                "@/app/api/*",
                 "@/lib/ai/*",
                 "!@/lib/ai/languages",
                 "!@/lib/ai/client-errors",
