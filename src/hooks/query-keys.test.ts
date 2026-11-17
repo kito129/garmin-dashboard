@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { activitiesQuery, activityQuery } from "./use-activities";
-import { threadsQuery } from "./use-coach";
+import { coachKeys, threadQuery, threadsQuery } from "./use-coach";
 import { compareQuery } from "./use-compare";
 import { healthQuery } from "./use-health";
 import { planningQuery, planWeekQuery } from "./use-plans";
@@ -51,5 +51,11 @@ describe("query keys", () => {
 
   it("threadsQuery uses the coach-threads key", () => {
     expect(threadsQuery().queryKey).toEqual(["coach-threads"]);
+  });
+
+  it("coachKeys.list stays coach-threads", () => {
+    expect(coachKeys.list).toEqual(["coach-threads"]);
+    expect(threadQuery("abc").queryKey).toEqual(["coach-thread", "abc"]);
+    expect(threadQuery("abc")).toMatchObject({ staleTime: 0, gcTime: 0 });
   });
 });

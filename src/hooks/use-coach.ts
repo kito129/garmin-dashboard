@@ -1,17 +1,32 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { fetchJson } from "@/lib/api";
-import type { Thread, ThreadSummary } from "@/lib/contract/coach";
+import { fetchJson, retryUnless404 } from "@/lib/api";
+import type { Thread, ThreadSummary, ThreadView } from "@/lib/contract/coach";
 
 export const coachKeys = {
-  all: ["coach-threads"] as const,
+  list: ["coach-threads"] as const,
+  detail: (id: string) => ["coach-thread", id] as const,
 };
 
 export const threadsQuery = () =>
   queryOptions({
-    queryKey: coachKeys.all,
+    queryKey: coachKeys.list,
     queryFn: () => fetchJson<ThreadSummary[]>("/api/coach"),
+  });
+
+// useChat reads its messages only when it mounts, so every visit fetches the thread: nothing is kept in the
+// cache, and a cached copy without the last reply never reaches the chat. Later refetches would be ignored by
+// the mounted chat, so the page does not refetch on focus or reconnect.
+export const threadQuery = (id: string) =>
+  queryOptions({
+    queryKey: coachKeys.detail(id),
+    queryFn: () => fetchJson<ThreadView>(`/api/coach/${id}`),
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: retryUnless404,
   });
 
 export function useThreads() {
@@ -39,6 +54,9 @@ export function useDeleteThread() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => fetchJson(`/api/coach/${id}`, { method: "DELETE" }),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: coachKeys.all }),
+    onSuccess: (_data, id) => {
+      queryClient.removeQueries({ queryKey: coachKeys.detail(id) });
+      void queryClient.invalidateQueries({ queryKey: coachKeys.list });
+    },
   });
 }

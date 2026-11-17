@@ -37,3 +37,6 @@ export type Thread = {
   createdAt: number;
   updatedAt: number;
 };
+
+// GET /api/coach/[id]: the thread plus the activity it is about; the route also adds `answering`.
+export type ThreadView = Thread & { activity: { id: number; name: string | null; date: string } | null };

@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 import type { UIMessage } from "ai";
 import { desc, eq } from "drizzle-orm";
 import { getDb, type Db } from "../db";
-import type { CoachThreadContext, Thread, ThreadSummary } from "../contract/coach";
-import { coachThreads } from "../db/schema";
+import type { CoachThreadContext, Thread, ThreadSummary, ThreadView } from "../contract/coach";
+import { activities, coachThreads } from "../db/schema";
 
 export const NEW_THREAD_TITLE = "New conversation";
 const TITLE_CHARS = 80;
@@ -25,6 +25,22 @@ export function createThread(context: CoachThreadContext = {}, db: Db = getDb())
 export function getThread(id: string, db: Db = getDb()): Thread | null {
   const row = db.select().from(coachThreads).where(eq(coachThreads.id, id)).get();
   return row ? { ...row, messages: row.messages as UIMessage[] } : null;
+}
+
+// The thread page: the conversation and the one activity it is about, looked up by id.
+export function threadView(id: string, db: Db = getDb()): ThreadView | null {
+  const thread = getThread(id, db);
+  if (!thread) return null;
+  const activityId = thread.context.activityId;
+  const activity =
+    activityId === undefined
+      ? undefined
+      : db
+          .select({ id: activities.id, name: activities.name, date: activities.startLocal })
+          .from(activities)
+          .where(eq(activities.id, activityId))
+          .get();
+  return { ...thread, activity: activity ?? null };
 }
 
 export function listThreads(db: Db = getDb()): ThreadSummary[] {

@@ -120,7 +120,7 @@ export function ChatView({
     id: thread.id,
     messages: thread.messages,
     transport,
-    onFinish: () => void queryClient.invalidateQueries({ queryKey: coachKeys.all }),
+    onFinish: () => void queryClient.invalidateQueries({ queryKey: coachKeys.list }),
   });
 
   const busy = status === "submitted" || status === "streaming";
