@@ -647,23 +647,177 @@ The pages render on the client, so a curl that answers 200 runs none of these ho
 
 Do not press Sync on the copy: it would start a real sync against Garmin.
 
-### T4. Thin server pages and an enforced boundary (branch `refactor`)
+### T4. Thin pages and an enforced boundary (branch `refactor`)
 
-- `activities/[id]/page.tsx`, `compare/page.tsx` and `coach/[id]/page.tsx` become `await params`, then `<XView id=… />`. The views read through the T3 hooks from the T2 endpoints. `sections.tsx` stops calling `lapsToSplits`, which comes from the DTO instead. Each page gets a loading skeleton.
-- Move the remaining response types that client files import from `lib/queries`, `lib/sync` and `lib/ai` (`PlanWeek`, `PlanningOverview`, `HealthDay`, `Thread`, `SyncStatus`, `FitnessSnapshot`, `InsightState` and the others). This includes the type-only imports that `lib/contract/activities.ts` still takes from `queries/activity-detail` (`ActivityDetail`, `Fields`), `queries/annotations` (`PadelMatch`) and `ai/feedback` (`InsightState`), added in Task 2.5 into `lib/contract`, so the lint rule below can forbid type imports too.
-- Carried from the T3 final review, to settle before the client views use the endpoints:
-  - Coach keys. `coachKeys.all` (`["coach-threads"]`) is also the list key. Split it into `coachKeys.list` and `coachKeys.detail(id)`, and have `useDeleteThread` call `removeQueries` on the detail. Otherwise the chat's `onFinish` refetches the open thread after every reply, and a delete refetches the deleted thread and gets a 404.
-  - Activity detail. Key it as `["activities", id]` so the existing `activityKeys.all` invalidation covers annotation saves. Today `annotations.tsx` and `coach-card.tsx` call `router.refresh()`, which does not refresh a client query. `coach-card` needs an explicit invalidation.
-  - Annotations. Move note save, padel save and padel remove into `use-activities` mutation hooks. That also adds the catch that padel remove is missing.
-  - Compare. Give `/api/compare` its own `compareKeys` root, outside `["activities"]`.
-  - The settings and sync hooks turn the global toast off (`meta: { toast: false }`). Every new caller of `useSaveSetting`, `useClearSetting` or `useStartSync` must therefore pass its own `onError`.
-- Carried from the T2 final review:
-  - `compareView` returns an inline type. Name it `CompareData` in `contract/activities.ts`.
-  - `GET /api/activities/[id]` sends the whole Garmin `raw` JSON inside `activity`. Type it `Omit<…, "raw">`, because `stats` and `description` already carry what the page uses.
-  - Make one `SyncStatus` contract type that `lib/sync/run` re-exports. Today it exists three times: `lib/sync/run`, `contract/status.ts` and a local type in `settings-view.tsx`, whose health dates are `string` where the contract has `string | null`.
-  - Sweep the routes that still return `notFound()`, `badRequest()`, `busy()` or an inline `Response.json` error so they throw `HttpError` instead. Then `_lib/http.ts` has one error form before the Hono swap.
-- Add `@typescript-eslint/no-restricted-imports` in `eslint.config.mjs` for `src/app/(app)/**`, `src/components/**` and `src/hooks/**`. It forbids `@/lib/db*`, `@/lib/queries/*`, `@/lib/sync/*`, `@/lib/jobs/*`, `@/lib/garmin/*`, `@/lib/backup`, `@/lib/auth`, and `@/lib/ai/*` except `languages`, `client-errors` and `tool-labels`. It covers type imports too, because types now come from `lib/contract`. `server-only` is not a dependency, and the built-in lint rule enforces the boundary without it.
-- Verify: `npm run lint` passes. Then add a forbidden import to any component and confirm lint fails on it.
+Detailed on 2026-11-17 from the T0–T3 ledger findings. Two Explore agents checked every finding against the code, and two Plan agents reviewed the draft (correctness, scope). Owner decisions: tab titles through `document.title`; the HttpError sweep deferred to the Hono step; hook tidying split between T6 and the ledger.
+
+#### Findings folded into T4 (checked against `1958ba9` on 2026-11-17)
+
+| Finding                                                                                                                                                                                                      | Decision                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
+| `contract/activities.ts` type-imports `queries/activity-detail`, `queries/annotations` and `ai/feedback`. About 45 client type imports come from `lib/queries`, `lib/sync` and `lib/ai`.                     | Tasks 4.1 and 4.2                                            |
+| `SyncStatus` exists three times. `Status` in `use-settings.ts:53` has non-null health dates.                                                                                                                 | Task 4.2                                                     |
+| `ActivityView.activity` sends `raw`, `syncedAt` and `fitError`. `compareView` has an inline return type.                                                                                                     | Tasks 4.1 and 4.4                                            |
+| The coach list key doubles as the thread key. `GET /api/coach/[id]` lacks the attached activity.                                                                                                             | Task 4.5                                                     |
+| `router.refresh()` at `annotations.tsx:25` and `coach-card.tsx:25`. Padel remove has no catch.                                                                                                               | Task 4.3                                                     |
+| No route tests for `GET /api/activities/[id]` or the `/api/compare` 404. The activity detail is read twice.                                                                                                  | Tasks 4.3 and 4.4                                            |
+| About 87 `notFound`/`badRequest`/`busy`/`{ response }` sites in 35 route files                                                                                                                               | Deferred to the Hono step (see "Later")                      |
+| `unknown`/`object` payloads in `use-plans.ts:173,181` and `use-workouts.ts:9,18`                                                                                                                             | Moved to T6                                                  |
+| `PROPOSALS_KEY`, goal and injury keys in `use-plans`, inline `useQuery` in `use-goals`/`use-injuries`, the `usePlanAction` spread, `useProposalStatus<unknown>`, loose `chat.test.ts:171`                    | Left in the ledger                                           |
+| `route()` would turn Next `redirect()`/`notFound()` into a 500. projection/summary check the id before `today`. `contract/plans` ↔ `training/*` edge. Hooks with the toast off rely on a per-call `onError`. | Accepted (the rule for the last one is restated in Task 4.3) |
+
+At the end of T4, nothing under `src/app/(app)`, `src/components` or `src/hooks` imports these server modules, either as a value or as a type:
+
+- `lib/db`, `lib/queries`, `lib/sync`, `lib/jobs`, `lib/garmin`;
+- `lib/backup`, `lib/auth`, `lib/status`, `lib/env`;
+- `lib/ai`, except `languages`, `client-errors` and `tool-labels`.
+
+ESLint enforces it. The UI may still import `lib/metrics`, `lib/training`, `lib/dates`, `lib/fit/parse` (types only) and `lib/contract`.
+
+Each page slice (4.3–4.5) ends with a click-through on the prod copy. Never press Sync there.
+
+**Visible changes for the user, named once:**
+
+- An unknown activity or thread id renders an `EmptyState` with HTTP 200, instead of Next's 404 page.
+- The three pages show a skeleton at once, while the old pages held the previous screen until the server render finished.
+- Each tab title starts static ("Activity", "Conversation"). The client view then sets `document.title` to the name, in the same format as today's metadata title.
+
+#### Task 4.1: Activity, health and plan response types into `lib/contract`
+
+- **`ActivityRow` in `contract/activities.ts`:** one explicit type with the `listColumns` fields (`queries/activities.ts:13`, so without `raw`, `syncedAt` and `fitError`).
+- **`ActivityListItem`** is `ActivityRow & { gapMps; best1k; best5k; best10k; bestHalf; note; padelSets; padelPartner; padelOpponents }`. It is written out, not `ReturnType<…>`, and `listActivities()` is annotated `: ActivityListItem[]`.
+- **The other types move to the contract:**
+  - `HealthDay`
+  - `PlanningOverview`, `PlanProjection`, `PlanWeek`, `WeekActivity` (its `sport` becomes `Sport`), `WeekWorkout`
+  - `ApplyResult`, `ProposalView`
+  - `InjuryOverview`
+  - `PadelMatch`
+  - `Fields`
+  - `PadelSet`, defined in the contract and imported by `db/schema` and `metrics/padel.ts:1`
+- **Server modules import the types and annotate their functions' return types.** A re-export alone checks nothing.
+- **`ActivityView.activity` is `ActivityRow`.** `activityView` builds it with `omit(a, ["raw", "syncedAt", "fitError"])`, exporting `omit` from `queries/activities.ts:6`, because `raw` is already destructured at `activity-view.ts:122`.
+- **`training/fitness.ts:4` and `training/review.ts:1-2` point at the contract** for the types they used to take from `queries`.
+- **Test:** add `"activityView does not send raw, syncedAt or fitError"` to `activity-view.test.ts`.
+- **Check:** `grep -rnE 'from "@/lib/(queries|db)' 'src/app/(app)' src/components src/hooks` lists only:
+  - the three server pages;
+  - `chat-view.tsx:22` and `use-coach.ts:5`, both handled in Task 4.2.
+- **Commit:** "Move activity, health and plan response types into lib/contract".
+
+#### Task 4.2: Sync, status, AI and coach response types into `lib/contract`
+
+- **`contract/sync.ts`** holds `SyncStatus` and `SyncReport`.
+  - The result shapes are flattened to `Record<string, number>` or written out: `ActivitySyncResult`, `HealthSyncResult`, `FitSyncResult`.
+  - `lib/sync/run.ts` imports them.
+  - `StatusBody.sync` uses them, and `SyncReportBody` is deleted.
+- **`use-settings.ts` deletes its local `Status` and `HrZones`** and uses `StatusBody`.
+  - `settings-view.tsx:13,72` switches to `StatusBody`.
+  - `settings-view.tsx:16,29` takes `SyncReport` from the contract.
+  - A null health date renders as "—" at `settings-view.tsx:188-192`.
+- **Into the contract as plain types:**
+  - `AiStatus`, with `OllamaModel` and `AiErrorInfo`
+  - `GenerationState`
+  - `ReviewState`
+  - `InsightState`, with `AiInsight`
+  - `Thread`, `ThreadSummary`
+  - `CoachThreadContext`, which `db/schema` then imports
+- **`FitnessSnapshot` stays in `lib/training`,** which is allowed.
+- **Check:** `grep -rnE 'from "@/lib/(sync|ai/(feedback|plan-generator|review|status))|from "@/lib/queries/coach"' 'src/app/(app)' src/components src/hooks` lists only `coach/[id]/page.tsx`.
+- **Commit:** "Move sync, status, AI and coach response types into lib/contract".
+
+#### Task 4.3: The activity page reads from the API
+
+- **`use-activities.ts`:**
+  - `activityKeys.detail(id) = ["activities", id]`.
+  - `activityQuery(id)` with `retry: (n, e) => !(e instanceof ApiError && e.status === 404) && n < 3`.
+  - Mutation hooks `useSaveNote(id)`, `useSavePadel(id)` and `useDeletePadel(id)`, which invalidate `activityKeys.all`.
+  - The note and padel saves keep their "Could not save…" text through `meta: { toast: false }` plus a per-call `onError`. Rule: every caller of a hook with the toast off passes its own `onError`.
+  - Padel remove has no `onError`, so it gets the global toast. Today it has no catch at all.
+- **`page.tsx`** only awaits `params` and renders `<ActivityDetail id={Number(id)} />`.
+  - `generateMetadata` is replaced by a static `metadata = { title: "Activity" }`. That removes the double read.
+- **New client view `activity-detail.tsx`:**
+  - It takes today's JSX unchanged and reads `useQuery(activityQuery(id))`.
+  - It shows a skeleton while `data === undefined`, and an `EmptyState` with "Activity not found" on an `ApiError` 404.
+  - It sets `document.title` from the activity name.
+- **`annotations.tsx`** uses the three hooks, and its `router.refresh()` goes away.
+- **`coach-card.tsx` `onFinish`** invalidates `activityKeys.detail(id)` instead of calling `router.refresh()`.
+- **`sections.tsx` keeps `lapsToSplits`.** It is a pure function over one activity's laps, which the T5 rule keeps in the browser.
+- **Tests:**
+  - `query-keys.test.ts`: `"activityQuery key is activities, id"`.
+  - `src/app/api/activities/[id]/route.test.ts`, with a temp `DATA_DIR` as in `backup/route.test.ts`:
+    - `"GET unknown id answers 404 JSON"`;
+    - `"GET known id answers 200 without raw"`.
+- **Check:**
+  - `npm run check` and `npm run build` pass.
+  - `grep -n "lib/queries" 'src/app/(app)/activities/[id]/page.tsx'` gives no output.
+- **Click-through on the prod copy:** open an activity; save a note; save and then remove a padel score; refresh the AI feedback; open an unknown id.
+- **Commit:** "Render the activity page from GET /api/activities/[id]".
+
+#### Task 4.4: The compare page reads from the API
+
+- **`CompareData = { sport; splitEvery; items: CompareItem[] }`** in `contract/activities.ts`. `compareView` is annotated with it.
+- **`use-compare.ts`:**
+  - `compareKeys.all = ["compare"]`, outside `["activities"]`.
+  - `compareQuery(ids)` with `placeholderData: keepPreviousData`, `enabled: ids.length > 0` and the 404 `retry` from Task 4.3.
+- **`page.tsx`** parses `ids` and renders the client view, which:
+  - shows today's `EmptyState` when there are no ids or on a 404;
+  - shows the skeleton only while `data === undefined`, so picking new ids keeps `CompareView` mounted together with its `mode`.
+- **Tests:**
+  - `query-keys.test.ts`: `"compareQuery root is compare"`.
+  - `src/app/api/compare/route.test.ts`: `"GET with no existing id answers 404 JSON"`.
+- **Click-through:** open compare from an activity, add one activity, then remove one.
+- **Commit:** "Render the compare page from GET /api/compare".
+
+#### Task 4.5: The coach thread page reads from the API
+
+- **`threadView(id, db)` in `queries/coach.ts`** returns `ThreadView = Thread & { activity: { id; name; date } | null }`. It looks the activity up by id, not through `listActivities()`.
+  - `ThreadView` is declared in `contract/coach.ts`.
+  - The route adds `answering`, so `queries` does not import `lib/ai`, which would create a cycle. `answering` is informational: nothing on the client reads it.
+- **`use-coach.ts`:**
+  - `coachKeys = { list: ["coach-threads"], detail: (id) => ["coach-thread", id] }`. The list value is unchanged.
+  - The existing uses switch to `coachKeys.list`: `use-coach.ts:13,42` and `chat-view.tsx:123`.
+  - `threadQuery(id)` sets `staleTime: 0`, `gcTime: 0` and the 404 `retry`. A visit always fetches the thread, so `useChat` never starts from stale messages.
+  - `useDeleteThread` calls `removeQueries` on the detail and invalidates the list.
+- **`page.tsx`** renders `<ChatPage id={id} initialQuestion={q} />`, with a static title of "Conversation". The client view:
+  - shows the skeleton or the 404 `EmptyState` only while `data === undefined`;
+  - mounts `ChatView` once, keyed by the thread id, and never unmounts it on a refetch or refetch error, because that would kill a running stream;
+  - sets `document.title` from the thread title.
+  - The `?q=` flow keeps working through the `sentInitial` ref.
+- **Tests:**
+  - `queries/coach.test.ts`: `"threadView attaches the context activity"` and `"threadView returns null for an unknown id"`.
+  - `query-keys.test.ts`: `"coachKeys.list stays coach-threads"`.
+- **Click-through:**
+  - Ask a question, leave the thread, reopen it within a minute: the last reply is there.
+  - Open a thread from an activity's "Ask the coach".
+  - Delete a thread.
+  - Open an unknown id.
+- **Commit:** "Render the coach thread page from GET /api/coach/[id]".
+
+#### Task 4.6: ESLint boundary
+
+- **Add this block to `eslint.config.mjs`, before `prettier`.** The `@typescript-eslint` plugin is already registered by `eslint-config-next`, so no new dependency is needed.
+
+  ```js
+  { files: ["src/app/(app)/**", "src/components/**", "src/hooks/**"],
+    rules: { "@typescript-eslint/no-restricted-imports": ["error", { patterns: [{ group: [
+      "@/lib/db", "@/lib/queries", "@/lib/sync", "@/lib/jobs", "@/lib/garmin", "@/lib/backup", "@/lib/auth",
+      "@/lib/status", "@/lib/env", "@/lib/ai/*", "!@/lib/ai/languages", "!@/lib/ai/client-errors", "!@/lib/ai/tool-labels"],
+      message: "Client code takes types from @/lib/contract and data from src/hooks." }] }] } },
+  ```
+
+  - Type imports are already forbidden by default. The reviewer checked this with `npx eslint --rule`.
+  - The pattern is `@/lib/ai/*` and not `@/lib/ai`, so the `!` exceptions can re-include their files.
+
+- **Check:**
+  - `npm run lint` passes.
+  - Add `import { getDb } from "@/lib/db"` and `import type { Thread } from "@/lib/queries/coach"` to one component. Lint must fail on both. Then remove them.
+- **Commit:** "Enforce the client import boundary with ESLint".
+
+#### T4 tranche-end check
+
+1. Run `npm run check` and `npm run build`.
+2. On the prod copy, every page and `GET /api/coach/[id]` answer 200.
+3. The click-throughs of Tasks 4.3–4.5 are done.
+4. The final tranche review runs. Do not press Sync on the copy.
 
 ### T5. Whole-dataset computations move to the server (branch `refactor`)
 
@@ -674,15 +828,22 @@ Do not press Sync on the copy: it would start a real sync against Garmin.
   - `GET /api/training/week-totals`.
   - `GET /api/activities?sport&from&to&q`, server-side filtering through `searchActivities` (`queries/activities.ts:67`); no pagination yet.
   - `GET /api/activities/[id]/similar`.
-  - `POST /api/workouts/preview`, which returns the expanded steps with the server's zones and replaces `workout-dialog.tsx:192-207`.
-  - `isGenerating` (`use-planning.ts:17-23`) becomes a field of the planning DTO.
-- **Callers to update:** `charts.tsx`, `best-efforts-card.tsx`, `workout-frequency.tsx`, `dashboard/widgets.tsx`, `trends-view.tsx`, `compare-view.tsx`, `workout-dialog.tsx`, `activities-explorer.tsx`. Delete the explorer's local UTC `rangeStart`.
+  - `POST /api/workouts/preview`, which returns the expanded steps with the server's zones and replaces `workout-dialog.tsx:192-206`.
+  - `isGenerating` (`src/hooks/use-plans.ts:26-29`; `use-planning.ts` no longer exists) becomes a field of the planning DTO.
+- **Callers to update** (locations checked on 2026-11-17):
+  - `charts.tsx`, `best-efforts-card.tsx`, `workout-frequency.tsx`, `trends-view.tsx`.
+  - `dashboard/widgets.tsx`, which calls `useActivities()` six times and has a local `weekTotals` at `:76`.
+  - `compare-picker.tsx:27`, where `findSimilar` now runs (not `compare-view.tsx`).
+  - `workout-dialog.tsx` (the preview, and the linkable-activities scan at `:241-246`) and `goal-dialog.tsx:60-63` (reference races).
+  - `activities-explorer.tsx`. Delete the local UTC `rangeStart` at `activities-filters.tsx:29-36`.
 - **Tests:** unit tests for the new query functions on `createDb(":memory:")`. Review Focus item 5: a range for `today = "2026-03-01"` with a 7-day window starts on `"2026-02-23"`, whatever the process TZ.
 
 ### T6. Forms with react-hook-form (optional, branch `refactor`)
 
 - `npm i react-hook-form @hookform/resolvers`. Add the shadcn form/field component with `npx shadcn add`.
-- Convert one form per commit, each using its contract schema with `zodResolver`. Field errors appear under the field instead of only disabling the button. The order: `goal-dialog`, `injury-card` (injury and pain dialogs, which drop the hand-written copy of the `painInput` refine), `workout-dialog`, `new-plan-view`, `build-plan-form`, `annotations` (note, padel), `fitness-card` (VDOT 25 to 85 from `settings-schema`).
+- Convert one form per commit, each using its contract schema with `zodResolver`. Field errors appear under the field instead of only disabling the button. The order: `goal-dialog`, `injury-card` (injury and pain dialogs, which drop the hand-written copy of the `painInput` refine), `workout-dialog`, `new-plan-view`, `build-plan-form`, `annotations` (note, padel), `fitness-card` (VDOT 25 to 85 from `lib/contract/settings.ts:14-15`; `settings-schema` no longer exists).
+- State on 2026-11-17: goal, new-plan and build-plan already use `safeParse` on contract schemas. Workout, injury, pain, annotations and VDOT validate by hand, and `workoutInput`, `noteInput` and `padelMatchInput` are unused on the client.
+- Moved here from the T3 findings: type the hook payloads with `z.input` types. `usePreviewPlan` and `useBuildPlan` take `z.input<typeof buildInput>` and receive `parsed.data` (`build-plan-form.tsx:199`), and `use-workouts` takes `z.input<typeof workoutInput>` instead of `object`.
 - Verify each form with `run-prod-copy`: save valid input, then check that an invalid field shows its message.
 
 ## Later (the backend step, not part of this plan)
@@ -691,6 +852,8 @@ Do not press Sync on the copy: it would start a real sync against Garmin.
 - Generate an OpenAPI spec from `lib/contract`, with a typed client (`hono/client` or `openapi-fetch`, already a dependency).
 - Move the scheduler, the AI job runner and `inflight` (today `globalThis` maps) into the backend process. `cancelAiJob` and coach `stop` then work across processes.
 - Push progress with SSE instead of polling every 1.5 to 4 s.
+- Turn `notFound`/`badRequest`/`busy`/`readBody` (about 87 sites in 35 route files) into `HTTPException` and `zValidator` while porting each handler to Hono. Deferred from T4 on 2026-11-17, because the browser sees the same body either way. Notes: `requireId` uses `idParam`, so inline it; the padel 400 carries `errors`, which `fetchJson` joins; `http.test.ts:7` pins the `{ response }` form.
+- The modules the UI imports at runtime (`lib/metrics`, `lib/training`, `lib/dates`, `lib/contract`, the `lib/fit/parse` types) become the shared package. `contract/plans` and `training/*` move together.
 
 ## Execution
 
@@ -699,5 +862,5 @@ Use subagent-driven development: one fresh implementer and one fresh reviewer pe
 ## Verification (end to end, after each tranche)
 
 1. `npm run check` exits 0, and `npm run build` succeeds.
-2. Use `run-prod-copy` and open every page: dashboard, activities, an activity, compare, trends, health, plan, coach, settings. Do a create, edit and delete on a goal and a workout. Start a sync and watch progress. Ask the coach one question.
+2. Use `run-prod-copy` and open every page: dashboard, activities, an activity, compare, trends, health, plan, coach, settings. Do a create, edit and delete on a goal and a workout. Do not start a sync on the prod copy (it asks Garmin for a token, see CLAUDE.md); check the sync status display only. Ask the coach one question.
 3. Run the tranche's own grep checks: no `Response` in `src/lib` (T1), no inline `queryFn` in components (T3), lint boundary (T4).
