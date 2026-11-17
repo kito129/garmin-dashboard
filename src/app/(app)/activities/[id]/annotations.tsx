@@ -1,8 +1,6 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
 import { Trophy } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -11,42 +9,25 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { activityKeys } from "@/hooks/use-activities";
-import { fetchJson } from "@/lib/api";
+import { useDeletePadel, useSaveNote, useSavePadel } from "@/hooks/use-activities";
 import { formatSets, type PadelSet, validateMatch } from "@/lib/metrics/padel";
 import type { PadelMatch } from "@/lib/contract/activities";
 
-// After a save, refresh the server-rendered page and the cached activity list (notes and scores
-// show up there too).
-function useAfterSave() {
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  return () => {
-    router.refresh();
-    void queryClient.invalidateQueries({ queryKey: activityKeys.all });
-  };
-}
-
 export function NotesCard({ activityId, initial }: { activityId: number; initial: string | null }) {
-  const afterSave = useAfterSave();
+  const saveNote = useSaveNote(activityId);
   const [saved, setSaved] = useState(initial ?? "");
   const [text, setText] = useState(initial ?? "");
-  const [busy, setBusy] = useState(false);
+  const busy = saveNote.isPending;
   const dirty = text.trim() !== saved.trim();
 
-  const save = async () => {
-    setBusy(true);
-    try {
-      await fetchJson(`/api/activities/${activityId}/note`, { method: "PUT", body: JSON.stringify({ text }) });
-      setSaved(text);
-      afterSave();
-      toast.success(text.trim() ? "Note saved" : "Note removed");
-    } catch (error) {
-      toast.error(`Could not save the note: ${(error as Error).message}`);
-    } finally {
-      setBusy(false);
-    }
-  };
+  const save = () =>
+    saveNote.mutate(text, {
+      onSuccess: () => {
+        setSaved(text);
+        toast.success(text.trim() ? "Note saved" : "Note removed");
+      },
+      onError: (error) => toast.error(`Could not save the note: ${error.message}`),
+    });
 
   return (
     <Card>
@@ -96,13 +77,14 @@ function toRows(sets: PadelSet[] | undefined): Row[] {
 const filled = (row: Row) => row.us !== "" && row.them !== "";
 
 export function PadelScoreCard({ activityId, initial }: { activityId: number; initial: PadelMatch | null }) {
-  const afterSave = useAfterSave();
+  const savePadel = useSavePadel(activityId);
+  const deletePadel = useDeletePadel(activityId);
   const [rows, setRows] = useState<Row[]>(toRows(initial?.sets));
   const [superTiebreak, setSuperTiebreak] = useState(Boolean(initial?.sets[2]?.superTiebreak));
   const [partner, setPartner] = useState(initial?.partner ?? "");
   const [opponents, setOpponents] = useState(initial?.opponents ?? "");
   const [stored, setStored] = useState(Boolean(initial));
-  const [busy, setBusy] = useState(false);
+  const busy = savePadel.isPending || deletePadel.isPending;
 
   // Sets entered so far, in order; a blank row ends the list. The deciding third set only exists
   // at one set all, so leftovers in that row are ignored otherwise.
@@ -126,38 +108,29 @@ export function PadelScoreCard({ activityId, initial }: { activityId: number; in
       current.map((row, k) => (k === i ? { ...row, [side]: value.replace(/\D/g, "").slice(0, 2) } : row)),
     );
 
-  const save = async () => {
-    setBusy(true);
-    try {
-      await fetchJson(`/api/activities/${activityId}/padel`, {
-        method: "PUT",
-        body: JSON.stringify({ sets, partner, opponents }),
-      });
-      setStored(true);
-      afterSave();
-      toast.success("Score saved");
-    } catch (error) {
-      toast.error(`Could not save the score: ${(error as Error).message}`);
-    } finally {
-      setBusy(false);
-    }
-  };
+  const save = () =>
+    savePadel.mutate(
+      { sets, partner, opponents },
+      {
+        onSuccess: () => {
+          setStored(true);
+          toast.success("Score saved");
+        },
+        onError: (error) => toast.error(`Could not save the score: ${error.message}`),
+      },
+    );
 
-  const remove = async () => {
-    setBusy(true);
-    try {
-      await fetchJson(`/api/activities/${activityId}/padel`, { method: "DELETE" });
-      setRows(EMPTY_ROWS);
-      setSuperTiebreak(false);
-      setPartner("");
-      setOpponents("");
-      setStored(false);
-      afterSave();
-      toast.success("Score removed");
-    } finally {
-      setBusy(false);
-    }
-  };
+  const remove = () =>
+    deletePadel.mutate(undefined, {
+      onSuccess: () => {
+        setRows(EMPTY_ROWS);
+        setSuperTiebreak(false);
+        setPartner("");
+        setOpponents("");
+        setStored(false);
+        toast.success("Score removed");
+      },
+    });
 
   const summary =
     result.ok && result.winner

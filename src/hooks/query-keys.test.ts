@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activitiesQuery } from "./use-activities";
+import { activitiesQuery, activityQuery } from "./use-activities";
 import { threadsQuery } from "./use-coach";
 import { healthQuery } from "./use-health";
 import { planningQuery, planWeekQuery } from "./use-plans";
@@ -9,6 +9,10 @@ import { syncQuery } from "./use-sync";
 describe("query keys", () => {
   it("activitiesQuery uses the activities key and /api/activities", () => {
     expect(activitiesQuery().queryKey).toEqual(["activities"]);
+  });
+
+  it("activityQuery key is activities, id", () => {
+    expect(activityQuery(12).queryKey).toEqual(["activities", 12]);
   });
 
   it("healthQuery keys start with the health root", () => {

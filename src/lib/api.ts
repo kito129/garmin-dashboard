@@ -30,6 +30,10 @@ export async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> 
   return body as T;
 }
 
+// Query retry rule: a 404 is an answer, not a glitch, so do not retry it. Anything else retries up to 3 times.
+export const retryUnless404 = (failureCount: number, error: unknown) =>
+  !(error instanceof ApiError && error.status === 404) && failureCount < 3;
+
 // Text for the global mutation error toast.
 export function errorToast(error: unknown): { message: string; description?: string } {
   if (error instanceof ApiError) return { message: error.message, description: error.hint };

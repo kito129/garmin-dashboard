@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, errorToast, fetchJson } from "@/lib/api";
+import { ApiError, errorToast, fetchJson, retryUnless404 } from "@/lib/api";
 
 function stubFetch(status: number, body?: unknown) {
   vi.stubGlobal(
@@ -35,5 +35,14 @@ describe("errorToast", () => {
     expect(errorToast(new ApiError("Busy", 409, "Try later"))).toEqual({ message: "Busy", description: "Try later" });
     expect(errorToast(new Error("x"))).toEqual({ message: "x" });
     expect(errorToast("nope")).toEqual({ message: "Something went wrong" });
+  });
+});
+
+describe("retryUnless404", () => {
+  it("retryUnless404 stops on a 404 and retries other errors up to 3 times", () => {
+    expect(retryUnless404(0, new ApiError("Not found", 404))).toBe(false);
+    expect(retryUnless404(0, new ApiError("Busy", 500))).toBe(true);
+    expect(retryUnless404(2, new Error("network"))).toBe(true);
+    expect(retryUnless404(3, new Error("network"))).toBe(false);
   });
 });
