@@ -1,14 +1,11 @@
-import type { CompareItem } from "../contract/activities";
+import type { CompareData, CompareItem } from "../contract/activities";
 import { getDb, type Db } from "../db";
-import { hasRoute, type Sport } from "../metrics/sport";
+import { hasRoute } from "../metrics/sport";
 import { computeSplits } from "../metrics/splits";
 import { hrZonesFromSummary, zonesFromFit } from "../metrics/zones";
 import { getActivityDetail } from "./activity-detail";
 
-export function compareView(
-  ids: number[],
-  db: Db = getDb(),
-): { sport: Sport; splitEvery: number; items: CompareItem[] } | null {
+export function compareView(ids: number[], db: Db = getDb()): CompareData | null {
   const details = ids.map((id) => getActivityDetail(id, db)).filter((d) => d !== null);
   if (details.length < 1) return null;
 

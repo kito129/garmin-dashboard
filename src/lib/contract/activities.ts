@@ -102,6 +102,9 @@ export type CompareItem = {
   hrZones: Zone[] | null;
 };
 
+// The reference activity (the first) decides the sport and the split length.
+export type CompareData = { sport: Sport; splitEvery: number; items: CompareItem[] };
+
 export const noteInput = z.object({ text: z.string() });
 
 export const padelMatchInput = z.object({

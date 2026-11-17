@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { activitiesQuery, activityQuery } from "./use-activities";
 import { threadsQuery } from "./use-coach";
+import { compareQuery } from "./use-compare";
 import { healthQuery } from "./use-health";
 import { planningQuery, planWeekQuery } from "./use-plans";
 import { planProposalsQuery, proposalQuery } from "./use-proposals";
@@ -13,6 +14,10 @@ describe("query keys", () => {
 
   it("activityQuery key is activities, id", () => {
     expect(activityQuery(12).queryKey).toEqual(["activities", 12]);
+  });
+
+  it("compareQuery root is compare", () => {
+    expect(compareQuery([3, 1]).queryKey).toEqual(["compare", "3,1"]);
   });
 
   it("healthQuery keys start with the health root", () => {
