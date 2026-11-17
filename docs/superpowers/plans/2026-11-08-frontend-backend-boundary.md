@@ -647,7 +647,39 @@ The pages render on the client, so a curl that answers 200 runs none of these ho
 
 Do not press Sync on the copy: it would start a real sync against Garmin.
 
-### T4. Thin pages and an enforced boundary (branch `refactor`)
+### T4. Thin pages and an enforced boundary (branch `refactor`) (done)
+
+**Status: done 2026-11-18.** Commits:
+
+- `abd1203` (4.1)
+- `8eb3215` (4.2)
+- `64bacd7` (4.3)
+- `a818ce8` (4.4)
+- `4bef52e` (4.5)
+- `d6ede7e` (4.6)
+- `68714ec` (fixes from the final review)
+- `e0ac647`, the owner-requested Dependabot lockfile bump cherry-picked from `main`
+
+Afterwards:
+
+- No file under `src/app/(app)`, `src/components` or `src/hooks` imports a server module, value or type. ESLint enforces that, plus `@/app/api/*`.
+- `lib/contract` and the non-test `lib/training` import nothing server-side.
+- The activity, compare and coach thread pages are client views over `GET /api/activities/[id]`, `/api/compare` and `/api/coach/[id]`.
+
+The suite has 606 tests and `npm run build` passes. A Next.js security notice fails some builds and `next dev` starts at random. The owner handles Next upgrades in another branch, so retry when it happens. Every task review and the final tranche review were clean.
+
+On the prod copy (snapshot of 2026-11-17, 215 activities):
+
+- The three pages and their unknown-id cases answer 200.
+- The APIs answer 200, or 404 for an unknown id.
+- The activity JSON no longer carries `raw`, `syncedAt` or `fitError`.
+- Threads with a context activity return it.
+
+The owner still has to click through these flows, because the client hooks are unverified until then:
+
+- note save, padel save and remove, and AI feedback refresh;
+- compare add and remove;
+- coach: reopen a thread within a minute, delete a thread, "Ask the coach" from an activity.
 
 Detailed on 2026-11-17 from the T0–T3 ledger findings. Two Explore agents checked every finding against the code, and two Plan agents reviewed the draft (correctness, scope). Owner decisions: tab titles through `document.title`; the HttpError sweep deferred to the Hono step; hook tidying split between T6 and the ledger.
 
