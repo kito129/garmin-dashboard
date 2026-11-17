@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { RiskReport } from "../training/injury-risk";
 import { DATE } from "./plans";
 
 const injuryFields = z.object({
@@ -54,3 +55,5 @@ export type PainLog = {
   note: string | null;
   createdAt: number;
 };
+
+export type InjuryOverview = { injuries: (Injury & { pain: PainLog[] })[]; risk: RiskReport };

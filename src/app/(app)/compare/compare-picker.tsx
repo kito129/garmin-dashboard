@@ -16,7 +16,7 @@ import {
 import { activitiesQuery } from "@/hooks/use-activities";
 import { findSimilar, MAX_COMPARE } from "@/lib/metrics/compare";
 import { formatDate, formatDistance } from "@/lib/metrics/units";
-import type { ActivityListItem } from "@/lib/queries/activities";
+import type { ActivityListItem } from "@/lib/contract/activities";
 import type { CompareItem } from "@/lib/contract/activities";
 
 export function AddActivity({ items, onAdd }: { items: CompareItem[]; onAdd: (id: number) => void }) {

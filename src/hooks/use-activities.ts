@@ -1,6 +1,6 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { fetchJson } from "@/lib/api";
-import type { ActivityListItem } from "@/lib/queries/activities";
+import type { ActivityListItem } from "@/lib/contract/activities";
 
 export const activityKeys = { all: ["activities"] as const };
 

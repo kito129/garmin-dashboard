@@ -3,7 +3,7 @@ import { INJURIES_KEY, invalidatePlanning } from "@/hooks/use-plans";
 import { fetchJson } from "@/lib/api";
 import { todayLocal } from "@/lib/dates";
 import type { InjuryInput, PainInput } from "@/lib/contract/injuries";
-import type { InjuryOverview } from "@/lib/queries/injuries";
+import type { InjuryOverview } from "@/lib/contract/injuries";
 
 // Injuries, their pain logs and the risk signals against the limits that apply.
 export function useInjuries() {

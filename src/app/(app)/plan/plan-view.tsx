@@ -31,7 +31,7 @@ import { type PlanAction, useChangePlanStatus, usePlanning } from "@/hooks/use-p
 import { todayLocal } from "@/lib/dates";
 import { periodStart } from "@/lib/metrics/load";
 import { formatDate } from "@/lib/metrics/units";
-import type { PlanningOverview } from "@/lib/queries/planning";
+import type { PlanningOverview } from "@/lib/contract/plans";
 import type { Plan } from "@/lib/contract/plans";
 import type { PlanSkeleton } from "@/lib/training/skeleton";
 import { PlanOverview } from "./plan-overview";

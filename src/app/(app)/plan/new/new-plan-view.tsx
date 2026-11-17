@@ -16,7 +16,7 @@ import { useLocalStorage } from "@/hooks/use-local-storage";
 import { useCreatePlan, usePlanning } from "@/hooks/use-plans";
 import { addDays, todayLocal } from "@/lib/dates";
 import { periodStart } from "@/lib/metrics/load";
-import type { PlanningOverview } from "@/lib/queries/planning";
+import type { PlanningOverview } from "@/lib/contract/plans";
 import { planInput } from "@/lib/contract/plans";
 import { BuildPlanForm } from "./build-plan-form";
 

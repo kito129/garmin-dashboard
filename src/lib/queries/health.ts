@@ -1,4 +1,5 @@
 import { and, between, count, max, min } from "drizzle-orm";
+import type { HealthDay } from "../contract/health";
 import { getDb, type Db } from "../db";
 import { healthDays } from "../db/schema";
 
@@ -8,53 +9,6 @@ const obj = (value: unknown): Json => (value && typeof value === "object" ? (val
 const num = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) ? value : null);
 const str = (value: unknown): string | null => (typeof value === "string" ? value : null);
 const minutes = (ms: unknown) => (num(ms) === null ? null : num(ms)! / 60_000);
-
-// One calendar day of health data, flattened from Garmin's daily summary, sleep, HRV and weight.
-export type HealthDay = {
-  date: string;
-  restingHr: number | null;
-  minHr: number | null;
-  maxHr: number | null;
-  steps: number | null;
-  stepsGoal: number | null;
-  floors: number | null;
-  activeKcal: number | null;
-  intensityModerate: number | null;
-  intensityVigorous: number | null;
-  intensityGoal: number | null;
-  stressAvg: number | null;
-  stressRestMin: number | null;
-  stressLowMin: number | null;
-  stressMediumMin: number | null;
-  stressHighMin: number | null;
-  bodyBatteryMax: number | null;
-  bodyBatteryMin: number | null;
-  bodyBatteryCharged: number | null;
-  bodyBatteryDrained: number | null;
-  respirationAvg: number | null;
-  spo2Avg: number | null;
-  hydrationMl: number | null;
-  hydrationGoalMl: number | null;
-  sleepSeconds: number | null;
-  deepSeconds: number | null;
-  lightSeconds: number | null;
-  remSeconds: number | null;
-  awakeSeconds: number | null;
-  sleepScore: number | null;
-  sleepQuality: string | null;
-  sleepNeedMin: number | null;
-  sleepAvgHr: number | null;
-  sleepStress: number | null;
-  hrvLastNight: number | null;
-  hrvWeekly: number | null;
-  hrvBalancedLow: number | null;
-  hrvBalancedUpper: number | null;
-  hrvStatus: string | null;
-  weightKg: number | null;
-  bmi: number | null;
-  bodyFatPct: number | null;
-  muscleKg: number | null;
-};
 
 function fromSummary(raw: Json): Partial<HealthDay> {
   const hr = obj(raw.heartRate);

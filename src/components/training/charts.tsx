@@ -7,7 +7,7 @@ import { EChart, baseOption, tooltipBase, useChartPalette, type EChartsOption } 
 import { tooltipRow } from "@/components/charts/stream-panels";
 import { type Period, trainingLoadSeries, volumeByPeriod, type VolumeMetric } from "@/lib/metrics/load";
 import { SPORT_LABELS, SPORTS } from "@/lib/metrics/sport";
-import type { ActivityListItem } from "@/lib/queries/activities";
+import type { ActivityListItem } from "@/lib/contract/activities";
 
 export const VOLUME_METRICS: Record<VolumeMetric, { label: string; format: (v: number) => string }> = {
   time: { label: "Time", format: (v) => `${v.toFixed(v < 10 ? 1 : 0)} h` },

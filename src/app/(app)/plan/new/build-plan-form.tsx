@@ -21,7 +21,7 @@ import { addDays, daysBetween, todayLocal } from "@/lib/dates";
 import { periodStart } from "@/lib/metrics/load";
 import { SPORT_LABELS, SPORTS, type Sport } from "@/lib/metrics/sport";
 import { formatMinutes } from "@/lib/metrics/units";
-import type { PlanningOverview } from "@/lib/queries/planning";
+import type { PlanningOverview } from "@/lib/contract/plans";
 import { buildInput } from "@/lib/contract/build";
 import { MODEL_DESCRIPTION, MODEL_LABEL, MODELS } from "@/lib/training/plan-params";
 import { type FixedSession, type Plan, type PlanInputs, WEEKDAYS } from "@/lib/contract/plans";

@@ -2,7 +2,7 @@
 
 import { DailyChart } from "@/components/charts/daily-chart";
 import { useChartPalette } from "@/components/charts/echart";
-import type { HealthDay } from "@/lib/queries/health";
+import type { HealthDay } from "@/lib/contract/health";
 import { ChartCard, int, latest, values } from "./health-helpers";
 
 export function ActivityBody({ days }: { days: HealthDay[] }) {

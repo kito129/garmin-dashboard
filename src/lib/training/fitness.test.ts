@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { HealthDay } from "../queries/health";
+import type { HealthDay } from "../contract/health";
 import type { TrainingActivity } from "../queries/training";
 import { effortCandidates, fitnessSnapshot } from "./fitness";
 

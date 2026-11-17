@@ -1,7 +1,7 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { fetchJson } from "@/lib/api";
 import type { DayDetail } from "@/lib/contract/health";
-import type { HealthDay } from "@/lib/queries/health";
+import type { HealthDay } from "@/lib/contract/health";
 
 export const healthKeys = {
   all: ["health"] as const,

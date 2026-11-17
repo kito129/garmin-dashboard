@@ -1,7 +1,7 @@
 import { streamText, toUIMessageStream, type UIMessageChunk } from "ai";
 import { getDb, type Db } from "../db";
 import type { AiInsight } from "../db/schema";
-import type { ActivityListItem } from "../queries/activities";
+import type { ActivityListItem } from "../contract/activities";
 import type { ActivityDetail } from "../queries/activity-detail";
 import { getInsight, saveInsight } from "../queries/insights";
 import type { AiConfig } from "./config";

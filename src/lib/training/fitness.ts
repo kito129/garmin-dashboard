@@ -1,7 +1,7 @@
 import { addDays, daysBetween } from "../dates";
 import { trainingLoadSeries } from "../metrics/load";
 import type { Sport } from "../metrics/sport";
-import type { HealthDay } from "../queries/health";
+import type { HealthDay } from "../contract/health";
 import type { TrainingActivity, WatchZones } from "../queries/training";
 import { isEbike, sessionSeconds } from "./estimate";
 import {

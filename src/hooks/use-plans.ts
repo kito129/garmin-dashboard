@@ -5,7 +5,7 @@ import { todayLocal } from "@/lib/dates";
 import type { GenerationState } from "@/lib/ai/plan-generator";
 import type { ReviewState } from "@/lib/ai/review";
 import type { Plan, PlanInputs } from "@/lib/contract/plans";
-import type { PlanningOverview, PlanProjection, PlanWeek } from "@/lib/queries/planning";
+import type { PlanningOverview, PlanProjection, PlanWeek } from "@/lib/contract/plans";
 import type { PlanSkeleton } from "@/lib/training/skeleton";
 import type { PlanSummary } from "@/lib/training/plan-summary";
 

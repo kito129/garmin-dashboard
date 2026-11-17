@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { blob, index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import type { PadelSet } from "../contract/activities";
 import type { ActivitySummary } from "../garmin/types";
 import type { WorkoutRationale } from "../training/rationale";
 
@@ -69,8 +70,6 @@ export const activityNotes = sqliteTable("activity_notes", {
   text: text("text").notNull(),
   updatedAt: integer("updated_at").notNull(),
 });
-
-export type PadelSet = { us: number; them: number; superTiebreak?: boolean };
 
 export const padelMatches = sqliteTable("padel_matches", {
   activityId: integer("activity_id")

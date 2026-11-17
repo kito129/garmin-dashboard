@@ -17,7 +17,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { healthDayQuery } from "@/hooks/use-health";
-import type { HealthDay } from "@/lib/queries/health";
+import type { HealthDay } from "@/lib/contract/health";
 import { ChartCard, int, values } from "./health-helpers";
 
 export function IntradayHeart({ date }: { date: string }) {

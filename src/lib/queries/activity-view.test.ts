@@ -37,4 +37,12 @@ describe("activityView", () => {
     expect(view.description).toBe("Easy loop");
     expect(view.similarIds).toEqual([]);
   });
+
+  it("activityView does not send raw, syncedAt or fitError", () => {
+    const { activity } = activityView(7, seed())!;
+    expect(activity).not.toHaveProperty("raw");
+    expect(activity).not.toHaveProperty("syncedAt");
+    expect(activity).not.toHaveProperty("fitError");
+    expect(activity.id).toBe(7);
+  });
 });

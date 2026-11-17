@@ -1,7 +1,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { invalidatePlanning } from "@/hooks/use-plans";
 import { fetchJson } from "@/lib/api";
-import type { ApplyResult, ProposalView } from "@/lib/queries/proposals";
+import type { ApplyResult, ProposalView } from "@/lib/contract/plans";
 
 export const PROPOSALS_KEY = ["proposals"];
 

@@ -1,14 +1,14 @@
 import { aiConfig } from "../ai/config";
 import { activityInsightState } from "../ai/feedback";
-import type { ActivityView, Stat } from "../contract/activities";
+import type { ActivityView, Fields, Stat } from "../contract/activities";
 import { getDb, type Db } from "../db";
 import { findSimilar } from "../metrics/compare";
 import { hasRoute } from "../metrics/sport";
 import { formatDistance, formatDuration, formatNumber, formatPace, formatSpeed } from "../metrics/units";
 import { hrZonesFromSummary, zonesFromFit } from "../metrics/zones";
-import { listActivities } from "./activities";
+import { listActivities, omit } from "./activities";
 import { getNote, getPadel } from "./annotations";
-import { type ActivityDetail, type Fields, getActivityDetail } from "./activity-detail";
+import { type ActivityDetail, getActivityDetail } from "./activity-detail";
 
 const n = (raw: Fields, key: string) => (typeof raw[key] === "number" ? (raw[key] as number) : null);
 
@@ -120,7 +120,7 @@ export function activityView(id: number, db: Db = getDb()): ActivityView | null 
   const insight = activityInsightState(detail, { all, db, language: aiConfig(db).language });
 
   return {
-    activity: a,
+    activity: omit(a, ["raw", "syncedAt", "fitError"]),
     stats: buildStats(detail),
     hrZones: zones.hr ?? hrZonesFromSummary(raw),
     powerZones: zones.power,

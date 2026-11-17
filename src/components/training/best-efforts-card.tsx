@@ -10,7 +10,7 @@ import { todayLocal } from "@/lib/dates";
 import { EFFORTS, effortSeries, personalBests } from "@/lib/metrics/best-efforts";
 import { isRangeKey, type RangeKey, rangeStart } from "@/lib/metrics/range";
 import { formatDate, formatDuration, formatPace } from "@/lib/metrics/units";
-import type { ActivityListItem } from "@/lib/queries/activities";
+import type { ActivityListItem } from "@/lib/contract/activities";
 
 const DEFAULT_RANGE: RangeKey = "12";
 

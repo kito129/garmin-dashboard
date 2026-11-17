@@ -16,7 +16,7 @@ import {
   formatPace,
   formatSportSpeed,
 } from "@/lib/metrics/units";
-import type { ActivityListItem } from "@/lib/queries/activities";
+import type { ActivityListItem } from "@/lib/contract/activities";
 
 // Undefined (not null) sorts last in TanStack Table.
 const orUndefined = (value: number | null) => value ?? undefined;

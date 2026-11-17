@@ -1,6 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { Fields } from "@/lib/queries/activity-detail";
+import type { Fields } from "@/lib/contract/activities";
 import type { Sport } from "@/lib/metrics/sport";
 import { lapsToSplits, type Split } from "@/lib/metrics/splits";
 import type { Zone } from "@/lib/metrics/zones";

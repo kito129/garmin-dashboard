@@ -8,7 +8,7 @@ import { usePlanning, usePlanWeek } from "@/hooks/use-plans";
 import { addDays, todayLocal } from "@/lib/dates";
 import { periodStart } from "@/lib/metrics/load";
 import { formatMinutes } from "@/lib/metrics/units";
-import type { WeekWorkout } from "@/lib/queries/planning";
+import type { WeekWorkout } from "@/lib/contract/plans";
 import type { WorkoutState } from "@/lib/training/compliance";
 import { describeSteps } from "@/lib/training/workout";
 import { cn } from "@/lib/utils";

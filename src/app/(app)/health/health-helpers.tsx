@@ -1,7 +1,7 @@
 "use client";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import type { HealthDay } from "@/lib/queries/health";
+import type { HealthDay } from "@/lib/contract/health";
 
 export type Key = Exclude<keyof HealthDay, "date" | "sleepQuality" | "hrvStatus">;
 

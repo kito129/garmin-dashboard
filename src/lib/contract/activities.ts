@@ -4,13 +4,65 @@ import type { Streams } from "../fit/parse";
 import type { Sport } from "../metrics/sport";
 import type { Split } from "../metrics/splits";
 import type { Zone } from "../metrics/zones";
-import type { ActivityDetail, Fields } from "../queries/activity-detail";
-import type { PadelMatch } from "../queries/annotations";
 
+// A raw JSON object from Garmin or a FIT file, whose keys the UI reads one by one.
+export type Fields = Record<string, unknown>;
+
+export type PadelSet = { us: number; them: number; superTiebreak?: boolean };
+
+export type PadelMatch = { sets: PadelSet[]; partner: string | null; opponents: string | null };
+
+// An activity as the API sends it: the typed columns without the heavy raw JSON and sync bookkeeping.
+// A column added to the table must be added here by hand.
+export type ActivityRow = {
+  id: number;
+  name: string | null;
+  typeKey: string;
+  sport: Sport;
+  eventType: string | null;
+  startLocal: string; // 'YYYY-MM-DD HH:mm:ss', as Garmin returns it
+  startUtc: number; // epoch ms
+  distanceM: number | null;
+  durationS: number | null;
+  movingS: number | null;
+  elapsedS: number | null;
+  elevGainM: number | null;
+  elevLossM: number | null;
+  avgSpeedMps: number | null;
+  maxSpeedMps: number | null;
+  avgHr: number | null;
+  maxHr: number | null;
+  calories: number | null;
+  avgPowerW: number | null;
+  normPowerW: number | null;
+  avgCadence: number | null;
+  aerobicTe: number | null;
+  anaerobicTe: number | null;
+  trainingLoad: number | null;
+  startLat: number | null;
+  startLon: number | null;
+  locationName: string | null;
+  favorite: boolean;
+  fitStatus: "pending" | "done" | "missing" | "error";
+};
+
+// A row of the activity list: the activity, a few numbers from Garmin's raw summary and your annotations.
+export type ActivityListItem = ActivityRow & {
+  gapMps: number | null;
+  // Fastest time (s) over these distances within the activity, for runs.
+  best1k: number | null;
+  best5k: number | null;
+  best10k: number | null;
+  bestHalf: number | null;
+  note: string | null;
+  padelSets: PadelSet[] | null;
+  padelPartner: string | null;
+  padelOpponents: string | null;
+};
 export type Stat = { label: string; value: string; sub?: string };
 
 export type ActivityView = {
-  activity: ActivityDetail["activity"];
+  activity: ActivityRow;
   stats: Stat[];
   hrZones: Zone[] | null;
   powerZones: Zone[] | null;

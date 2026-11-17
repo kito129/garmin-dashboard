@@ -1,7 +1,13 @@
 import { z } from "zod";
 import { MODELS, paramsPatch } from "../training/plan-params";
 import { DATE_RE } from "../dates";
+import type { ProjectedDay } from "../metrics/load";
 import { SPORTS, type Sport } from "../metrics/sport";
+import type { WorkoutState } from "../training/compliance";
+import type { Intensity } from "../training/estimate";
+import type { TallyWithRates } from "../training/evaluate";
+import type { Execution } from "../training/execution";
+import type { Match } from "../training/match";
 import type { ProposalOp } from "../training/proposals";
 import type { WorkoutRationale } from "../training/rationale";
 import { specSchema, stepsSchema, type WorkoutSpec, type WorkoutStep } from "../training/workout";
@@ -207,4 +213,49 @@ export type Proposal = {
   status: "pending" | "applied" | "dismissed";
   createdAt: number;
   resolvedAt: number | null;
+};
+
+export type ProposalView = Proposal & { lines: string[] };
+
+export type ApplyResult = { applied: number; skipped: { change: string; reason: string }[] };
+
+export type PlanningOverview = { active: Plan | null; plans: Plan[]; goals: Goal[] };
+
+export type WeekActivity = {
+  id: number;
+  name: string | null;
+  typeKey: string;
+  sport: Sport;
+  date: string;
+  seconds: number | null;
+  distanceM: number | null;
+  trainingLoad: number | null;
+  intensity: Intensity | null;
+  // Set when the activity counts toward another week, linked by hand to a workout there.
+  countsToward?: string;
+};
+
+export type WeekWorkout = PlannedWorkout & {
+  state: WorkoutState;
+  estLoad: number | null;
+  // Done by an activity of another sport.
+  substitute: boolean;
+  execution: Execution | null;
+  match: (Omit<Match, "plannedId"> & { activity: WeekActivity }) | null;
+};
+
+export type PlanWeek = {
+  weekStart: string;
+  weekEnd: string;
+  days: { date: string; workouts: WeekWorkout[]; unplanned: WeekActivity[] }[];
+  // The whole week, and only the workouts due so far.
+  summary: TallyWithRates;
+  due: TallyWithRates;
+};
+
+export type PlanProjection = {
+  days: ProjectedDay[];
+  until: string;
+  raceDay: ProjectedDay | null;
+  lastPlanned: string | null;
 };

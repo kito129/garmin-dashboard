@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { CountBarChart } from "@/components/charts/count-bar-chart";
 import { todayLocal } from "@/lib/dates";
 import { workoutFrequency } from "@/lib/metrics/frequency";
-import type { ActivityListItem } from "@/lib/queries/activities";
+import type { ActivityListItem } from "@/lib/contract/activities";
 
 // How often you train: sessions per weekday and per month over the range, every sport together.
 export function WorkoutFrequency({ activities, from }: { activities: ActivityListItem[]; from: string }) {

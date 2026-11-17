@@ -1,9 +1,10 @@
 import { and, count, desc, eq, getTableColumns, gte, like, lte, or, type SQL, sql } from "drizzle-orm";
 import { getDb, type Db } from "../db";
+import type { ActivityListItem } from "../contract/activities";
 import { activities, activityNotes, padelMatches } from "../db/schema";
 import type { Sport } from "../metrics/sport";
 
-function omit<T extends object, K extends keyof T>(source: T, keys: K[]): Omit<T, K> {
+export function omit<T extends object, K extends keyof T>(source: T, keys: K[]): Omit<T, K> {
   const copy = { ...source };
   for (const key of keys) delete copy[key];
   return copy;
@@ -35,13 +36,11 @@ function listQuery(db: Db) {
 }
 
 type ListRow = Awaited<ReturnType<ReturnType<typeof listQuery>["all"]>>[number];
-const withSport = (row: ListRow) => ({ ...row, sport: row.sport as Sport });
+const withSport = (row: ListRow): ActivityListItem => ({ ...row, sport: row.sport as Sport });
 
-export function listActivities(db: Db = getDb()) {
+export function listActivities(db: Db = getDb()): ActivityListItem[] {
   return listQuery(db).orderBy(desc(activities.startUtc)).all().map(withSport);
 }
-
-export type ActivityListItem = ReturnType<typeof listActivities>[number];
 
 export const SEARCH_SORTS = ["date", "distance", "duration", "load", "elevation"] as const;
 export type ActivitySearch = {

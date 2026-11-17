@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useApplyProposal, useDismissProposal, usePlanProposals, useProposal } from "@/hooks/use-proposals";
-import type { ApplyResult, ProposalView } from "@/lib/queries/proposals";
+import type { ApplyResult, ProposalView } from "@/lib/contract/plans";
 import { cn } from "@/lib/utils";
 
 // A change the coach suggested, with Apply and Dismiss. Reads the proposal itself so it shows its

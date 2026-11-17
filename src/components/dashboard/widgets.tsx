@@ -21,8 +21,8 @@ import {
   formatPace,
   formatSportSpeed,
 } from "@/lib/metrics/units";
-import type { ActivityListItem } from "@/lib/queries/activities";
-import type { HealthDay } from "@/lib/queries/health";
+import type { ActivityListItem } from "@/lib/contract/activities";
+import type { HealthDay } from "@/lib/contract/health";
 
 export type WidgetProps = { chartHeight: number };
 

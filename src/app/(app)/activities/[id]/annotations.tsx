@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { activityKeys } from "@/hooks/use-activities";
 import { fetchJson } from "@/lib/api";
 import { formatSets, type PadelSet, validateMatch } from "@/lib/metrics/padel";
-import type { PadelMatch } from "@/lib/queries/annotations";
+import type { PadelMatch } from "@/lib/contract/activities";
 
 // After a save, refresh the server-rendered page and the cached activity list (notes and scores
 // show up there too).

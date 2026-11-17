@@ -1,7 +1,7 @@
 "use client";
 
 import { formatDistance, formatHours, formatNumber } from "@/lib/metrics/units";
-import type { ActivityListItem } from "@/lib/queries/activities";
+import type { ActivityListItem } from "@/lib/contract/activities";
 
 export function Totals({ rows }: { rows: ActivityListItem[] }) {
   const sum = (pick: (a: ActivityListItem) => number | null) => rows.reduce((total, a) => total + (pick(a) ?? 0), 0);

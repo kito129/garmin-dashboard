@@ -6,7 +6,7 @@ import { usePlanProjection } from "@/hooks/use-plans";
 import type { ChartPalette } from "@/lib/chart-theme";
 import { daysBetween, todayLocal } from "@/lib/dates";
 import { formatDate } from "@/lib/metrics/units";
-import type { PlanProjection } from "@/lib/queries/planning";
+import type { PlanProjection } from "@/lib/contract/plans";
 
 // The same colors as the training load charts on the Trends page.
 const SERIES = [

@@ -1,4 +1,4 @@
-import type { PadelSet } from "../db/schema";
+import type { PadelSet } from "../contract/activities";
 
 export type { PadelSet };
 export type Side = "us" | "them";

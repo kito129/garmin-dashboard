@@ -14,7 +14,7 @@ import { addDays, todayLocal } from "@/lib/dates";
 import { periodStart } from "@/lib/metrics/load";
 import { activityLabel, type Sport } from "@/lib/metrics/sport";
 import { formatMinutes } from "@/lib/metrics/units";
-import type { WeekActivity, WeekWorkout } from "@/lib/queries/planning";
+import type { WeekActivity, WeekWorkout } from "@/lib/contract/plans";
 import type { WorkoutState } from "@/lib/training/compliance";
 import { INTENSITIES } from "@/lib/training/estimate";
 import { MODEL_LABEL } from "@/lib/training/plan-params";
