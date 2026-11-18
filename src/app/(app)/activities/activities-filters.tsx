@@ -16,34 +16,17 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SPORT_LABELS, SPORTS, type Sport } from "@/lib/metrics/sport";
 import type { ActivityListItem } from "@/lib/contract/activities";
-
-export const RANGES = {
-  all: { label: "All time", days: null },
-  "30": { label: "Last 30 days", days: 30 },
-  "90": { label: "Last 90 days", days: 90 },
-  "365": { label: "Last 12 months", days: 365 },
-  ytd: { label: "This year", days: null },
-} as const;
-export type Range = keyof typeof RANGES;
-
-export function rangeStart(range: Range): string | null {
-  const today = new Date();
-  if (range === "ytd") return `${today.getFullYear()}-01-01`;
-  const days = RANGES[range].days;
-  if (!days) return null;
-  const from = new Date(today.getTime() - days * 86_400_000);
-  return from.toISOString().slice(0, 10);
-}
+import { EXPLORER_RANGES, type ExplorerRange } from "@/lib/metrics/range";
 
 type Props = {
   search: string;
   onSearchChange: (value: string) => void;
-  range: Range;
-  onRangeChange: (value: Range) => void;
+  range: ExplorerRange;
+  onRangeChange: (value: ExplorerRange) => void;
   sports: Sport[];
   onToggleSport: (sport: Sport) => void;
   onClearSports: () => void;
-  counts: Map<Sport, number>;
+  counts: Partial<Record<Sport, number>>;
   table: ReturnType<typeof useReactTable<ActivityListItem>>;
 };
 
@@ -70,12 +53,12 @@ export function ActivitiesFilters({
             className="pl-8"
           />
         </div>
-        <Select value={range} onValueChange={(value) => onRangeChange(value as Range)}>
+        <Select value={range} onValueChange={(value) => onRangeChange(value as ExplorerRange)}>
           <SelectTrigger className="w-40" aria-label="Date range">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {Object.entries(RANGES).map(([key, { label }]) => (
+            {Object.entries(EXPLORER_RANGES).map(([key, { label }]) => (
               <SelectItem key={key} value={key}>
                 {label}
               </SelectItem>
@@ -110,7 +93,7 @@ export function ActivitiesFilters({
       </div>
 
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by sport">
-        {SPORTS.filter((sport) => counts.has(sport)).map((sport) => {
+        {SPORTS.filter((sport) => counts[sport] !== undefined).map((sport) => {
           const active = sports.includes(sport);
           return (
             <Button
@@ -123,7 +106,7 @@ export function ActivitiesFilters({
             >
               <SportIcon sport={sport} />
               {SPORT_LABELS[sport]}
-              <span className="text-muted-foreground tabular-nums">{counts.get(sport)}</span>
+              <span className="text-muted-foreground tabular-nums">{counts[sport]}</span>
             </Button>
           );
         })}

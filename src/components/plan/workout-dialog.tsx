@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { Download, Unlink } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
@@ -18,7 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { useActivities } from "@/hooks/use-activities";
+import { searchQuery } from "@/hooks/use-activities";
 import { useFitness } from "@/hooks/use-fitness";
 import { usePlanning } from "@/hooks/use-plans";
 import { useDeleteWorkout, useSaveWorkout, useSetWorkoutStatus, useUnlinkActivity } from "@/hooks/use-workouts";
@@ -190,7 +191,6 @@ export function WorkoutDialog({
   candidates?: WeekActivity[];
 }) {
   const { data: fitness } = useFitness();
-  const { data: allActivities } = useActivities();
   const [form, setForm] = useState<Form>(() => initialForm(workout, date));
   const set = (patch: Partial<Form>) => setForm((f) => ({ ...f, ...patch }));
   const spec = specOf(form);
@@ -236,14 +236,16 @@ export function WorkoutDialog({
   const unlink = useUnlinkActivity(workout?.id);
 
   // Any activity within two weeks of the planned day, plus the week's own, newest first.
+  const day = workout?.date ?? date;
+  const { data: nearby } = useQuery(
+    searchQuery({ from: addDays(day, -LINK_WINDOW_DAYS), to: addDays(day, LINK_WINDOW_DAYS), limit: null }),
+  );
   const linkable = (() => {
-    const day = workout?.date ?? date;
-    const near = (allActivities ?? [])
-      .filter((a) => {
-        const d = a.startLocal.slice(0, 10);
-        return d >= addDays(day, -LINK_WINDOW_DAYS) && d <= addDays(day, LINK_WINDOW_DAYS);
-      })
-      .map((a) => ({ id: a.id, date: a.startLocal.slice(0, 10), label: a.name ?? a.typeKey }));
+    const near = (nearby?.rows ?? []).map((a) => ({
+      id: a.id,
+      date: a.startLocal.slice(0, 10),
+      label: a.name ?? a.typeKey,
+    }));
     const seen = new Set(near.map((a) => a.id));
     const extra = candidates
       .filter((a) => !seen.has(a.id))

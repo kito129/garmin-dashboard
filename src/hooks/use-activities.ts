@@ -1,6 +1,11 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchJson, retryUnless404 } from "@/lib/api";
-import type { ActivityListItem, ActivityView } from "@/lib/contract/activities";
+import type {
+  ActivityListItem,
+  ActivitySearchParams,
+  ActivitySearchResult,
+  ActivityView,
+} from "@/lib/contract/activities";
 import type { PadelSet } from "@/lib/metrics/padel";
 
 export const activityKeys = { all: ["activities"] as const, detail: (id: number) => ["activities", id] as const };
@@ -13,6 +18,28 @@ export const activityQuery = (id: number) =>
     queryKey: activityKeys.detail(id),
     queryFn: () => fetchJson<ActivityView>(`/api/activities/${id}`),
     retry: retryUnless404,
+  });
+
+// The query string documented on ActivitySearchResult; empty params are left out.
+export function searchUrl(params: ActivitySearchParams): string {
+  const query = new URLSearchParams();
+  if (params.sports?.length) query.set("sports", params.sports.join(","));
+  if (params.from) query.set("from", params.from);
+  if (params.to) query.set("to", params.to);
+  if (params.q) query.set("q", params.q);
+  if (params.textAll) query.set("textAll", "true");
+  if (params.similarTo !== undefined) query.set("similarTo", String(params.similarTo));
+  if (params.limit !== undefined) query.set("limit", params.limit === null ? "none" : String(params.limit));
+  return `/api/activities/search?${query}`;
+}
+
+// Under "activities" so a note or padel save refreshes the search too. A new filter keeps the old rows on
+// screen until the new ones arrive.
+export const searchQuery = (params: ActivitySearchParams) =>
+  queryOptions({
+    queryKey: [...activityKeys.all, "search", params] as const,
+    queryFn: () => fetchJson<ActivitySearchResult>(searchUrl(params)),
+    placeholderData: keepPreviousData,
   });
 
 // Shared query keys so pages and dashboard widgets reuse the same cached data.

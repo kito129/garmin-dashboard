@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activitiesQuery, activityQuery } from "./use-activities";
+import { activitiesQuery, activityQuery, searchQuery, searchUrl } from "./use-activities";
 import { bestEffortsQuery } from "./use-best-efforts";
 import { coachKeys, threadQuery, threadsQuery } from "./use-coach";
 import { compareQuery } from "./use-compare";
@@ -84,5 +84,22 @@ describe("query keys", () => {
   it("bestEffortsQuery keeps the previous efforts while the range changes", () => {
     const placeholder = bestEffortsQuery({ to: "2026-11-18" }).placeholderData as (prev: unknown) => unknown;
     expect(placeholder("old")).toBe("old");
+  });
+
+  it("searchQuery keys every param under activities, search and keeps the previous rows", () => {
+    const params = { sports: ["running" as const], from: "2026-10-19", q: "lake", textAll: true, limit: null };
+    const query = searchQuery(params);
+    expect(query.queryKey).toEqual(["activities", "search", params]);
+    expect((query.placeholderData as (prev: unknown) => unknown)("old")).toBe("old");
+  });
+
+  it("searchUrl encodes sports as a comma list, no limit as none and leaves out empty params", () => {
+    expect(
+      searchUrl({ sports: ["running", "cycling"], from: "2026-10-19", q: "lake", textAll: true, limit: null }),
+    ).toBe("/api/activities/search?sports=running%2Ccycling&from=2026-10-19&q=lake&textAll=true&limit=none");
+    expect(searchUrl({ from: "2026-11-04", to: "2026-12-02", limit: null })).toBe(
+      "/api/activities/search?from=2026-11-04&to=2026-12-02&limit=none",
+    );
+    expect(searchUrl({ sports: [], q: "", limit: 5, similarTo: 9 })).toBe("/api/activities/search?similarTo=9&limit=5");
   });
 });

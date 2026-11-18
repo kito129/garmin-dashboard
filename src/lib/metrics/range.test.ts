@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isRangeKey, rangeFrom, rangeStart } from "./range";
+import { explorerRangeStart, isRangeKey, rangeFrom, rangeStart } from "./range";
 
 const runs = [
   { startLocal: "2026-09-01 07:00:00" },
@@ -45,5 +45,22 @@ describe("rangeFrom", () => {
     expect(rangeFrom("6", "2026-08-31")).toBe("2026-02-28");
     expect(rangeFrom("12", "2026-10-26")).toBe("2025-10-26");
     expect(rangeFrom("all", "2026-10-26")).toBeUndefined();
+  });
+});
+
+describe("explorerRangeStart", () => {
+  it("goes back whole days from today", () => {
+    expect(explorerRangeStart("30", "2026-03-01")).toBe("2026-01-30");
+    expect(explorerRangeStart("90", "2026-03-01")).toBe("2025-12-01");
+    expect(explorerRangeStart("365", "2026-03-01")).toBe("2025-03-01");
+  });
+
+  it("starts 'ytd' on the first of January of today's year", () => {
+    expect(explorerRangeStart("ytd", "2026-01-01")).toBe("2026-01-01");
+    expect(explorerRangeStart("ytd", "2026-11-18")).toBe("2026-01-01");
+  });
+
+  it("leaves 'all' to the server", () => {
+    expect(explorerRangeStart("all", "2026-03-01")).toBeUndefined();
   });
 });

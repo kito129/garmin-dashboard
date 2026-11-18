@@ -67,6 +67,16 @@ export type SearchTotals = { count: number; distance: number; time: number; elev
 // - textAll=true widens q from name, place and note to the type, padel partner and opponents.
 // - similarTo: an activity id; rows are then the similar activities, newest first.
 // - limit: a number (clamped to 1..50), "none" for every row, or omitted for 20.
+export type ActivitySearchParams = {
+  sports?: Sport[];
+  from?: string;
+  to?: string;
+  q?: string;
+  textAll?: boolean;
+  similarTo?: number;
+  limit?: number | null; // null: every row
+};
+
 export type ActivitySearchResult = {
   total: number; // how many matched, whatever the limit
   rows: ActivityListItem[];

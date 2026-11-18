@@ -1,29 +1,16 @@
 "use client";
 
 import { formatDistance, formatHours, formatNumber } from "@/lib/metrics/units";
-import type { ActivityListItem } from "@/lib/contract/activities";
+import type { SearchTotals } from "@/lib/contract/activities";
 
-export function Totals({ rows }: { rows: ActivityListItem[] }) {
-  const sum = (pick: (a: ActivityListItem) => number | null) => rows.reduce((total, a) => total + (pick(a) ?? 0), 0);
+// Sums over every activity that matched the filters, computed by the server.
+export function Totals({ totals }: { totals: SearchTotals }) {
   const stats = [
-    ["Activities", String(rows.length)],
-    ["Distance", formatDistance(sum((a) => a.distanceM))],
-    ["Time", formatHours(sum((a) => a.movingS ?? a.durationS))],
-    [
-      "Elevation",
-      formatNumber(
-        sum((a) => a.elevGainM),
-        0,
-        " m",
-      ),
-    ],
-    [
-      "Training load",
-      formatNumber(
-        sum((a) => a.trainingLoad),
-        0,
-      ),
-    ],
+    ["Activities", String(totals.count)],
+    ["Distance", formatDistance(totals.distance)],
+    ["Time", formatHours(totals.time)],
+    ["Elevation", formatNumber(totals.elevGain, 0, " m")],
+    ["Training load", formatNumber(totals.load, 0)],
   ];
   return (
     <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
