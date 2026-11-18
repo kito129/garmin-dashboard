@@ -853,22 +853,178 @@ Each page slice (4.3–4.5) ends with a click-through on the prod copy. Never pr
 
 ### T5. Whole-dataset computations move to the server (branch `refactor`)
 
-- **Rule:** anything that reads more than one activity, or needs server data (zones, fitness), arrives as ready numbers. Per-activity stream shaping and formatting stay in the browser: `routePoints`, `recordedMetrics`, `readoutAt`, `computeSplits` (when the user picks the split length), `describeSteps`, `periodStart`, and the formatters.
-- **New or extended endpoints:**
-  - `GET /api/training/load?from&to` (`trainingLoadSeries`, `volumeByPeriod`, `workoutFrequency`).
-  - `GET /api/activities/best-efforts?from` (`effortSeries`, `personalBests`).
-  - `GET /api/training/week-totals`.
-  - `GET /api/activities?sport&from&to&q`, server-side filtering through `searchActivities` (`queries/activities.ts:67`); no pagination yet.
-  - `GET /api/activities/[id]/similar`.
-  - `POST /api/workouts/preview`, which returns the expanded steps with the server's zones and replaces `workout-dialog.tsx:192-206`.
-  - `isGenerating` (`src/hooks/use-plans.ts:26-29`; `use-planning.ts` no longer exists) becomes a field of the planning DTO.
-- **Callers to update** (locations checked on 2026-11-17):
-  - `charts.tsx`, `best-efforts-card.tsx`, `workout-frequency.tsx`, `trends-view.tsx`.
-  - `dashboard/widgets.tsx`, which calls `useActivities()` six times and has a local `weekTotals` at `:76`.
-  - `compare-picker.tsx:27`, where `findSimilar` now runs (not `compare-view.tsx`).
-  - `workout-dialog.tsx` (the preview, and the linkable-activities scan at `:241-246`) and `goal-dialog.tsx:60-63` (reference races).
-  - `activities-explorer.tsx`. Delete the local UTC `rangeStart` at `activities-filters.tsx:29-36`.
-- **Tests:** unit tests for the new query functions on `createDb(":memory:")`. Review Focus item 5: a range for `today = "2026-03-01"` with a 7-day window starts on `"2026-02-23"`, whatever the process TZ.
+Detailed on 2026-11-18.
+
+- Two Explore reports on `c4c408d` mapped the code.
+- Two Plan agents reviewed the draft: one for correctness, one for scope.
+- **Owner decision: everything that reads more than one activity moves to the server, including the small filters.**
+
+Today the browser downloads every activity (`GET /api/activities`, about 215 rows, about 180 KB) and runs eight whole-list computations on it. The explorer's range filter uses UTC (`activities-filters.tsx:29-36`), so it can be off by one day near midnight.
+
+**Payoff.** The gain is mainly architectural: the logic moves behind the API, the UTC bug gets fixed, and the server clock judges staleness. Payload savings are small.
+
+After T5:
+
+- **`GET /api/activities` keeps the full list for one screen:** the compare picker's "All activities" browser.
+- **User-visible changes:**
+  - Dashboard and trends widgets load separately.
+  - Explorer and goal-distance typing wait 250 ms plus a round trip, with the old results dimmed meanwhile.
+  - The workout preview follows edits after the debounce.
+  - Explorer ranges shift by a day near midnight. This is the intended fix.
+
+**Rule.** These stay in the browser:
+
+- per-activity stream shaping: `routePoints`, `recordedMetrics`, `readoutAt`, `computeSplits`;
+- formatters, `describeSteps` and `periodStart` applied to DTO dates;
+- ECharts option builders.
+
+The pure functions in `lib/metrics` are not rewritten. Their call sites move into `lib/queries`, and endpoints serve them.
+
+**Shared conventions:**
+
+- **Endpoint params.** Endpoints take explicit windows: `from` and `to` (YYYY-MM-DD) plus `today`, which the client sends from `todayLocal()`.
+  - If `from` is omitted, the window starts at the earliest relevant activity.
+  - The client resolves range keys with `rangeStart(range, today)` built on `addDays`/`addMonths`.
+  - Explorer ranges (`all`, `30`, `90`, `365`, `ytd`, where `ytd` = `${today.slice(0,4)}-01-01`) move with their `RANGES` from `activities-filters.tsx:20-27` into `lib/metrics/range.ts`, so the server can import them.
+- **Enums.** Route enums use key arrays. `z.enum(RANGES)` takes the labels in zod 4. Add `PERIODS` and `VOLUME_METRIC_KEYS` consts to `lib/metrics/load.ts`.
+- **Types.** Response types go in `lib/contract/training.ts` or `lib/contract/activities.ts`. They import the pure `lib/metrics` types (`LoadDay`, `EffortSeries`, `CountBar`, `Effort`) type-only. Nothing in them is a `Map` or a `Date`.
+- **Hooks.** They follow the T3 conventions. Keys include `today` and every param. Activity-derived keys sit under `["activities", …]`, so note and padel saves refresh them, and the sync completion already invalidates everything except sync.
+- **Debounce.** `useDebouncedValue(value, 250)` goes in `src/hooks` and adds no dependency. Only the debounced value enters a key. Tables dim on `isPlaceholderData`.
+- **Tests.** Each query function is tested on `createDb(":memory:")`, and each route is tested on a temp `DATA_DIR`.
+
+**Review Focus item 5 tests:**
+
+- `rangeStart("30", "2026-03-01")` is `"2026-01-30"`.
+- `ytd` from `2026-01-01` is `"2026-01-01"`.
+
+Both hold whatever the process TZ.
+
+#### Task 5.1: Trends aggregates
+
+- **`trendsData({ from?, to, sport, period, metric }, db)` in `lib/queries/trends.ts`** returns `TrendsData = { from; to; sports: Sport[]; volume: VolumeData; load: LoadDay[]; calendar: CalendarData; frequency: { weekdays: CountBar[]; months: CountBar[] } }`.
+  - `VolumeData = { periods: string[]; bySport: Partial<Record<Sport, number[]>>; count: number }`. `bySport` is the `Object.fromEntries` of `volumeByPeriod`'s `Map`, and `count` drives the empty states at `charts.tsx:53` and `workout-frequency.tsx:13`.
+  - `CalendarData = { days: [string, number][]; max: number }`.
+- **Numbers must match today's:**
+  - `sports` is `sportsIn` over all activities (`trends-view.tsx:41`).
+  - Volume, calendar and frequency are filtered by `startLocal >= from` and the sport (`trends-view.tsx:29,33`).
+  - `load` is `trainingLoadSeries(all activities, to)` over the whole history, then the days `>= from`. That keeps the CTL and ATL warm-up, and it covers all sports (`charts.tsx:83`).
+  - The calendar keeps the inline sum of `charts.tsx:127-133`, including zero-load days, with `max = Math.max(50, …)`. Do not use `dailyLoads`, which skips zero days.
+- **`GET /api/training/trends?from&to&sport&period&metric`**, with `trendsQuery(params)` under `["trends", params]`.
+- **`VolumeChart`, `FitnessCharts`, `TrainingCalendar` and `WorkoutFrequency`** take the data plus a `to` prop instead of `activities` and the browser's `today()` (`charts.tsx:20,150`). Calls to `.get` on the Map become record lookups.
+- **`trends-view.tsx`** uses `trendsQuery`. It keeps `useActivities` only for `<BestEffortsCard activities>` until Task 5.2.
+- **`widgets.tsx` VolumeWidget, FitnessWidget and CalendarWidget** (`:170-190`) build the new props client-side with the same `lib/metrics` calls until Task 5.5 replaces them, so this commit builds.
+- **Tests:**
+  - `"trendsData scopes volume, calendar and frequency to the sport and lists sports over all history"`
+  - `"load warms up on activities before from"`
+  - `"calendar keeps a zero-load day"`
+  - `"from omitted starts at the earliest activity"`
+  - the route answers 400 on a bad `period`
+- **Commit:** "Serve the trends aggregates from GET /api/training/trends".
+
+#### Task 5.2: Best efforts
+
+- **`bestEfforts({ from?, to }, db)`** returns `BestEffortsData = { window: { from; to }; rows: { effort: Effort; series: EffortSeries }[]; bests: PersonalBest[] }`.
+  - The runs are `listActivities(db)` filtered to running, newest first. Do not use `trainingActivities`, which lacks `best1k`, and the tie rule depends on that order.
+  - When `from` is omitted, the window starts at the earliest run.
+  - `rows` keeps the series with dots or a `carryIn` (`best-efforts-card.tsx:26-32`).
+  - `bests` is `personalBests` over every run, whatever the window.
+  - `PersonalBest = { key; label; meters; seconds; best: { id; startLocal } | null }` is defined in the contract.
+- **`GET /api/activities/best-efforts?from&to`**, with `bestEffortsQuery` under `["activities", "best-efforts", params]`.
+- **`BestEffortsCard`** uses the endpoint, and `trends-view.tsx` drops `useActivities`.
+- **Tests:** `"bestEfforts keeps the first run on a tie, newest first"`, `"from omitted starts at the earliest run"`.
+- **Commit:** "Serve best efforts from GET /api/activities/best-efforts".
+
+#### Task 5.3: Activity search API
+
+- **`searchActivities` (`queries/activities.ts:66`) grows:**
+  - It gains `sports?: Sport[]` next to the existing `sport?`, which the AI tool spreads (`tools.ts:90`), so both stay.
+  - `from?` and `to?` keep today's semantics.
+  - `text?` matches `name`, `locationName` and `note` as today. A new `textAll?: true` widens it to `typeKey`, `padelPartner` and `padelOpponents` for the explorer. The text filter runs in JS on the server, over the same joined string the client used (`activities-explorer.tsx:56-59`), so case and accent behaviour do not change.
+  - `similarTo?: number` keeps `findSimilar(reference, all)`.
+  - `limit?: number | null`: `null` means no limit, `undefined` keeps 20, and a number is clamped to 1..50.
+- **It returns `{ total; rows; counts: Partial<Record<Sport, number>>; totals: { count; distance; time; elevGain; load } }`.**
+  - `counts` covers the whole history, ignoring the filters (`activities-explorer.tsx:42-46`).
+  - `totals` covers the filtered rows (`activities-totals.tsx:7-27`).
+  - The count and totals include padel annotations, so the `padelMatches` join must be in every query that filters on padel text.
+- **`GET /api/activities/search?sports&from&to&q&textAll&similarTo&limit`.**
+- **Tests:**
+  - `"searchActivities clamps a numeric limit to 50, defaults to 20, and null is uncapped"`
+  - `"text matches a padel partner only with textAll"`
+  - `"counts cover the whole history"`
+  - `"similarTo returns the activities near the reference"`
+  - the existing `tools.test.ts:61-63` still passes unchanged
+- **Commit:** "Grow the activity search for the explorer, links and compare".
+
+#### Task 5.4: The explorer and the workout link list use search
+
+- **`activities-explorer.tsx`:**
+  - It uses `searchQuery({ sports, from: rangeStart(range, today), q: debouncedText, textAll: true, limit: null })` under `["activities", "search", params]`, with `keepPreviousData`.
+  - The table dims on `isPlaceholderData`.
+  - The local UTC `rangeStart` in `activities-filters.tsx` is deleted.
+  - Sport chips read `counts` (a record: update the Map uses at `activities-filters.tsx:46,113,126`).
+  - The header and empty state read the sum of `counts` instead of `data.length` (`activities-explorer.tsx:86,166`).
+  - `activities-totals.tsx` renders `totals`.
+  - Sorting stays client-side over the returned rows.
+- **`workout-dialog.tsx:239-252`** gets its linkable activities from search with `from`/`to` = day ±14 and `limit: null`, then merges `candidates` as today.
+- **Check:** `grep -n "useActivities" 'src/app/(app)/activities' src/components/plan/workout-dialog.tsx` gives no output.
+- **Commit:** "Filter the explorer and the workout link list on the server".
+
+#### Task 5.5: Dashboard widgets reuse the T5 endpoints
+
+- **Volume, Fitness and Calendar** call `trendsQuery` with today's windows.
+  - The windows are 77 days rounded to the week start, 90 days and 182 days (`widgets.tsx:168,183,189`).
+  - They are computed from `todayLocal()` with `addDays`, replacing the browser `daysAgo`.
+- **Bests** calls `bestEffortsQuery({ to: today })` and reads `bests`.
+- **Week** calls `searchQuery` twice, for this week and last week (`from`/`to` from `periodStart`, `limit: 0`), and reads `totals`. This replaces `weekTotals` at `widgets.tsx:76-85`.
+  - Today's upper bound is `"9999"`, so this week's call omits `to`.
+- **Recent** calls `searchQuery({ limit: 6 })`.
+- **Afterwards**, `widgets.tsx` calls neither `useActivities` nor `lib/metrics` aggregates.
+- **Test:** `"week totals split on Monday"`, through `searchActivities` with this week's and last week's windows.
+- **Commit:** "Feed the dashboard widgets from the T5 endpoints".
+
+#### Task 5.6: Goal reference choices and compare suggestions
+
+- **`referenceChoices({ sport, distanceKm?, before?, includeId? }, db)`** moves `goal-dialog.tsx:63-78`.
+  - `sport` accepts `GOAL_SPORTS`, including `multisport`, through `sameSport`.
+  - The distance band is ±35%, and the activity needs a duration and a date before the event.
+  - `includeId` is the saved `goal.referenceActivityId`.
+  - It filters first, then takes 40 rows, newest first by `startUtc`. Note in a comment that the cap can drop the goal's own reference, as today.
+- **`GET /api/activities/references?…`**, under `["activities", "references", params]`, with a debounced `distanceKm` and `enabled: open`.
+- **`compare-picker.tsx`** takes "Similar" from `searchQuery({ similarTo: items[0].id, limit: null })`. The "All activities" list keeps `activitiesQuery()`, which is the last full-list user.
+- **Test:** `"referenceChoices keeps the goal's own reference outside the distance band"`.
+- **Commit:** "Serve goal reference choices and compare suggestions from the server".
+
+#### Task 5.7: Plan generation state judged on the server
+
+- **`planningOverview(db, now = Date.now())`** returns `PlanningOverview = { active: PlanState | null; plans: PlanState[]; goals }`, where `PlanState = Plan & { generating: boolean }`.
+  - `generating` is `status === "running"` with a heartbeat younger than 3 minutes (`use-plans.ts:22-28`).
+  - `Plan` stays the DB row type.
+- **`planningQuery`'s `refetchInterval`, `generation-banner.tsx` and `plan-view.tsx:166`** read `generating`. `isGenerating` is deleted, and the `GenerationBanner` prop becomes a `PlanState`.
+- **Tests:**
+  - `"generating is false once the heartbeat is older than 3 minutes"`, using `now`.
+  - `query-keys.test.ts:39-44` switches to `generating: true`.
+- **Commit:** "Judge plan generation staleness on the server".
+
+#### Task 5.8: Workout preview on the server
+
+- **`POST /api/workouts/preview`** takes `{ spec, planId? }`, with `spec` validated by `specSchema`. It returns `{ steps, durationS, text }`.
+  - It uses `resolveWorkout({ spec }, planId ? getPlan(planId) : null)` (`queries/planning.ts:30`) and `describeSteps`.
+  - The static segment wins over `workouts/[id]`.
+- **`workout-dialog.tsx:192-206`** uses a debounced `useQuery`, with `enabled: open && spec !== null`. The dialog stops calling `useFitness` and `usePlanning`. The user-visible change is that the preview follows edits after the debounce.
+- **Test:** `"preview expands a run spec with the plan's zones"`.
+- **Commit:** "Preview workouts on the server".
+
+#### T5 tranche-end check
+
+1. Run `npm run check` and `npm run build`.
+2. `grep -rn "useActivities\|activitiesQuery" 'src/app/(app)' src/components` lists only `compare-picker.tsx`.
+3. On the prod copy, every page answers 200, and each new endpoint's numbers match the old client computation for the same `today`. Compare once by hand, for trends and for the dashboard week totals.
+4. Owner click-through:
+   - trends toggles and dashboard widgets;
+   - explorer filters and typing;
+   - the workout preview and the workout link list;
+   - the goal reference list;
+   - compare "Similar".
 
 ### T6. Forms with react-hook-form (optional, branch `refactor`)
 
