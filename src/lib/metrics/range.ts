@@ -17,3 +17,7 @@ export function rangeStart(range: RangeKey, activities: { startLocal: string }[]
   }, null);
   return earliest ?? addDays(today, -365);
 }
+
+// First day of a range for the API: "All time" is left out so the server starts at the earliest activity.
+export const rangeFrom = (range: RangeKey, today: string): string | undefined =>
+  range === "all" ? undefined : addMonths(today, -Number(range));

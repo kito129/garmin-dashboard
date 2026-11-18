@@ -11,26 +11,27 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useQuery } from "@tanstack/react-query";
 import { useActivities } from "@/hooks/use-activities";
 import { useLocalStorage } from "@/hooks/use-local-storage";
+import { trendsQuery } from "@/hooks/use-trends";
 import { todayLocal } from "@/lib/dates";
 import type { Period, VolumeMetric } from "@/lib/metrics/load";
-import { type RangeKey, rangeStart } from "@/lib/metrics/range";
-import { filterBySport, isSportFilter, SPORT_LABELS, sportsIn } from "@/lib/metrics/sport";
+import { type RangeKey, rangeFrom } from "@/lib/metrics/range";
+import { isSportFilter, SPORT_LABELS } from "@/lib/metrics/sport";
 
 export function TrendsView() {
   const [range, setRange] = useLocalStorage<RangeKey>("trends.range", "6");
   const [storedSport, setSport] = useLocalStorage<string>("trends.sport", "all");
   const [period, setPeriod] = useLocalStorage<Period>("trends.period", "week");
   const [metric, setMetric] = useLocalStorage<VolumeMetric>("trends.metric", "time");
-  const { data = [], isLoading } = useActivities();
-
-  const from = rangeStart(range, data, todayLocal());
-  const inRange = data.filter((a) => a.startLocal >= from);
+  // Only the best efforts card still reads the whole list.
+  const { data: activities = [], isLoading: activitiesLoading } = useActivities();
+  const today = todayLocal();
   // The sport filter covers what is counted per sport or per day; fitness, fatigue and form and the
   // running cards keep their own scope.
   const sport = isSportFilter(storedSport) ? storedSport : "all";
-  const scoped = filterBySport(inRange, sport);
+  const { data } = useQuery(trendsQuery({ from: rangeFrom(range, today), to: today, sport, period, metric }));
 
   return (
     <>
@@ -38,7 +39,7 @@ export function TrendsView() {
       <div className="flex flex-col gap-4 p-4">
         <div className="flex flex-wrap items-center gap-2">
           <RangeSelect value={range} onChange={setRange} />
-          <SportSelect value={sport} onChange={setSport} sports={sportsIn(data)} />
+          <SportSelect value={sport} onChange={setSport} sports={data?.sports ?? []} />
           <ToggleGroup
             type="single"
             variant="outline"
@@ -64,7 +65,7 @@ export function TrendsView() {
           </Select>
         </div>
 
-        {isLoading ? (
+        {!data || activitiesLoading ? (
           <Skeleton className="h-96 w-full" />
         ) : (
           <>
@@ -76,7 +77,7 @@ export function TrendsView() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <VolumeChart activities={scoped} period={period} metric={metric} from={from} staticLegend />
+                <VolumeChart volume={data.volume} metric={metric} staticLegend />
               </CardContent>
             </Card>
 
@@ -90,7 +91,7 @@ export function TrendsView() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <FitnessCharts activities={data} from={from} />
+                  <FitnessCharts days={data.load} />
                 </CardContent>
               </Card>
               <Card>
@@ -100,18 +101,19 @@ export function TrendsView() {
                 </CardHeader>
                 <CardContent className="flex flex-col gap-4">
                   <TrainingCalendar
-                    activities={scoped}
-                    from={from}
+                    calendar={data.calendar}
+                    from={data.from}
+                    to={data.to}
                     height={range === "all" || range === "12" ? 220 : 180}
                   />
-                  <WorkoutFrequency activities={scoped} from={from} />
+                  <WorkoutFrequency {...data.frequency} count={data.volume.count} />
                 </CardContent>
               </Card>
             </div>
 
             <FitnessCard />
 
-            <BestEffortsCard activities={data} />
+            <BestEffortsCard activities={activities} />
           </>
         )}
       </div>

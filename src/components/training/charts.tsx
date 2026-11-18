@@ -5,9 +5,9 @@ import { useMemo } from "react";
 import { DailyChart } from "@/components/charts/daily-chart";
 import { EChart, baseOption, tooltipBase, useChartPalette, type EChartsOption } from "@/components/charts/echart";
 import { tooltipRow } from "@/components/charts/stream-panels";
-import { type Period, trainingLoadSeries, volumeByPeriod, type VolumeMetric } from "@/lib/metrics/load";
+import type { LoadDay, VolumeMetric } from "@/lib/metrics/load";
 import { SPORT_LABELS, SPORTS } from "@/lib/metrics/sport";
-import type { ActivityListItem } from "@/lib/contract/activities";
+import type { CalendarData, VolumeData } from "@/lib/contract/training";
 
 export const VOLUME_METRICS: Record<VolumeMetric, { label: string; format: (v: number) => string }> = {
   time: { label: "Time", format: (v) => `${v.toFixed(v < 10 ? 1 : 0)} h` },
@@ -17,40 +17,31 @@ export const VOLUME_METRICS: Record<VolumeMetric, { label: string; format: (v: n
   count: { label: "Sessions", format: (v) => String(Math.round(v)) },
 };
 
-const today = () => format(new Date(), "yyyy-MM-dd");
-
 // Stacked volume per sport; sports keep their fixed color and stacking order.
 export function VolumeChart({
-  activities,
-  period,
+  volume,
   metric,
-  from,
   height = 280,
   staticLegend = false,
 }: {
-  activities: ActivityListItem[];
-  period: Period;
+  volume: VolumeData;
   metric: VolumeMetric;
-  from: string;
   height?: number;
   // The legend only names the colors; a page with its own sport filter wants that.
   staticLegend?: boolean;
 }) {
   const palette = useChartPalette();
-  const { periods, bySport } = useMemo(
-    () => volumeByPeriod(activities, period, metric, from, today()),
-    [activities, period, metric, from],
-  );
-  const series = SPORTS.filter((sport) => bySport.get(sport)?.some((v) => v > 0)).map((sport) => ({
+  const { periods, bySport } = volume;
+  const series = SPORTS.filter((sport) => bySport[sport]?.some((v) => v > 0)).map((sport) => ({
     name: SPORT_LABELS[sport],
-    values: bySport.get(sport)!.map((v) => (v > 0 ? v : null)),
+    values: bySport[sport]!.map((v) => (v > 0 ? v : null)),
     color: palette.sport[sport],
     type: "bar" as const,
     stack: "volume",
   }));
   if (!series.length) {
     // Activities with none of this measure (distance of a yoga class) are not the same as none at all.
-    const none = activities.length
+    const none = volume.count
       ? `No ${VOLUME_METRICS[metric].label.toLowerCase()} recorded in this range.`
       : "No activities in this range.";
     return <p className="text-sm text-muted-foreground">{none}</p>;
@@ -68,19 +59,17 @@ export function VolumeChart({
 }
 
 export function FitnessCharts({
-  activities,
-  from,
+  days,
   compact = false,
   height,
 }: {
-  activities: ActivityListItem[];
-  from: string;
+  // Fitness, fatigue and form per day, already cut to the range shown.
+  days: LoadDay[];
   // Compact draws fitness and fatigue only (no form chart).
   compact?: boolean;
   height?: number;
 }) {
   const palette = useChartPalette();
-  const days = useMemo(() => trainingLoadSeries(activities, today()).filter((d) => d.date >= from), [activities, from]);
   if (!days.length) return <p className="text-sm text-muted-foreground">No training load recorded yet.</p>;
   const dates = days.map((d) => d.date);
 
@@ -114,23 +103,19 @@ export function FitnessCharts({
 
 // Calendar heatmap of daily training load: one sequential hue, light (little) to dark (a lot).
 export function TrainingCalendar({
-  activities,
+  calendar,
   from,
+  to,
   height = 180,
 }: {
-  activities: ActivityListItem[];
+  calendar: CalendarData;
   from: string;
+  to: string;
   height?: number;
 }) {
   const palette = useChartPalette();
   const option = useMemo<EChartsOption>(() => {
-    const loads = new Map<string, number>();
-    for (const a of activities) {
-      const date = a.startLocal.slice(0, 10);
-      if (date >= from) loads.set(date, (loads.get(date) ?? 0) + (a.trainingLoad ?? 0));
-    }
-    const data = [...loads.entries()];
-    const max = Math.max(50, ...data.map(([, v]) => v));
+    const { days: data, max } = calendar;
     return {
       ...baseOption(palette),
       tooltip: {
@@ -147,7 +132,7 @@ export function TrainingCalendar({
         inRange: { color: palette.heatmap.ramp },
       },
       calendar: {
-        range: [from, today()],
+        range: [from, to],
         top: 24,
         left: 36,
         right: 8,
@@ -160,7 +145,7 @@ export function TrainingCalendar({
       },
       series: [{ type: "heatmap", coordinateSystem: "calendar", data }],
     };
-  }, [activities, from, palette]);
+  }, [calendar, from, to, palette]);
 
   return <EChart option={option} height={height} />;
 }

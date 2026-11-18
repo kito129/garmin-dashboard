@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isRangeKey, rangeStart } from "./range";
+import { isRangeKey, rangeFrom, rangeStart } from "./range";
 
 const runs = [
   { startLocal: "2026-09-01 07:00:00" },
@@ -36,5 +36,14 @@ describe("isRangeKey", () => {
     expect(isRangeKey(null)).toBe(false);
     // Inherited property names must not pass for a range (a hand-edited localStorage value).
     expect(["toString", "constructor", "__proto__"].some(isRangeKey)).toBe(false);
+  });
+});
+
+describe("rangeFrom", () => {
+  it("goes back whole months from today and leaves 'all' to the server", () => {
+    expect(rangeFrom("3", "2026-10-26")).toBe("2026-07-26");
+    expect(rangeFrom("6", "2026-08-31")).toBe("2026-02-28");
+    expect(rangeFrom("12", "2026-10-26")).toBe("2025-10-26");
+    expect(rangeFrom("all", "2026-10-26")).toBeUndefined();
   });
 });

@@ -6,6 +6,7 @@ import { healthQuery } from "./use-health";
 import { planningQuery, planWeekQuery } from "./use-plans";
 import { planProposalsQuery, proposalQuery } from "./use-proposals";
 import { syncQuery } from "./use-sync";
+import { trendsQuery } from "./use-trends";
 
 describe("query keys", () => {
   it("activitiesQuery uses the activities key and /api/activities", () => {
@@ -57,5 +58,10 @@ describe("query keys", () => {
     expect(coachKeys.list).toEqual(["coach-threads"]);
     expect(threadQuery("abc").queryKey).toEqual(["coach-thread", "abc"]);
     expect(threadQuery("abc")).toMatchObject({ staleTime: 0, gcTime: 0 });
+  });
+
+  it("trendsQuery keys every param under trends", () => {
+    const params = { to: "2026-11-18", sport: "all", period: "week", metric: "time" } as const;
+    expect(trendsQuery(params).queryKey).toEqual(["trends", params]);
   });
 });

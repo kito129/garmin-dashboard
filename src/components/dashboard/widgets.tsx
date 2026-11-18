@@ -10,7 +10,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useActivities } from "@/hooks/use-activities";
 import { useHealth } from "@/hooks/use-health";
 import { personalBests } from "@/lib/metrics/best-efforts";
-import { periodStart } from "@/lib/metrics/load";
+import { calendarLoads, periodStart, trainingLoadSeries, volumeByPeriod } from "@/lib/metrics/load";
+import { todayLocal } from "@/lib/dates";
 import { hasRoute } from "@/lib/metrics/sport";
 import {
   formatDate,
@@ -166,28 +167,29 @@ export function VolumeWidget({ chartHeight }: WidgetProps) {
   const { data } = useActivities();
   if (!data) return <Loading />;
   const from = periodStart(daysAgo(7 * 11), "week");
-  return (
-    <VolumeChart
-      activities={data.filter((a) => a.startLocal >= from)}
-      period="week"
-      metric="time"
-      from={from}
-      height={chartHeight}
-    />
-  );
+  const inRange = data.filter((a) => a.startLocal >= from);
+  const { periods, bySport } = volumeByPeriod(inRange, "week", "time", from, todayLocal());
+  const volume = { periods, bySport: Object.fromEntries(bySport), count: inRange.length };
+  return <VolumeChart volume={volume} metric="time" height={chartHeight} />;
 }
 
 export function FitnessWidget({ chartHeight }: WidgetProps) {
   const { data } = useActivities();
   if (!data) return <Loading />;
-  return <FitnessCharts activities={data} from={daysAgo(90)} compact height={chartHeight} />;
+  const from = daysAgo(90);
+  const days = trainingLoadSeries(data, todayLocal()).filter((d) => d.date >= from);
+  return <FitnessCharts days={days} compact height={chartHeight} />;
 }
 
 export function CalendarWidget({ chartHeight }: WidgetProps) {
   const { data } = useActivities();
   if (!data) return <Loading />;
   const from = daysAgo(182);
-  return <TrainingCalendar activities={data.filter((a) => a.startLocal >= from)} from={from} height={chartHeight} />;
+  const calendar = calendarLoads(
+    data.filter((a) => a.startLocal >= from),
+    from,
+  );
+  return <TrainingCalendar calendar={calendar} from={from} to={todayLocal()} height={chartHeight} />;
 }
 
 export function HrvWidget({ chartHeight }: WidgetProps) {

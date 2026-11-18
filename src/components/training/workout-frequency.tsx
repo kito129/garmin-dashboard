@@ -1,16 +1,20 @@
 "use client";
 
-import { useMemo } from "react";
 import { CountBarChart } from "@/components/charts/count-bar-chart";
-import { todayLocal } from "@/lib/dates";
-import { workoutFrequency } from "@/lib/metrics/frequency";
-import type { ActivityListItem } from "@/lib/contract/activities";
+import type { CountBar } from "@/lib/metrics/frequency";
 
 // How often you train: sessions per weekday and per month over the range, every sport together.
-export function WorkoutFrequency({ activities, from }: { activities: ActivityListItem[]; from: string }) {
-  const { weekdays, months } = useMemo(() => workoutFrequency(activities, from, todayLocal()), [activities, from]);
-
-  if (!activities.length) return <p className="text-sm text-muted-foreground">No workouts in this range.</p>;
+export function WorkoutFrequency({
+  weekdays,
+  months,
+  count,
+}: {
+  weekdays: CountBar[];
+  months: CountBar[];
+  // Workouts in the range; none shows a note instead of empty bars.
+  count: number;
+}) {
+  if (!count) return <p className="text-sm text-muted-foreground">No workouts in this range.</p>;
 
   return (
     <div className="grid gap-4 sm:grid-cols-[2fr_3fr]">
