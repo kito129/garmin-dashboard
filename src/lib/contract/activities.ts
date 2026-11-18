@@ -59,6 +59,21 @@ export type ActivityListItem = ActivityRow & {
   padelPartner: string | null;
   padelOpponents: string | null;
 };
+// Sums over every activity that matched a search, not only the returned rows. Time is moving time, else duration.
+export type SearchTotals = { count: number; distance: number; time: number; elevGain: number; load: number };
+
+// GET /api/activities/search?sports&from&to&q&textAll&similarTo&limit
+// - sports: comma list of sports; from/to: YYYY-MM-DD, inclusive; q: the text.
+// - textAll=true widens q from name, place and note to the type, padel partner and opponents.
+// - similarTo: an activity id; rows are then the similar activities, newest first.
+// - limit: a number (clamped to 1..50), "none" for every row, or omitted for 20.
+export type ActivitySearchResult = {
+  total: number; // how many matched, whatever the limit
+  rows: ActivityListItem[];
+  counts: Partial<Record<Sport, number>>; // activities per sport over the whole history, ignoring the filters
+  totals: SearchTotals;
+};
+
 export type Stat = { label: string; value: string; sub?: string };
 
 export type ActivityView = {
