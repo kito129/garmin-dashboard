@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { activitiesQuery, activityQuery } from "./use-activities";
+import { bestEffortsQuery } from "./use-best-efforts";
 import { coachKeys, threadQuery, threadsQuery } from "./use-coach";
 import { compareQuery } from "./use-compare";
 import { healthQuery } from "./use-health";
@@ -73,5 +74,15 @@ describe("query keys", () => {
     expect(placeholder("old", previous({ metric: "distance" }))).toBeUndefined();
     expect(placeholder("old", previous({ period: "month" }))).toBeUndefined();
     expect(placeholder(undefined, undefined)).toBeUndefined();
+  });
+
+  it("bestEffortsQuery keys every param under activities, best-efforts", () => {
+    const params = { from: "2025-11-18", to: "2026-11-18" };
+    expect(bestEffortsQuery(params).queryKey).toEqual(["activities", "best-efforts", params]);
+  });
+
+  it("bestEffortsQuery keeps the previous efforts while the range changes", () => {
+    const placeholder = bestEffortsQuery({ to: "2026-11-18" }).placeholderData as (prev: unknown) => unknown;
+    expect(placeholder("old")).toBe("old");
   });
 });

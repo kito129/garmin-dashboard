@@ -1,3 +1,4 @@
+import type { Effort, EffortSeries, EffortWindow } from "../metrics/best-efforts";
 import type { CountBar } from "../metrics/frequency";
 import type { LoadDay, Period, VolumeMetric } from "../metrics/load";
 import type { Sport, SportFilter } from "../metrics/sport";
@@ -42,4 +43,24 @@ export type TrendsData = {
   load: LoadDay[];
   calendar: CalendarData;
   frequency: { weekdays: CountBar[]; months: CountBar[] };
+};
+
+// The query of GET /api/activities/best-efforts. Without `from` the window starts at the earliest run.
+export type BestEffortsParams = { from?: string; to: string };
+
+// A record over one distance, with the run that holds it; `best` is null when no run has the distance.
+export type PersonalBest = {
+  key: Effort["key"];
+  label: string;
+  meters: number;
+  seconds: number | null;
+  best: { id: number; startLocal: string } | null;
+};
+
+// Running best efforts: one series per distance with dots or a carry-in in the window, and the records
+// over every run whatever the window.
+export type BestEffortsData = {
+  window: EffortWindow;
+  rows: { effort: Effort; series: EffortSeries }[];
+  bests: PersonalBest[];
 };

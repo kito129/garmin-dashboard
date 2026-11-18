@@ -14,7 +14,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { useActivities } from "@/hooks/use-activities";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { trendsQuery } from "@/hooks/use-trends";
 import { errorToast } from "@/lib/api";
@@ -28,8 +27,6 @@ export function TrendsView() {
   const [storedSport, setSport] = useLocalStorage<string>("trends.sport", "all");
   const [period, setPeriod] = useLocalStorage<Period>("trends.period", "week");
   const [metric, setMetric] = useLocalStorage<VolumeMetric>("trends.metric", "time");
-  // Only the best efforts card still reads the whole list.
-  const { data: activities = [], isLoading: activitiesLoading } = useActivities();
   const today = todayLocal();
   // The sport filter covers what is counted per sport or per day; fitness, fatigue and form and the
   // running cards keep their own scope.
@@ -74,7 +71,7 @@ export function TrendsView() {
           <EmptyState icon={SearchX} title="Could not load the trends">
             {errorToast(error).message}
           </EmptyState>
-        ) : !data || activitiesLoading ? (
+        ) : !data ? (
           <Skeleton className="h-96 w-full" />
         ) : (
           <>
@@ -130,7 +127,7 @@ export function TrendsView() {
 
             <FitnessCard />
 
-            <BestEffortsCard activities={activities} />
+            <BestEffortsCard />
           </>
         )}
       </div>
