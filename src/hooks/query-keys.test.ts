@@ -60,8 +60,18 @@ describe("query keys", () => {
     expect(threadQuery("abc")).toMatchObject({ staleTime: 0, gcTime: 0 });
   });
 
-  it("trendsQuery keys every param under trends", () => {
+  it("trendsQuery keys every param under activities, trends", () => {
     const params = { to: "2026-11-18", sport: "all", period: "week", metric: "time" } as const;
-    expect(trendsQuery(params).queryKey).toEqual(["trends", params]);
+    expect(trendsQuery(params).queryKey).toEqual(["activities", "trends", params]);
+  });
+
+  it("trendsQuery keeps the previous trends only while the measure and period stay the same", () => {
+    const params = { to: "2026-11-18", sport: "all", period: "week", metric: "time" } as const;
+    const placeholder = trendsQuery(params).placeholderData as (prev: unknown, query?: unknown) => unknown;
+    const previous = (p: object) => ({ queryKey: ["activities", "trends", { ...params, ...p }] });
+    expect(placeholder("old", previous({ sport: "running", from: "2026-05-18" }))).toBe("old");
+    expect(placeholder("old", previous({ metric: "distance" }))).toBeUndefined();
+    expect(placeholder("old", previous({ period: "month" }))).toBeUndefined();
+    expect(placeholder(undefined, undefined)).toBeUndefined();
   });
 });

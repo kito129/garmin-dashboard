@@ -91,4 +91,12 @@ describe("trendsData", () => {
     expect(data.volume.count).toBe(2);
     expect(data.load[0].date).toBe("2025-11-20");
   });
+
+  it("from omitted with no activities starts a year before to", () => {
+    const data = trendsData(base, createDb(":memory:"));
+
+    expect(data.from).toBe("2025-03-31");
+    expect(data.volume.count).toBe(0);
+    expect(data.load).toEqual([]);
+  });
 });

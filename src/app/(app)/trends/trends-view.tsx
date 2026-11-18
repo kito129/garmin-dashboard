@@ -1,5 +1,8 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
+import { SearchX } from "lucide-react";
+import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { BestEffortsCard } from "@/components/training/best-efforts-card";
 import { FitnessCard } from "@/components/training/fitness-card";
@@ -11,10 +14,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { useQuery } from "@tanstack/react-query";
 import { useActivities } from "@/hooks/use-activities";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { trendsQuery } from "@/hooks/use-trends";
+import { errorToast } from "@/lib/api";
 import { todayLocal } from "@/lib/dates";
 import type { Period, VolumeMetric } from "@/lib/metrics/load";
 import { type RangeKey, rangeFrom } from "@/lib/metrics/range";
@@ -31,7 +34,9 @@ export function TrendsView() {
   // The sport filter covers what is counted per sport or per day; fitness, fatigue and form and the
   // running cards keep their own scope.
   const sport = isSportFilter(storedSport) ? storedSport : "all";
-  const { data } = useQuery(trendsQuery({ from: rangeFrom(range, today), to: today, sport, period, metric }));
+  const { data, error, isPlaceholderData } = useQuery(
+    trendsQuery({ from: rangeFrom(range, today), to: today, sport, period, metric }),
+  );
 
   return (
     <>
@@ -65,50 +70,62 @@ export function TrendsView() {
           </Select>
         </div>
 
-        {!data || activitiesLoading ? (
+        {error && data === undefined ? (
+          <EmptyState icon={SearchX} title="Could not load the trends">
+            {errorToast(error).message}
+          </EmptyState>
+        ) : !data || activitiesLoading ? (
           <Skeleton className="h-96 w-full" />
         ) : (
           <>
-            <Card>
-              <CardHeader>
-                <CardTitle>
-                  {VOLUME_METRICS[metric].label} per {period}
-                  {sport === "all" ? " by sport" : ` · ${SPORT_LABELS[sport]}`}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <VolumeChart volume={data.volume} metric={metric} staticLegend />
-              </CardContent>
-            </Card>
-
-            <div className="grid gap-4 xl:grid-cols-2">
+            <div
+              className={
+                isPlaceholderData
+                  ? "flex flex-col gap-4 opacity-60 transition-opacity"
+                  : "flex flex-col gap-4 transition-opacity"
+              }
+            >
               <Card>
                 <CardHeader>
-                  <CardTitle>Fitness, fatigue and form</CardTitle>
-                  <CardDescription>
-                    42-day and 7-day weighted averages of Garmin&apos;s training load across all sports; form is
-                    yesterday&apos;s fitness minus fatigue.
-                  </CardDescription>
+                  <CardTitle>
+                    {VOLUME_METRICS[metric].label} per {period}
+                    {sport === "all" ? " by sport" : ` · ${SPORT_LABELS[sport]}`}
+                  </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <FitnessCharts days={data.load} />
+                  <VolumeChart volume={data.volume} metric={metric} staticLegend />
                 </CardContent>
               </Card>
-              <Card>
-                <CardHeader>
-                  <CardTitle>Training calendar</CardTitle>
-                  <CardDescription>Daily training load, darker is more; how often you train, below.</CardDescription>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-4">
-                  <TrainingCalendar
-                    calendar={data.calendar}
-                    from={data.from}
-                    to={data.to}
-                    height={range === "all" || range === "12" ? 220 : 180}
-                  />
-                  <WorkoutFrequency {...data.frequency} count={data.volume.count} />
-                </CardContent>
-              </Card>
+
+              <div className="grid gap-4 xl:grid-cols-2">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Fitness, fatigue and form</CardTitle>
+                    <CardDescription>
+                      42-day and 7-day weighted averages of Garmin&apos;s training load across all sports; form is
+                      yesterday&apos;s fitness minus fatigue.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <FitnessCharts days={data.load} />
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Training calendar</CardTitle>
+                    <CardDescription>Daily training load, darker is more; how often you train, below.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex flex-col gap-4">
+                    <TrainingCalendar
+                      calendar={data.calendar}
+                      from={data.from}
+                      to={data.to}
+                      height={range === "all" || range === "12" ? 220 : 180}
+                    />
+                    <WorkoutFrequency {...data.frequency} count={data.volume.count} />
+                  </CardContent>
+                </Card>
+              </div>
             </div>
 
             <FitnessCard />
