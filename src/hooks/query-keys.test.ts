@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activitiesQuery, activityQuery, searchQuery, searchUrl } from "./use-activities";
+import { activitiesQuery, activityQuery, referencesQuery, searchQuery, searchUrl } from "./use-activities";
 import { bestEffortsQuery } from "./use-best-efforts";
 import { coachKeys, threadQuery, threadsQuery } from "./use-coach";
 import { compareQuery } from "./use-compare";
@@ -101,5 +101,12 @@ describe("query keys", () => {
       "/api/activities/search?from=2026-11-04&to=2026-12-02&limit=none",
     );
     expect(searchUrl({ sports: [], q: "", limit: 5, similarTo: 9 })).toBe("/api/activities/search?similarTo=9&limit=5");
+  });
+
+  it("referencesQuery keys every param under activities, references and keeps the previous choices", () => {
+    const params = { sport: "running" as const, distanceKm: 21.1, before: "2027-03-01", includeId: 4 };
+    const query = referencesQuery(params);
+    expect(query.queryKey).toEqual(["activities", "references", params]);
+    expect((query.placeholderData as (prev: unknown) => unknown)("old")).toBe("old");
   });
 });

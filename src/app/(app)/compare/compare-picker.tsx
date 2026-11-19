@@ -13,17 +13,22 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { activitiesQuery } from "@/hooks/use-activities";
-import { findSimilar, MAX_COMPARE } from "@/lib/metrics/compare";
+import { activitiesQuery, searchQuery } from "@/hooks/use-activities";
+import { MAX_COMPARE } from "@/lib/metrics/compare";
 import { formatDate, formatDistance } from "@/lib/metrics/units";
 import type { ActivityListItem, CompareItem } from "@/lib/contract/activities";
 
 export function AddActivity({ items, onAdd }: { items: CompareItem[]; onAdd: (id: number) => void }) {
   const [open, setOpen] = useState(false);
   const { data = [] } = useQuery({ ...activitiesQuery(), enabled: open });
-  const reference = data.find((a) => a.id === items[0]?.id);
+  const referenceId = items[0]?.id;
+  // Not run without a reference, where similarTo would be left out and the search would list everything.
+  const { data: nearby } = useQuery({
+    ...searchQuery({ similarTo: referenceId, limit: null }),
+    enabled: open && referenceId !== undefined,
+  });
   const taken = new Set(items.map((i) => i.id));
-  const similar = reference ? findSimilar(reference, data).filter((a) => !taken.has(a.id)) : [];
+  const similar = (nearby?.rows ?? []).filter((a) => !taken.has(a.id));
   const similarIds = new Set(similar.map((a) => a.id));
   const rest = data.filter((a) => !taken.has(a.id) && !similarIds.has(a.id));
 

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { GOAL_SPORTS } from "./plans";
 import type { InsightState } from "./ai";
 import type { Streams } from "../fit/parse";
 import type { Sport } from "../metrics/sport";
@@ -82,6 +83,17 @@ export type ActivitySearchResult = {
   rows: ActivityListItem[];
   counts: Partial<Record<Sport, number>>; // activities per sport over the whole history, ignoring the filters
   totals: SearchTotals;
+};
+
+// GET /api/activities/references?sport&distanceKm&before&includeId: the activities a goal can be measured
+// against, newest first, at most 40. The rows are ActivityListItem[].
+// - sport: a goal sport, so "multisport" too; distanceKm: the goal's distance, which limits the rows to ±35%.
+// - before: YYYY-MM-DD, the event date; includeId: an activity that is always listed (the saved reference).
+export type ReferenceChoicesParams = {
+  sport: (typeof GOAL_SPORTS)[number];
+  distanceKm?: number;
+  before?: string;
+  includeId?: number;
 };
 
 export type Stat = { label: string; value: string; sub?: string };

@@ -4,7 +4,7 @@ import { activities } from "../db/schema";
 import { addDays } from "../dates";
 import { periodStart } from "../metrics/load";
 import { savePadel } from "./annotations";
-import { searchActivities } from "./activities";
+import { referenceChoices, searchActivities } from "./activities";
 
 type Seed = {
   id: number;
@@ -134,5 +134,72 @@ describe("searchActivities", () => {
     const before = searchActivities({ from: lastWeek, to: addDays(thisWeek, -1), limit: 1 }, db).totals;
     expect(now).toEqual({ count: 2, distance: 6000, time: 600, elevGain: 0, load: 60 });
     expect(before).toEqual({ count: 2, distance: 9000, time: 900, elevGain: 0, load: 90 });
+  });
+});
+
+describe("referenceChoices", () => {
+  const dur = { durationS: 3600 };
+
+  it("referenceChoices keeps the goal's own reference outside the distance band", () => {
+    const db = seed([
+      { id: 1, startLocal: "2026-01-01 08:00:00", distanceM: 10000, ...dur }, // in the band
+      { id: 2, startLocal: "2026-01-02 08:00:00", distanceM: 21000, ...dur }, // out of the band
+      { id: 3, startLocal: "2026-01-03 08:00:00", distanceM: 21000, ...dur }, // out, not the reference
+    ]);
+
+    const rows = referenceChoices({ sport: "running", distanceKm: 10, includeId: 2 }, db);
+    expect(rows.map((a) => a.id)).toEqual([2, 1]);
+  });
+
+  it("referenceChoices takes the band as plus or minus 35 percent, inclusive", () => {
+    const db = seed([
+      { id: 1, startLocal: "2026-01-01 08:00:00", distanceM: 13500, ...dur },
+      { id: 2, startLocal: "2026-01-02 08:00:00", distanceM: 6500, ...dur },
+      { id: 3, startLocal: "2026-01-03 08:00:00", distanceM: 13600, ...dur },
+      { id: 4, startLocal: "2026-01-04 08:00:00", ...dur },
+    ]);
+
+    expect(referenceChoices({ sport: "running", distanceKm: 10 }, db).map((a) => a.id)).toEqual([2, 1]);
+    // No distance (or zero) accepts any, including activities without a distance.
+    expect(referenceChoices({ sport: "running" }, db).map((a) => a.id)).toEqual([4, 3, 2, 1]);
+    expect(referenceChoices({ sport: "running", distanceKm: 0 }, db)).toHaveLength(4);
+  });
+
+  it("referenceChoices needs a duration, the sport and a start before the event day", () => {
+    const db = seed([
+      { id: 1, startLocal: "2026-01-01 08:00:00", ...dur },
+      { id: 2, startLocal: "2026-01-02 08:00:00" }, // no duration
+      { id: 3, sport: "cycling", startLocal: "2026-01-03 08:00:00", ...dur },
+      { id: 4, startLocal: "2026-02-01 08:00:00", ...dur }, // on the event day
+      { id: 5, startLocal: "2026-02-02 08:00:00", ...dur }, // after it
+    ]);
+
+    expect(referenceChoices({ sport: "running", before: "2026-02-01" }, db).map((a) => a.id)).toEqual([1]);
+    expect(referenceChoices({ sport: "running" }, db).map((a) => a.id)).toEqual([5, 4, 1]);
+    expect(referenceChoices({ sport: "cycling" }, db).map((a) => a.id)).toEqual([3]);
+  });
+
+  it("referenceChoices lets multisport goals pick runs only", () => {
+    const db = seed([
+      { id: 1, startLocal: "2026-01-01 08:00:00", ...dur },
+      { id: 2, sport: "cycling", startLocal: "2026-01-02 08:00:00", ...dur },
+    ]);
+
+    expect(referenceChoices({ sport: "multisport" }, db).map((a) => a.id)).toEqual([1]);
+  });
+
+  it("referenceChoices filters first, then keeps the 40 newest", () => {
+    const rows: Seed[] = Array.from({ length: 45 }, (_, i) => ({
+      id: i + 1,
+      startLocal: `${addDays("2026-01-01", i)} 08:00:00`,
+      ...dur,
+    }));
+    const db = seed(rows);
+    seed([{ id: 100, sport: "cycling", startLocal: "2027-01-01 08:00:00", ...dur }], db);
+
+    const choices = referenceChoices({ sport: "running" }, db);
+    expect(choices).toHaveLength(40);
+    expect(choices[0].id).toBe(45);
+    expect(choices.some((a) => a.id === 100)).toBe(false);
   });
 });

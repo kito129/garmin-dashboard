@@ -1,9 +1,15 @@
 import { and, count, desc, eq, getTableColumns, gte, inArray, like, lte, or, type SQL, sql } from "drizzle-orm";
 import { getDb, type Db } from "../db";
-import type { ActivityListItem, ActivitySearchResult, SearchTotals } from "../contract/activities";
+import type {
+  ActivityListItem,
+  ActivitySearchResult,
+  ReferenceChoicesParams,
+  SearchTotals,
+} from "../contract/activities";
 import { activities, activityNotes, padelMatches } from "../db/schema";
 import { findSimilar } from "../metrics/compare";
 import type { Sport } from "../metrics/sport";
+import { sameSport } from "../training/goal-reference";
 
 export function omit<T extends object, K extends keyof T>(source: T, keys: K[]): Omit<T, K> {
   const copy = { ...source };
@@ -119,6 +125,33 @@ export function searchActivities(q: ActivitySearch, db: Db = getDb()): ActivityS
   }
   const limit = q.limit === null ? matches.length : Math.min(Math.max(q.limit ?? 20, 1), MAX_SEARCH);
   return { total: matches.length, rows: matches.slice(0, limit), counts: sportCounts(db), totals: sumTotals(matches) };
+}
+
+// How far from the goal's distance a race can be and still be offered as its reference (a trail race
+// is compared by climbing too, so this is wider than the 15% the automatic match uses).
+const REFERENCE_DISTANCE_TOLERANCE = 0.35;
+const MAX_REFERENCES = 40;
+
+// Efforts of the same sport before the event, near its distance when it has one, and always the one
+// already chosen. It filters first and then keeps the 40 newest, so with many matches the cap can drop the
+// goal's own reference, as the goal dialog always did.
+export function referenceChoices(p: ReferenceChoicesParams, db: Db = getDb()): ActivityListItem[] {
+  const distanceKm = p.distanceKm ?? 0;
+  return listActivities(db)
+    .filter((a) => {
+      const close =
+        !distanceKm ||
+        (a.distanceM !== null &&
+          Math.abs(a.distanceM / 1000 - distanceKm) <= distanceKm * REFERENCE_DISTANCE_TOLERANCE);
+      return (
+        a.id === p.includeId ||
+        (sameSport(p.sport, a.sport) &&
+          close &&
+          a.durationS !== null &&
+          (!p.before || a.startLocal.slice(0, 10) < p.before))
+      );
+    })
+    .slice(0, MAX_REFERENCES);
 }
 
 // Marks every FIT file for download and parsing again on the next sync.

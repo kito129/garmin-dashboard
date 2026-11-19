@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -18,16 +19,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Switch } from "@/components/ui/switch";
-import { useActivities } from "@/hooks/use-activities";
+import { referencesQuery } from "@/hooks/use-activities";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useDeleteGoal, useSaveGoal } from "@/hooks/use-goals";
+import { cn } from "@/lib/utils";
 import { SPORT_LABELS } from "@/lib/metrics/sport";
 import { formatDate, formatDuration } from "@/lib/metrics/units";
-import { sameSport } from "@/lib/training/goal-reference";
 import { type Goal, type GoalInput, GOAL_SPORTS, goalInput } from "@/lib/contract/plans";
-
-// How far from the goal's distance a race can be and still be offered as its reference (a trail race
-// is compared by climbing too, so this is wider than the 15% the automatic match uses).
-const REFERENCE_DISTANCE_TOLERANCE = 0.35;
 
 const sportLabel = (s: string) => (s === "multisport" ? "Multisport" : SPORT_LABELS[s as keyof typeof SPORT_LABELS]);
 
@@ -57,25 +55,22 @@ export function GoalDialog({ goal, trigger }: { goal?: Goal; trigger: ReactNode 
     tentative: goal?.dateStatus === "tentative",
     referenceActivityId: goal?.referenceActivityId ? String(goal.referenceActivityId) : "",
   }));
-  const { data: allActivities } = useActivities();
   // Efforts of the same sport before the event, near its distance when it has one, and always the one
-  // already chosen.
-  const referenceChoices = (allActivities ?? [])
-    .filter((a) => {
-      const distanceKm = Number(form.distanceKm);
-      const close =
-        !distanceKm ||
-        (a.distanceM !== null &&
-          Math.abs(a.distanceM / 1000 - distanceKm) <= distanceKm * REFERENCE_DISTANCE_TOLERANCE);
-      return (
-        a.id === goal?.referenceActivityId ||
-        (sameSport(form.sport, a.sport) &&
-          close &&
-          a.durationS !== null &&
-          (!form.eventDate || a.startLocal.slice(0, 10) < form.eventDate))
-      );
-    })
-    .slice(0, 40);
+  // already chosen; the server filters them. Typing a distance waits for a pause.
+  const distanceKm = useDebouncedValue(Number(form.distanceKm) || undefined, 250);
+  const {
+    data: referenceChoices = [],
+    error: referencesError,
+    isPlaceholderData,
+  } = useQuery({
+    ...referencesQuery({
+      sport: form.sport as GoalInput["sport"],
+      distanceKm,
+      before: form.eventDate || undefined,
+      includeId: goal?.referenceActivityId ?? undefined,
+    }),
+    enabled: open,
+  });
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
 
   // The form keeps sport as a plain string; goalInput.safeParse below is what guards the Save button.
@@ -195,7 +190,7 @@ export function GoalDialog({ goal, trigger }: { goal?: Goal; trigger: ReactNode 
               value={form.referenceActivityId || "auto"}
               onValueChange={(v) => set({ referenceActivityId: v === "auto" ? "" : v })}
             >
-              <SelectTrigger className="w-full">
+              <SelectTrigger className={cn("w-full", isPlaceholderData && "opacity-60")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -207,6 +202,9 @@ export function GoalDialog({ goal, trigger }: { goal?: Goal; trigger: ReactNode 
                 ))}
               </SelectContent>
             </Select>
+            {referencesError && referenceChoices.length === 0 && (
+              <p className="text-xs text-destructive">Could not load your races: {referencesError.message}</p>
+            )}
           </div>
           <div className="grid gap-1.5 sm:col-span-2">
             <Label htmlFor="goal-notes">Notes</Label>

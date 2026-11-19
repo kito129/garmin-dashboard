@@ -5,6 +5,7 @@ import type {
   ActivitySearchParams,
   ActivitySearchResult,
   ActivityView,
+  ReferenceChoicesParams,
 } from "@/lib/contract/activities";
 import type { PadelSet } from "@/lib/metrics/padel";
 
@@ -39,6 +40,21 @@ export const searchQuery = (params: ActivitySearchParams) =>
   queryOptions({
     queryKey: [...activityKeys.all, "search", params] as const,
     queryFn: () => fetchJson<ActivitySearchResult>(searchUrl(params)),
+    placeholderData: keepPreviousData,
+  });
+
+// The goal dialog's "Measured against" list. Under "activities" so a note or padel save refreshes it. Typing
+// a distance keeps the old choices on screen until the new ones arrive.
+export const referencesQuery = (params: ReferenceChoicesParams) =>
+  queryOptions({
+    queryKey: [...activityKeys.all, "references", params] as const,
+    queryFn: () => {
+      const query = new URLSearchParams({ sport: params.sport });
+      if (params.distanceKm) query.set("distanceKm", String(params.distanceKm));
+      if (params.before) query.set("before", params.before);
+      if (params.includeId !== undefined) query.set("includeId", String(params.includeId));
+      return fetchJson<ActivityListItem[]>(`/api/activities/references?${query}`);
+    },
     placeholderData: keepPreviousData,
   });
 
