@@ -851,7 +851,44 @@ Each page slice (4.3–4.5) ends with a click-through on the prod copy. Never pr
 3. The click-throughs of Tasks 4.3–4.5 are done.
 4. The final tranche review runs. Do not press Sync on the copy.
 
-### T5. Whole-dataset computations move to the server (branch `refactor`)
+### T5. Whole-dataset computations move to the server (branch `refactor`) (done)
+
+**Status: done 2026-11-19.** Commits, task by task:
+
+- 5.1: `8ab96fe` and `8f17994`
+- 5.2: `e641a44`
+- 5.3: `8882a04`
+- 5.4: `ba6b21a`
+- 5.5: `087acd0`
+- 5.6: `c0d96b6`
+- 5.7: `96c9e13`
+- 5.8: `0a2033e`
+- final-review fixes: `4710746`
+
+Afterwards:
+
+- Only the compare picker's "All activities" list still downloads the full activity list.
+- Trends, best efforts, the dashboard widgets, the explorer, the workout link list, goal reference choices, compare suggestions, the plan generation state and the workout preview all get ready numbers from the server.
+- The explorer's UTC range bug is fixed.
+
+There are 660 tests, and `npm run build` passes. A Next.js security notice fails some builds at random; the owner handles it on another branch.
+
+On the prod copy (215 activities, today 2026-11-19), I recomputed the old client numbers with `lib/metrics` over the full list. They equal the new endpoints:
+
+- the volume by sport over 27 weeks;
+- the load series, 185 days, including the last day;
+- this week's and last week's totals.
+
+The other endpoints also answered as expected, and every page answers 200:
+
+- best efforts returned 4 bests;
+- the references query returned 40 rows;
+- the preview returned "45' @ Z2 116–138 bpm";
+- a preview for a missing plan answered 404.
+
+Debt left for the Hono step: four hand-written query-string encoders and the inline route schemas, to move into `lib/contract`. The month branch of `rangeStart` is now dead code.
+
+Still unverified in a browser: the owner click-through.
 
 Detailed on 2026-11-18.
 
