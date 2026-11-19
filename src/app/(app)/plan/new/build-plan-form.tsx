@@ -1,13 +1,16 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, Sparkles, Trash2, Wand2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { Controller, useFieldArray, useForm, useWatch, type UseFormRegisterReturn } from "react-hook-form";
 import { toast } from "sonner";
+import type { z } from "zod";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -17,47 +20,46 @@ import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useAiStatus } from "@/hooks/use-ai";
 import { useBuildPlan, usePlanSuggestion, usePreviewPlan } from "@/hooks/use-plans";
-import { addDays, daysBetween, todayLocal } from "@/lib/dates";
+import { addDays, todayLocal } from "@/lib/dates";
 import { periodStart } from "@/lib/metrics/load";
 import { SPORT_LABELS, SPORTS, type Sport } from "@/lib/metrics/sport";
 import { formatMinutes } from "@/lib/metrics/units";
 import type { PlanningOverview } from "@/lib/contract/plans";
-import { buildInput } from "@/lib/contract/build";
+import { makeBuildPlanForm, seasonOf, type BuildPlanFormValues } from "@/lib/forms/plan";
 import { MODEL_DESCRIPTION, MODEL_LABEL, MODELS } from "@/lib/training/plan-params";
-import { type FixedSession, type Plan, type PlanInputs, WEEKDAYS } from "@/lib/contract/plans";
+import { type Plan, type PlanInputs, WEEKDAYS } from "@/lib/contract/plans";
 import { PHASE_LABEL, type PlanSkeleton } from "@/lib/training/skeleton";
 
 const SUPPORT_SPORTS: Sport[] = ["cycling", "swimming", "hiking", "running"];
 const nextMonday = () => addDays(periodStart(todayLocal(), "week"), 7);
+const NO_PREFERENCES: NonNullable<PlanInputs["preferences"]> = {
+  qualityDays: [],
+  qualityPlace: null,
+  supportDays: {},
+  supportPlace: {},
+};
 
 function NumberField({
   id,
   label,
-  value,
-  onChange,
   min = 0,
   max,
+  error,
+  field,
 }: {
   id: string;
   label: string;
-  value: number;
-  onChange: (n: number) => void;
   min?: number;
   max?: number;
+  error?: { message?: string };
+  field: UseFormRegisterReturn;
 }) {
   return (
-    <div className="grid gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      <Input
-        id={id}
-        type="number"
-        inputMode="numeric"
-        min={min}
-        max={max}
-        value={value}
-        onChange={(e) => onChange(Math.max(min, Math.min(max ?? 1e6, Math.round(Number(e.target.value) || 0))))}
-      />
-    </div>
+    <Field className="gap-1.5" data-invalid={!!error}>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <Input id={id} type="number" inputMode="numeric" min={min} max={max} aria-invalid={!!error} {...field} />
+      <FieldError errors={[error]} />
+    </Field>
   );
 }
 
@@ -116,9 +118,6 @@ function SkeletonPreview({ skeleton }: { skeleton: PlanSkeleton }) {
   );
 }
 
-// Races within this many days (about 14 months) are in a season by default.
-const SEASON_DAYS = 430;
-
 // Weekday chips: the days a kind of session usually happens on.
 function DaysRow({
   label,
@@ -153,50 +152,52 @@ function DaysRow({
   );
 }
 
+// The answers start from the plan suggestion, so the form mounts once it has arrived.
 export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId: number | null }) {
+  const { data: suggested } = usePlanSuggestion();
+  if (!suggested) return <p className="text-sm text-muted-foreground">Reading your recent training…</p>;
+  return <BuildPlanFields data={data} goalId={goalId} suggested={suggested} />;
+}
+
+function BuildPlanFields({
+  data,
+  goalId,
+  suggested,
+}: {
+  data: PlanningOverview;
+  goalId: number | null;
+  suggested: PlanInputs;
+}) {
   const router = useRouter();
   const { data: ai } = useAiStatus();
-  const { data: suggested } = usePlanSuggestion();
-  const goals = data.goals.filter((g) => g.eventDate > todayLocal());
+  const today = todayLocal();
+  const goals = data.goals.filter((g) => g.eventDate > today);
   const initialGoal = goals.find((g) => g.id === goalId) ?? goals[0] ?? null;
-  const [plan, setPlan] = useState(() => ({
-    name: initialGoal ? `Toward ${initialGoal.name}` : "Base fitness",
-    goalId: initialGoal ? String(initialGoal.id) : "none",
-    startDate: nextMonday(),
-    endDate: initialGoal?.eventDate ?? addDays(nextMonday(), 8 * 7 - 1),
-    activate: !data.active,
-  }));
-  // A season plans the whole year: every race ahead (within about 14 months) sets the phases, and the
-  // next one is always the one the weeks work toward.
-  const [seasonOn, setSeasonOn] = useState(goals.filter((g) => g.priority !== "C").length > 1);
-  const [seasonChoice, setSeasonChoice] = useState<number[] | null>(null);
-  // C races are training sessions: they set no phases, so a season leaves them out.
-  const seasonCandidates = goals.filter((g) => g.priority !== "C");
-  const seasonIds =
-    seasonChoice ??
-    seasonCandidates.filter((g) => daysBetween(todayLocal(), g.eventDate) <= SEASON_DAYS).map((g) => g.id);
-  const [answers, setAnswers] = useState<PlanInputs | null>(null);
-  const inputs = answers ?? suggested ?? null;
-  const setInputs = (patch: Partial<PlanInputs>) => inputs && setAnswers({ ...inputs, ...patch });
-
-  const season = seasonOn && seasonIds.length > 0;
-  const chosenRaces = season
-    ? goals.filter((g) => seasonIds.includes(g.id)).sort((a, b) => a.eventDate.localeCompare(b.eventDate))
-    : [];
-  const nextRace = chosenRaces[0] ?? null;
-  const payload = inputs && {
-    name: plan.name,
-    goalId: nextRace ? nextRace.id : plan.goalId === "none" ? null : Number(plan.goalId),
-    startDate: plan.startDate,
-    // A season ends where its last race does, whatever the end date field held.
-    endDate: season
-      ? chosenRaces.at(-1)!.eventDate > plan.startDate
-        ? chosenRaces.at(-1)!.eventDate
-        : plan.startDate
-      : plan.endDate,
-    inputs: season ? { ...inputs, goalIds: seasonIds } : { ...inputs, goalIds: undefined },
-  };
-  const parsed = payload ? buildInput.safeParse(payload) : null;
+  const buildPlanForm = makeBuildPlanForm(goals, today);
+  const {
+    register,
+    control,
+    handleSubmit,
+    setValue,
+    formState: { errors, isValid },
+  } = useForm<BuildPlanFormValues, unknown, z.output<typeof buildPlanForm>>({
+    resolver: zodResolver(buildPlanForm),
+    mode: "onTouched",
+    defaultValues: {
+      name: initialGoal ? `Toward ${initialGoal.name}` : "Base fitness",
+      goalId: initialGoal?.id ?? null,
+      startDate: nextMonday(),
+      endDate: initialGoal?.eventDate ?? addDays(nextMonday(), 8 * 7 - 1),
+      activate: !data.active,
+      seasonOn: goals.filter((g) => g.priority !== "C").length > 1,
+      seasonChoice: null,
+      inputs: { ...suggested, preferences: suggested.preferences ?? NO_PREFERENCES },
+    },
+  });
+  const fixed = useFieldArray({ control, name: "inputs.fixed" });
+  const support = useFieldArray({ control, name: "inputs.support" });
+  const [seasonOn, seasonChoice, model] = useWatch({ control, name: ["seasonOn", "seasonChoice", "inputs.model"] });
+  const season = seasonOf({ seasonOn, seasonChoice }, goals, today);
 
   const preview = usePreviewPlan();
   const create = useBuildPlan();
@@ -205,40 +206,15 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
     if (created.warning) toast.warning(`The plan was created, but the AI coach could not start: ${created.warning}`);
     router.push(`/plan?plan=${created.id}`);
   };
+  const build = (mode: "template" | "ai") =>
+    handleSubmit(({ payload, activate }) => create.mutate({ ...payload, mode, activate }, { onSuccess: onBuilt }));
 
   const chooseGoal = (value: string) => {
     const goal = goals.find((g) => String(g.id) === value);
-    setPlan((p) => ({
-      ...p,
-      goalId: value,
-      ...(goal ? { endDate: goal.eventDate, name: `Toward ${goal.name}` } : { name: "Base fitness" }),
-    }));
+    if (goal) setValue("endDate", goal.eventDate, { shouldValidate: true });
+    setValue("name", goal ? `Toward ${goal.name}` : "Base fitness", { shouldValidate: true });
     preview.reset();
   };
-  const setFixed = (i: number, patch: Partial<FixedSession>) =>
-    inputs && setInputs({ fixed: inputs.fixed.map((f, k) => (k === i ? { ...f, ...patch } : f)) });
-  const setPreferences = (patch: Partial<NonNullable<PlanInputs["preferences"]>>) =>
-    inputs &&
-    setInputs({
-      preferences: {
-        qualityDays: [],
-        qualityPlace: null,
-        supportDays: {},
-        supportPlace: {},
-        ...inputs.preferences,
-        ...patch,
-      },
-    });
-  const supportOf = (sport: Sport) => inputs?.support.find((s) => s.sport === sport);
-  const toggleSupport = (sport: Sport, on: boolean) =>
-    inputs &&
-    setInputs({
-      support: on
-        ? [...inputs.support, { sport, sessionsPerWeek: 1 }]
-        : inputs.support.filter((s) => s.sport !== sport),
-    });
-
-  if (!inputs) return <p className="text-sm text-muted-foreground">Reading your recent training…</p>;
 
   return (
     <div className="grid gap-4 xl:grid-cols-2">
@@ -250,345 +226,423 @@ export function BuildPlanForm({ data, goalId }: { data: PlanningOverview; goalId
             most 10% a week.
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="grid gap-1.5 sm:col-span-2">
-              <Label htmlFor="b-name">Name</Label>
-              <Input
-                id="b-name"
-                maxLength={80}
-                value={plan.name}
-                onChange={(e) => setPlan((p) => ({ ...p, name: e.target.value }))}
-              />
-            </div>
-            <div className="grid gap-1.5 sm:col-span-2">
-              <Label>Goal</Label>
-              <Select value={plan.goalId} onValueChange={chooseGoal}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">No event: general fitness</SelectItem>
-                  {goals.map((g) => (
-                    <SelectItem key={g.id} value={String(g.id)}>
-                      {g.name} · {g.eventDate}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            {seasonCandidates.length > 1 && (
-              <div className="grid gap-2 sm:col-span-2">
-                <label className="flex items-center gap-2 text-sm">
-                  <Switch size="sm" checked={seasonOn} onCheckedChange={(on) => (setSeasonOn(on), preview.reset())} />
-                  Plan the whole season: every race sets the phases and the next one is always the one that counts
-                </label>
-                {seasonOn && (
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 pl-9 text-sm">
-                    {seasonCandidates.map((g) => (
-                      <label key={g.id} className="flex items-center gap-2">
-                        <Checkbox
-                          checked={seasonIds.includes(g.id)}
-                          onCheckedChange={(on) => (
-                            setSeasonChoice(on === true ? [...seasonIds, g.id] : seasonIds.filter((id) => id !== g.id)),
-                            preview.reset()
-                          )}
-                        />
-                        {g.name} · {g.eventDate} · {g.priority}
-                      </label>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-            <div className="grid gap-1.5">
-              <Label htmlFor="b-start">Starts</Label>
-              <Input
-                id="b-start"
-                type="date"
-                value={plan.startDate}
-                onChange={(e) => setPlan((p) => ({ ...p, startDate: e.target.value }))}
-              />
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="b-end">Ends</Label>
-              {season ? (
-                <p className="flex h-9 items-center text-sm text-muted-foreground">Two weeks after the last race</p>
-              ) : (
-                <Input
-                  id="b-end"
-                  type="date"
-                  value={plan.endDate}
-                  onChange={(e) => setPlan((p) => ({ ...p, endDate: e.target.value }))}
+        <form className="contents" noValidate onSubmit={handleSubmit(({ payload }) => preview.mutate(payload))}>
+          <CardContent className="grid gap-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field className="gap-1.5 sm:col-span-2" data-invalid={!!errors.name}>
+                <FieldLabel htmlFor="b-name">Name</FieldLabel>
+                <Input id="b-name" maxLength={80} aria-invalid={!!errors.name} {...register("name")} />
+                <FieldError errors={[errors.name]} />
+              </Field>
+              <Field className="gap-1.5 sm:col-span-2" data-invalid={!!errors.goalId}>
+                <FieldLabel htmlFor="b-goal">Goal</FieldLabel>
+                <Controller
+                  control={control}
+                  name="goalId"
+                  render={({ field }) => (
+                    <Select
+                      value={field.value == null ? "none" : String(field.value)}
+                      onValueChange={(value) => {
+                        field.onChange(value === "none" ? null : Number(value));
+                        chooseGoal(value);
+                      }}
+                    >
+                      <SelectTrigger id="b-goal" ref={field.ref} onBlur={field.onBlur} className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">No event: general fitness</SelectItem>
+                        {goals.map((g) => (
+                          <SelectItem key={g.id} value={String(g.id)}>
+                            {g.name} · {g.eventDate}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
                 />
+                <FieldError errors={[errors.goalId]} />
+              </Field>
+              {season.candidates.length > 1 && (
+                <div className="grid gap-2 sm:col-span-2">
+                  <Controller
+                    control={control}
+                    name="seasonOn"
+                    render={({ field }) => (
+                      <label className="flex items-center gap-2 text-sm">
+                        <Switch
+                          size="sm"
+                          ref={field.ref}
+                          checked={field.value}
+                          onBlur={field.onBlur}
+                          onCheckedChange={(on) => (field.onChange(on), preview.reset())}
+                        />
+                        Plan the whole season: every race sets the phases and the next one is always the one that counts
+                      </label>
+                    )}
+                  />
+                  {seasonOn && (
+                    <Controller
+                      control={control}
+                      name="seasonChoice"
+                      render={({ field }) => (
+                        <div className="flex flex-wrap gap-x-4 gap-y-1 pl-9 text-sm">
+                          {season.candidates.map((g, i) => (
+                            <label key={g.id} className="flex items-center gap-2">
+                              <Checkbox
+                                ref={i === 0 ? field.ref : undefined}
+                                checked={season.ids.includes(g.id)}
+                                onBlur={field.onBlur}
+                                onCheckedChange={(on) => (
+                                  field.onChange(
+                                    on === true ? [...season.ids, g.id] : season.ids.filter((id) => id !== g.id),
+                                  ),
+                                  preview.reset()
+                                )}
+                              />
+                              {g.name} · {g.eventDate} · {g.priority}
+                            </label>
+                          ))}
+                        </div>
+                      )}
+                    />
+                  )}
+                </div>
               )}
+              <Field className="gap-1.5" data-invalid={!!errors.startDate}>
+                <FieldLabel htmlFor="b-start">Starts</FieldLabel>
+                <Input
+                  id="b-start"
+                  type="date"
+                  aria-invalid={!!errors.startDate}
+                  {...register("startDate", { deps: ["endDate"] })}
+                />
+                <FieldError errors={[errors.startDate]} />
+              </Field>
+              <Field className="gap-1.5" data-invalid={!!errors.endDate}>
+                <FieldLabel htmlFor="b-end">Ends</FieldLabel>
+                {season.on ? (
+                  <p className="flex h-9 items-center text-sm text-muted-foreground">Two weeks after the last race</p>
+                ) : (
+                  <Input id="b-end" type="date" aria-invalid={!!errors.endDate} {...register("endDate")} />
+                )}
+                <FieldError errors={[errors.endDate]} />
+              </Field>
             </div>
-          </div>
 
-          <div className="grid gap-2">
-            <Label>Time you have each day (minutes, 0 = not available)</Label>
-            <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
-              {WEEKDAYS.map((day, i) => (
-                <NumberField
-                  key={day}
-                  id={`b-day-${i}`}
-                  label={day}
-                  value={inputs.availability[i]}
-                  max={600}
-                  onChange={(n) => setInputs({ availability: inputs.availability.map((v, k) => (k === i ? n : v)) })}
+            <div className="grid gap-2">
+              <Label>Time you have each day (minutes, 0 = not available)</Label>
+              <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+                {WEEKDAYS.map((day, i) => (
+                  <NumberField
+                    key={day}
+                    id={`b-day-${i}`}
+                    label={day}
+                    max={600}
+                    error={errors.inputs?.availability?.[i]}
+                    field={register(`inputs.availability.${i}`, { valueAsNumber: true })}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Field className="gap-1.5" data-invalid={!!errors.inputs?.longDay}>
+                <FieldLabel htmlFor="b-long">Long session on</FieldLabel>
+                <Controller
+                  control={control}
+                  name="inputs.longDay"
+                  render={({ field }) => (
+                    <Select value={String(field.value)} onValueChange={(v) => field.onChange(Number(v))}>
+                      <SelectTrigger id="b-long" ref={field.ref} onBlur={field.onBlur} className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {WEEKDAYS.map((day, i) => (
+                          <SelectItem key={day} value={String(i)}>
+                            {day}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                <FieldError errors={[errors.inputs?.longDay]} />
+              </Field>
+              <NumberField
+                id="b-strength"
+                label="Strength / week"
+                max={3}
+                error={errors.inputs?.strength}
+                field={register("inputs.strength", { valueAsNumber: true })}
+              />
+              <NumberField
+                id="b-mobility"
+                label="Mobility / week"
+                max={5}
+                error={errors.inputs?.mobility}
+                field={register("inputs.mobility", { valueAsNumber: true })}
+              />
+            </div>
+
+            <div className="grid gap-2">
+              <Label>Other sports to keep</Label>
+              <div className="flex flex-wrap gap-4">
+                {SUPPORT_SPORTS.map((sport) => {
+                  const i = support.fields.findIndex((s) => s.sport === sport);
+                  const error = i >= 0 ? errors.inputs?.support?.[i]?.sessionsPerWeek : undefined;
+                  return (
+                    <div key={sport} className="flex flex-wrap items-center gap-2 text-sm">
+                      <Checkbox
+                        id={`b-sup-${sport}`}
+                        checked={i >= 0}
+                        onCheckedChange={(on) =>
+                          on === true ? support.append({ sport, sessionsPerWeek: 1 }) : support.remove(i)
+                        }
+                      />
+                      <Label htmlFor={`b-sup-${sport}`}>{SPORT_LABELS[sport]}</Label>
+                      {i >= 0 && (
+                        <Input
+                          key={support.fields[i].id}
+                          type="number"
+                          min={1}
+                          max={7}
+                          className="h-7 w-14"
+                          aria-label={`${SPORT_LABELS[sport]} sessions a week`}
+                          aria-invalid={!!error}
+                          {...register(`inputs.support.${i}.sessionsPerWeek`, { valueAsNumber: true })}
+                        />
+                      )}
+                      {error && <FieldError>{error.message}</FieldError>}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <Field className="gap-1.5" data-invalid={!!errors.inputs?.model}>
+              <FieldLabel htmlFor="b-model">Training model</FieldLabel>
+              <Controller
+                control={control}
+                name="inputs.model"
+                render={({ field }) => (
+                  <Select value={field.value ?? "classic"} onValueChange={field.onChange}>
+                    <SelectTrigger id="b-model" ref={field.ref} onBlur={field.onBlur} className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="auto">
+                        Automatic: per race, and return to running first while injured
+                      </SelectItem>
+                      {MODELS.map((m) => (
+                        <SelectItem key={m} value={m}>
+                          {MODEL_LABEL[m]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              <p className="text-xs text-muted-foreground">
+                {model && model !== "auto"
+                  ? MODEL_DESCRIPTION[model]
+                  : "Vertical for mountain races, pyramidal for road races, classic otherwise; return to running while an injury is not resolved."}
+              </p>
+              <FieldError errors={[errors.inputs?.model]} />
+            </Field>
+
+            <div className="grid gap-2">
+              <Label>Where sessions go</Label>
+              <p className="text-xs text-muted-foreground">
+                From your last 16 weeks. The plan puts each kind of session on these days when they are free; change or
+                clear them.
+              </p>
+              <Controller
+                control={control}
+                name="inputs.preferences.qualityDays"
+                render={({ field }) => (
+                  <DaysRow
+                    label="Hard sessions"
+                    days={field.value ?? []}
+                    onChange={field.onChange}
+                    extra={
+                      <Controller
+                        control={control}
+                        name="inputs.preferences.qualityPlace"
+                        render={({ field: place }) => (
+                          <Input
+                            className="h-7 w-44"
+                            placeholder="place, e.g. the track"
+                            aria-label="Place of the hard sessions"
+                            maxLength={60}
+                            ref={place.ref}
+                            onBlur={place.onBlur}
+                            value={place.value ?? ""}
+                            onChange={(e) => place.onChange(e.target.value || null)}
+                          />
+                        )}
+                      />
+                    }
+                  />
+                )}
+              />
+              {support.fields.map((s) => (
+                <Controller
+                  key={s.id}
+                  control={control}
+                  name={`inputs.preferences.supportDays.${s.sport}`}
+                  render={({ field }) => (
+                    <DaysRow label={SPORT_LABELS[s.sport]} days={field.value ?? []} onChange={field.onChange} />
+                  )}
                 />
               ))}
             </div>
-          </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="grid gap-1.5">
-              <Label>Long session on</Label>
-              <Select value={String(inputs.longDay)} onValueChange={(v) => setInputs({ longDay: Number(v) })}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {WEEKDAYS.map((day, i) => (
-                    <SelectItem key={day} value={String(i)}>
-                      {day}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <NumberField
-              id="b-strength"
-              label="Strength / week"
-              value={inputs.strength}
-              max={3}
-              onChange={(n) => setInputs({ strength: n })}
-            />
-            <NumberField
-              id="b-mobility"
-              label="Mobility / week"
-              value={inputs.mobility}
-              max={5}
-              onChange={(n) => setInputs({ mobility: n })}
-            />
-          </div>
-
-          <div className="grid gap-2">
-            <Label>Other sports to keep</Label>
-            <div className="flex flex-wrap gap-4">
-              {SUPPORT_SPORTS.map((sport) => {
-                const s = supportOf(sport);
+            <div className="grid gap-2">
+              <Label>Fixed commitments (the plan works around them)</Label>
+              {fixed.fields.map((f, i) => {
+                const error = errors.inputs?.fixed?.[i];
                 return (
-                  <div key={sport} className="flex items-center gap-2 text-sm">
-                    <Checkbox
-                      id={`b-sup-${sport}`}
-                      checked={Boolean(s)}
-                      onCheckedChange={(on) => toggleSupport(sport, on === true)}
-                    />
-                    <Label htmlFor={`b-sup-${sport}`}>{SPORT_LABELS[sport]}</Label>
-                    {s && (
-                      <Input
-                        type="number"
-                        min={1}
-                        max={7}
-                        className="h-7 w-14"
-                        aria-label={`${SPORT_LABELS[sport]} sessions a week`}
-                        value={s.sessionsPerWeek}
-                        onChange={(e) =>
-                          setInputs({
-                            support: inputs.support.map((x) =>
-                              x.sport === sport
-                                ? { ...x, sessionsPerWeek: Math.max(1, Math.min(7, Number(e.target.value) || 1)) }
-                                : x,
-                            ),
-                          })
-                        }
+                  <div key={f.id} className="grid gap-1">
+                    <div className="grid grid-cols-[5rem_1fr_6rem_5rem_auto] items-center gap-2">
+                      <Controller
+                        control={control}
+                        name={`inputs.fixed.${i}.day`}
+                        render={({ field }) => (
+                          <Select value={String(field.value)} onValueChange={(v) => field.onChange(Number(v))}>
+                            <SelectTrigger ref={field.ref} onBlur={field.onBlur} className="w-full" aria-label="Day">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {WEEKDAYS.map((day, k) => (
+                                <SelectItem key={day} value={String(k)}>
+                                  {day}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        )}
                       />
-                    )}
+                      <Input
+                        aria-label="Title"
+                        maxLength={60}
+                        aria-invalid={!!error?.title}
+                        {...register(`inputs.fixed.${i}.title`)}
+                      />
+                      <Controller
+                        control={control}
+                        name={`inputs.fixed.${i}.sport`}
+                        render={({ field }) => (
+                          <Select value={field.value} onValueChange={field.onChange}>
+                            <SelectTrigger ref={field.ref} onBlur={field.onBlur} className="w-full" aria-label="Sport">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {SPORTS.map((s) => (
+                                <SelectItem key={s} value={s}>
+                                  {SPORT_LABELS[s]}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        )}
+                      />
+                      <Input
+                        aria-label="Minutes"
+                        type="number"
+                        min={10}
+                        max={300}
+                        aria-invalid={!!error?.minutes}
+                        {...register(`inputs.fixed.${i}.minutes`, { valueAsNumber: true })}
+                      />
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        className="size-8"
+                        aria-label="Remove"
+                        onClick={() => fixed.remove(i)}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </div>
+                    <FieldError errors={[error?.day, error?.title, error?.sport, error?.minutes]} />
                   </div>
                 );
               })}
-            </div>
-          </div>
-
-          <div className="grid gap-1.5">
-            <Label>Training model</Label>
-            <Select
-              value={inputs.model ?? "classic"}
-              onValueChange={(model) => setInputs({ model: model as PlanInputs["model"] })}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="auto">Automatic: per race, and return to running first while injured</SelectItem>
-                {MODELS.map((m) => (
-                  <SelectItem key={m} value={m}>
-                    {MODEL_LABEL[m]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground">
-              {inputs.model && inputs.model !== "auto"
-                ? MODEL_DESCRIPTION[inputs.model]
-                : "Vertical for mountain races, pyramidal for road races, classic otherwise; return to running while an injury is not resolved."}
-            </p>
-          </div>
-
-          <div className="grid gap-2">
-            <Label>Where sessions go</Label>
-            <p className="text-xs text-muted-foreground">
-              From your last 16 weeks. The plan puts each kind of session on these days when they are free; change or
-              clear them.
-            </p>
-            <DaysRow
-              label="Hard sessions"
-              days={inputs.preferences?.qualityDays ?? []}
-              onChange={(qualityDays) => setPreferences({ qualityDays })}
-              extra={
-                <Input
-                  className="h-7 w-44"
-                  placeholder="place, e.g. the track"
-                  aria-label="Place of the hard sessions"
-                  value={inputs.preferences?.qualityPlace ?? ""}
-                  onChange={(e) => setPreferences({ qualityPlace: e.target.value || null })}
-                />
-              }
-            />
-            {inputs.support.map((s) => (
-              <DaysRow
-                key={s.sport}
-                label={SPORT_LABELS[s.sport]}
-                days={inputs.preferences?.supportDays[s.sport] ?? []}
-                onChange={(days) =>
-                  setPreferences({ supportDays: { ...inputs.preferences?.supportDays, [s.sport]: days } })
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="w-fit"
+                disabled={fixed.fields.length >= 10}
+                onClick={() =>
+                  fixed.append({
+                    day: 1,
+                    sport: "racket",
+                    kind: "match",
+                    title: "Padel",
+                    minutes: 90,
+                    intensity: "high",
+                  })
                 }
+              >
+                <Plus />
+                Add a commitment
+              </Button>
+            </div>
+
+            <Field className="gap-1.5" data-invalid={!!errors.inputs?.constraints}>
+              <FieldLabel htmlFor="b-notes">Notes for the AI coach (optional)</FieldLabel>
+              <Textarea
+                id="b-notes"
+                rows={2}
+                maxLength={400}
+                placeholder="e.g. Achilles feels tight after hills; I prefer running in the morning"
+                aria-invalid={!!errors.inputs?.constraints}
+                {...register("inputs.constraints")}
               />
-            ))}
-          </div>
+              <FieldError errors={[errors.inputs?.constraints]} />
+            </Field>
 
-          <div className="grid gap-2">
-            <Label>Fixed commitments (the plan works around them)</Label>
-            {inputs.fixed.map((f, i) => (
-              <div key={i} className="grid grid-cols-[5rem_1fr_6rem_5rem_auto] items-center gap-2">
-                <Select value={String(f.day)} onValueChange={(v) => setFixed(i, { day: Number(v) })}>
-                  <SelectTrigger className="w-full" aria-label="Day">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {WEEKDAYS.map((day, k) => (
-                      <SelectItem key={day} value={String(k)}>
-                        {day}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Input
-                  aria-label="Title"
-                  maxLength={60}
-                  value={f.title}
-                  onChange={(e) => setFixed(i, { title: e.target.value })}
-                />
-                <Select value={f.sport} onValueChange={(v) => setFixed(i, { sport: v as Sport })}>
-                  <SelectTrigger className="w-full" aria-label="Sport">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SPORTS.map((s) => (
-                      <SelectItem key={s} value={s}>
-                        {SPORT_LABELS[s]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Input
-                  aria-label="Minutes"
-                  type="number"
-                  min={10}
-                  max={300}
-                  value={f.minutes}
-                  onChange={(e) => setFixed(i, { minutes: Math.max(10, Math.min(300, Number(e.target.value) || 10)) })}
-                />
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="size-8"
-                  aria-label="Remove"
-                  onClick={() => setInputs({ fixed: inputs.fixed.filter((_, k) => k !== i) })}
-                >
-                  <Trash2 />
-                </Button>
-              </div>
-            ))}
-            <Button
-              size="sm"
-              variant="outline"
-              className="w-fit"
-              disabled={inputs.fixed.length >= 10}
-              onClick={() =>
-                setInputs({
-                  fixed: [
-                    ...inputs.fixed,
-                    { day: 1, sport: "racket", kind: "match", title: "Padel", minutes: 90, intensity: "high" },
-                  ],
-                })
-              }
-            >
-              <Plus />
-              Add a commitment
-            </Button>
-          </div>
-
-          <div className="grid gap-1.5">
-            <Label htmlFor="b-notes">Notes for the AI coach (optional)</Label>
-            <Textarea
-              id="b-notes"
-              rows={2}
-              maxLength={400}
-              placeholder="e.g. Achilles feels tight after hills; I prefer running in the morning"
-              value={inputs.constraints}
-              onChange={(e) => setInputs({ constraints: e.target.value })}
+            <Controller
+              control={control}
+              name="activate"
+              render={({ field }) => (
+                <label className="flex items-center gap-2 text-sm">
+                  <Switch
+                    size="sm"
+                    ref={field.ref}
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                    onBlur={field.onBlur}
+                  />
+                  Make it the active plan{data.active ? ` (archives “${data.active.name}”)` : ""}
+                </label>
+              )}
             />
-          </div>
+            {errors.root && <FieldError>{errors.root.message}</FieldError>}
 
-          <label className="flex items-center gap-2 text-sm">
-            <Switch
-              size="sm"
-              checked={plan.activate}
-              onCheckedChange={(activate) => setPlan((p) => ({ ...p, activate }))}
-            />
-            Make it the active plan{data.active ? ` (archives “${data.active.name}”)` : ""}
-          </label>
-          {parsed && !parsed.success && <p className="text-sm text-destructive">{parsed.error.issues[0]?.message}</p>}
-
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              disabled={!parsed?.success || preview.isPending}
-              onClick={() => preview.mutate(payload)}
-            >
-              Preview the weeks
-            </Button>
-            <Button
-              disabled={!parsed?.success || create.isPending}
-              onClick={() =>
-                create.mutate({ payload, mode: "template", activate: plan.activate }, { onSuccess: onBuilt })
-              }
-            >
-              <Wand2 />
-              Create from templates
-            </Button>
-            <Button
-              variant="outline"
-              disabled={!parsed?.success || create.isPending || !ai?.features.feedback}
-              onClick={() => create.mutate({ payload, mode: "ai", activate: plan.activate }, { onSuccess: onBuilt })}
-            >
-              <Sparkles />
-              Create with the AI coach
-            </Button>
-          </div>
-        </CardContent>
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" variant="outline" disabled={!isValid || preview.isPending}>
+                Preview the weeks
+              </Button>
+              <Button type="button" disabled={!isValid || create.isPending} onClick={build("template")}>
+                <Wand2 />
+                Create from templates
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={!isValid || create.isPending || !ai?.features.feedback}
+                onClick={build("ai")}
+              >
+                <Sparkles />
+                Create with the AI coach
+              </Button>
+            </div>
+          </CardContent>
+        </form>
       </Card>
 
       <Card>

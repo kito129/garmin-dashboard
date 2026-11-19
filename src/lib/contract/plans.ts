@@ -98,12 +98,22 @@ export type WorkoutPreview = { steps: WorkoutStep[]; durationS: number; text: st
 
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 
+// What an emptied number field gives (NaN), as the builder says it.
+const NUMBER = { error: "Enter a number" };
+// Sessions a week, as the builder types them.
+const perWeek = (min: number, max: number) =>
+  z
+    .number(NUMBER)
+    .int()
+    .min(min, min === 0 ? "Use 0 or more" : `At least ${min} a week`)
+    .max(max, `At most ${max} a week`);
+
 export const fixedSession = z.object({
   day: z.number().int().min(0).max(6), // 0 = Monday
   sport: z.enum(SPORTS),
   kind: z.string().trim().min(1).max(20),
-  title: z.string().trim().min(1).max(60),
-  minutes: z.number().int().min(10).max(300),
+  title: z.string().trim().min(1, "Name the session").max(60, "Use at most 60 characters"),
+  minutes: z.number(NUMBER).int().min(10, "At least 10 minutes").max(300, "At most 300 minutes"),
   intensity: z.enum(["low", "moderate", "high"]),
 });
 
@@ -117,12 +127,12 @@ export const planPreferences = z.object({
 
 export const planInputs = z.object({
   // Most minutes you can train each day, Monday to Sunday; 0 means not available.
-  availability: z.array(z.number().int().min(0).max(600)).length(7),
+  availability: z.array(z.number(NUMBER).int().min(0, "Use 0 or more").max(600, "At most 600 minutes")).length(7),
   longDay: z.number().int().min(0).max(6),
   // Other sports to keep in the plan, with how many sessions a week.
-  support: z.array(z.object({ sport: z.enum(SPORTS), sessionsPerWeek: z.number().int().min(1).max(7) })).max(5),
-  strength: z.number().int().min(0).max(3), // sessions a week
-  mobility: z.number().int().min(0).max(5),
+  support: z.array(z.object({ sport: z.enum(SPORTS), sessionsPerWeek: perWeek(1, 7) })).max(5),
+  strength: perWeek(0, 3),
+  mobility: perWeek(0, 5),
   fixed: z.array(fixedSession).max(10), // commitments the plan works around, e.g. padel
   constraints: z.string().trim().max(400).default(""),
   preferences: planPreferences.optional(),

@@ -4,6 +4,7 @@ import { aiKeys } from "@/hooks/use-ai";
 import { fetchJson } from "@/lib/api";
 import { todayLocal } from "@/lib/dates";
 import type { ReviewState } from "@/lib/contract/ai";
+import type { buildInput, buildRequest } from "@/lib/contract/build";
 import type { Plan, PlanInputs, planCreate } from "@/lib/contract/plans";
 import type { PlanningOverview, PlanProjection, PlanWeek } from "@/lib/contract/plans";
 import type { PlanSkeleton } from "@/lib/training/skeleton";
@@ -161,7 +162,7 @@ export function useGenerationAction(planId: number, pending: string[]) {
 // The skeleton a build would produce, without saving anything.
 export function usePreviewPlan() {
   return useMutation({
-    mutationFn: (payload: unknown) =>
+    mutationFn: (payload: z.input<typeof buildInput>) =>
       fetchJson<{ skeleton: PlanSkeleton }>("/api/plans/preview", { method: "POST", body: JSON.stringify(payload) }),
   });
 }
@@ -169,11 +170,8 @@ export function usePreviewPlan() {
 export function useBuildPlan() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ payload, mode, activate }: { payload: unknown; mode: "template" | "ai"; activate: boolean }) =>
-      fetchJson<Plan & { warning?: string }>("/api/plans/build", {
-        method: "POST",
-        body: JSON.stringify({ ...(payload as object), mode, activate }),
-      }),
+    mutationFn: (body: z.input<typeof buildRequest>) =>
+      fetchJson<Plan & { warning?: string }>("/api/plans/build", { method: "POST", body: JSON.stringify(body) }),
     onSuccess: () => invalidatePlanning(queryClient),
   });
 }
