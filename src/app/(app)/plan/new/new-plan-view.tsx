@@ -1,13 +1,16 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import type { z } from "zod";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
@@ -17,7 +20,7 @@ import { useCreatePlan, usePlanning } from "@/hooks/use-plans";
 import { addDays, todayLocal } from "@/lib/dates";
 import { periodStart } from "@/lib/metrics/load";
 import type { PlanningOverview } from "@/lib/contract/plans";
-import { planInput } from "@/lib/contract/plans";
+import { planCreate } from "@/lib/contract/plans";
 import { BuildPlanForm } from "./build-plan-form";
 
 const nextMonday = () => addDays(periodStart(todayLocal(), "week"), 7);
@@ -26,35 +29,34 @@ function NewPlanForm({ data, goalId }: { data: PlanningOverview; goalId: number 
   const router = useRouter();
   const goals = data.goals.filter((g) => g.eventDate > todayLocal());
   const initialGoal = goals.find((g) => g.id === goalId) ?? null;
-  const [form, setForm] = useState(() => ({
-    name: initialGoal ? `Toward ${initialGoal.name}` : "My plan",
-    goalId: initialGoal ? String(initialGoal.id) : "none",
-    startDate: nextMonday(),
-    endDate: initialGoal?.eventDate ?? addDays(nextMonday(), 8 * 7 - 1),
-    activate: !data.active,
-  }));
-  const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
-  const payload = {
-    name: form.name,
-    goalId: form.goalId === "none" ? null : Number(form.goalId),
-    startDate: form.startDate,
-    endDate: form.endDate,
-  };
-  const parsed = planInput.safeParse(payload);
+  const {
+    register,
+    control,
+    handleSubmit,
+    getValues,
+    setValue,
+    formState: { errors, isValid },
+  } = useForm<z.input<typeof planCreate>, unknown, z.output<typeof planCreate>>({
+    resolver: zodResolver(planCreate),
+    mode: "onTouched",
+    defaultValues: {
+      name: initialGoal ? `Toward ${initialGoal.name}` : "My plan",
+      goalId: initialGoal?.id ?? null,
+      startDate: nextMonday(),
+      endDate: initialGoal?.eventDate ?? addDays(nextMonday(), 8 * 7 - 1),
+      activate: !data.active,
+    },
+  });
 
   const create = useCreatePlan();
 
-  const chooseGoal = (value: string) => {
-    const goal = goals.find((g) => String(g.id) === value);
-    set({
-      goalId: value,
-      ...(goal
-        ? {
-            endDate: goal.eventDate,
-            name: form.name === "My plan" || form.name.startsWith("Toward ") ? `Toward ${goal.name}` : form.name,
-          }
-        : {}),
-    });
+  const chooseGoal = (goal: (typeof goals)[number] | undefined) => {
+    if (!goal) return;
+    const name = getValues("name");
+    setValue("endDate", goal.eventDate, { shouldValidate: true });
+    if (name === "My plan" || name.startsWith("Toward ")) {
+      setValue("name", `Toward ${goal.name}`, { shouldValidate: true });
+    }
   };
 
   return (
@@ -63,62 +65,89 @@ function NewPlanForm({ data, goalId }: { data: PlanningOverview; goalId: number 
         <CardTitle>Start an empty plan</CardTitle>
         <CardDescription>Then add workouts day by day in the week view.</CardDescription>
       </CardHeader>
-      <CardContent className="grid gap-3 sm:grid-cols-2">
-        <div className="grid gap-1.5 sm:col-span-2">
-          <Label htmlFor="plan-name">Name</Label>
-          <Input id="plan-name" maxLength={80} value={form.name} onChange={(e) => set({ name: e.target.value })} />
-        </div>
-        <div className="grid gap-1.5 sm:col-span-2">
-          <Label>Goal</Label>
-          <Select value={form.goalId} onValueChange={chooseGoal}>
-            <SelectTrigger className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">No goal</SelectItem>
-              {goals.map((g) => (
-                <SelectItem key={g.id} value={String(g.id)}>
-                  {g.name} · {g.eventDate}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="grid gap-1.5">
-          <Label htmlFor="plan-start">Starts</Label>
-          <Input
-            id="plan-start"
-            type="date"
-            value={form.startDate}
-            onChange={(e) => set({ startDate: e.target.value })}
+      <form
+        className="contents"
+        noValidate
+        onSubmit={handleSubmit((values) =>
+          create.mutate(values, { onSuccess: (plan) => router.push(`/plan?plan=${plan.id}`) }),
+        )}
+      >
+        <CardContent className="grid gap-3 sm:grid-cols-2">
+          <Field className="sm:col-span-2" data-invalid={!!errors.name}>
+            <FieldLabel htmlFor="plan-name">Name</FieldLabel>
+            <Input id="plan-name" maxLength={80} aria-invalid={!!errors.name} {...register("name")} />
+            <FieldError errors={[errors.name]} />
+          </Field>
+          <Field className="sm:col-span-2" data-invalid={!!errors.goalId}>
+            <FieldLabel htmlFor="plan-goal">Goal</FieldLabel>
+            <Controller
+              control={control}
+              name="goalId"
+              render={({ field }) => (
+                <Select
+                  value={field.value == null ? "none" : String(field.value)}
+                  onValueChange={(value) => {
+                    field.onChange(value === "none" ? null : Number(value));
+                    chooseGoal(goals.find((g) => String(g.id) === value));
+                  }}
+                >
+                  <SelectTrigger id="plan-goal" ref={field.ref} onBlur={field.onBlur} className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">No goal</SelectItem>
+                    {goals.map((g) => (
+                      <SelectItem key={g.id} value={String(g.id)}>
+                        {g.name} · {g.eventDate}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+            <FieldError errors={[errors.goalId]} />
+          </Field>
+          <Field data-invalid={!!errors.startDate}>
+            <FieldLabel htmlFor="plan-start">Starts</FieldLabel>
+            <Input
+              id="plan-start"
+              type="date"
+              aria-invalid={!!errors.startDate}
+              {...register("startDate", { deps: ["endDate"] })}
+            />
+            <FieldError errors={[errors.startDate]} />
+          </Field>
+          <Field data-invalid={!!errors.endDate}>
+            <FieldLabel htmlFor="plan-end">Ends</FieldLabel>
+            <Input id="plan-end" type="date" aria-invalid={!!errors.endDate} {...register("endDate")} />
+            <FieldError errors={[errors.endDate]} />
+          </Field>
+          <Controller
+            control={control}
+            name="activate"
+            render={({ field }) => (
+              <label className="flex items-center gap-2 text-sm sm:col-span-2">
+                <Switch
+                  size="sm"
+                  ref={field.ref}
+                  checked={field.value ?? false}
+                  onCheckedChange={field.onChange}
+                  onBlur={field.onBlur}
+                />
+                Make it the active plan{data.active ? ` (archives “${data.active.name}”)` : ""}
+              </label>
+            )}
           />
-        </div>
-        <div className="grid gap-1.5">
-          <Label htmlFor="plan-end">Ends</Label>
-          <Input id="plan-end" type="date" value={form.endDate} onChange={(e) => set({ endDate: e.target.value })} />
-        </div>
-        <label className="flex items-center gap-2 text-sm sm:col-span-2">
-          <Switch size="sm" checked={form.activate} onCheckedChange={(activate) => set({ activate })} />
-          Make it the active plan{data.active ? ` (archives “${data.active.name}”)` : ""}
-        </label>
-        {!parsed.success && <p className="text-sm text-destructive sm:col-span-2">{parsed.error.issues[0]?.message}</p>}
-        <div className="flex gap-2 sm:col-span-2">
-          <Button
-            disabled={!parsed.success || create.isPending}
-            onClick={() =>
-              create.mutate(
-                { ...payload, activate: form.activate },
-                { onSuccess: (plan) => router.push(`/plan?plan=${plan.id}`) },
-              )
-            }
-          >
-            Create plan
-          </Button>
-          <Button variant="ghost" asChild>
-            <Link href="/plan">Cancel</Link>
-          </Button>
-        </div>
-      </CardContent>
+          <div className="flex gap-2 sm:col-span-2">
+            <Button type="submit" disabled={!isValid || create.isPending}>
+              Create plan
+            </Button>
+            <Button type="button" variant="ghost" asChild>
+              <Link href="/plan">Cancel</Link>
+            </Button>
+          </div>
+        </CardContent>
+      </form>
     </Card>
   );
 }

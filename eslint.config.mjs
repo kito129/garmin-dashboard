@@ -8,7 +8,7 @@ const eslintConfig = defineConfig([
   ...nextTs,
   // Client code must not import server modules, as a value or as a type.
   {
-    files: ["src/app/(app)/**", "src/components/**", "src/hooks/**"],
+    files: ["src/app/(app)/**", "src/components/**", "src/hooks/**", "src/lib/forms/**"],
     rules: {
       "@typescript-eslint/no-restricted-imports": [
         "error",

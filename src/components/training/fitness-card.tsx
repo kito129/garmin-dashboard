@@ -1,8 +1,11 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Pencil } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { useForm } from "react-hook-form";
+import type { z } from "zod";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,10 +18,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useClearVdot, useFitness, useSetVdot } from "@/hooks/use-fitness";
+import { SETTING_SCHEMAS } from "@/lib/contract/settings";
 import { todayLocal } from "@/lib/dates";
 import { formatDistance, formatDuration } from "@/lib/metrics/units";
 import type { FitnessSnapshot } from "@/lib/training/fitness";
@@ -39,14 +43,79 @@ const CONFIDENCE: Record<string, string> = {
   low: "older than 120 days",
 };
 
+// The contract's rules without the date, which is set on submit.
+const vdotForm = SETTING_SCHEMAS["training.vdot"].omit({ setAt: true });
+
+function VdotForm({ current, done }: { current: FitnessSnapshot["vdot"]; done: () => void }) {
+  const save = useSetVdot();
+  const clear = useClearVdot();
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isValid },
+  } = useForm<z.input<typeof vdotForm>, unknown, z.output<typeof vdotForm>>({
+    resolver: zodResolver(vdotForm),
+    mode: "onTouched",
+    defaultValues: { value: current ? Number(current.value.toFixed(1)) : undefined, note: "" },
+  });
+
+  return (
+    <form
+      className="contents"
+      noValidate
+      onSubmit={handleSubmit((values) =>
+        save.mutate({ ...values, note: values.note || null, setAt: todayLocal() }, { onSuccess: done }),
+      )}
+    >
+      <FieldGroup className="gap-3">
+        <Field data-invalid={!!errors.value}>
+          <FieldLabel htmlFor="vdot-value">VDOT (25–85)</FieldLabel>
+          <Input
+            id="vdot-value"
+            type="number"
+            inputMode="decimal"
+            step="0.5"
+            min={25}
+            max={85}
+            aria-invalid={!!errors.value}
+            {...register("value", { valueAsNumber: true })}
+          />
+          <FieldError errors={[errors.value]} />
+        </Field>
+        <Field data-invalid={!!errors.note}>
+          <FieldLabel htmlFor="vdot-note">Note (optional)</FieldLabel>
+          <Input
+            id="vdot-note"
+            maxLength={200}
+            placeholder="e.g. from the Warsaw half, March"
+            aria-invalid={!!errors.note}
+            {...register("note")}
+          />
+          <FieldError errors={[errors.note]} />
+        </Field>
+      </FieldGroup>
+      <DialogFooter>
+        {current?.manual && (
+          <Button
+            type="button"
+            variant="ghost"
+            className="mr-auto"
+            disabled={clear.isPending}
+            onClick={() => clear.mutate(undefined, { onSuccess: done })}
+          >
+            Use the estimate again
+          </Button>
+        )}
+        <Button type="submit" disabled={!isValid || save.isPending}>
+          Save
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
 function VdotDialog({ current }: { current: FitnessSnapshot["vdot"] }) {
   const [open, setOpen] = useState(false);
-  const [value, setValue] = useState(current ? current.value.toFixed(1) : "");
-  const [note, setNote] = useState("");
-  const done = () => setOpen(false);
-  const save = useSetVdot();
-  const reset = useClearVdot();
-  const valid = Number(value) >= 25 && Number(value) <= 85;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -64,51 +133,7 @@ function VdotDialog({ current }: { current: FitnessSnapshot["vdot"] }) {
             and training plans then use this value.
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-3">
-          <div className="grid gap-1.5">
-            <Label htmlFor="vdot-value">VDOT (25–85)</Label>
-            <Input
-              id="vdot-value"
-              type="number"
-              inputMode="decimal"
-              step="0.5"
-              min={25}
-              max={85}
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-            />
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="vdot-note">Note (optional)</Label>
-            <Input
-              id="vdot-note"
-              maxLength={200}
-              placeholder="e.g. from the Warsaw half, March"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-            />
-          </div>
-        </div>
-        <DialogFooter>
-          {current?.manual && (
-            <Button
-              variant="ghost"
-              className="mr-auto"
-              disabled={reset.isPending}
-              onClick={() => reset.mutate(undefined, { onSuccess: done })}
-            >
-              Use the estimate again
-            </Button>
-          )}
-          <Button
-            disabled={!valid || save.isPending}
-            onClick={() =>
-              save.mutate({ value: Number(value), note: note || null, setAt: todayLocal() }, { onSuccess: done })
-            }
-          >
-            Save
-          </Button>
-        </DialogFooter>
+        <VdotForm current={current} done={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   );

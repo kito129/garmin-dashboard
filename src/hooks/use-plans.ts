@@ -1,9 +1,10 @@
 import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import type { z } from "zod";
 import { aiKeys } from "@/hooks/use-ai";
 import { fetchJson } from "@/lib/api";
 import { todayLocal } from "@/lib/dates";
 import type { ReviewState } from "@/lib/contract/ai";
-import type { Plan, PlanInputs } from "@/lib/contract/plans";
+import type { Plan, PlanInputs, planCreate } from "@/lib/contract/plans";
 import type { PlanningOverview, PlanProjection, PlanWeek } from "@/lib/contract/plans";
 import type { PlanSkeleton } from "@/lib/training/skeleton";
 import type { PlanSummary } from "@/lib/training/plan-summary";
@@ -103,13 +104,12 @@ export function useRefreshPlanning() {
   return () => invalidatePlanning(queryClient);
 }
 
-export type NewPlan = { name: string; goalId: number | null; startDate: string; endDate: string; activate: boolean };
-
 // An empty plan; workouts are added day by day.
 export function useCreatePlan() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (plan: NewPlan) => fetchJson<Plan>("/api/plans", { method: "POST", body: JSON.stringify(plan) }),
+    mutationFn: (plan: z.input<typeof planCreate>) =>
+      fetchJson<Plan>("/api/plans", { method: "POST", body: JSON.stringify(plan) }),
     onSuccess: () => invalidatePlanning(queryClient),
   });
 }
