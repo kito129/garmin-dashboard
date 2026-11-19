@@ -119,14 +119,14 @@ export type StepTarget = z.infer<typeof target>;
 export const specSchema = z.object({
   sport: z.enum(SPORTS),
   kind: z.string().min(1).max(20),
-  min: z.number().int().min(5).max(600),
+  min: z.number().int().min(5, "At least 5 minutes").max(600, "At most 600 minutes"),
   work: z
     .object({
-      reps: z.number().int().min(1).max(30),
-      min: z.number().positive().max(240).optional(),
-      km: z.number().positive().max(100).optional(),
+      reps: z.number().int().min(1, "At least 1 repeat").max(30, "At most 30 repeats"),
+      min: z.number().positive("Each repeat must be above 0").max(240, "At most 240 minutes").optional(),
+      km: z.number().positive("Each repeat must be above 0").max(100, "At most 100 km").optional(),
       zone: z.enum(SPEC_ZONES),
-      recMin: z.number().min(0).max(15).optional(),
+      recMin: z.number().min(0, "The recovery cannot be negative").max(15, "At most 15 minutes").optional(),
     })
     .refine((w) => w.min !== undefined || w.km !== undefined, "work needs min or km")
     .optional(),

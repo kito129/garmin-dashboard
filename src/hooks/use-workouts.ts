@@ -1,7 +1,8 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { invalidatePlanning } from "@/hooks/use-plans";
 import { fetchJson } from "@/lib/api";
-import type { WorkoutPreview } from "@/lib/contract/plans";
+import type { z } from "zod";
+import type { WorkoutPatch, WorkoutPreview, workoutInput } from "@/lib/contract/plans";
 import type { WorkoutSpec } from "@/lib/training/workout";
 
 export const workoutKeys = { preview: ["workout-preview"] as const };
@@ -25,7 +26,7 @@ export const workoutPreviewQuery = (spec: WorkoutSpec | null, planId: number) =>
 export function useSaveWorkout(planId: number, workoutId: number | undefined) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: object) =>
+    mutationFn: (body: z.input<typeof workoutInput> | WorkoutPatch) =>
       fetchJson(workoutId !== undefined ? `/api/workouts/${workoutId}` : `/api/plans/${planId}/workouts`, {
         method: workoutId !== undefined ? "PATCH" : "POST",
         body: JSON.stringify({ ...body, steps: null }),

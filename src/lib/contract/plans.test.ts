@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { goalInput, planCreate } from "./plans";
+import { goalInput, planCreate, workoutInput } from "./plans";
 
 describe("planCreate", () => {
   it("planCreate reports end before start on endDate", () => {
@@ -28,5 +28,19 @@ describe("goalInput", () => {
     expect(message({ elevGainM: 30_000 })).toBe("Use at most 20,000 m");
     expect(message({ targetTimeS: 0 })).toBe("The target time must be above 0");
     expect(message({ targetTimeS: 2_000_000 })).toBe("The target time is too long");
+  });
+});
+
+describe("workoutInput", () => {
+  const workout = { date: "2026-11-20", sport: "running", kind: "easy", title: "Easy run" } as const;
+  const message = (patch: object) => workoutInput.safeParse({ ...workout, ...patch }).error?.issues[0]?.message;
+
+  it("workoutInput gives readable messages for the typed fields", () => {
+    expect(message({ title: " " })).toBe("Give the workout a title");
+    expect(message({ title: "x".repeat(81) })).toBe("Use at most 80 characters");
+    expect(message({ durationS: 0 })).toBe("The duration must be above 0");
+    expect(message({ durationS: 40_000 })).toBe("The duration is too long");
+    expect(message({ distanceM: 0 })).toBe("The distance must be above 0");
+    expect(message({ distanceM: 600_000 })).toBe("The distance is too long");
   });
 });
