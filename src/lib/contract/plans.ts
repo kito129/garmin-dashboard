@@ -18,12 +18,16 @@ export const DATE = z.string().regex(DATE_RE, "Use YYYY-MM-DD");
 export const GOAL_SPORTS = [...SPORTS, "multisport"] as const;
 
 const goalFields = z.object({
-  name: z.string().trim().min(1).max(80),
+  name: z.string().trim().min(1, "Name the goal").max(80, "Use at most 80 characters"),
   sport: z.enum(GOAL_SPORTS),
   eventDate: DATE,
-  distanceM: z.number().positive().max(1_000_000).nullish(),
-  elevGainM: z.number().min(0).max(20_000).nullish(),
-  targetTimeS: z.number().positive().max(1_000_000).nullish(),
+  distanceM: z.number().positive("The distance must be above 0").max(1_000_000, "Use at most 1,000 km").nullish(),
+  elevGainM: z.number().min(0, "The elevation gain cannot be negative").max(20_000, "Use at most 20,000 m").nullish(),
+  targetTimeS: z
+    .number()
+    .positive("The target time must be above 0")
+    .max(1_000_000, "The target time is too long")
+    .nullish(),
   priority: z.enum(["A", "B", "C"]),
   notes: z.string().trim().max(2_000).nullish(),
   resultActivityId: z.number().int().nullish(),
