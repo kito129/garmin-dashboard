@@ -58,4 +58,11 @@ describe("/api/activities/[id]/note", () => {
     expect(await res.json()).toEqual({ text: "easy run" });
     expect(getNote(7)).toBe("easy run");
   });
+
+  it("PUT with a note over 10 000 characters answers 400 JSON", async () => {
+    const res = await put("7", { text: "a".repeat(10_001) });
+
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("text: Notes are limited to 10000 characters");
+  });
 });

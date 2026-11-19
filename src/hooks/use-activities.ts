@@ -1,13 +1,14 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import type { z } from "zod";
 import { fetchJson, retryUnless404 } from "@/lib/api";
 import type {
   ActivityListItem,
   ActivitySearchParams,
   ActivitySearchResult,
   ActivityView,
+  padelMatchInput,
   ReferenceChoicesParams,
 } from "@/lib/contract/activities";
-import type { PadelSet } from "@/lib/metrics/padel";
 
 export const activityKeys = { all: ["activities"] as const, detail: (id: number) => ["activities", id] as const };
 
@@ -79,7 +80,7 @@ export function useSaveNote(activityId: number) {
 export function useSavePadel(activityId: number) {
   const invalidate = useInvalidateActivities();
   return useMutation({
-    mutationFn: (match: { sets: PadelSet[]; partner: string; opponents: string }) =>
+    mutationFn: (match: z.input<typeof padelMatchInput>) =>
       fetchJson(`/api/activities/${activityId}/padel`, { method: "PUT", body: JSON.stringify(match) }),
     meta: { toast: false },
     onSuccess: invalidate,

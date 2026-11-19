@@ -3,7 +3,6 @@ import { getDb, type Db } from "../db";
 import type { PadelMatch } from "../contract/activities";
 import { activities, activityNotes, padelMatches } from "../db/schema";
 
-export const MAX_NOTE_LENGTH = 10_000;
 export const MAX_NAME_LENGTH = 120;
 
 export function activityExists(id: number, db: Db = getDb()): { sport: string } | null {

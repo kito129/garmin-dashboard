@@ -142,7 +142,11 @@ export type CompareItem = {
 // The reference activity (the first) decides the sport and the split length.
 export type CompareData = { sport: Sport; splitEvery: number; items: CompareItem[] };
 
-export const noteInput = z.object({ text: z.string() });
+export const MAX_NOTE_LENGTH = 10_000;
+
+export const noteInput = z.object({
+  text: z.string().max(MAX_NOTE_LENGTH, `Notes are limited to ${MAX_NOTE_LENGTH} characters`),
+});
 
 export const padelMatchInput = z.object({
   sets: z.array(z.object({ us: z.coerce.number(), them: z.coerce.number(), superTiebreak: z.boolean().optional() })),
