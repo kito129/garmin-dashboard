@@ -36,4 +36,11 @@ describe("settings schema", () => {
     expect(r.error?.issues[0]?.path).toEqual(["value"]);
     expect(form.safeParse({ value: 52.5, note: "  Warsaw half " }).data).toEqual({ value: 52.5, note: "Warsaw half" });
   });
+
+  it("vdot schema gives a readable message for an empty or out-of-range value", () => {
+    const form = SETTING_SCHEMAS["training.vdot"].omit({ setAt: true });
+    for (const value of [Number.NaN, undefined, 20, 90]) {
+      expect(form.safeParse({ value }).error?.issues[0]?.message).toBe("Enter a VDOT between 25 and 85");
+    }
+  });
 });

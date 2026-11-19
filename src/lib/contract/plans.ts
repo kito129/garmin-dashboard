@@ -40,7 +40,7 @@ export type GoalInput = z.input<typeof goalInput>;
 
 export const planInput = z
   .object({
-    name: z.string().trim().min(1).max(80),
+    name: z.string().trim().min(1, "Give the plan a name").max(80, "Use at most 80 characters"),
     goalId: z.number().int().nullish(),
     startDate: DATE,
     endDate: DATE,

@@ -142,7 +142,7 @@ function NewPlanForm({ data, goalId }: { data: PlanningOverview; goalId: number 
             <Button type="submit" disabled={!isValid || create.isPending}>
               Create plan
             </Button>
-            <Button type="button" variant="ghost" asChild>
+            <Button variant="ghost" asChild>
               <Link href="/plan">Cancel</Link>
             </Button>
           </div>

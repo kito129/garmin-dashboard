@@ -2,6 +2,8 @@ import { z } from "zod";
 import { AI_LANGUAGES } from "../ai/languages";
 import { DATE_RE } from "../dates";
 
+const VDOT_MESSAGE = "Enter a VDOT between 25 and 85";
+
 // Every key the settings API accepts, with the shape its value must have. The dashboard layout
 // is sanitised by the client when it is read, so any JSON is stored as is.
 export const SETTING_SCHEMAS = {
@@ -12,7 +14,7 @@ export const SETTING_SCHEMAS = {
   "ai.autoFeedback": z.boolean(),
   // A VDOT you set yourself; it replaces the one estimated from your runs.
   "training.vdot": z.object({
-    value: z.number().min(25).max(85),
+    value: z.number({ error: VDOT_MESSAGE }).min(25, { error: VDOT_MESSAGE }).max(85, { error: VDOT_MESSAGE }),
     note: z.string().trim().max(200).nullish(),
     setAt: z.string().regex(DATE_RE),
   }),
