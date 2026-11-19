@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { createDb } from "../db";
 import type { ActivitySummary } from "../garmin/types";
 import { toActivityRow, upsertActivities } from "../sync/activities";
-import { planSummary, planWeek, resolveWorkout } from "./planning";
-import { createPlan, createWorkout } from "./plans";
+import { planningOverview, planSummary, planWeek, resolveWorkout } from "./planning";
+import { activatePlan, createPlan, createWorkout, updatePlan } from "./plans";
 
 const activity = (
   id: number,
@@ -153,5 +153,48 @@ describe("planSummary", () => {
 
   it("is null for a plan that does not exist", () => {
     expect(planSummary(999, "2026-11-03", createDb(":memory:"))).toBeNull();
+  });
+});
+
+describe("planningOverview generating", () => {
+  const now = Date.parse("2026-11-08T12:00:00Z");
+  const running = (heartbeat: number) => ({
+    status: "running",
+    done: 1,
+    total: 4,
+    model: "m",
+    startedAt: heartbeat,
+    heartbeat,
+    fallbacks: 0,
+  });
+  const setup = (generation: unknown) => {
+    const db = createDb(":memory:");
+    const plan = createPlan({ name: "Base", startDate: "2026-10-26", endDate: "2026-12-20" }, db);
+    updatePlan(plan.id, { generation }, db);
+    return db;
+  };
+
+  it("generating is true while the heartbeat is fresh", () => {
+    const db = setup(running(now - 60_000));
+    expect(planningOverview(db, now).plans[0].generating).toBe(true);
+  });
+
+  it("generating is false once the heartbeat is older than 3 minutes", () => {
+    const db = setup(running(now - 3 * 60_000 - 1));
+    const overview = planningOverview(db, now);
+    expect(overview.plans[0].generating).toBe(false);
+    expect(overview.plans[0].generation).toMatchObject({ status: "running" });
+  });
+
+  it("generating is false for a plan without a job or a finished one", () => {
+    expect(planningOverview(setup(null), now).plans[0].generating).toBe(false);
+    expect(planningOverview(setup({ ...running(now), status: "done" }), now).plans[0].generating).toBe(false);
+  });
+
+  it("the active plan carries the flag too", () => {
+    const db = setup(running(now));
+    const plan = planningOverview(db, now).plans[0];
+    activatePlan(plan.id, db);
+    expect(planningOverview(db, now).active?.generating).toBe(true);
   });
 });

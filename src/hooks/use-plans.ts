@@ -2,7 +2,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient }
 import { aiKeys } from "@/hooks/use-ai";
 import { fetchJson } from "@/lib/api";
 import { todayLocal } from "@/lib/dates";
-import type { GenerationState, ReviewState } from "@/lib/contract/ai";
+import type { ReviewState } from "@/lib/contract/ai";
 import type { Plan, PlanInputs } from "@/lib/contract/plans";
 import type { PlanningOverview, PlanProjection, PlanWeek } from "@/lib/contract/plans";
 import type { PlanSkeleton } from "@/lib/training/skeleton";
@@ -19,20 +19,12 @@ export const planKeys = {
 export const GOAL_COMPARISON_KEY = ["goal-comparison"];
 export const INJURIES_KEY = ["injuries"];
 
-const STALE_JOB_MS = 3 * 60_000;
-
-// An AI generation still running (its heartbeat is recent; older means the job died).
-export function isGenerating(generation: unknown): boolean {
-  const g = generation as GenerationState | null;
-  return g?.status === "running" && Date.now() - g.heartbeat < STALE_JOB_MS;
-}
-
 // Plans, the active one and goals; polled while the AI coach is writing a plan.
 export const planningQuery = () =>
   queryOptions({
     queryKey: planKeys.all,
     queryFn: () => fetchJson<PlanningOverview>("/api/plans"),
-    refetchInterval: (query) => (query.state.data?.plans.some((p) => isGenerating(p.generation)) ? 4_000 : false),
+    refetchInterval: (query) => (query.state.data?.plans.some((p) => p.generating) ? 4_000 : false),
   });
 
 export function usePlanning() {

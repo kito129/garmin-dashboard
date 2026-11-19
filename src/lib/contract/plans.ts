@@ -219,7 +219,10 @@ export type ProposalView = Proposal & { lines: string[] };
 
 export type ApplyResult = { applied: number; skipped: { change: string; reason: string }[] };
 
-export type PlanningOverview = { active: Plan | null; plans: Plan[]; goals: Goal[] };
+// A plan as the server reports it: `generating` is judged there, so the browser needs no clock.
+export type PlanState = Plan & { generating: boolean };
+
+export type PlanningOverview = { active: PlanState | null; plans: PlanState[]; goals: Goal[] };
 
 export type WeekActivity = {
   id: number;

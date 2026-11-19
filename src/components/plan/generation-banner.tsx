@@ -6,18 +6,18 @@ import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { isGenerating, useGenerationAction, useRefreshPlanning } from "@/hooks/use-plans";
+import { useGenerationAction, useRefreshPlanning } from "@/hooks/use-plans";
 import type { GenerationState } from "@/lib/contract/ai";
-import type { Plan } from "@/lib/contract/plans";
+import type { PlanState } from "@/lib/contract/plans";
 import type { PlanSkeleton } from "@/lib/training/skeleton";
 
 // Where the AI coach is with writing this plan, and what to do if it stopped.
-export function GenerationBanner({ plan }: { plan: Plan }) {
+export function GenerationBanner({ plan }: { plan: PlanState }) {
   const refresh = useRefreshPlanning();
   const g = plan.generation as GenerationState | null;
   const skeleton = plan.skeleton as PlanSkeleton | null;
   const pending = skeleton?.weeks.filter((w) => w.gen === "pending").map((w) => w.weekStart) ?? [];
-  const running = isGenerating(g);
+  const running = plan.generating;
 
   // New weeks appear in the calendar as the job saves them.
   useEffect(() => {

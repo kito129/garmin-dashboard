@@ -1,4 +1,5 @@
 import { addDays } from "../dates";
+import type { GenerationState } from "../contract/ai";
 import type { TrainingActivity } from "../contract/training";
 import { getDb, type Db } from "../db";
 import { periodStart, projectLoadSeries } from "../metrics/load";
@@ -11,6 +12,7 @@ import type {
   PlanInputs,
   PlanningOverview,
   PlanProjection,
+  PlanState,
   PlanWeek,
   WeekActivity,
   WeekWorkout,
@@ -22,8 +24,22 @@ import { currentFitness } from "./fitness";
 import { getActivePlan, getGoal, getPlan, listGoals, listPlans, listWorkouts, type Plan } from "./plans";
 import { trainingActivities } from "./training";
 
-export function planningOverview(db: Db = getDb()): PlanningOverview {
-  return { active: getActivePlan(db), plans: listPlans(db), goals: listGoals(db) };
+// A job whose heartbeat is older than this died without saying so.
+const STALE_JOB_MS = 3 * 60_000;
+
+// An AI generation still running: status "running" with a recent heartbeat.
+function withGenerating(plan: Plan, now: number): PlanState {
+  const g = plan.generation as GenerationState | null;
+  return { ...plan, generating: g?.status === "running" && now - g.heartbeat < STALE_JOB_MS };
+}
+
+export function planningOverview(db: Db = getDb(), now: number = Date.now()): PlanningOverview {
+  const active = getActivePlan(db);
+  return {
+    active: active && withGenerating(active, now),
+    plans: listPlans(db).map((p) => withGenerating(p, now)),
+    goals: listGoals(db),
+  };
 }
 
 // A workout written as a spec gets its steps (with today's paces and zones) and duration.

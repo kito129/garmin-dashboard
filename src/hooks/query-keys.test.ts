@@ -40,9 +40,8 @@ describe("query keys", () => {
 
   it("planningQuery polls every 4 s while a plan is generating", () => {
     const interval = planningQuery().refetchInterval as (query: { state: { data?: unknown } }) => number | false;
-    const running = { plans: [{ generation: { status: "running", heartbeat: Date.now() } }] };
-    expect(interval({ state: { data: running } })).toBe(4_000);
-    expect(interval({ state: { data: { plans: [{ generation: null }] } } })).toBe(false);
+    expect(interval({ state: { data: { plans: [{ generating: true }] } } })).toBe(4_000);
+    expect(interval({ state: { data: { plans: [{ generating: false }] } } })).toBe(false);
     expect(interval({ state: {} })).toBe(false);
   });
 
