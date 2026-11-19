@@ -1063,13 +1063,161 @@ Both hold whatever the process TZ.
    - the goal reference list;
    - compare "Similar".
 
-### T6. Forms with react-hook-form (optional, branch `refactor`)
+### T6. Forms with react-hook-form (branch `refactor`)
 
-- `npm i react-hook-form @hookform/resolvers`. Add the shadcn form/field component with `npx shadcn add`.
-- Convert one form per commit, each using its contract schema with `zodResolver`. Field errors appear under the field instead of only disabling the button. The order: `goal-dialog`, `injury-card` (injury and pain dialogs, which drop the hand-written copy of the `painInput` refine), `workout-dialog`, `new-plan-view`, `build-plan-form`, `annotations` (note, padel), `fitness-card` (VDOT 25 to 85 from `lib/contract/settings.ts:14-15`; `settings-schema` no longer exists).
-- State on 2026-11-17: goal, new-plan and build-plan already use `safeParse` on contract schemas. Workout, injury, pain, annotations and VDOT validate by hand, and `workoutInput`, `noteInput` and `padelMatchInput` are unused on the client.
-- Moved here from the T3 findings: type the hook payloads with `z.input` types. `usePreviewPlan` and `useBuildPlan` take `z.input<typeof buildInput>` and receive `parsed.data` (`build-plan-form.tsx:199`), and `use-workouts` takes `z.input<typeof workoutInput>` instead of `object`.
-- Verify each form with `run-prod-copy`: save valid input, then check that an invalid field shows its message.
+Detailed on 2026-11-19:
+
+- An Explore report on `acd5e58` mapped the forms.
+- Two Plan agents reviewed the first draft. That draft piped whole form schemas into contract schemas, which puts errors on contract paths the form does not have, so this version replaces it.
+- **Owner decision: convert all nine forms.**
+
+**Why.** Seven forms keep their values in `useState`. They either `safeParse` a contract schema on every render, or check by hand and duplicate server rules: the `painInput` refine, the VDOT 25 to 85 bounds, the injury trims. Errors only disable Save, or show the first issue with no field. No form uses a `<form>`.
+
+**De facto standard.**
+
+- Libraries: react-hook-form and `@hookform/resolvers/zod`. `@hookform/resolvers` 7.x supports zod 4 and the three-generic `useForm<z.input<S>, unknown, z.output<S>>`.
+- Components: shadcn `field` (Field, FieldLabel, FieldError, FieldDescription, FieldGroup…), with RHF `Controller` for Radix widgets.
+
+**How each form validates.** The goal is to keep server rules in one place and to make every error land on a field that exists.
+
+- **Contract direct.** Fields take the contract's names and types: `valueAsNumber`, or a `Controller` mapping `"none"` to null and a select string to a number. Then `zodResolver(contractSchema)` runs with no form module. This applies to VDOT, new plan, injury, pain and note.
+- **Per-field pipe.** Where the user types something the contract does not have, a form schema in `src/lib/forms/<name>.ts` converts each such field on its own. For example, `distanceKm: z.string().transform(km→m).pipe(goalInput.shape.distanceM)`, so the error stays on `distanceKm`. This applies to the goal form.
+- **Path map.** Where the form shape differs throughout (workout, build plan), the form schema is `z.object(formShape).superRefine((f, ctx) => { const r = contract.safeParse(toContract(f)); if (!r.success) for (const i of r.error.issues) ctx.addIssue({ code: "custom", message: i.message, path: mapPath(i.path) }) }).transform(toContract)`.
+  - `mapPath` takes the longest matching prefix from a per-form `PATHS` record and falls back to `["root"]`, shown with `errors.root?.message`.
+  - The contract stays the single source of rules.
+- Tests assert that `issues[0].path` equals the form field name. The form modules are pure and run in the node test environment.
+
+**Conventions:**
+
+- **Validation timing.** `mode: "onTouched"`: errors show after a field is touched. Save stays disabled while `!formState.isValid`, as today. So errors on untouched fields still show only once touched.
+- **Form placement.** The `<form className="contents">` goes inside `<DialogContent>`, wrapping the fields and `DialogFooter`, because the content is portalled. Never render a form dialog inside another `<form>`.
+- **Button types.** `Button` has no default type, so every non-submit button gets `type="button"`:
+  - fitness-card "Use the estimate again" (:94);
+  - goal Delete (:226) and injury Delete (:184);
+  - workout Delete, Skip and Unlink (:464, :472, :484);
+  - build-plan add and remove a fixed session, plus the two non-default build actions;
+  - annotations Discard and Remove score (:53, :218).
+- **Radix focus.** Radix controls pass the Controller's `ref` to their trigger, so focus on the first error works.
+- **Resetting dialogs.** Use the existing patterns instead of `reset` in effects: render the form body inside the dialog content so it unmounts on close (the workout dialog already mounts only when open), and keep the injury edit key on `updatedAt`.
+- **Hook types.** Each form's own task gives its hook payload the contract input type, replacing `object`, `unknown` and `NewPlan`.
+- **Lint boundary.** `src/lib/forms/**` is added to the `files` of the client-boundary ESLint block, so a form module cannot import server code.
+
+**Visible changes:**
+
+- field-level error messages;
+- Enter in a single-line field submits when the form is valid, and Enter in a textarea still adds a newline;
+- closing an "Add" dialog with Esc or an outside click discards what was typed.
+
+#### Task 6.1: Setup, the VDOT dialog and the new-plan form
+
+- **Install:**
+  - `npm i -E react-hook-form @hookform/resolvers` (exact versions), then `npx shadcn add field --yes`, without overwriting `label` and `separator`.
+  - `git diff package.json` shows only the two packages.
+  - Add `src/lib/forms/**` to the ESLint boundary block.
+- **VDOT** (`fitness-card.tsx`): `zodResolver(SETTING_SCHEMAS["training.vdot"].omit({ setAt: true }))`.
+  - `value` uses `valueAsNumber`; the note is trimmed and `""` becomes null.
+  - `setAt` is added in `onSubmit`.
+  - The hand bounds check (:49) goes.
+  - Rename `const reset = useClearVdot()` (:48) to avoid the clash with RHF.
+- **New plan** (`new-plan-view.tsx`): fields `name`, `goalId` (a Controller mapping `"none"`↔null), `startDate`, `endDate` and `activate`, with `zodResolver(planCreate)`.
+  - The refine message lands on `endDate`, as its path already says.
+  - `useCreatePlan` takes `z.input<typeof planCreate>`; `NewPlan` goes.
+  - `chooseGoal` uses `setValue(…, { shouldValidate: true })`.
+- **Tests:** `"vdot schema without setAt rejects 90"`, `"planCreate reports end before start on endDate"`.
+- **Commit:** "Add react-hook-form and use it for the VDOT and new-plan forms".
+
+#### Task 6.2: Injury and pain dialogs
+
+- **Injury:** `zodResolver(injuryInput)` with fields named as the contract.
+  - The hand checks at `injury-card.tsx:197` go.
+  - `notes ""` becomes null in `onSubmit` (or `.transform` on the field).
+- **Pain:** a Controller on each scale Select maps `"none"`↔null and `"3"`↔3, then `zodResolver(painInput)`.
+  - The contract refine already uses path `["during"]`.
+  - The hand check at `:277` goes.
+  - Zod skips an object refine while any field has an issue, so the test needs a valid `date`.
+- **Hook types:** unchanged. `useSaveInjury` already takes `z.input`, and `useLogPain` takes the output type.
+- **Tests:** `"painInput reports a missing scale on during"`, `"injuryInput trims area"`.
+- **Commit:** "Use react-hook-form for the injury and pain dialogs".
+
+#### Task 6.3: Goal dialog
+
+- **`src/lib/forms/goal.ts`:** `goalForm`, with per-field pipes into `goalInput.shape`:
+  - `distanceKm` → `distanceM`;
+  - `targetTime` "h:mm:ss" → `targetTimeS`, through `parseDuration`, which moves here from `goal-dialog.tsx:35-44`. A string that does not parse gives "Use h:mm:ss" on `targetTime`; today it silently becomes null.
+  - `tentative` → `dateStatus`;
+  - `referenceActivityId` string → number or null;
+  - `notes ""` → null.
+  - The remaining fields reuse `goalInput.shape` directly.
+- **The reference list** keeps `referencesQuery`, fed by `watch()`.
+- **Edits** send the full body, as today; the server's `goalPatch` accepts it.
+- **Tests:**
+  - `"parseDuration reads h:mm:ss and mm:ss"`
+  - `"goalForm converts km and duration and maps tentative"`
+  - `"goalForm reports a zero distance on distanceKm"`
+  - `"goalForm reports a bad time on targetTime"`
+- **Commit:** "Use react-hook-form for the goal dialog".
+
+#### Task 6.4: Workout dialog
+
+- **`src/lib/forms/workout.ts`:** these move here with the form: `Form`, `initialForm`, `specOf`, `STRUCTURED` and `defaultTitle`.
+- **`workoutForm`** uses the path-map pattern into `workoutInput.omit({ status: true })`. `status` defaults to `"planned"`, and editing a skipped workout must not reset it. `workoutInput` has no refine, so `omit` is allowed.
+- **PATHS:**
+  - `spec.min` and `durationS` → `minutes`;
+  - `spec.work.reps` → `reps`;
+  - `spec.work.min` and `spec.work.km` → `workValue`;
+  - `spec.work.recMin` → `recMin`;
+  - `distanceM` → `distanceKm`;
+  - `title` → `title`;
+  - anything else → `root`.
+- **Lower bounds.** `specOf` clamps reps to at least 1 and drops non-positive work, so only the upper bounds become field errors. A `minutes` value under 5, which makes `spec` null, gives an explicit "At least 5 minutes" on `minutes`.
+- **Dependent fields.** `changeKind` uses `getValues()` and `setValue(…, { shouldValidate: true })`.
+- **Defaults.** `defaultValues` come from `initialForm` at mount; the dialog mounts only while open.
+- **The preview** keeps its debounce over `specOf(watch())`.
+- **`useSaveWorkout`** takes `z.input<typeof workoutInput> | WorkoutPatch` instead of `object`.
+- **Tests:**
+  - `"workoutForm builds a structured run spec"`
+  - `"workoutForm drops work for strength"`
+  - `"workoutForm reports 700 minutes on minutes"`
+  - `"workoutForm never sends status"`
+- **Commit:** "Use react-hook-form for the workout dialog".
+
+#### Task 6.5: Build-plan form
+
+- **`makeBuildPlanForm(goals, today)` in `src/lib/forms/plan.ts`** is a factory, because the derivation at `build-plan-form.tsx:187-198` reads goals, the season choice and today. `seasonOn` and `seasonChoice` become form fields. The path map goes into `buildInput`; `inputs.*` keeps its nesting, so it maps 1:1, and `inputs.goalIds` goes to `root`.
+- **Enter runs Preview**, so it never creates a plan. Build and Build with AI are `type="button"` with `onClick={handleSubmit(fn)}`.
+- **Async defaults.** A wrapper renders the inner form only once the plan suggestion has arrived, with `defaultValues` built from it. That replaces today's early return at `:241`.
+- **Hook types.** `usePreviewPlan` and `useBuildPlan` take `z.input<typeof buildInput>` and the build request type instead of `unknown`.
+- **Tests:**
+  - `"buildPlanForm uses the last race as end date when the season is on"`
+  - `"buildPlanForm reports an empty fixed title on inputs.fixed.0.title"`
+- **Commit:** "Use react-hook-form for the build-plan form".
+
+#### Task 6.6: Activity note and padel score
+
+- **Note:**
+  - `MAX_NOTE_LENGTH` (10 000) moves from `queries/annotations.ts:6` to `contract/activities.ts`. `noteInput` gets `.max(MAX_NOTE_LENGTH)`, and `queries/annotations.ts` and the note route import it from the contract.
+  - The form uses `zodResolver(noteInput)`.
+  - Dirty tracking keeps its trim semantics: `dirty = watch("text").trim() !== (formState.defaultValues?.text ?? "").trim()`. After a save, `reset({ text })`.
+  - ⌘/Ctrl+Enter calls `handleSubmit(onSubmit)()`.
+  - Save stays gated on `dirty`, not on `isValid`.
+- **Padel:** `src/lib/forms/padel.ts`, `padelForm`, over the grid `{ rows: {us, them}[3], superTiebreak, partner, opponents }`.
+  - It derives the sets as `annotations.tsx:91-103` does (`toSet`, the super tie-break on set 3, a blank row ending the list, the third set only at one set all).
+  - A `superRefine` runs `validateMatch`. Messages matching `/^Set (\d):/` go to path `["rows", n-1]`, and the others ("Enter at least one set", best of 3) go to `root`.
+  - Disabled cells pass `disabled` only to `<Input>`, never to `Controller`/`register`, because RHF drops disabled values.
+  - `useSavePadel` takes `z.input<typeof padelMatchInput>`.
+- **Tests:** `"padelForm reports an invalid second set on rows.1"`, `"noteInput rejects 10 001 characters"`.
+- **Commit:** "Use react-hook-form for the activity note and padel score".
+
+#### T6 tranche-end check
+
+- `npm run check` and `npm run build` pass.
+- No hand-copied rules remain in components: the VDOT 25/85 check, the pain and injury hand checks, and the client-side `safeParse` on render.
+- Owner click-through on the prod copy. For each form:
+  - valid save;
+  - a field error under the right field;
+  - Enter submits (Preview for the build form);
+  - reopening an "Add" dialog starts empty;
+  - editing a skipped workout keeps it skipped.
 
 ## Later (the backend step, not part of this plan)
 
