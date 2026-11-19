@@ -201,7 +201,7 @@ export function WorkoutDialog({
   const settledSpec = useMemo(() => JSON.parse(settled) as WorkoutSpec | null, [settled]);
   const { data: preview } = useQuery({
     ...workoutPreviewQuery(settledSpec, planId),
-    enabled: open && spec !== null && settledSpec !== null,
+    enabled: open && spec !== null && settledSpec !== null && STRUCTURED.includes(form.sport),
   });
 
   const changeKind = (kind: string, sport = form.sport) =>

@@ -117,5 +117,7 @@ describe("query keys", () => {
     expect(query.enabled).toBe(true);
     expect((query.placeholderData as (prev: unknown) => unknown)("old")).toBe("old");
     expect(workoutPreviewQuery(null, 7).enabled).toBe(false);
+    expect(query.retry).toBe(false);
+    expect(query.staleTime).toBe(0);
   });
 });

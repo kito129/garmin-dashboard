@@ -22,6 +22,8 @@ import { Switch } from "@/components/ui/switch";
 import { referencesQuery } from "@/hooks/use-activities";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useDeleteGoal, useSaveGoal } from "@/hooks/use-goals";
+import { errorToast } from "@/lib/api";
+import { DATE_RE } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { SPORT_LABELS } from "@/lib/metrics/sport";
 import { formatDate, formatDuration } from "@/lib/metrics/units";
@@ -66,7 +68,7 @@ export function GoalDialog({ goal, trigger }: { goal?: Goal; trigger: ReactNode 
     ...referencesQuery({
       sport: form.sport as GoalInput["sport"],
       distanceKm,
-      before: form.eventDate || undefined,
+      before: DATE_RE.test(form.eventDate) ? form.eventDate : undefined,
       includeId: goal?.referenceActivityId ?? undefined,
     }),
     enabled: open,
@@ -203,7 +205,9 @@ export function GoalDialog({ goal, trigger }: { goal?: Goal; trigger: ReactNode 
               </SelectContent>
             </Select>
             {referencesError && referenceChoices.length === 0 && (
-              <p className="text-xs text-destructive">Could not load your races: {referencesError.message}</p>
+              <p className="text-xs text-destructive">
+                Could not load your races: {errorToast(referencesError).message}
+              </p>
             )}
           </div>
           <div className="grid gap-1.5 sm:col-span-2">

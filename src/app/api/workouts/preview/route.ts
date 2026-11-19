@@ -12,6 +12,7 @@ export const POST = route(async (request) => {
   const plan = planId ? getPlan(planId) : null;
   if (planId && !plan) return notFound("Plan");
   const resolved = resolveWorkout({ spec }, plan);
+  // The fallbacks only satisfy the types: resolveWorkout always fills both for a spec.
   const steps = resolved.steps ?? [];
   const durationS = resolved.durationS ?? spec.min * 60;
   return Response.json({ steps, durationS, text: describeSteps(steps) } satisfies WorkoutPreview);

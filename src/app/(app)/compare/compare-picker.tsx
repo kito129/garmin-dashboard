@@ -23,14 +23,21 @@ export function AddActivity({ items, onAdd }: { items: CompareItem[]; onAdd: (id
   const { data = [] } = useQuery({ ...activitiesQuery(), enabled: open });
   const referenceId = items[0]?.id;
   // Not run without a reference, where similarTo would be left out and the search would list everything.
-  const { data: nearby } = useQuery({
+  const {
+    data: nearby,
+    error: nearbyError,
+    isPlaceholderData: nearbyIsStale,
+  } = useQuery({
     ...searchQuery({ similarTo: referenceId, limit: null }),
     enabled: open && referenceId !== undefined,
   });
   const taken = new Set(items.map((i) => i.id));
   const similar = (nearby?.rows ?? []).filter((a) => !taken.has(a.id));
   const similarIds = new Set(similar.map((a) => a.id));
-  const rest = data.filter((a) => !taken.has(a.id) && !similarIds.has(a.id));
+  // Empty until the same-route rows for this reference have arrived, so rows do not jump from "All activities" up
+  // to "Same route". A failed search still releases the list.
+  const similarSettled = referenceId === undefined || (nearby !== undefined && !nearbyIsStale) || !!nearbyError;
+  const rest = similarSettled ? data.filter((a) => !taken.has(a.id) && !similarIds.has(a.id)) : [];
 
   const item = (a: ActivityListItem) => (
     <CommandItem

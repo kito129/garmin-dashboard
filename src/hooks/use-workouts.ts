@@ -15,6 +15,10 @@ export const workoutPreviewQuery = (spec: WorkoutSpec | null, planId: number) =>
       fetchJson<WorkoutPreview>("/api/workouts/preview", { method: "POST", body: JSON.stringify({ spec, planId }) }),
     enabled: spec !== null,
     placeholderData: keepPreviousData,
+    // A 4xx hides the preview at once, and a preview is not worth retrying. Always rebuilt on open, so a
+    // VDOT, plan or goal change shows in the zones.
+    retry: false,
+    staleTime: 0,
   });
 
 // Adds a workout to a plan, or edits `workoutId`. Steps are rebuilt on the server from the spec.

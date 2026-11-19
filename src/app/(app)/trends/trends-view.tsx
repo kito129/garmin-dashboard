@@ -124,12 +124,12 @@ export function TrendsView() {
                 </Card>
               </div>
             </div>
-
-            <FitnessCard />
-
-            <BestEffortsCard />
           </>
         )}
+
+        <FitnessCard />
+
+        <BestEffortsCard />
       </div>
     </>
   );

@@ -1,4 +1,4 @@
-import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { fetchJson, retryUnless404 } from "@/lib/api";
 import type {
   ActivityListItem,
@@ -57,11 +57,6 @@ export const referencesQuery = (params: ReferenceChoicesParams) =>
     },
     placeholderData: keepPreviousData,
   });
-
-// Shared query keys so pages and dashboard widgets reuse the same cached data.
-export function useActivities() {
-  return useQuery(activitiesQuery());
-}
 
 // A note or score also shows in the activity list, so a save refreshes every activity query.
 function useInvalidateActivities() {
