@@ -69,6 +69,12 @@ describe("buildPlanForm", () => {
     expect(parse({ endDate: "2026-11-01" }).error?.issues[0]?.path).toEqual(["endDate"]);
   });
 
+  it("buildPlanForm reports more than 8 season races on root", () => {
+    const many = Array.from({ length: 9 }, (_, i) => goal(10 + i, `2027-0${i + 1}-15`));
+    const r = makeBuildPlanForm(many, today).safeParse({ ...values, goalId: null, seasonOn: true });
+    expect(r.error?.issues[0]).toMatchObject({ path: ["root"], message: "Choose at most 8 races" });
+  });
+
   it("mapPath keeps inputs paths, sends goalIds to root", () => {
     expect(mapPath(["inputs", "availability", 3])).toEqual(["inputs", "availability", 3]);
     expect(mapPath(["inputs", "goalIds"])).toEqual(["root"]);

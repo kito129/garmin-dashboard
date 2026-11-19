@@ -624,7 +624,8 @@ function BuildPlanFields({
             {errors.root && <FieldError>{errors.root.message}</FieldError>}
 
             <div className="flex flex-wrap gap-2">
-              <Button type="submit" variant="outline" disabled={!isValid || preview.isPending}>
+              {/* Preview stays enabled so a click or Enter shows every error, the root one included. */}
+              <Button type="submit" variant="outline" disabled={preview.isPending}>
                 Preview the weeks
               </Button>
               <Button type="button" disabled={!isValid || create.isPending} onClick={build("template")}>

@@ -77,5 +77,6 @@ describe("planInputs", () => {
     expect(message({ mobility: -1 })).toBe("Use 0 or more");
     expect(message({ support: [{ sport: "cycling", sessionsPerWeek: 8 }] })).toBe("At most 7 a week");
     expect(message({ support: [{ sport: "cycling", sessionsPerWeek: 0 }] })).toBe("At least 1 a week");
+    expect(message({ goalIds: [1, 2, 3, 4, 5, 6, 7, 8, 9] })).toBe("Choose at most 8 races");
   });
 });

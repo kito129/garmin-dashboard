@@ -137,7 +137,7 @@ export const planInputs = z.object({
   constraints: z.string().trim().max(400).default(""),
   preferences: planPreferences.optional(),
   // A season: the goals of the year, in any order. Without it the plan works toward its one goal.
-  goalIds: z.array(z.number().int()).max(8).optional(),
+  goalIds: z.array(z.number().int()).max(8, "Choose at most 8 races").optional(),
   // The training model (plan-params.ts) and single values changed by hand or by the AI reviewer.
   model: z.enum([...MODELS, "auto"]).optional(),
   params: paramsPatch.optional(),
