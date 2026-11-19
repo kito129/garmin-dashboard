@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createDb, type Db } from "../db";
 import { activities } from "../db/schema";
+import { addDays } from "../dates";
+import { periodStart } from "../metrics/load";
 import { savePadel } from "./annotations";
 import { searchActivities } from "./activities";
 
@@ -112,5 +114,25 @@ describe("searchActivities", () => {
     expect(res.total).toBe(2);
     expect(searchActivities({ similarTo: 1, from: "2026-01-06", limit: null }, db).rows.map((a) => a.id)).toEqual([3]);
     expect(searchActivities({ similarTo: 99 }, db)).toMatchObject({ total: 0, rows: [] });
+  });
+
+  it("week totals split on Monday", () => {
+    const db = seed([
+      { id: 1, startLocal: "2026-11-08 23:59:59", distanceM: 1000, movingS: 100, trainingLoad: 10 }, // Sunday, last week
+      { id: 2, startLocal: "2026-11-09 00:00:00", distanceM: 2000, movingS: 200, trainingLoad: 20 }, // Monday, this week
+      { id: 3, sport: "cycling", startLocal: "2026-11-12 18:00:00", distanceM: 4000, durationS: 400, trainingLoad: 40 },
+      { id: 4, startLocal: "2026-11-02 07:00:00", distanceM: 8000, movingS: 800, trainingLoad: 80 }, // last Monday
+      { id: 5, startLocal: "2026-10-31 07:00:00", distanceM: 16000, movingS: 1600, trainingLoad: 160 }, // two weeks back
+    ]);
+    const today = "2026-11-12"; // a Thursday
+    const thisWeek = periodStart(today, "week");
+    const lastWeek = periodStart(addDays(today, -7), "week");
+    expect([thisWeek, lastWeek]).toEqual(["2026-11-09", "2026-11-02"]);
+
+    // The dashboard's Week widget: this week has no upper bound, last week ends the day before this one starts.
+    const now = searchActivities({ from: thisWeek, limit: 1 }, db).totals;
+    const before = searchActivities({ from: lastWeek, to: addDays(thisWeek, -1), limit: 1 }, db).totals;
+    expect(now).toEqual({ count: 2, distance: 6000, time: 600, elevGain: 0, load: 60 });
+    expect(before).toEqual({ count: 2, distance: 9000, time: 900, elevGain: 0, load: 90 });
   });
 });
