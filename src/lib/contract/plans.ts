@@ -86,6 +86,10 @@ export const workoutPatch = workoutInput
 export type WorkoutPatch = z.infer<typeof workoutPatch>;
 export type WorkoutInput = z.infer<typeof workoutInput>;
 
+// What a spec would be saved as, shown while the workout is still being edited.
+export const workoutPreviewBody = z.object({ spec: specSchema, planId: z.number().int().positive().optional() });
+export type WorkoutPreview = { steps: WorkoutStep[]; durationS: number; text: string };
+
 // --- Plan builder (wizard) answers ---------------------------------------------------------------
 
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;

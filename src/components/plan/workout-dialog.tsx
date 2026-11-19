@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { Download, Unlink } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,20 +20,22 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { searchQuery } from "@/hooks/use-activities";
-import { useFitness } from "@/hooks/use-fitness";
-import { usePlanning } from "@/hooks/use-plans";
-import { useDeleteWorkout, useSaveWorkout, useSetWorkoutStatus, useUnlinkActivity } from "@/hooks/use-workouts";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import {
+  useDeleteWorkout,
+  useSaveWorkout,
+  useSetWorkoutStatus,
+  useUnlinkActivity,
+  workoutPreviewQuery,
+} from "@/hooks/use-workouts";
 import { addDays } from "@/lib/dates";
 import { formatPercent } from "@/lib/metrics/units";
 import { activityLabel, SPORT_LABELS, SPORTS, type Sport } from "@/lib/metrics/sport";
 import type { WeekActivity, WeekWorkout } from "@/lib/contract/plans";
 import type { PlannedWorkout } from "@/lib/contract/plans";
 import type { Intensity } from "@/lib/training/estimate";
-import { goalKind, type PlanGoal } from "@/lib/training/skeleton";
 import {
   DEFAULT_INTENSITY,
-  describeSteps,
-  expandSpec,
   KIND_LABELS,
   KINDS,
   SPEC_ZONES,
@@ -190,20 +192,17 @@ export function WorkoutDialog({
   workout?: PlannedWorkout & WorkoutOutcome;
   candidates?: WeekActivity[];
 }) {
-  const { data: fitness } = useFitness();
   const [form, setForm] = useState<Form>(() => initialForm(workout, date));
   const set = (patch: Partial<Form>) => setForm((f) => ({ ...f, ...patch }));
   const spec = specOf(form);
-  // The same zones the server uses when it saves: trail plans follow heart rate.
-  const { data: planning } = usePlanning();
-  const goalId = planning?.plans.find((p) => p.id === planId)?.goalId;
-  const goal = planning?.goals.find((g) => g.id === goalId) ?? null;
-  const trail = goalKind(goal as PlanGoal | null).trail;
-  const preview = spec
-    ? describeSteps(
-        expandSpec(spec, { paces: fitness?.paces ?? null, hrBounds: fitness?.zones?.hrBounds ?? null, trail }),
-      )
-    : null;
+  // The server expands the spec with the plan's zones, as it does when it saves. Only the settled
+  // spec (as text, so its identity is stable) goes to the server.
+  const settled = useDebouncedValue(JSON.stringify(spec), 250);
+  const settledSpec = useMemo(() => JSON.parse(settled) as WorkoutSpec | null, [settled]);
+  const { data: preview } = useQuery({
+    ...workoutPreviewQuery(settledSpec, planId),
+    enabled: open && spec !== null && settledSpec !== null,
+  });
 
   const changeKind = (kind: string, sport = form.sport) =>
     set({
@@ -416,7 +415,7 @@ export function WorkoutDialog({
                   </div>
                 </div>
               )}
-              {preview && <p className="text-xs text-muted-foreground">{preview}</p>}
+              {spec && preview && <p className="text-xs text-muted-foreground">{preview.text}</p>}
             </div>
           )}
 

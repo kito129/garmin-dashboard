@@ -8,6 +8,7 @@ import { planningQuery, planWeekQuery } from "./use-plans";
 import { planProposalsQuery, proposalQuery } from "./use-proposals";
 import { syncQuery } from "./use-sync";
 import { trendsQuery } from "./use-trends";
+import { workoutPreviewQuery } from "./use-workouts";
 
 describe("query keys", () => {
   it("activitiesQuery uses the activities key and /api/activities", () => {
@@ -107,5 +108,14 @@ describe("query keys", () => {
     const query = referencesQuery(params);
     expect(query.queryKey).toEqual(["activities", "references", params]);
     expect((query.placeholderData as (prev: unknown) => unknown)("old")).toBe("old");
+  });
+
+  it("workoutPreviewQuery keys the spec and plan, keeps the previous text and waits for a spec", () => {
+    const spec = { sport: "running" as const, kind: "easy", min: 45 };
+    const query = workoutPreviewQuery(spec, 7);
+    expect(query.queryKey).toEqual(["workout-preview", spec, 7]);
+    expect(query.enabled).toBe(true);
+    expect((query.placeholderData as (prev: unknown) => unknown)("old")).toBe("old");
+    expect(workoutPreviewQuery(null, 7).enabled).toBe(false);
   });
 });

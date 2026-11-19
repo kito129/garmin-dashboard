@@ -1,6 +1,21 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { invalidatePlanning } from "@/hooks/use-plans";
 import { fetchJson } from "@/lib/api";
+import type { WorkoutPreview } from "@/lib/contract/plans";
+import type { WorkoutSpec } from "@/lib/training/workout";
+
+export const workoutKeys = { preview: ["workout-preview"] as const };
+
+// The steps and text the server would save for this spec in this plan. A POST, but read-only and
+// repeatable, so it is a query; the old text stays on screen while an edit is being previewed.
+export const workoutPreviewQuery = (spec: WorkoutSpec | null, planId: number) =>
+  queryOptions({
+    queryKey: [...workoutKeys.preview, spec, planId] as const,
+    queryFn: () =>
+      fetchJson<WorkoutPreview>("/api/workouts/preview", { method: "POST", body: JSON.stringify({ spec, planId }) }),
+    enabled: spec !== null,
+    placeholderData: keepPreviousData,
+  });
 
 // Adds a workout to a plan, or edits `workoutId`. Steps are rebuilt on the server from the spec.
 export function useSaveWorkout(planId: number, workoutId: number | undefined) {
