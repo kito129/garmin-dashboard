@@ -48,6 +48,7 @@ describe("workoutForm", () => {
     expect(path({ recMin: "20" })).toEqual(["recMin"]);
     expect(path({ distanceKm: "0" })).toEqual(["distanceKm"]);
     expect(path({ title: "x".repeat(81) })).toEqual(["title"]);
+    expect(path({ date: "" })).toEqual(["date"]);
   });
 
   it("workoutForm never sends status", () => {
@@ -60,6 +61,7 @@ describe("workoutForm", () => {
     expect(mapPath(["spec", "work", "km"])).toEqual(["workValue"]);
     expect(mapPath(["spec", "min"])).toEqual(["minutes"]);
     expect(mapPath(["spec", "work"])).toEqual(["root"]);
-    expect(mapPath(["date"])).toEqual(["root"]);
+    expect(mapPath(["date"])).toEqual(["date"]);
+    expect(mapPath(["steps", 0])).toEqual(["root"]);
   });
 });

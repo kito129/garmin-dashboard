@@ -110,12 +110,16 @@ const PATHS: Record<string, keyof Form> = {
   title: "title",
 };
 
-// The form field for a contract path: the longest prefix PATHS knows, else the form as a whole.
+// The form field for a contract path: the longest prefix PATHS knows, else the field of the same name,
+// else the form as a whole.
 export function mapPath(path: PropertyKey[]): string[] {
   for (let i = path.length; i > 0; i--) {
     const field = PATHS[path.slice(0, i).join(".")];
     if (field) return [field];
   }
+  // A contract field with the same name as a form field shows on that field.
+  const head = path[0];
+  if (typeof head === "string" && head in formShape.shape) return [head];
   return ["root"];
 }
 
@@ -126,4 +130,5 @@ export const workoutForm = formShape
       for (const issue of r.error.issues)
         ctx.addIssue({ code: "custom", message: issue.message, path: mapPath(issue.path) });
   })
-  .transform(toContract);
+  // The refine above has already checked that this parses.
+  .transform((f) => target.parse(toContract(f)));
