@@ -3,9 +3,9 @@ import type { RiskReport } from "../training/injury-risk";
 import { DATE } from "./plans";
 
 const injuryFields = z.object({
-  area: z.string().trim().min(1).max(40),
+  area: z.string().trim().min(1, "Name the area").max(40),
   side: z.enum(["left", "right", "both"]).nullish(),
-  kind: z.string().trim().min(1).max(80),
+  kind: z.string().trim().min(1, "Describe the injury").max(80),
   startDate: DATE,
   endDate: DATE.nullish(),
   status: z.enum(["active", "returning", "resolved"]),
