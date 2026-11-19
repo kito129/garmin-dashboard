@@ -21,7 +21,7 @@ const goalFields = z.object({
   name: z.string().trim().min(1, "Name the goal").max(80, "Use at most 80 characters"),
   sport: z.enum(GOAL_SPORTS),
   eventDate: DATE,
-  distanceM: z.number().positive("The distance must be above 0").max(1_000_000, "Use at most 1,000 km").nullish(),
+  distanceM: z.number().positive("The distance must be above 0").max(1_000_000, "The distance is too long").nullish(),
   elevGainM: z.number().min(0, "The elevation gain cannot be negative").max(20_000, "Use at most 20,000 m").nullish(),
   targetTimeS: z
     .number()

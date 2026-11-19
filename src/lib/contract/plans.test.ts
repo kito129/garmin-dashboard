@@ -23,7 +23,7 @@ describe("goalInput", () => {
     expect(message({ name: " " })).toBe("Name the goal");
     expect(message({ name: "x".repeat(81) })).toBe("Use at most 80 characters");
     expect(message({ distanceM: 0 })).toBe("The distance must be above 0");
-    expect(message({ distanceM: 2_000_000 })).toBe("Use at most 1,000 km");
+    expect(message({ distanceM: 2_000_000 })).toBe("The distance is too long");
     expect(message({ elevGainM: -1 })).toBe("The elevation gain cannot be negative");
     expect(message({ elevGainM: 30_000 })).toBe("Use at most 20,000 m");
     expect(message({ targetTimeS: 0 })).toBe("The target time must be above 0");

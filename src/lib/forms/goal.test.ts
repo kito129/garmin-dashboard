@@ -74,4 +74,15 @@ describe("goalForm", () => {
     expect(r.error?.issues).toHaveLength(1);
     expect(r.error?.issues[0]).toMatchObject({ path: ["targetTime"], message: "Use h:mm:ss" });
   });
+
+  it("goalForm keeps a decimal distance in meters", () => {
+    expect(goalForm.safeParse({ ...valid, distanceKm: "21.0975" }).data?.distanceM).toBe(21_097.5);
+  });
+
+  it("goalForm reports contract rules on the form field names", () => {
+    const path = (patch: object) => goalForm.safeParse({ ...valid, ...patch }).error?.issues[0]?.path;
+    expect(path({ elevGainM: "-1" })).toEqual(["elevGainM"]);
+    expect(path({ targetTime: "0" })).toEqual(["targetTime"]);
+    expect(path({ referenceActivityId: "1.5" })).toEqual(["referenceActivityId"]);
+  });
 });
