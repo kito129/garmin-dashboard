@@ -260,7 +260,7 @@ Helper names follow Hono (`HTTPException`, `onError`, `zValidator`), so the back
   - `routeId` in goals, injuries, plans, proposals and workouts;
   - the raw `Number(...)` in `activities/[id]/insight`, `note` and `padel`.
 - Bodies parsed by hand get an inline zod schema with `readBody`. Task 2.3 moves these schemas. The field names come from today's handlers and their client payloads; keep the old coercions.
-  - `note` PUT: `z.object({ text: z.string() })`. The `MAX_NOTE_LENGTH` check stays a 413, and the response stays `{ text: text.trim() || null }`.
+  - `note` PUT: `z.object({ text: z.string() })`. The `MAX_NOTE_LENGTH` check stays a 413 (T6.6 later moved it into `noteInput`, so an over-long note now answers 400 with the contract message), and the response stays `{ text: text.trim() || null }`.
   - `padel` PUT: `z.object({ sets: z.array(z.object({ us: z.coerce.number(), them: z.coerce.number(), superTiebreak: z.boolean().optional() })), partner: z.unknown().optional(), opponents: z.unknown().optional() })`.
     - The handler keeps its `name()` trimming and its racket-sport 400.
     - It keeps dropping `superTiebreak` unless it is `true`.
@@ -1063,7 +1063,28 @@ Both hold whatever the process TZ.
    - the goal reference list;
    - compare "Similar".
 
-### T6. Forms with react-hook-form (branch `refactor`)
+### T6. Forms with react-hook-form (branch `refactor`) (done)
+
+**Status: done 2026-11-20.** Commits by task:
+
+- 6.1: `4391eac`, `7efc52d`
+- 6.2: `ea4a9e4`
+- 6.3: `62f556c`, `0749f0f`
+- 6.4: `3c22cc7`, `be16b20`
+- 6.5: `437f42e`, `3333396`
+- 6.6: `7424cc2`
+- Final-review fixes: `b07048a`
+
+All nine forms use react-hook-form. They follow three patterns:
+
+- Contract-direct `zodResolver`: VDOT, new plan, injury, pain and note.
+- Per-field pipes: goal.
+- Path-mapped form schemas: workout and build plan.
+- Padel is the exception: `validateMatch` errors map to their set row.
+
+Readable messages live in the contracts. No hand-copied rule remains in a component. No reachable state leaves a disabled submit without a visible message: Preview and both Build actions surface root errors, and padel Save is enabled when the grid is empty. Editing a skipped workout keeps it skipped.
+
+Checks: 703 tests pass, and `npm run build` passes after retries on the Next.js security notice. Still unverified in a browser: the owner's click-through.
 
 Detailed on 2026-11-19:
 
