@@ -179,7 +179,7 @@ function BuildPlanFields({
     control,
     handleSubmit,
     setValue,
-    formState: { errors, isValid },
+    formState: { errors },
   } = useForm<BuildPlanFormValues, unknown, z.output<typeof buildPlanForm>>({
     resolver: zodResolver(buildPlanForm),
     mode: "onTouched",
@@ -628,14 +628,14 @@ function BuildPlanFields({
               <Button type="submit" variant="outline" disabled={preview.isPending}>
                 Preview the weeks
               </Button>
-              <Button type="button" disabled={!isValid || create.isPending} onClick={build("template")}>
+              <Button type="button" disabled={create.isPending} onClick={build("template")}>
                 <Wand2 />
                 Create from templates
               </Button>
               <Button
                 type="button"
                 variant="outline"
-                disabled={!isValid || create.isPending || !ai?.features.feedback}
+                disabled={create.isPending || !ai?.features.feedback}
                 onClick={build("ai")}
               >
                 <Sparkles />

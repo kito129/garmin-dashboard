@@ -269,7 +269,13 @@ function PainForm({ injury, done }: { injury: Injury; done: () => void }) {
             value={field.value == null ? "none" : String(field.value)}
             onValueChange={(v) => field.onChange(v === "none" ? null : Number(v))}
           >
-            <SelectTrigger id={`pain-${name}`} ref={field.ref} onBlur={field.onBlur} className="w-full">
+            <SelectTrigger
+              id={`pain-${name}`}
+              ref={field.ref}
+              onBlur={field.onBlur}
+              aria-invalid={!!errors[name]}
+              className="w-full"
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
