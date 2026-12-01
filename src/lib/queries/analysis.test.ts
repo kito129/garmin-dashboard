@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createDb } from "../db";
 import { activities } from "../db/schema";
-import { runRows } from "./analysis";
+import { runAnalysis, runRows } from "./analysis";
+import { setSetting } from "./settings";
 
 type Seed = { id: number; typeKey: string; sport: string; startLocal: string; raw?: Record<string, unknown> };
 
@@ -50,5 +51,29 @@ describe("runRows", () => {
     expect(road.strideM).toBeNull();
     expect(road.zoneS).toBeNull();
     expect(road.distanceM).toBe(10000);
+  });
+});
+
+describe("runAnalysis", () => {
+  it("starts at the earliest run without `from`, reads the yearly goal and scopes the count to the filter", () => {
+    const db = seed([
+      { id: 3, typeKey: "trail_running", sport: "running", startLocal: "2026-03-05 08:00:00" },
+      { id: 1, typeKey: "running", sport: "running", startLocal: "2026-01-10 08:00:00" },
+    ]);
+    setSetting("training.yearlyKm", { km: 100 }, db);
+    const all = runAnalysis({ to: "2026-03-31", run: "all" }, db);
+    expect(all.from).toBe("2026-01-10");
+    expect(all.count).toBe(2);
+    expect(all.volume.months.months).toEqual(["2026-01-01", "2026-02-01", "2026-03-01"]);
+    expect(all.volume.goal?.km).toBe(20);
+    const trail = runAnalysis({ from: "2026-02-01", to: "2026-03-31", run: "trail" }, db);
+    expect(trail.from).toBe("2026-02-01");
+    expect(trail.count).toBe(1);
+    expect(trail.volume.goal?.km).toBe(20);
+  });
+
+  it("has no goal until the setting exists", () => {
+    const db = seed([]);
+    expect(runAnalysis({ to: "2026-03-31", run: "all" }, db).volume.goal).toBeNull();
   });
 });

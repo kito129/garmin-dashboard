@@ -35,3 +35,48 @@ export type RawRun = {
   trainingLoad: number | null;
   zoneS: number[] | null;
 };
+
+// Months from `from` to `to`; the trends are 3-month trailing means. `partial` marks a month the range covers in part.
+export type RunMonths = {
+  months: string[];
+  km: number[];
+  kmTrend: (number | null)[];
+  count: number[];
+  countTrend: (number | null)[];
+  partial: boolean[];
+};
+
+// Km cumulated by day of month: 31 values, null past the month's last day and past `to`.
+export type MonthCurve = { month: string; km: (number | null)[] };
+
+// One bar per run in the range; the trend is a 10-run trailing mean.
+export type RunBars = {
+  dates: string[];
+  ids: number[];
+  km: number[];
+  kmTrend: (number | null)[];
+  cumulativeKm: number[];
+};
+
+export type YearTotal = { year: number; km: number; count: number; avgKm: number };
+
+// Progress toward the yearly km goal in the year of `to`. Shares are 0..1.
+export type GoalProgress = {
+  year: number;
+  goalKm: number;
+  km: number;
+  share: number;
+  expectedShare: number;
+  projectedKm: number;
+};
+
+export type RunVolume = {
+  months: RunMonths;
+  curves: { curves: MonthCurve[]; average: (number | null)[] };
+  runs: RunBars;
+  weekdays: number[];
+  years: YearTotal[];
+  goal: GoalProgress | null;
+};
+
+export type RunAnalysis = { from: string; to: string; count: number; volume: RunVolume };

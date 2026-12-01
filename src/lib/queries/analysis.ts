@@ -1,8 +1,11 @@
 import { asc, eq, sql } from "drizzle-orm";
-import type { RawRun } from "../contract/analysis";
+import { volumeData } from "../analysis/volume";
+import type { AnalysisParams, RawRun, RunAnalysis } from "../contract/analysis";
 import { getDb, type Db } from "../db";
 import { activities } from "../db/schema";
+import { rangeStart } from "../metrics/range";
 import type { Sport } from "../metrics/sport";
+import { getSetting } from "./settings";
 import { parseZones } from "./training";
 
 const rawField = (field: string) => sql<number | null>`json_extract(${activities.raw}, ${sql.raw(`'$.${field}'`)})`;
@@ -52,4 +55,14 @@ export function runRows(db: Db = getDb()): RawRun[] {
       strideM: strideCm === null ? null : strideCm / 100,
       zoneS: parseZones(zonesJson),
     }));
+}
+
+// Without `from`, the range starts at the earliest run over the whole history (a year back when there is none).
+export function runAnalysis(params: AnalysisParams, db: Db = getDb()): RunAnalysis {
+  const { to, run } = params;
+  const all = runRows(db);
+  const from = params.from ?? rangeStart("all", all, to);
+  const goalKm = getSetting<{ km: number }>("training.yearlyKm", db)?.km ?? null;
+  const volume = volumeData(all, { run, from, to, goalKm });
+  return { from, to, count: volume.runs.dates.length, volume };
 }

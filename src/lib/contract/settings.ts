@@ -18,6 +18,8 @@ export const SETTING_SCHEMAS = {
     note: z.string().trim().max(200).nullish(),
     setAt: z.string().regex(DATE_RE),
   }),
+  // The km you aim to run in a calendar year; the analysis page shows progress against it.
+  "training.yearlyKm": z.object({ km: z.number().positive().max(20000) }),
 } satisfies Record<string, z.ZodType>;
 
 export type SettingKey = keyof typeof SETTING_SCHEMAS;
