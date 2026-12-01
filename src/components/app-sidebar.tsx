@@ -3,6 +3,7 @@
 import {
   Activity,
   CalendarDays,
+  ChartScatter,
   GitCompareArrows,
   HeartPulse,
   LayoutDashboard,
@@ -35,6 +36,7 @@ const NAV = [
   { href: "/activities", label: "Activities", icon: Activity },
   { href: "/compare", label: "Compare", icon: GitCompareArrows },
   { href: "/trends", label: "Trends", icon: TrendingUp },
+  { href: "/analysis", label: "Analysis", icon: ChartScatter },
   { href: "/health", label: "Health", icon: HeartPulse },
   { href: "/plan", label: "Plan", icon: CalendarDays },
   { href: "/coach", label: "Coach", icon: MessagesSquare },

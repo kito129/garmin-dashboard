@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import { CHART_PALETTES } from "@/lib/chart-theme";
+import { barsLineOption } from "./bars-line-option";
+
+const palette = CHART_PALETTES.light;
+const base = {
+  labels: ["Oct", "Nov", "Dec"],
+  bars: { name: "Km", values: [100, 80, 40], color: palette.sport.running, muted: [false, false, true] },
+  format: (v: number) => `${v} km`,
+  palette,
+};
+
+type Series = { type: string; name: string; yAxisIndex?: number; data: unknown[]; lineStyle?: { type?: string } };
+
+describe("barsLineOption", () => {
+  it("has one y axis when no line uses the second", () => {
+    const option = barsLineOption({
+      ...base,
+      lines: [{ name: "Trend", values: [null, 90, 85], color: palette.training.fitness }],
+    });
+    expect((option.yAxis as unknown[]).length).toBe(1);
+    expect((option.series as Series[]).every((s) => (s.yAxisIndex ?? 0) === 0)).toBe(true);
+  });
+
+  it("has one y axis without lines", () => {
+    expect((barsLineOption(base).yAxis as unknown[]).length).toBe(1);
+  });
+
+  it("adds a second y axis for a line on axis 1", () => {
+    const option = barsLineOption({
+      ...base,
+      lines: [{ name: "Total", values: [100, 180, 220], color: palette.series[1], axis: 1 }],
+    });
+    expect((option.yAxis as unknown[]).length).toBe(2);
+    const line = (option.series as Series[]).find((s) => s.name === "Total")!;
+    expect(line.yAxisIndex).toBe(1);
+  });
+
+  it("mutes the flagged bars and dashes a dashed line", () => {
+    const option = barsLineOption({
+      ...base,
+      lines: [{ name: "Trend", values: [null, 90, 85], color: palette.training.fitness, dashed: true }],
+    });
+    const [bar, line] = option.series as Series[];
+    const barData = bar.data as { itemStyle: { color: string } }[];
+    expect(barData.map((d) => d.itemStyle.color)).toEqual([
+      palette.sport.running,
+      palette.sport.running,
+      palette.muted,
+    ]);
+    expect(line.lineStyle?.type).toBe("dashed");
+  });
+});

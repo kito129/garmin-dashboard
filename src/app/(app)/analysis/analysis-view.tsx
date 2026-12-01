@@ -1,0 +1,73 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { SearchX } from "lucide-react";
+import { VolumeTab } from "@/components/analysis/volume-tab";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
+import { RangeSelect } from "@/components/training/range-select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { analysisQuery } from "@/hooks/use-analysis";
+import { useLocalStorage } from "@/hooks/use-local-storage";
+import { errorToast } from "@/lib/api";
+import { RUN_FILTERS, type RunFilter } from "@/lib/contract/analysis";
+import { todayLocal } from "@/lib/dates";
+import { isRangeKey, type RangeKey, rangeFrom } from "@/lib/metrics/range";
+
+const RUN_LABELS: Record<RunFilter, string> = { all: "All runs", road: "Road", trail: "Trail" };
+const TABS = ["volume"] as const;
+
+export function AnalysisView() {
+  const [storedRange, setRange] = useLocalStorage<RangeKey>("analysis.range", "12");
+  const [storedRun, setRun] = useLocalStorage<RunFilter>("analysis.run", "all");
+  const [storedTab, setTab] = useLocalStorage<string>("analysis.tab", "volume");
+  const range = isRangeKey(storedRange) ? storedRange : "12";
+  const run = RUN_FILTERS.includes(storedRun) ? storedRun : "all";
+  const tab = TABS.find((t) => t === storedTab) ?? "volume";
+  const today = todayLocal();
+  const { data, error, isPlaceholderData } = useQuery(analysisQuery({ from: rangeFrom(range, today), to: today, run }));
+
+  return (
+    <>
+      <PageHeader title="Analysis" description="Volume, pace and heart rate of your runs" />
+      <div className="flex flex-col gap-4 p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <RangeSelect value={range} onChange={setRange} />
+          <Select value={run} onValueChange={(value) => setRun(value as RunFilter)}>
+            <SelectTrigger className="w-32" aria-label="Run type">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {RUN_FILTERS.map((key) => (
+                <SelectItem key={key} value={key}>
+                  {RUN_LABELS[key]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList>
+            <TabsTrigger value="volume">Volume</TabsTrigger>
+          </TabsList>
+          <TabsContent value="volume">
+            {error && data === undefined ? (
+              <EmptyState icon={SearchX} title="Could not load the analysis">
+                {errorToast(error).message}
+              </EmptyState>
+            ) : !data ? (
+              <Skeleton className="h-96 w-full" />
+            ) : (
+              <div className={isPlaceholderData ? "opacity-60 transition-opacity" : "transition-opacity"}>
+                <VolumeTab data={data} />
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
+      </div>
+    </>
+  );
+}
