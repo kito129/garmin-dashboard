@@ -59,10 +59,15 @@ export function AddActivity({ items, onAdd }: { items: CompareItem[]; onAdd: (id
 
   return (
     <>
-      <Button size="sm" variant="outline" disabled={items.length >= MAX_COMPARE} onClick={() => setOpen(true)}>
-        <Plus />
-        Add activity
-      </Button>
+      {/* A disabled button gets no pointer events, so the hint sits on a wrapper. */}
+      <span
+        title={items.length >= MAX_COMPARE ? `Compare up to ${MAX_COMPARE} activities: remove one first` : undefined}
+      >
+        <Button size="sm" variant="outline" disabled={items.length >= MAX_COMPARE} onClick={() => setOpen(true)}>
+          <Plus />
+          Add activity
+        </Button>
+      </span>
       <CommandDialog open={open} onOpenChange={setOpen} title="Add an activity to the comparison">
         {/* CommandDialog only draws the dialog; the cmdk context comes from Command. */}
         <Command>
