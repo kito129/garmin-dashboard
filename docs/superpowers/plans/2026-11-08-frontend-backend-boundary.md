@@ -27,7 +27,7 @@ User decisions: one plan, tranches in order, stop after each. Port gerrix's UI s
 ## Global Constraints
 
 - Node 24+, Next 16.4.2, React 19.3, zod 4. No new runtime dependency before T6. T6 adds only `react-hook-form` and `@hookform/resolvers`.
-- No Server Actions, Hono, tRPC or OpenAPI generation in this work. They belong to the later backend step (see "Later").
+- No Server Actions, tRPC or OpenAPI generation in this work. They belong to the later backend step (see "Later").
 - All work for this plan happens on the single branch `refactor`. The owner decided this on 2026-11-08, after the per-tranche branches `chore/refactor-t0…t3` started switching under the session. `refactor` holds T0 to T2 and goes on with T3 onwards, one commit per task. Do not create per-tranche branches. Check `git branch --show-current` returns `refactor` before every commit. The PR title uses the `refactor:` type, which `.github/workflows/pr-title.yml` allows. No worktrees.
 - One commit per task. Before each commit, run `git branch --show-current`, then `npm run check` gated on its own exit code, then `git status`. Never stage `.env`, `data/` or `backups/`. Do not push unless asked.
 - No behaviour change visible to the user unless a task says so. UI copy stays English.
@@ -220,7 +220,7 @@ One client-visible change the plan did not name: the Settings Sync button now sh
 
 Branch `chore/refactor-t2-http-contract`, cut from `chore/refactor-t1-lib-boundary`, which is stacked on T0. Afterwards every handler goes through one wrapper and returns one error shape. Every body and id is validated. Plain state changes use `PATCH`. Every page's data has an HTTP read. The remaining response types move in T4 together with the lint rule.
 
-Helper names follow Hono (`HTTPException`, `onError`, `zValidator`), so the backend step can swap them mechanically.
+Helper names follow Hono (`HTTPException`, `onError`, `zValidator`), so the backend step can swap them mechanically. Since 2026-12-01 the backend step targets FastAPI instead (see "Later"), where `HTTPException` and exception handlers play the same roles.
 
 #### Task 2.1: `route()` wrapper and one error shape
 
@@ -693,7 +693,7 @@ Detailed on 2026-11-17 from the T0–T3 ledger findings. Two Explore agents chec
 | The coach list key doubles as the thread key. `GET /api/coach/[id]` lacks the attached activity.                                                                                                             | Task 4.5                                                     |
 | `router.refresh()` at `annotations.tsx:25` and `coach-card.tsx:25`. Padel remove has no catch.                                                                                                               | Task 4.3                                                     |
 | No route tests for `GET /api/activities/[id]` or the `/api/compare` 404. The activity detail is read twice.                                                                                                  | Tasks 4.3 and 4.4                                            |
-| About 87 `notFound`/`badRequest`/`busy`/`{ response }` sites in 35 route files                                                                                                                               | Deferred to the Hono step (see "Later")                      |
+| About 87 `notFound`/`badRequest`/`busy`/`{ response }` sites in 35 route files                                                                                                                               | Deferred to the backend step (see "Later")                   |
 | `unknown`/`object` payloads in `use-plans.ts:173,181` and `use-workouts.ts:9,18`                                                                                                                             | Moved to T6                                                  |
 | `PROPOSALS_KEY`, goal and injury keys in `use-plans`, inline `useQuery` in `use-goals`/`use-injuries`, the `usePlanAction` spread, `useProposalStatus<unknown>`, loose `chat.test.ts:171`                    | Left in the ledger                                           |
 | `route()` would turn Next `redirect()`/`notFound()` into a 500. projection/summary check the id before `today`. `contract/plans` ↔ `training/*` edge. Hooks with the toast off rely on a per-call `onError`. | Accepted (the rule for the last one is restated in Task 4.3) |
@@ -886,7 +886,7 @@ The other endpoints also answered as expected, and every page answers 200:
 - the preview returned "45' @ Z2 116–138 bpm";
 - a preview for a missing plan answered 404.
 
-Debt left for the Hono step: four hand-written query-string encoders and the inline route schemas, to move into `lib/contract`. The month branch of `rangeStart` is now dead code.
+Debt left for the backend step: four hand-written query-string encoders and the inline route schemas, to move into `lib/contract`. The month branch of `rangeStart` is now dead code.
 
 Still unverified in a browser: the owner click-through.
 
@@ -1313,12 +1313,14 @@ Never call `POST /api/sync` or `GET /api/status` on the prod copy, and do not op
 
 ## Later (the backend step, not part of this plan)
 
-- Mount the routes on Hono (`@hono/node-server` standalone, `hono/vercel` inside Next while migrating), with `@hono/zod-validator` replacing `readBody`/`readQuery`, and `HTTPException` plus `app.onError` replacing `route()`.
-- Generate an OpenAPI spec from `lib/contract`, with a typed client (`hono/client` or `openapi-fetch`, already a dependency).
+On 2026-12-01 the owner chose FastAPI (Python) for the backend. It replaces the Hono plan written here before, so no step below uses Hono. The `hono` package in `package-lock.json` is a dependency of the `shadcn` CLI and has nothing to do with this.
+
+- Port each route handler to a FastAPI path operation. FastAPI exceptions and an exception handler replace `route()`, `notFound`, `badRequest` and `busy` (about 87 sites in 35 route files). Pydantic request models replace `readBody` and `readQuery`. The browser must keep receiving the error shape that `fetchJson` reads today: `ApiErrorBody` (`{ error, code?, hint? }` in `src/app/api/_lib/http.ts`), and for the padel 400 an `errors` list that `fetchJson` joins. Deferred from T4 on 2026-11-17.
+- Pick one source of truth for the contract. The zod schemas in `lib/contract` cannot run in Python. The likely choice is Pydantic models that FastAPI exports as OpenAPI, with a TypeScript client generated from that spec (`openapi-fetch` is already a dependency). The client-side zod schemas used by the forms in `lib/forms` then need the same rules, or a generator.
+- Port the server logic the routes call: `lib/sync`, `lib/queries` (Drizzle to a Python database layer on the same SQLite schema and `drizzle/` migrations), `lib/jobs`, the FIT parsing and the AI coach. The coach uses the AI SDK (`ai`, `ai-sdk-ollama`) and the data stream protocol, so the chat route needs a Python Ollama client and a stream format the UI can read.
 - Move the scheduler, the AI job runner and `inflight` (today `globalThis` maps) into the backend process. `cancelAiJob` and coach `stop` then work across processes.
 - Push progress with SSE instead of polling every 1.5 to 4 s.
-- Turn `notFound`/`badRequest`/`busy`/`readBody` (about 87 sites in 35 route files) into `HTTPException` and `zValidator` while porting each handler to Hono. Deferred from T4 on 2026-11-17, because the browser sees the same body either way. Notes: `requireId` uses `idParam`, so inline it; the padel 400 carries `errors`, which `fetchJson` joins; `http.test.ts:7` pins the `{ response }` form.
-- The modules the UI imports at runtime (`lib/metrics`, `lib/training`, `lib/dates`, `lib/contract`, the `lib/fit/parse` types) become the shared package. `contract/plans` and `training/*` move together.
+- The UI also imports `lib/metrics`, `lib/training`, `lib/dates` and the `lib/fit/parse` types at runtime. With a Python backend these stay in the frontend or are duplicated in Python. Decide per module whether the browser still needs it once the endpoints return the computed numbers (T5 moved the whole-dataset ones already).
 
 ## Execution
 
