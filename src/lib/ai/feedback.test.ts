@@ -11,6 +11,7 @@ import { toActivityRow, upsertActivities } from "../sync/activities";
 import type { AiConfig } from "./config";
 import { AiUnavailableError } from "./errors";
 import { activityInsightState, streamActivityFeedback } from "./feedback";
+import { isRunning } from "./inflight";
 import type { PreparedModel } from "./provider";
 
 const usage = {
@@ -150,5 +151,15 @@ describe("streamActivityFeedback", () => {
     expect(second).toThrow(AiUnavailableError);
     expect(second).toThrow(expect.objectContaining({ code: "busy" }));
     await createUIMessageStreamResponse({ stream: first }).text();
+  });
+
+  it("a failure before streaming releases the activity so the next request is not busy", () => {
+    const db = seed();
+    const detail = getActivityDetail(1, db)!;
+    const input = { all: listActivities(db), db, language: "en" as const, cfg, prepared: streamingModel(["a"]) };
+    db.$client.close();
+
+    expect(() => streamActivityFeedback(detail, input)).toThrow(expect.not.objectContaining({ code: "busy" }));
+    expect(isRunning("activity:1")).toBe(false);
   });
 });

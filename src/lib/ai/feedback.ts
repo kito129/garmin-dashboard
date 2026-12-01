@@ -44,37 +44,43 @@ export function streamActivityFeedback(
   const controller = beginRun(key);
   if (!controller) throw new AiUnavailableError("Feedback for this activity is already being written", "busy");
 
-  const { context, inputHash } = activityFeedbackInput(detail, input);
-  const result = streamText({
-    model: input.prepared.model,
-    instructions: activityFeedbackInstructions(input.language),
-    prompt: JSON.stringify(context),
-    temperature: 0.4,
-    abortSignal: controller.signal,
-    onEnd: ({ text, finishReason }) => {
-      endRun(key, controller);
-      if (text.trim() && (finishReason === "stop" || finishReason === "length")) {
-        saveInsight(
-          {
-            scope: "activity",
-            ref: String(id),
-            content: text.trim(),
-            model: input.prepared.name,
-            promptVersion: ACTIVITY_FEEDBACK_VERSION,
-            inputHash,
-          },
-          input.db,
-        );
-      }
-    },
-    onError: () => endRun(key, controller),
-    onAbort: () => endRun(key, controller),
-  });
-  // Keep generating (and save the result) even if the browser navigates away.
-  void result.consumeStream();
-  return toUIMessageStream({
-    stream: result.stream,
-    sendReasoning: false,
-    onError: (e) => streamErrorText(e, input.prepared.name),
-  });
+  // Until streamText takes over, nothing else ends the run, so a throw here must release the activity.
+  try {
+    const { context, inputHash } = activityFeedbackInput(detail, input);
+    const result = streamText({
+      model: input.prepared.model,
+      instructions: activityFeedbackInstructions(input.language),
+      prompt: JSON.stringify(context),
+      temperature: 0.4,
+      abortSignal: controller.signal,
+      onEnd: ({ text, finishReason }) => {
+        endRun(key, controller);
+        if (text.trim() && (finishReason === "stop" || finishReason === "length")) {
+          saveInsight(
+            {
+              scope: "activity",
+              ref: String(id),
+              content: text.trim(),
+              model: input.prepared.name,
+              promptVersion: ACTIVITY_FEEDBACK_VERSION,
+              inputHash,
+            },
+            input.db,
+          );
+        }
+      },
+      onError: () => endRun(key, controller),
+      onAbort: () => endRun(key, controller),
+    });
+    // Keep generating (and save the result) even if the browser navigates away.
+    void result.consumeStream();
+    return toUIMessageStream({
+      stream: result.stream,
+      sendReasoning: false,
+      onError: (e) => streamErrorText(e, input.prepared.name),
+    });
+  } catch (e) {
+    endRun(key, controller);
+    throw e;
+  }
 }
