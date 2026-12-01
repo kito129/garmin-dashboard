@@ -6,6 +6,7 @@ import { useState } from "react";
 import { SportIcon } from "@/components/sport";
 import { Button } from "@/components/ui/button";
 import {
+  Command,
   CommandDialog,
   CommandEmpty,
   CommandGroup,
@@ -63,12 +64,15 @@ export function AddActivity({ items, onAdd }: { items: CompareItem[]; onAdd: (id
         Add activity
       </Button>
       <CommandDialog open={open} onOpenChange={setOpen} title="Add an activity to the comparison">
-        <CommandInput placeholder="Search by name, place or date" />
-        <CommandList>
-          <CommandEmpty>No activities found.</CommandEmpty>
-          {similar.length > 0 && <CommandGroup heading="Same route">{similar.map(item)}</CommandGroup>}
-          <CommandGroup heading="All activities">{rest.map(item)}</CommandGroup>
-        </CommandList>
+        {/* CommandDialog only draws the dialog; the cmdk context comes from Command. */}
+        <Command>
+          <CommandInput placeholder="Search by name, place or date" />
+          <CommandList>
+            <CommandEmpty>No activities found.</CommandEmpty>
+            {similar.length > 0 && <CommandGroup heading="Same route">{similar.map(item)}</CommandGroup>}
+            <CommandGroup heading="All activities">{rest.map(item)}</CommandGroup>
+          </CommandList>
+        </Command>
       </CommandDialog>
     </>
   );
