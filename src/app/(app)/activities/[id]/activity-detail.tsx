@@ -36,7 +36,9 @@ function ActivitySkeleton() {
 }
 
 export function ActivityDetail({ id }: { id: number }) {
-  const { data: view, error } = useQuery(activityQuery(id));
+  // A non-numeric segment (/activities/abc) cannot match an activity, so it is not fetched.
+  const validId = Number.isSafeInteger(id) && id > 0;
+  const { data: view, error } = useQuery({ ...activityQuery(id), enabled: validId });
   const name = view?.activity.name;
 
   // The page's static title is "Activity"; once loaded, show the name in the same format as the title template.
@@ -45,7 +47,7 @@ export function ActivityDetail({ id }: { id: number }) {
   }, [name]);
 
   if (view === undefined) {
-    if (error instanceof ApiError && error.status === 404) {
+    if (!validId || (error instanceof ApiError && error.status === 404)) {
       return (
         <>
           <PageHeader title="Activity" />
