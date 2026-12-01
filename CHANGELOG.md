@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/kito129/garmin-dashboard/compare/v0.4.0...v0.4.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **deps:** patch hono, cross-spawn, esbuild and minimatch advisories ([#11](https://github.com/kito129/garmin-dashboard/issues/11)) ([5197724](https://github.com/kito129/garmin-dashboard/commit/5197724ef4454bcedaf94fd716b1354cc78c40b8))
+
 ## [0.4.0](https://github.com/kito129/garmin-dashboard/compare/v0.3.0...v0.4.0) (2026-12-01)
 
 
