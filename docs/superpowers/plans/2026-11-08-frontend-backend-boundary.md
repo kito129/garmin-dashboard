@@ -1240,6 +1240,77 @@ Detailed on 2026-11-19:
   - reopening an "Add" dialog starts empty;
   - editing a skipped workout keeps it skipped.
 
+### R. Fixes from the PR #7 code review (branch `refactor`)
+
+On 2026-12-01 a `code-review` pass at level high found 10 issues in PR #7. A Plan agent then checked each one against `83acb0b`. Seven are confirmed, and finding 8 is only partly right. Findings 4, 5 and 6 are dropped as not worth the code (see "Dropped").
+
+Each task writes its failing test first. Before every commit, check that `git branch --show-current` prints `refactor`, then run `npm run check` gated on its own exit code, then `git status`. Run `npm run build` once at the end.
+
+Never call `POST /api/sync` or `GET /api/status` on the prod copy, and do not open `/settings` there either, because its status card loads `/api/status`.
+
+#### Task R.A: Release the sync lock (findings 1 and 3)
+
+- **Finding 1.** In `src/lib/sync/run.ts`, `runLocked`'s `finally` writes `last_sync` before it releases the lock. If that write throws (for example `SQLITE_BUSY`), the lock is never released, and every sync answers 409 for 10 minutes.
+  - **Fix:** inside the existing `finally`, wrap the write in `try { setState(...) } finally { releaseLock(db, owner) }`.
+  - **Test:** in `run.test.ts`, extend `"startSync logs a failed background run instead of rejecting"` to assert `getSyncStatus(db).running === false` after the `waitFor`.
+- **Finding 3.** A Ctrl-C or `kill` on the CLI sync leaves the 10-minute lease held.
+  - **Fix:**
+    - Export `releaseSync(db, owner)` from `run.ts`.
+    - In `scripts/sync.ts`, call `claimSync` and `runLocked` directly, so the script holds the owner.
+    - Add `process.once("SIGINT" | "SIGTERM", () => { releaseSync(db, owner); process.exit(130); })`.
+  - **Rejected alternative:** a shorter lease. The heartbeat only fires between steps and once per FIT file, so a short lease could expire inside a long step and let a second sync start.
+  - **Remaining gap:** `kill -9` still falls back to the 10-minute expiry.
+  - **Test:** `"releaseSync frees the lock for its owner only"`.
+- **Commit:** "Release the sync lock when last_sync fails or the CLI is interrupted".
+
+#### Task R.B: Release the activity when feedback fails before streaming (finding 2)
+
+- **Bug.** In `src/lib/ai/feedback.ts`, `streamActivityFeedback` has nothing between `beginRun` and `streamText` that calls `endRun` on a throw. The activity stays in the in-flight map, and every later request for it answers 409 until the server restarts.
+- **Fix:** wrap everything after `beginRun` in `try { … } catch (e) { endRun(key, controller); throw e; }`, the same way `chat.ts` does since `187c689`.
+- **Test** `"a failure before streaming releases the activity so the next request is not busy"`:
+  - Load the detail, then close the DB with `db.$client.close()`. `activityFeedbackInput` reads the DB, so the call throws.
+  - The call must throw with a non-busy error, and `isRunning("activity:1")` must be false.
+  - Run it alone with `-t` while it is still red, because until the fix it leaves `activity:1` busy for the other tests in the file.
+- **Commit:** "Release the activity when feedback fails before streaming".
+
+#### Task R.C: Settings PUT and the cached value (findings 8 and 9)
+
+- **Finding 9.** `PUT /api/settings/[key]` with the JSON body `null` reaches `body.value`, throws a `TypeError`, and `route()` answers 500.
+  - **Fix:** right after the parse, answer `badRequest('Expected {"value": …}')` when the body is null or not an object.
+  - Keep the `request.text()` + `MAX_BYTES` flow.
+- **Finding 8.** `useSaveSetting` writes the value the client sent into the cache, not the value the server parsed and stored.
+  - **Fix:** `fetchJson<SettingValue>` and `onSuccess: (saved) => setQueryData(settingKeys.detail(key), saved)`.
+- **Tests** in a new `src/app/api/settings/[key]/route.test.ts`, using the temp `DATA_DIR` setup from `search/route.test.ts`:
+  - `"PUT with a null body answers 400"`
+  - `"PUT returns the stored, trimmed value"`, with `{"value":" gpt-oss "}` → `"gpt-oss"`.
+- **Commit:** "Answer 400 to a null settings body and cache the stored value".
+
+#### Task R.D: Cap the explorer search (finding 7)
+
+- **Bug.** The search API rejects `q` longer than 200 characters with a 400, but the explorer input has no `maxLength`. A long paste replaces the whole table with "Could not load the activities".
+- **Fix:**
+  - Add `SEARCH_TEXT_MAX = 200` to `src/lib/contract/activities.ts`.
+  - Use it in the search route's `.max()`, and as `maxLength` on the input in `activities-filters.tsx`.
+- **Test:** none, because there is no component test setup. On the prod copy, paste 250 characters into the search box: the input must stop at 200 and the table must stay.
+- **Commit:** "Cap the explorer search at the length the API accepts".
+
+#### Task R.E: Lint boundary for relative imports (finding 10)
+
+- **Bug.** The client-boundary patterns in `eslint.config.mjs` only match `@/…` specifiers. `src/lib/forms/**` uses relative imports, so a `../db` or `../queries/…` import there passes lint.
+- **Fix:** build the restricted group from one list of module names, and map each name to both `@/lib/<name>` and `../<name>`. Do the same for `ai/*` and its three `!` exceptions.
+- **Check:** `echo 'import { getDb } from "../db"; export const x = getDb;' | npx eslint --stdin --stdin-filename src/lib/forms/probe.ts` exits 0 before the fix and must fail after it.
+- **Commit:** "Apply the client import boundary to relative imports".
+
+#### Dropped
+
+- **Finding 6, `getEnv` parses on each call.** That is by design (`env.ts:3`). The parse covers 10 keys and costs microseconds next to the proxy's HMAC. A memo would need a reset in about 15 test files that stub env, and in tests that re-stub within one case.
+- **Finding 5, `searchActivities` loads every match.** Also deliberate. The coach reads `total` and the week widget reads `totals`, so a SQL `LIMIT` would need a second `COUNT`/`SUM` path whose null handling could drift from `sumTotals`. At about 215 rows there is nothing to gain.
+- **Finding 4, three trends requests on the dashboard.** One shared query would change the Volume widget's empty state. Measure first: read the three `/api/training/trends` timings in the dev log on the prod copy. Act only if they exceed about 50 ms, by sharing a `today-182` query between Fitness and Calendar.
+
+#### Later
+
+`lib/contract`, `lib/metrics` and `lib/training` are imported by the client, but they are outside the lint `files` globs. Add them when the shared package is split out.
+
 ## Later (the backend step, not part of this plan)
 
 - Mount the routes on Hono (`@hono/node-server` standalone, `hono/vercel` inside Next while migrating), with `@hono/zod-validator` replacing `readBody`/`readQuery`, and `HTTPException` plus `app.onError` replacing `route()`.
