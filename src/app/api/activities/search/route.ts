@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { readQuery, route } from "@/app/api/_lib/http";
+import { SEARCH_TEXT_MAX } from "@/lib/contract/activities";
 import { DATE } from "@/lib/contract/plans";
 import { SPORTS } from "@/lib/metrics/sport";
 import { searchActivities } from "@/lib/queries/activities";
@@ -18,7 +19,7 @@ export const GET = route(async (request) => {
       sports: sports.optional(),
       from: DATE.optional(),
       to: DATE.optional(),
-      q: z.string().max(200).optional(),
+      q: z.string().max(SEARCH_TEXT_MAX).optional(),
       textAll: z.stringbool().optional(),
       similarTo: z.coerce.number().int().positive().optional(),
       limit: limit.optional(),

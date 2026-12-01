@@ -142,6 +142,9 @@ export type CompareItem = {
 // The reference activity (the first) decides the sport and the split length.
 export type CompareData = { sport: Sport; splitEvery: number; items: CompareItem[] };
 
+// The explorer search box stops here, and GET /api/activities/search rejects anything longer.
+export const SEARCH_TEXT_MAX = 200;
+
 export const MAX_NOTE_LENGTH = 10_000;
 
 export const noteInput = z.object({

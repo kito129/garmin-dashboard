@@ -15,7 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SPORT_LABELS, SPORTS, type Sport } from "@/lib/metrics/sport";
-import type { ActivityListItem } from "@/lib/contract/activities";
+import { SEARCH_TEXT_MAX, type ActivityListItem } from "@/lib/contract/activities";
 import { EXPLORER_RANGES, type ExplorerRange } from "@/lib/metrics/range";
 
 type Props = {
@@ -49,6 +49,7 @@ export function ActivitiesFilters({
           <Input
             placeholder="Search name, place or notes"
             value={search}
+            maxLength={SEARCH_TEXT_MAX}
             onChange={(event) => onSearchChange(event.target.value)}
             className="pl-8"
           />
