@@ -18,7 +18,7 @@ vi.mock("../queries/sync-state", async (importOriginal) => {
 let db = createDb(":memory:");
 vi.mock("../db", async (importOriginal) => ({ ...(await importOriginal<typeof import("../db")>()), getDb: () => db }));
 
-const { getSyncStatus, startSync, syncNow } = await import("./run");
+const { claimSync, getSyncStatus, releaseSync, startSync, syncNow } = await import("./run");
 const { syncActivities } = await import("./activities");
 const { syncPendingFits } = await import("./fit");
 const { setState } = await import("../queries/sync-state");
@@ -49,7 +49,20 @@ describe("startSync", () => {
     startSync();
 
     await vi.waitFor(() => expect(logged).toHaveBeenCalledWith("[sync] background run failed:", expect.any(Error)));
+    expect(getSyncStatus(db).running).toBe(false);
     logged.mockRestore();
+  });
+});
+
+describe("releaseSync", () => {
+  it("frees the lock for its owner only", () => {
+    const local = createDb(":memory:");
+    const claim = claimSync(local, {})!;
+
+    releaseSync(local, "someone-else");
+    expect(getSyncStatus(local).running).toBe(true);
+    releaseSync(local, claim.owner);
+    expect(getSyncStatus(local).running).toBe(false);
   });
 });
 

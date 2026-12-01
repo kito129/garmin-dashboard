@@ -63,11 +63,17 @@ export async function runLocked(db: Db, owner: string, report: SyncReport, optio
     console.error("[sync] failed:", error);
   } finally {
     report.finishedAt = Date.now();
-    setState(db, LAST_SYNC_KEY, JSON.stringify(report));
-    releaseLock(db, owner);
+    try {
+      setState(db, LAST_SYNC_KEY, JSON.stringify(report));
+    } finally {
+      releaseLock(db, owner);
+    }
   }
   return report;
 }
+
+// Frees the lock taken by claimSync, e.g. when the CLI is interrupted mid-run.
+export const releaseSync = (db: Db, owner: string) => releaseLock(db, owner);
 
 // For the CLI: runs a sync to the end, or returns null if another one holds the lock.
 export async function syncNow(options: SyncOptions, db: Db = getDb()): Promise<SyncReport | null> {
