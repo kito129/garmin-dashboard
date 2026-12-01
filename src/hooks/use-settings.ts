@@ -18,9 +18,10 @@ export function useSaveSetting(key: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (value: unknown) =>
-      fetchJson(`/api/settings/${key}`, { method: "PUT", body: JSON.stringify({ value }) }),
-    onSuccess: (_, value) => {
-      queryClient.setQueryData<SettingValue>(settingKeys.detail(key), { key, value });
+      fetchJson<SettingValue>(`/api/settings/${key}`, { method: "PUT", body: JSON.stringify({ value }) }),
+    // Cache what the server stored (parsed and trimmed), not what was sent.
+    onSuccess: (saved) => {
+      queryClient.setQueryData<SettingValue>(settingKeys.detail(key), saved);
       // The AI status reports the model and language settings.
       if (key.startsWith("ai.")) void queryClient.invalidateQueries({ queryKey: aiKeys.all });
     },

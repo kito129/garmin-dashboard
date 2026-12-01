@@ -16,13 +16,14 @@ export const PUT = route(async (request, ctx: RouteContext<"/api/settings/[key]"
   if (!isSettingKey(key)) return Response.json({ error: "Unknown setting" }, { status: 404 });
   const text = await request.text();
   if (text.length > MAX_BYTES) return Response.json({ error: "Too large" }, { status: 413 });
-  let body: { value?: unknown };
+  let body: unknown;
   try {
     body = JSON.parse(text);
   } catch {
     return badRequest("Invalid JSON");
   }
-  const parsed = parseSetting(key, body.value);
+  if (body === null || typeof body !== "object") return badRequest('Expected {"value": …}');
+  const parsed = parseSetting(key, (body as { value?: unknown }).value);
   if (!parsed.ok) return badRequest(`Invalid value for ${key}: ${parsed.error}`);
   setSetting(key, parsed.value);
   return Response.json({ key, value: parsed.value });
