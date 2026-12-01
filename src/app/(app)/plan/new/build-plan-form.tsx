@@ -179,7 +179,7 @@ function BuildPlanFields({
     control,
     handleSubmit,
     setValue,
-    formState: { errors },
+    formState: { errors, isValid },
   } = useForm<BuildPlanFormValues, unknown, z.output<typeof buildPlanForm>>({
     resolver: zodResolver(buildPlanForm),
     mode: "onTouched",
@@ -624,18 +624,19 @@ function BuildPlanFields({
             {errors.root && <FieldError>{errors.root.message}</FieldError>}
 
             <div className="flex flex-wrap gap-2">
-              {/* Preview stays enabled so a click or Enter shows every error, the root one included. */}
+              {/* Preview stays enabled so a click or Enter shows every error, the root one included;
+                  the create buttons wait for a valid form. */}
               <Button type="submit" variant="outline" disabled={preview.isPending}>
                 Preview the weeks
               </Button>
-              <Button type="button" disabled={create.isPending} onClick={build("template")}>
+              <Button type="button" disabled={!isValid || create.isPending} onClick={build("template")}>
                 <Wand2 />
                 Create from templates
               </Button>
               <Button
                 type="button"
                 variant="outline"
-                disabled={create.isPending || !ai?.features.feedback}
+                disabled={!isValid || create.isPending || !ai?.features.feedback}
                 onClick={build("ai")}
               >
                 <Sparkles />
