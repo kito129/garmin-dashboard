@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { GOAL_COMPARISON_KEY, invalidatePlanning } from "@/hooks/use-plans";
+import { GOAL_COMPARISON_KEY, invalidatePlanning, planKeys } from "@/hooks/use-plans";
 import { fetchJson } from "@/lib/api";
 import { todayLocal } from "@/lib/dates";
 import type { GoalInput } from "@/lib/contract/plans";
@@ -31,7 +31,12 @@ export function useDeleteGoal(goalId: number | undefined) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => fetchJson(`/api/goals/${goalId!}`, { method: "DELETE" }),
-    onSuccess: () => invalidatePlanning(queryClient),
+    // The goal list goes first so the deleted goal's card unmounts; otherwise its comparison refetches into a 404.
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: planKeys.all });
+      queryClient.removeQueries({ queryKey: [...GOAL_COMPARISON_KEY, goalId] });
+      invalidatePlanning(queryClient);
+    },
   });
 }
 
