@@ -11,3 +11,4 @@ package-lock.json
 next-env.d.ts
 *.tsbuildinfo
 CHANGELOG.md
+.superpowers/
