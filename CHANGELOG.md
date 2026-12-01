@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/kito129/garmin-dashboard/compare/v0.3.0...v0.4.0) (2026-12-01)
+
+
+### Features
+
+* make the HTTP API the only path between browser and server ([#7](https://github.com/kito129/garmin-dashboard/issues/7)) ([444f05d](https://github.com/kito129/garmin-dashboard/commit/444f05d6410674deb0d6de928cda514b85681fa7))
+
 ## [0.3.0](https://github.com/kito129/garmin-dashboard/compare/v0.2.0...v0.3.0) (2026-11-08)
 
 
