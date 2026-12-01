@@ -48,7 +48,7 @@ export function WeekReview({ planId, weekStart }: { planId: number; weekStart: s
           {running ? "Reviewing…" : data?.insight ? "Review again" : "Review this week"}
         </Button>
       </CardHeader>
-      {(data?.insight || data?.proposals.length) && (
+      {data && (data.insight || data.proposals.length > 0) && (
         <CardContent className="flex flex-col gap-3">
           {data.insight && <Markdown>{data.insight.content}</Markdown>}
           {data.proposals.map((p) => (
