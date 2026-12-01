@@ -1,9 +1,11 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { HeartPulse, Pencil, Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import type { z } from "zod";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,16 +18,15 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { useInjuries, useRefreshPlanning } from "@/hooks/use-planning";
-import { fetchJson } from "@/lib/api";
+import { useDeleteInjury, useInjuries, useLogPain, useSaveInjury } from "@/hooks/use-injuries";
 import { todayLocal } from "@/lib/dates";
 import { formatDate, formatDistance } from "@/lib/metrics/units";
-import type { Injury } from "@/lib/queries/injuries";
+import { type Injury, injuryInput, painInput } from "@/lib/contract/injuries";
 import { LIMITS, type RiskLevel } from "@/lib/training/injury-risk";
 import { cn } from "@/lib/utils";
 
@@ -92,39 +93,138 @@ export function InjuryRiskCard() {
   );
 }
 
+function InjuryForm({ injury, done }: { injury?: Injury; done: () => void }) {
+  const save = useSaveInjury(injury?.id);
+  const remove = useDeleteInjury(injury?.id);
+  const {
+    register,
+    control,
+    handleSubmit,
+    formState: { errors, isValid },
+  } = useForm<z.input<typeof injuryInput>, unknown, z.output<typeof injuryInput>>({
+    resolver: zodResolver(injuryInput),
+    mode: "onTouched",
+    defaultValues: {
+      area: injury?.area ?? "knee",
+      side: injury?.side ?? "left",
+      kind: injury?.kind ?? "",
+      startDate: injury?.startDate ?? todayLocal(),
+      status: injury?.status ?? "active",
+      notes: injury?.notes ?? "",
+    },
+  });
+  return (
+    <form
+      className="contents"
+      noValidate
+      onSubmit={handleSubmit((values) =>
+        save.mutate(
+          { ...values, notes: values.notes || null },
+          {
+            onSuccess: () => {
+              done();
+              toast.success(injury ? "Injury saved" : "Injury added");
+            },
+          },
+        ),
+      )}
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field data-invalid={!!errors.area}>
+          <FieldLabel htmlFor="inj-area">Area</FieldLabel>
+          <Input id="inj-area" maxLength={40} aria-invalid={!!errors.area} {...register("area")} />
+          <FieldError errors={[errors.area]} />
+        </Field>
+        <Field data-invalid={!!errors.side}>
+          <FieldLabel htmlFor="inj-side">Side</FieldLabel>
+          <Controller
+            control={control}
+            name="side"
+            render={({ field }) => (
+              <Select value={field.value ?? undefined} onValueChange={field.onChange}>
+                <SelectTrigger id="inj-side" ref={field.ref} onBlur={field.onBlur} className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {(["left", "right", "both"] as const).map((s) => (
+                    <SelectItem key={s} value={s}>
+                      {SIDE_LABEL[s]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
+          <FieldError errors={[errors.side]} />
+        </Field>
+        <Field className="sm:col-span-2" data-invalid={!!errors.kind}>
+          <FieldLabel htmlFor="inj-kind">What is it</FieldLabel>
+          <Input
+            id="inj-kind"
+            maxLength={80}
+            placeholder="e.g. iliotibial band syndrome"
+            aria-invalid={!!errors.kind}
+            {...register("kind")}
+          />
+          <FieldError errors={[errors.kind]} />
+        </Field>
+        <Field data-invalid={!!errors.startDate}>
+          <FieldLabel htmlFor="inj-start">Since</FieldLabel>
+          <Input id="inj-start" type="date" aria-invalid={!!errors.startDate} {...register("startDate")} />
+          <FieldError errors={[errors.startDate]} />
+        </Field>
+        <Field data-invalid={!!errors.status}>
+          <FieldLabel htmlFor="inj-status">Status</FieldLabel>
+          <Controller
+            control={control}
+            name="status"
+            render={({ field }) => (
+              <Select value={field.value} onValueChange={field.onChange}>
+                <SelectTrigger id="inj-status" ref={field.ref} onBlur={field.onBlur} className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {(["active", "returning", "resolved"] as const).map((s) => (
+                    <SelectItem key={s} value={s}>
+                      {STATUS_LABEL[s]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
+          <FieldError errors={[errors.status]} />
+        </Field>
+        <Field className="sm:col-span-2" data-invalid={!!errors.notes}>
+          <FieldLabel htmlFor="inj-notes">Notes</FieldLabel>
+          <Textarea id="inj-notes" rows={2} maxLength={2000} aria-invalid={!!errors.notes} {...register("notes")} />
+          <FieldError errors={[errors.notes]} />
+        </Field>
+      </div>
+      <DialogFooter>
+        {injury && (
+          <Button
+            type="button"
+            variant="ghost"
+            className="mr-auto text-destructive"
+            disabled={remove.isPending}
+            onClick={() =>
+              window.confirm("Delete this injury and its pain log?") && remove.mutate(undefined, { onSuccess: done })
+            }
+          >
+            Delete
+          </Button>
+        )}
+        <Button type="submit" disabled={!isValid || save.isPending}>
+          {injury ? "Save" : "Add injury"}
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
 function InjuryDialog({ injury, trigger }: { injury?: Injury; trigger: ReactNode }) {
-  const refresh = useRefreshPlanning();
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState(() => ({
-    area: injury?.area ?? "knee",
-    side: injury?.side ?? "left",
-    kind: injury?.kind ?? "",
-    startDate: injury?.startDate ?? todayLocal(),
-    status: injury?.status ?? "active",
-    notes: injury?.notes ?? "",
-  }));
-  const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
-  const save = useMutation({
-    mutationFn: () =>
-      fetchJson(injury ? `/api/injuries/${injury.id}` : "/api/injuries", {
-        method: injury ? "PATCH" : "POST",
-        body: JSON.stringify({ ...form, notes: form.notes || null }),
-      }),
-    onSuccess: () => {
-      refresh();
-      setOpen(false);
-      toast.success(injury ? "Injury saved" : "Injury added");
-    },
-    onError: (e) => toast.error(e.message),
-  });
-  const remove = useMutation({
-    mutationFn: () => fetchJson(`/api/injuries/${injury!.id}`, { method: "DELETE" }),
-    onSuccess: () => {
-      refresh();
-      setOpen(false);
-    },
-    onError: (e) => toast.error(e.message),
-  });
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
@@ -136,89 +236,7 @@ function InjuryDialog({ injury, trigger }: { injury?: Injury; trigger: ReactNode
             {Math.round(LIMITS.returning.spikeHigh * 100)}% over your longest of the last 30 days, and less downhill.
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="grid gap-1.5">
-            <Label htmlFor="inj-area">Area</Label>
-            <Input id="inj-area" value={form.area} maxLength={40} onChange={(e) => set({ area: e.target.value })} />
-          </div>
-          <div className="grid gap-1.5">
-            <Label>Side</Label>
-            <Select value={form.side} onValueChange={(side) => set({ side: side as typeof form.side })}>
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {(["left", "right", "both"] as const).map((s) => (
-                  <SelectItem key={s} value={s}>
-                    {SIDE_LABEL[s]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid gap-1.5 sm:col-span-2">
-            <Label htmlFor="inj-kind">What is it</Label>
-            <Input
-              id="inj-kind"
-              value={form.kind}
-              maxLength={80}
-              placeholder="e.g. iliotibial band syndrome"
-              onChange={(e) => set({ kind: e.target.value })}
-            />
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="inj-start">Since</Label>
-            <Input
-              id="inj-start"
-              type="date"
-              value={form.startDate}
-              onChange={(e) => set({ startDate: e.target.value })}
-            />
-          </div>
-          <div className="grid gap-1.5">
-            <Label>Status</Label>
-            <Select value={form.status} onValueChange={(status) => set({ status: status as typeof form.status })}>
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {(["active", "returning", "resolved"] as const).map((s) => (
-                  <SelectItem key={s} value={s}>
-                    {STATUS_LABEL[s]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid gap-1.5 sm:col-span-2">
-            <Label htmlFor="inj-notes">Notes</Label>
-            <Textarea
-              id="inj-notes"
-              rows={2}
-              maxLength={2000}
-              value={form.notes}
-              onChange={(e) => set({ notes: e.target.value })}
-            />
-          </div>
-        </div>
-        <DialogFooter>
-          {injury && (
-            <Button
-              variant="ghost"
-              className="mr-auto text-destructive"
-              disabled={remove.isPending}
-              onClick={() => window.confirm("Delete this injury and its pain log?") && remove.mutate()}
-            >
-              Delete
-            </Button>
-          )}
-          <Button
-            disabled={!form.area.trim() || !form.kind.trim() || !form.startDate || save.isPending}
-            onClick={() => save.mutate()}
-          >
-            {injury ? "Save" : "Add injury"}
-          </Button>
-        </DialogFooter>
+        <InjuryForm injury={injury} done={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   );
@@ -226,44 +244,101 @@ function InjuryDialog({ injury, trigger }: { injury?: Injury; trigger: ReactNode
 
 const SCALE = Array.from({ length: 11 }, (_, i) => String(i));
 
-function PainDialog({ injury, trigger }: { injury: Injury; trigger: ReactNode }) {
-  const refresh = useRefreshPlanning();
-  const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ date: todayLocal(), during: "", nextMorning: "", note: "" });
-  const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
-  const save = useMutation({
-    mutationFn: () =>
-      fetchJson(`/api/injuries/${injury.id}/pain`, {
-        method: "POST",
-        body: JSON.stringify({
-          date: form.date,
-          during: form.during === "" ? null : Number(form.during),
-          nextMorning: form.nextMorning === "" ? null : Number(form.nextMorning),
-          note: form.note || null,
-        }),
-      }),
-    onSuccess: () => {
-      refresh();
-      setOpen(false);
-      toast.success("Pain logged");
-    },
-    onError: (e) => toast.error(e.message),
+function PainForm({ injury, done }: { injury: Injury; done: () => void }) {
+  const save = useLogPain(injury.id);
+  const {
+    register,
+    control,
+    handleSubmit,
+    formState: { errors, isValid },
+  } = useForm<z.input<typeof painInput>, unknown, z.output<typeof painInput>>({
+    resolver: zodResolver(painInput),
+    mode: "onTouched",
+    defaultValues: { date: todayLocal(), during: null, nextMorning: null, note: "" },
   });
-  const scale = (value: string, onChange: (v: string) => void) => (
-    <Select value={value || "none"} onValueChange={(v) => onChange(v === "none" ? "" : v)}>
-      <SelectTrigger className="w-full">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value="none">Not rated</SelectItem>
-        {SCALE.map((n) => (
-          <SelectItem key={n} value={n}>
-            {n} / 10
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+  const scale = (name: "during" | "nextMorning", label: string) => (
+    <Field data-invalid={!!errors[name]}>
+      <FieldLabel htmlFor={`pain-${name}`}>{label}</FieldLabel>
+      <Controller
+        control={control}
+        name={name}
+        // The contract's refine reports on `during`; keep it in step when the other scale changes.
+        rules={name === "nextMorning" ? { deps: ["during"] } : undefined}
+        render={({ field }) => (
+          <Select
+            value={field.value == null ? "none" : String(field.value)}
+            onValueChange={(v) => field.onChange(v === "none" ? null : Number(v))}
+          >
+            <SelectTrigger
+              id={`pain-${name}`}
+              ref={field.ref}
+              onBlur={field.onBlur}
+              aria-invalid={!!errors[name]}
+              className="w-full"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">Not rated</SelectItem>
+              {SCALE.map((n) => (
+                <SelectItem key={n} value={n}>
+                  {n} / 10
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      />
+      <FieldError errors={[errors[name]]} />
+    </Field>
   );
+  return (
+    <form
+      className="contents"
+      noValidate
+      onSubmit={handleSubmit((values) =>
+        save.mutate(
+          { ...values, note: values.note || null },
+          {
+            onSuccess: () => {
+              done();
+              toast.success("Pain logged");
+            },
+          },
+        ),
+      )}
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field className="sm:col-span-2" data-invalid={!!errors.date}>
+          <FieldLabel htmlFor="pain-date">Day</FieldLabel>
+          <Input id="pain-date" type="date" aria-invalid={!!errors.date} {...register("date")} />
+          <FieldError errors={[errors.date]} />
+        </Field>
+        {scale("during", "During the activity")}
+        {scale("nextMorning", "The morning after")}
+        <Field className="sm:col-span-2" data-invalid={!!errors.note}>
+          <FieldLabel htmlFor="pain-note">Note</FieldLabel>
+          <Input
+            id="pain-note"
+            maxLength={500}
+            placeholder="optional"
+            aria-invalid={!!errors.note}
+            {...register("note")}
+          />
+          <FieldError errors={[errors.note]} />
+        </Field>
+      </div>
+      <DialogFooter>
+        <Button type="submit" disabled={!isValid || save.isPending}>
+          Log pain
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+function PainDialog({ injury, trigger }: { injury: Injury; trigger: ReactNode }) {
+  const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
@@ -275,38 +350,7 @@ function PainDialog({ injury, trigger }: { injury: Injury; trigger: ReactNode })
             morning.
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="grid gap-1.5 sm:col-span-2">
-            <Label htmlFor="pain-date">Day</Label>
-            <Input id="pain-date" type="date" value={form.date} onChange={(e) => set({ date: e.target.value })} />
-          </div>
-          <div className="grid gap-1.5">
-            <Label>During the activity</Label>
-            {scale(form.during, (during) => set({ during }))}
-          </div>
-          <div className="grid gap-1.5">
-            <Label>The morning after</Label>
-            {scale(form.nextMorning, (nextMorning) => set({ nextMorning }))}
-          </div>
-          <div className="grid gap-1.5 sm:col-span-2">
-            <Label htmlFor="pain-note">Note</Label>
-            <Input
-              id="pain-note"
-              value={form.note}
-              maxLength={500}
-              placeholder="optional"
-              onChange={(e) => set({ note: e.target.value })}
-            />
-          </div>
-        </div>
-        <DialogFooter>
-          <Button
-            disabled={(form.during === "" && form.nextMorning === "") || !form.date || save.isPending}
-            onClick={() => save.mutate()}
-          >
-            Log pain
-          </Button>
-        </DialogFooter>
+        <PainForm injury={injury} done={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   );

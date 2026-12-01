@@ -1,23 +1,13 @@
-import type { NextRequest } from "next/server";
-import { z } from "zod";
-import { aiErrorResponse } from "@/lib/ai/errors";
 import { startPlanGeneration } from "@/lib/ai/plan-generator";
-import { busy, notFound, readBody, routeId } from "@/lib/http";
+import { planGenerate } from "@/lib/contract/plans";
+import { aiErrorResponse, busy, notFound, readBody, requireId, route } from "@/app/api/_lib/http";
 import { fillPlanFromTemplate } from "@/lib/queries/plan-builder";
 import { getPlan } from "@/lib/queries/plans";
 
-const request = z.object({
-  mode: z.enum(["template", "ai"]),
-  weeks: z
-    .array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/))
-    .max(60)
-    .optional(),
-});
-
 // Rebuilds weeks of a generated plan: from templates right away, or with the AI coach in the
 // background (all weeks not written yet by default). Your own, edited and fixed workouts stay.
-export async function POST(req: NextRequest, ctx: RouteContext<"/api/plans/[id]/generate">) {
-  const id = await routeId(ctx);
+export const POST = route(async (request, ctx: RouteContext<"/api/plans/[id]/generate">) => {
+  const id = await requireId(ctx);
   const plan = getPlan(id);
   if (!plan) return notFound("Plan");
   if (!plan.skeleton)
@@ -25,7 +15,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/plans/[id]/
       { error: "This plan was written by hand and has no skeleton to generate from" },
       { status: 409 },
     );
-  const body = await readBody(req, request);
+  const body = await readBody(request, planGenerate);
   if ("response" in body) return body.response;
   if (body.data.mode === "template") return Response.json(fillPlanFromTemplate(id, undefined, body.data.weeks));
   try {
@@ -35,4 +25,4 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/plans/[id]/
   } catch (e) {
     return aiErrorResponse(e);
   }
-}
+});

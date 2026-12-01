@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { PlanInputs } from "./plan-schemas";
+import type { PlanInputs } from "../contract/plans";
 import type { SkeletonWeek } from "./skeleton";
 import { resolveParams } from "./plan-params";
 import { type DraftWorkout, validateWeek, type ValidationContext } from "./validate";

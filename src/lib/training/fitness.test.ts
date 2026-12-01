@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { HealthDay } from "../queries/health";
-import type { TrainingActivity } from "../queries/training";
+import type { HealthDay } from "../contract/health";
+import type { TrainingActivity } from "../contract/training";
 import { effortCandidates, fitnessSnapshot } from "./fitness";
 
 let nextId = 1;

@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createDb } from "../db";
 import type { ActivitySummary } from "../garmin/types";
-import { saveInsight } from "../queries/insights";
+import { activitiesWithoutFeedback, saveInsight } from "../queries/insights";
 import { toActivityRow, upsertActivities } from "../sync/activities";
-import { activitiesWithoutFeedback } from "./auto-feedback";
 
 const run = (id: number, date: string): ActivitySummary => ({
   activityId: id,

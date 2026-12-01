@@ -51,6 +51,8 @@ export function DailyChart({
     const showLegend = series.length + (band ? 1 : 0) >= 2;
     const stackTops = new Map<string, number>();
     series.forEach((s, i) => s.stack && stackTops.set(s.stack, i));
+    // Past about two months a bar is a few pixels wide and the gap border would cover it.
+    const stackGap = dates.length <= 60;
 
     const bandSeries = band
       ? [
@@ -158,8 +160,8 @@ export function DailyChart({
               // Rounded data end only on the top of a stack; a surface-colored edge keeps a gap
               // between stacked segments instead of an outline.
               borderRadius: isBar && isTop ? [4, 4, 0, 0] : 0,
-              borderColor: isBar && s.stack ? palette.surface : undefined,
-              borderWidth: isBar && s.stack ? 1 : 0,
+              borderColor: isBar && s.stack && stackGap ? palette.surface : undefined,
+              borderWidth: isBar && s.stack && stackGap ? 1 : 0,
             },
             markLine:
               goal && i === 0

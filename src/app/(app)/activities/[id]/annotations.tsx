@@ -1,61 +1,48 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Trophy } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
+import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { formatSets, type PadelSet, validateMatch } from "@/lib/metrics/padel";
-import type { PadelMatch } from "@/lib/queries/annotations";
-
-async function send(url: string, method: "PUT" | "DELETE", body?: unknown) {
-  const res = await fetch(url, {
-    method,
-    headers: { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.errors?.join(" · ") ?? data.error ?? `Request failed (${res.status})`);
-  return data;
-}
-
-// After a save, refresh the server-rendered page and the cached activity list (notes and scores
-// show up there too).
-function useAfterSave() {
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  return () => {
-    router.refresh();
-    void queryClient.invalidateQueries({ queryKey: ["activities"] });
-  };
-}
+import { useDeletePadel, useSaveNote, useSavePadel } from "@/hooks/use-activities";
+import { MAX_NOTE_LENGTH, noteInput, type PadelMatch } from "@/lib/contract/activities";
+import { errorPath, filled, initialPadel, padelForm, type PadelFormValues, setsOf } from "@/lib/forms/padel";
+import { formatSets, validateMatch } from "@/lib/metrics/padel";
 
 export function NotesCard({ activityId, initial }: { activityId: number; initial: string | null }) {
-  const afterSave = useAfterSave();
-  const [saved, setSaved] = useState(initial ?? "");
-  const [text, setText] = useState(initial ?? "");
-  const [busy, setBusy] = useState(false);
-  const dirty = text.trim() !== saved.trim();
+  const saveNote = useSaveNote(activityId);
+  const {
+    control,
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, defaultValues },
+  } = useForm<z.input<typeof noteInput>, unknown, z.output<typeof noteInput>>({
+    resolver: zodResolver(noteInput),
+    mode: "onTouched",
+    defaultValues: { text: initial ?? "" },
+  });
+  const text = useWatch({ control, name: "text" });
+  const busy = saveNote.isPending;
+  const dirty = text.trim() !== (defaultValues?.text ?? "").trim();
 
-  const save = async () => {
-    setBusy(true);
-    try {
-      await send(`/api/activities/${activityId}/note`, "PUT", { text });
-      setSaved(text);
-      afterSave();
-      toast.success(text.trim() ? "Note saved" : "Note removed");
-    } catch (error) {
-      toast.error(`Could not save the note: ${(error as Error).message}`);
-    } finally {
-      setBusy(false);
-    }
-  };
+  const onSubmit = ({ text }: z.output<typeof noteInput>) =>
+    saveNote.mutate(text, {
+      onSuccess: () => {
+        reset({ text });
+        toast.success(text.trim() ? "Note saved" : "Note removed");
+      },
+      onError: (error) => toast.error(`Could not save the note: ${error.message}`),
+    });
 
   return (
     <Card>
@@ -63,107 +50,84 @@ export function NotesCard({ activityId, initial }: { activityId: number; initial
         <CardTitle>Notes</CardTitle>
         <CardDescription>Only stored in this dashboard, not sent to Garmin.</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-2">
-        <Textarea
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          onKeyDown={(event) => {
-            if ((event.metaKey || event.ctrlKey) && event.key === "Enter" && dirty) void save();
-          }}
-          placeholder="How did it feel? Shoes, weather, workout, niggles…"
-          rows={4}
-          maxLength={10_000}
-          aria-label="Notes"
-        />
-        <div className="flex items-center justify-end gap-2">
-          <span className="mr-auto text-xs text-muted-foreground">{dirty ? "Unsaved changes · ⌘↵ to save" : ""}</span>
-          {dirty && (
-            <Button size="sm" variant="ghost" onClick={() => setText(saved)} disabled={busy}>
-              Discard
+      <CardContent>
+        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-2">
+          <Textarea
+            {...register("text")}
+            onKeyDown={(event) => {
+              if ((event.metaKey || event.ctrlKey) && event.key === "Enter" && dirty) {
+                event.preventDefault();
+                void handleSubmit(onSubmit)();
+              }
+            }}
+            placeholder="How did it feel? Shoes, weather, workout, niggles…"
+            rows={4}
+            maxLength={MAX_NOTE_LENGTH}
+            aria-label="Notes"
+            aria-invalid={!!errors.text}
+          />
+          <FieldError errors={[errors.text]} />
+          <div className="flex items-center justify-end gap-2">
+            <span className="mr-auto text-xs text-muted-foreground">{dirty ? "Unsaved changes · ⌘↵ to save" : ""}</span>
+            {dirty && (
+              <Button type="button" size="sm" variant="ghost" onClick={() => reset()} disabled={busy}>
+                Discard
+              </Button>
+            )}
+            <Button type="submit" size="sm" disabled={!dirty || busy}>
+              Save note
             </Button>
-          )}
-          <Button size="sm" onClick={save} disabled={!dirty || busy}>
-            Save note
-          </Button>
-        </div>
+          </div>
+        </form>
       </CardContent>
     </Card>
   );
 }
 
-type Row = { us: string; them: string };
-const EMPTY_ROWS: Row[] = [
-  { us: "", them: "" },
-  { us: "", them: "" },
-  { us: "", them: "" },
-];
-
-function toRows(sets: PadelSet[] | undefined): Row[] {
-  return EMPTY_ROWS.map((empty, i) => (sets?.[i] ? { us: String(sets[i].us), them: String(sets[i].them) } : empty));
-}
-
-const filled = (row: Row) => row.us !== "" && row.them !== "";
-
 export function PadelScoreCard({ activityId, initial }: { activityId: number; initial: PadelMatch | null }) {
-  const afterSave = useAfterSave();
-  const [rows, setRows] = useState<Row[]>(toRows(initial?.sets));
-  const [superTiebreak, setSuperTiebreak] = useState(Boolean(initial?.sets[2]?.superTiebreak));
-  const [partner, setPartner] = useState(initial?.partner ?? "");
-  const [opponents, setOpponents] = useState(initial?.opponents ?? "");
-  const [stored, setStored] = useState(Boolean(initial));
-  const [busy, setBusy] = useState(false);
-
-  // Sets entered so far, in order; a blank row ends the list. The deciding third set only exists
-  // at one set all, so leftovers in that row are ignored otherwise.
-  const toSet = (row: Row, i: number): PadelSet => ({
-    us: Number(row.us),
-    them: Number(row.them),
-    ...(i === 2 && superTiebreak ? { superTiebreak: true } : {}),
+  const savePadel = useSavePadel(activityId);
+  const deletePadel = useDeletePadel(activityId);
+  const {
+    control,
+    register,
+    handleSubmit,
+    reset,
+    formState: { isSubmitted },
+  } = useForm<PadelFormValues, unknown, z.output<typeof padelForm>>({
+    resolver: zodResolver(padelForm),
+    mode: "onTouched",
+    defaultValues: initialPadel(initial),
   });
-  const firstTwo: PadelSet[] = [];
-  for (const [i, row] of rows.slice(0, 2).entries()) {
-    if (!filled(row)) break;
-    firstTwo.push(toSet(row, i));
-  }
-  const early = validateMatch(firstTwo);
-  const thirdOpen = firstTwo.length === 2 && early.ok && early.setsWon.us === 1 && early.setsWon.them === 1;
-  const sets = thirdOpen && filled(rows[2]) ? [...firstTwo, toSet(rows[2], 2)] : firstTwo;
+  const rows = useWatch({ control, name: "rows" });
+  const superTiebreak = useWatch({ control, name: "superTiebreak" });
+  const [stored, setStored] = useState(Boolean(initial));
+  const busy = savePadel.isPending || deletePadel.isPending;
+
+  // The errors follow the grid as it is typed, placed where padelForm puts them. "Enter at least one
+  // set" only shows after a click on Save, which stays enabled for that one case.
+  const { sets, thirdOpen } = setsOf({ rows, superTiebreak });
   const result = validateMatch(sets);
+  const shown = sets.length > 0 || isSubmitted ? result.errors : [];
+  const rowErrors = (i: number) => shown.filter((m) => errorPath(m)[1] === i);
+  const rootErrors = shown.filter((m) => errorPath(m)[0] === "root");
 
-  const setCell = (i: number, side: keyof Row, value: string) =>
-    setRows((current) =>
-      current.map((row, k) => (k === i ? { ...row, [side]: value.replace(/\D/g, "").slice(0, 2) } : row)),
-    );
+  const onSubmit = (match: z.output<typeof padelForm>) =>
+    savePadel.mutate(match, {
+      onSuccess: () => {
+        setStored(true);
+        toast.success("Score saved");
+      },
+      onError: (error) => toast.error(`Could not save the score: ${error.message}`),
+    });
 
-  const save = async () => {
-    setBusy(true);
-    try {
-      await send(`/api/activities/${activityId}/padel`, "PUT", { sets, partner, opponents });
-      setStored(true);
-      afterSave();
-      toast.success("Score saved");
-    } catch (error) {
-      toast.error(`Could not save the score: ${(error as Error).message}`);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const remove = async () => {
-    setBusy(true);
-    try {
-      await send(`/api/activities/${activityId}/padel`, "DELETE");
-      setRows(EMPTY_ROWS);
-      setSuperTiebreak(false);
-      setPartner("");
-      setOpponents("");
-      setStored(false);
-      afterSave();
-      toast.success("Score removed");
-    } finally {
-      setBusy(false);
-    }
-  };
+  const remove = () =>
+    deletePadel.mutate(undefined, {
+      onSuccess: () => {
+        reset(initialPadel(null));
+        setStored(false);
+        toast.success("Score removed");
+      },
+    });
 
   const summary =
     result.ok && result.winner
@@ -180,82 +144,90 @@ export function PadelScoreCard({ activityId, initial }: { activityId: number; in
           Best of 3 sets. Games per set from your side; the third set can be a super tie-break to 10.
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <div className="grid grid-cols-[4rem_repeat(2,4.5rem)] items-center gap-x-3 gap-y-2 text-sm">
-          <span />
-          <span className="text-center text-xs font-medium text-muted-foreground">Us</span>
-          <span className="text-center text-xs font-medium text-muted-foreground">Them</span>
-          {rows.map((row, i) => {
-            const disabled = i === 1 ? !filled(rows[0]) : i === 2 ? !thirdOpen : false;
-            return (
-              <div key={i} className="contents">
-                <span className={disabled ? "text-muted-foreground" : "font-medium"}>
-                  {i === 2 && superTiebreak ? "Tie-break" : `Set ${i + 1}`}
-                </span>
-                {(["us", "them"] as const).map((side) => (
-                  <Input
-                    key={side}
-                    inputMode="numeric"
-                    value={disabled ? "" : row[side]}
-                    disabled={disabled}
-                    onChange={(event) => setCell(i, side, event.target.value)}
-                    className="text-center tabular-nums"
-                    aria-label={`Set ${i + 1}, ${side === "us" ? "our" : "their"} ${i === 2 && superTiebreak ? "points" : "games"}`}
-                  />
-                ))}
-              </div>
-            );
-          })}
-        </div>
-        <label className="flex items-center gap-2 text-sm">
-          <Checkbox checked={superTiebreak} onCheckedChange={(checked) => setSuperTiebreak(Boolean(checked))} />
-          Third set is a super tie-break (first to 10)
-        </label>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="partner">Partner</Label>
-            <Input
-              id="partner"
-              value={partner}
-              maxLength={120}
-              onChange={(e) => setPartner(e.target.value)}
-              placeholder="Optional"
-            />
+      <CardContent>
+        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+          <div className="grid grid-cols-[4rem_repeat(2,4.5rem)] items-center gap-x-3 gap-y-2 text-sm">
+            <span />
+            <span className="text-center text-xs font-medium text-muted-foreground">Us</span>
+            <span className="text-center text-xs font-medium text-muted-foreground">Them</span>
+            {rows.map((_, i) => {
+              const disabled = i === 1 ? !filled(rows[0]) : i === 2 ? !thirdOpen : false;
+              const messages = rowErrors(i);
+              return (
+                <div key={i} className="contents">
+                  <span className={disabled ? "text-muted-foreground" : "font-medium"}>
+                    {i === 2 && superTiebreak ? "Tie-break" : `Set ${i + 1}`}
+                  </span>
+                  {(["us", "them"] as const).map((side) => (
+                    <Controller
+                      key={side}
+                      control={control}
+                      name={`rows.${i as 0 | 1 | 2}.${side}`}
+                      render={({ field }) => (
+                        // RHF drops the values of disabled fields, so only the Input is disabled.
+                        <Input
+                          {...field}
+                          inputMode="numeric"
+                          value={disabled ? "" : field.value}
+                          disabled={disabled}
+                          onChange={(event) => field.onChange(event.target.value.replace(/\D/g, "").slice(0, 2))}
+                          className="text-center tabular-nums"
+                          aria-invalid={messages.length > 0}
+                          aria-label={`Set ${i + 1}, ${side === "us" ? "our" : "their"} ${i === 2 && superTiebreak ? "points" : "games"}`}
+                        />
+                      )}
+                    />
+                  ))}
+                  {messages.length > 0 && (
+                    <FieldError className="col-span-3" errors={messages.map((message) => ({ message }))} />
+                  )}
+                </div>
+              );
+            })}
           </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="opponents">Opponents</Label>
-            <Input
-              id="opponents"
-              value={opponents}
-              maxLength={120}
-              onChange={(e) => setOpponents(e.target.value)}
-              placeholder="Optional"
+          <label className="flex items-center gap-2 text-sm">
+            <Controller
+              control={control}
+              name="superTiebreak"
+              render={({ field }) => (
+                <Checkbox
+                  ref={field.ref}
+                  checked={field.value}
+                  onCheckedChange={(checked) => field.onChange(Boolean(checked))}
+                  onBlur={field.onBlur}
+                />
+              )}
             />
+            Third set is a super tie-break (first to 10)
+          </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="partner">Partner</Label>
+              <Input id="partner" {...register("partner")} maxLength={120} placeholder="Optional" />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="opponents">Opponents</Label>
+              <Input id="opponents" {...register("opponents")} maxLength={120} placeholder="Optional" />
+            </div>
           </div>
-        </div>
-        {sets.length > 0 && !result.ok && (
-          <ul className="list-disc pl-5 text-sm text-destructive">
-            {result.errors.map((error) => (
-              <li key={error}>{error}</li>
-            ))}
-          </ul>
-        )}
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          {summary && (
-            <span className="mr-auto inline-flex items-center gap-1.5 text-sm font-medium">
-              {result.winner === "us" && <Trophy className="size-4 text-brand" aria-hidden />}
-              {summary}
-            </span>
-          )}
-          {stored && (
-            <Button size="sm" variant="ghost" onClick={remove} disabled={busy}>
-              Remove score
+          {rootErrors.length > 0 && <FieldError errors={rootErrors.map((message) => ({ message }))} />}
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {summary && (
+              <span className="mr-auto inline-flex items-center gap-1.5 text-sm font-medium">
+                {result.winner === "us" && <Trophy className="size-4 text-brand" aria-hidden />}
+                {summary}
+              </span>
+            )}
+            {stored && (
+              <Button type="button" size="sm" variant="ghost" onClick={remove} disabled={busy}>
+                Remove score
+              </Button>
+            )}
+            <Button type="submit" size="sm" disabled={busy || (sets.length > 0 && !result.ok)}>
+              Save score
             </Button>
-          )}
-          <Button size="sm" onClick={save} disabled={busy || !result.ok}>
-            Save score
-          </Button>
-        </div>
+          </div>
+        </form>
       </CardContent>
     </Card>
   );

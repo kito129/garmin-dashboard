@@ -1,11 +1,9 @@
 import { eq } from "drizzle-orm";
 import { getDb, type Db } from "../db";
-import { activities, activityNotes, type PadelSet, padelMatches } from "../db/schema";
+import type { PadelMatch } from "../contract/activities";
+import { activities, activityNotes, padelMatches } from "../db/schema";
 
-export const MAX_NOTE_LENGTH = 10_000;
 export const MAX_NAME_LENGTH = 120;
-
-export type PadelMatch = { sets: PadelSet[]; partner: string | null; opponents: string | null };
 
 export function activityExists(id: number, db: Db = getDb()): { sport: string } | null {
   return db.select({ sport: activities.sport }).from(activities).where(eq(activities.id, id)).get() ?? null;

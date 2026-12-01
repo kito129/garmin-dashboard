@@ -1,6 +1,5 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, CircleCheck, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -11,9 +10,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { AI_STATUS_KEY, useAiStatus } from "@/hooks/use-data";
+import { useAiStatus, useAiTest } from "@/hooks/use-ai";
+import { useSaveSetting } from "@/hooks/use-settings";
 import { AI_LANGUAGES, type AiLanguage, LANGUAGE_LABELS } from "@/lib/ai/languages";
-import { ApiError, fetchJson } from "@/lib/api";
 import { Row } from "./row";
 
 const gb = (bytes: number | null) => (bytes ? `${(bytes / 1e9).toFixed(1)} GB` : null);
@@ -40,24 +39,18 @@ function Capabilities({ list }: { list: string[] }) {
 }
 
 export function AiCoachCard() {
-  const queryClient = useQueryClient();
   const { data: ai, isLoading } = useAiStatus();
   const [test, setTest] = useState<{ ms: number; text: string } | null>(null);
 
-  const save = useMutation({
-    mutationFn: ({ key, value }: { key: string; value: unknown }) =>
-      fetchJson(`/api/settings/${key}`, { method: "PUT", body: JSON.stringify({ value }) }),
-    onSuccess: () => {
-      setTest(null);
-      void queryClient.invalidateQueries({ queryKey: AI_STATUS_KEY });
-    },
-    onError: (e) => toast.error(`Could not save: ${e.message}`),
-  });
-  const runTest = useMutation({
-    mutationFn: () => fetchJson<{ ms: number; text: string }>("/api/ai/test", { method: "POST" }),
-    onSuccess: setTest,
-    onError: (e) => toast.error(e.message, { description: e instanceof ApiError ? e.hint : undefined }),
-  });
+  const saveModel = useSaveSetting("ai.model");
+  const saveAllowCloud = useSaveSetting("ai.allowCloud");
+  const saveLanguage = useSaveSetting("ai.language");
+  const saveAutoFeedback = useSaveSetting("ai.autoFeedback");
+  const saveOptions = {
+    onSuccess: () => setTest(null),
+    onError: (e: Error) => toast.error(`Could not save: ${e.message}`),
+  };
+  const runTest = useAiTest();
 
   return (
     <Card>
@@ -73,7 +66,7 @@ export function AiCoachCard() {
           size="sm"
           variant="outline"
           disabled={!ai?.features.feedback || runTest.isPending}
-          onClick={() => runTest.mutate()}
+          onClick={() => runTest.mutate(undefined, { onSuccess: setTest })}
         >
           <Sparkles className={runTest.isPending ? "animate-pulse" : undefined} />
           {runTest.isPending ? "Waiting for the model…" : "Test"}
@@ -115,7 +108,7 @@ export function AiCoachCard() {
               <Row label="Model">
                 <Select
                   value={ai.installed ? ai.model : undefined}
-                  onValueChange={(value) => save.mutate({ key: "ai.model", value })}
+                  onValueChange={(value) => saveModel.mutate(value, saveOptions)}
                 >
                   <SelectTrigger size="sm" className="w-full max-w-80">
                     <SelectValue placeholder={`${ai.model} (not installed)`} />
@@ -151,7 +144,7 @@ export function AiCoachCard() {
                   <Switch
                     size="sm"
                     checked={ai.allowCloud}
-                    onCheckedChange={(value) => save.mutate({ key: "ai.allowCloud", value })}
+                    onCheckedChange={(value) => saveAllowCloud.mutate(value, saveOptions)}
                     aria-label="Allow Ollama Cloud models"
                   />
                   <span className="text-xs text-muted-foreground">
@@ -168,7 +161,7 @@ export function AiCoachCard() {
               <Row label="Feedback language">
                 <Select
                   value={ai.language}
-                  onValueChange={(value) => save.mutate({ key: "ai.language", value: value as AiLanguage })}
+                  onValueChange={(value) => saveLanguage.mutate(value as AiLanguage, saveOptions)}
                 >
                   <SelectTrigger size="sm" className="w-40">
                     <SelectValue />
@@ -187,7 +180,7 @@ export function AiCoachCard() {
                   <Switch
                     size="sm"
                     checked={ai.autoFeedback}
-                    onCheckedChange={(value) => save.mutate({ key: "ai.autoFeedback", value })}
+                    onCheckedChange={(value) => saveAutoFeedback.mutate(value, saveOptions)}
                     aria-label="Write feedback on new activities after each sync"
                   />
                   <span className="text-xs text-muted-foreground">

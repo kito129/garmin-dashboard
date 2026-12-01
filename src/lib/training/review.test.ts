@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { createDb } from "../db";
 import type { ActivitySummary } from "../garmin/types";
-import type { HealthDay } from "../queries/health";
-import { type PlanWeek, planWeek } from "../queries/planning";
+import type { HealthDay } from "../contract/health";
+import type { PlanWeek } from "../contract/plans";
+import { planWeek } from "../queries/planning";
 import { createPlan, createWorkout } from "../queries/plans";
 import { toActivityRow, upsertActivities } from "../sync/activities";
 import { readinessFlags, weekForReview } from "./review";

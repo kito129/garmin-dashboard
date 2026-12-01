@@ -1,6 +1,7 @@
 import createClient from "openapi-fetch";
 import { getDb } from "../db";
-import { getState, setState } from "../sync/state";
+import { getEnv } from "../env";
+import { getState, setState } from "../queries/sync-state";
 import type { paths } from "./schema";
 
 export const GARMIN_BASE_URL = "https://personal.connectapi.garmin.com";
@@ -57,7 +58,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const nowS = () => Math.floor(Date.now() / 1000);
 
 function getApiKey(): string {
-  const key = process.env.GARMIN_API_KEY ?? process.env.API_KEY;
+  const key = getEnv().garminApiKey;
   if (!key) throw new GarminApiError("GARMIN_API_KEY is not set", 500);
   return key;
 }

@@ -1,28 +1,32 @@
-import type { NextRequest } from "next/server";
-import { badRequest, notFound, readBody, routeId } from "@/lib/http";
-import { deletePlan, getGoal, getPlan, updatePlan } from "@/lib/queries/plans";
-import { planPatch } from "@/lib/training/plan-schemas";
+import { badRequest, notFound, readBody, requireId, route } from "@/app/api/_lib/http";
+import { activatePlan, archivePlan, deletePlan, getGoal, getPlan, updatePlan } from "@/lib/queries/plans";
+import { planPatch } from "@/lib/contract/plans";
 
-export async function GET(_request: NextRequest, ctx: RouteContext<"/api/plans/[id]">) {
-  const plan = getPlan(await routeId(ctx));
+export const GET = route(async (_request, ctx: RouteContext<"/api/plans/[id]">) => {
+  const plan = getPlan(await requireId(ctx));
   return plan ? Response.json(plan) : notFound("Plan");
-}
+});
 
-export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/plans/[id]">) {
-  const id = await routeId(ctx);
+export const PATCH = route(async (request, ctx: RouteContext<"/api/plans/[id]">) => {
+  const id = await requireId(ctx);
   const plan = getPlan(id);
   if (!plan) return notFound("Plan");
   const body = await readBody(request, planPatch);
   if ("response" in body) return body.response;
   if (body.data.goalId && !getGoal(body.data.goalId)) return notFound("Goal");
-  const next = { ...plan, ...body.data };
+  const { status, ...fields } = body.data;
+  const next = { ...plan, ...fields };
   if (next.endDate < next.startDate) return badRequest("The plan must end after it starts");
-  return Response.json(updatePlan(id, body.data));
-}
+  const updated = Object.keys(fields).length ? updatePlan(id, fields) : plan;
+  // Activating archives the plan that was active before.
+  if (status === "active") return Response.json(activatePlan(id));
+  if (status === "archived") return Response.json(archivePlan(id));
+  return Response.json(updated);
+});
 
-export async function DELETE(_request: NextRequest, ctx: RouteContext<"/api/plans/[id]">) {
-  const id = await routeId(ctx);
+export const DELETE = route(async (_request, ctx: RouteContext<"/api/plans/[id]">) => {
+  const id = await requireId(ctx);
   if (!getPlan(id)) return notFound("Plan");
   deletePlan(id);
-  return Response.json({ deleted: id });
-}
+  return new Response(null, { status: 204 });
+});

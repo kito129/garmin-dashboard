@@ -3,7 +3,7 @@ import { periodStart } from "../metrics/load";
 import type { Sport } from "../metrics/sport";
 import type { FitnessSnapshot } from "./fitness";
 import { modelFor, resolveParams } from "./plan-params";
-import type { PlanInputs } from "./plan-schemas";
+import type { PlanInputs } from "../contract/plans";
 import { buildSkeleton, type Carry, goalKind, type PlanGoal, type PlanSkeleton, type SkeletonWeek } from "./skeleton";
 
 // A plan for the whole year. The races of the year set its phases and the next one is always the

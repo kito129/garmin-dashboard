@@ -1,14 +1,17 @@
 "use client";
 
-import { format, subDays } from "date-fns";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { DailyChart } from "@/components/charts/daily-chart";
 import { useChartPalette } from "@/components/charts/echart";
 import { SportIcon } from "@/components/sport";
 import { FitnessCharts, TrainingCalendar, VolumeChart } from "@/components/training/charts";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useActivities, useHealth } from "@/hooks/use-data";
-import { personalBests } from "@/lib/metrics/best-efforts";
+import { searchQuery } from "@/hooks/use-activities";
+import { bestEffortsQuery } from "@/hooks/use-best-efforts";
+import { useHealth } from "@/hooks/use-health";
+import { trendsQuery } from "@/hooks/use-trends";
+import { addDays, todayLocal } from "@/lib/dates";
 import { periodStart } from "@/lib/metrics/load";
 import { hasRoute } from "@/lib/metrics/sport";
 import {
@@ -20,12 +23,10 @@ import {
   formatPace,
   formatSportSpeed,
 } from "@/lib/metrics/units";
-import type { ActivityListItem } from "@/lib/queries/activities";
-import type { HealthDay } from "@/lib/queries/health";
+import type { ActivityListItem } from "@/lib/contract/activities";
+import type { HealthDay } from "@/lib/contract/health";
 
 export type WidgetProps = { chartHeight: number };
-
-const daysAgo = (n: number) => format(subDays(new Date(), n), "yyyy-MM-dd");
 
 function Loading() {
   return <Skeleton className="h-full min-h-24 w-full" />;
@@ -72,31 +73,23 @@ export function TodayWidget() {
   );
 }
 
-function weekTotals(activities: ActivityListItem[], weekStart: string, weekEnd: string) {
-  const list = activities.filter((a) => a.startLocal >= weekStart && a.startLocal < weekEnd);
-  const sum = (pick: (a: ActivityListItem) => number | null) => list.reduce((t, a) => t + (pick(a) ?? 0), 0);
-  return {
-    count: list.length,
-    time: sum((a) => a.movingS ?? a.durationS),
-    distance: sum((a) => a.distanceM),
-    load: sum((a) => a.trainingLoad),
-  };
-}
-
 export function WeekWidget() {
-  const { data } = useActivities();
-  if (!data) return <Loading />;
-  const thisWeek = periodStart(daysAgo(0), "week");
-  const lastWeek = periodStart(daysAgo(7), "week");
-  const now = weekTotals(data, thisWeek, "9999");
-  const before = weekTotals(data, lastWeek, thisWeek);
+  const today = todayLocal();
+  const thisWeek = periodStart(today, "week");
+  // This week has no upper bound; last week ends the day before this one starts. Only the totals are read.
+  const now = useQuery(searchQuery({ from: thisWeek, limit: 1 }));
+  const before = useQuery(
+    searchQuery({ from: periodStart(addDays(today, -7), "week"), to: addDays(thisWeek, -1), limit: 1 }),
+  );
+  if (!now.data || !before.data) return <Loading />;
   const km = (m: number) => (m > 0 ? formatDistance(m) : "0 km");
+  const [cur, prev] = [now.data.totals, before.data.totals];
   return (
     <div className="grid grid-cols-2 gap-4">
-      <Stat label="Sessions" value={String(now.count)} sub={`last week ${before.count}`} />
-      <Stat label="Time" value={formatHours(now.time)} sub={`last week ${formatHours(before.time)}`} />
-      <Stat label="Distance" value={km(now.distance)} sub={`last week ${km(before.distance)}`} />
-      <Stat label="Training load" value={String(Math.round(now.load))} sub={`last week ${Math.round(before.load)}`} />
+      <Stat label="Sessions" value={String(cur.count)} sub={`last week ${prev.count}`} />
+      <Stat label="Time" value={formatHours(cur.time)} sub={`last week ${formatHours(prev.time)}`} />
+      <Stat label="Distance" value={km(cur.distance)} sub={`last week ${km(prev.distance)}`} />
+      <Stat label="Training load" value={String(Math.round(cur.load))} sub={`last week ${Math.round(prev.load)}`} />
     </div>
   );
 }
@@ -104,11 +97,11 @@ export function WeekWidget() {
 const showsDistance = (a: ActivityListItem) => Boolean(a.distanceM) && (hasRoute(a.sport) || a.sport === "swimming");
 
 export function RecentWidget() {
-  const { data } = useActivities();
+  const { data } = useQuery(searchQuery({ limit: 6 }));
   if (!data) return <Loading />;
   return (
     <ul className="flex flex-col divide-y text-sm">
-      {data.slice(0, 6).map((a) => (
+      {data.rows.map((a) => (
         <li key={a.id}>
           <Link
             href={`/activities/${a.id}`}
@@ -139,9 +132,9 @@ export function RecentWidget() {
 }
 
 export function BestsWidget() {
-  const { data } = useActivities();
+  const { data } = useQuery(bestEffortsQuery({ to: todayLocal() }));
   if (!data) return <Loading />;
-  const bests = personalBests(data.filter((a) => a.sport === "running")).filter((b) => b.best);
+  const bests = data.bests.filter((b) => b.best);
   if (!bests.length) return <p className="text-sm text-muted-foreground">No running best efforts yet.</p>;
   return (
     <ul className="flex flex-col divide-y text-sm">
@@ -162,31 +155,28 @@ export function BestsWidget() {
 }
 
 export function VolumeWidget({ chartHeight }: WidgetProps) {
-  const { data } = useActivities();
+  const today = todayLocal();
+  const from = periodStart(addDays(today, -7 * 11), "week");
+  const { data } = useQuery(trendsQuery({ from, to: today, sport: "all", period: "week", metric: "time" }));
   if (!data) return <Loading />;
-  const from = periodStart(daysAgo(7 * 11), "week");
-  return (
-    <VolumeChart
-      activities={data.filter((a) => a.startLocal >= from)}
-      period="week"
-      metric="time"
-      from={from}
-      height={chartHeight}
-    />
-  );
+  return <VolumeChart volume={data.volume} metric="time" height={chartHeight} />;
 }
 
 export function FitnessWidget({ chartHeight }: WidgetProps) {
-  const { data } = useActivities();
+  const today = todayLocal();
+  const { data } = useQuery(
+    trendsQuery({ from: addDays(today, -90), to: today, sport: "all", period: "week", metric: "time" }),
+  );
   if (!data) return <Loading />;
-  return <FitnessCharts activities={data} from={daysAgo(90)} compact height={chartHeight} />;
+  return <FitnessCharts days={data.load} compact height={chartHeight} />;
 }
 
 export function CalendarWidget({ chartHeight }: WidgetProps) {
-  const { data } = useActivities();
+  const today = todayLocal();
+  const from = addDays(today, -182);
+  const { data } = useQuery(trendsQuery({ from, to: today, sport: "all", period: "week", metric: "time" }));
   if (!data) return <Loading />;
-  const from = daysAgo(182);
-  return <TrainingCalendar activities={data.filter((a) => a.startLocal >= from)} from={from} height={chartHeight} />;
+  return <TrainingCalendar calendar={data.calendar} from={from} to={today} height={chartHeight} />;
 }
 
 export function HrvWidget({ chartHeight }: WidgetProps) {

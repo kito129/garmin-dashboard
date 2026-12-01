@@ -1,46 +1,23 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { CircleAlert, CircleCheck, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { APP_NAME, APP_VERSION } from "@/components/brand";
 import { PageHeader } from "@/components/page-header";
-import { SYNC_QUERY_KEY } from "@/components/sync-status";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { fetchJson, sendJson } from "@/lib/api";
-import type { SyncReport, SyncStatus } from "@/lib/sync/run";
+import { statusQuery } from "@/hooks/use-settings";
+import { syncKeys, useStartSync } from "@/hooks/use-sync";
+import { ApiError } from "@/lib/api";
+import type { StatusBody } from "@/lib/contract/status";
+import type { SyncReport } from "@/lib/contract/sync";
 import { AiCoachCard } from "./ai-card";
 import { BackupCard } from "./backup-card";
 import { Row } from "./row";
-
-type HrZones = {
-  sport?: string;
-  trainingMethod?: string;
-  restingHeartRateUsed?: number;
-  maxHeartRateUsed?: number;
-  lactateThresholdHeartRateUsed?: number;
-  zone1Floor?: number;
-  zone2Floor?: number;
-  zone3Floor?: number;
-  zone4Floor?: number;
-  zone5Floor?: number;
-};
-
-type Status = {
-  garmin:
-    | { configured: false }
-    | { configured: true; ok: true; tokenExpiresAt: string; scopes: string[]; hrZones: HrZones[] }
-    | { configured: true; ok: false; status: number | null; error: string };
-  sync: SyncStatus;
-  syncIntervalMinutes: number;
-  authEnabled: boolean;
-  health: { kind: string; days: number; from: string; to: string }[];
-  storage: { dataDir: string; dbBytes: number; fit: { files: number; bytes: number } };
-};
 
 const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 const HEALTH_LABELS: Record<string, string> = {
@@ -75,7 +52,7 @@ function KeyHelp() {
 }
 
 export function SettingsView() {
-  const { data, isLoading } = useQuery({ queryKey: ["status"], queryFn: () => fetchJson<Status>("/api/status") });
+  const { data, isLoading } = useQuery(statusQuery());
 
   // The AI and backup cards have their own queries, so they do not wait for the Garmin checks above them.
   return (
@@ -93,15 +70,19 @@ export function SettingsView() {
   );
 }
 
-function StatusCards({ data }: { data: Status }) {
+function StatusCards({ data }: { data: StatusBody }) {
   const queryClient = useQueryClient();
-  const sync = useMutation({
-    mutationFn: (full: boolean) => sendJson<SyncStatus & { started: boolean }>("/api/sync", "POST", { full }),
-    onSuccess: (status) => {
-      queryClient.setQueryData(SYNC_QUERY_KEY, status);
-      toast(status.started ? "Sync started" : "A sync is already running");
-    },
-  });
+  const sync = useStartSync();
+  const startSync = (full: boolean) =>
+    sync.mutate(full, {
+      onSuccess: () => toast("Sync started"),
+      onError: (error) => {
+        if (error instanceof ApiError && error.code === "busy") {
+          toast.info("A sync is already running");
+          void queryClient.invalidateQueries({ queryKey: syncKeys.all });
+        } else toast.error(error.message);
+      },
+    });
   const { garmin, sync: status, health, storage } = data;
   const last = status.last;
 
@@ -168,11 +149,11 @@ function StatusCards({ data }: { data: Status }) {
               size="sm"
               variant="outline"
               disabled={status.running || sync.isPending}
-              onClick={() => sync.mutate(true)}
+              onClick={() => startSync(true)}
             >
               Full re-sync
             </Button>
-            <Button size="sm" disabled={status.running || sync.isPending} onClick={() => sync.mutate(false)}>
+            <Button size="sm" disabled={status.running || sync.isPending} onClick={() => startSync(false)}>
               <RefreshCw className={status.running ? "animate-spin" : undefined} />
               Sync now
             </Button>
@@ -209,7 +190,7 @@ function StatusCards({ data }: { data: Status }) {
               <Row key={h.kind} label={HEALTH_LABELS[h.kind] ?? h.kind}>
                 {h.days} days{" "}
                 <span className="text-muted-foreground">
-                  · {h.from} → {h.to}
+                  · {h.from ?? "—"} → {h.to ?? "—"}
                 </span>
               </Row>
             ))}

@@ -1,15 +1,4 @@
-export type AiErrorCode =
-  | "unreachable"
-  | "model-missing"
-  | "cloud-disabled"
-  | "cloud-auth"
-  | "outdated"
-  | "memory"
-  | "capability"
-  | "busy"
-  | "unknown";
-
-export type AiErrorInfo = { code: AiErrorCode; message: string; hint?: string };
+import type { AiErrorCode, AiErrorInfo } from "../contract/ai";
 
 export class AiUnavailableError extends Error {
   constructor(
@@ -76,11 +65,4 @@ export function describeAiError(error: unknown, model?: string): AiErrorInfo {
     return { code: "model-missing", message: `Model${name} is not installed`, hint: `Run \`ollama pull${name}\`.` };
   }
   return { code: "unknown", message };
-}
-
-// Preflight failures are answered as JSON before any stream starts.
-export function aiErrorResponse(error: unknown, model?: string): Response {
-  const info = describeAiError(error, model);
-  const status = info.code === "busy" ? 409 : info.code === "unknown" ? 502 : 503;
-  return Response.json({ error: info.message, code: info.code, hint: info.hint }, { status });
 }

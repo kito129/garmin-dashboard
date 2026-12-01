@@ -1,5 +1,5 @@
-import type { HealthDay } from "../queries/health";
-import type { PlanWeek } from "../queries/planning";
+import type { HealthDay } from "../contract/health";
+import type { PlanWeek } from "../contract/plans";
 import { activityLabel } from "../metrics/sport";
 import { isKeySession } from "./compliance";
 import { INTENSITIES } from "./estimate";

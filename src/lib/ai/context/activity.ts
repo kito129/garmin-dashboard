@@ -7,8 +7,8 @@ import { hasRoute, type Sport, typeLabel } from "../../metrics/sport";
 import { computeSplits } from "../../metrics/splits";
 import { formatDuration, formatPace, formatSpeed } from "../../metrics/units";
 import { hrZonesFromSummary, zonesFromFit } from "../../metrics/zones";
-import type { ActivityListItem } from "../../queries/activities";
-import type { ActivityDetail, Fields } from "../../queries/activity-detail";
+import type { ActivityListItem, Fields } from "../../contract/activities";
+import type { ActivityDetail } from "../../queries/activity-detail";
 import { healthRange } from "../../queries/health";
 
 // What the model sees about one activity. Everything is computed here and kept small: rounded

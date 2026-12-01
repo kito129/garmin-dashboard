@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { Db } from "../db";
 import { syncState } from "../db/schema";
-import { getState } from "../sync/state";
+import { getState } from "../queries/sync-state";
 
 // A lease in the database that only one owner can hold at a time, even across processes sharing
 // the SQLite file (the server and the CLI). It expires on its own if its owner dies, so the

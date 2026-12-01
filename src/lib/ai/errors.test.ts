@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aiErrorResponse, AiUnavailableError, describeAiError } from "./errors";
+import { AiUnavailableError, describeAiError } from "./errors";
 
 const withStatus = (message: string, status: number) => Object.assign(new Error(message), { status });
 
@@ -35,12 +35,5 @@ describe("describeAiError", () => {
       message: "x is an Ollama Cloud model",
       hint: "Allow it in Settings",
     });
-  });
-
-  it("answers preflight failures with JSON and a matching status", async () => {
-    const res = aiErrorResponse(new AiUnavailableError("busy", "busy"));
-    expect(res.status).toBe(409);
-    expect(await res.json()).toEqual({ error: "busy", code: "busy" });
-    expect(aiErrorResponse(new Error("fetch failed")).status).toBe(503);
   });
 });

@@ -1,12 +1,9 @@
 import { generateText } from "ai";
-import { and, desc, eq, gte, notExists } from "drizzle-orm";
-import { addDays, todayLocal } from "../dates";
 import { getDb, type Db } from "../db";
-import { activities, aiInsights } from "../db/schema";
 import { startAiJob } from "../jobs/ai-job";
 import { listActivities } from "../queries/activities";
 import { getActivityDetail } from "../queries/activity-detail";
-import { saveInsight } from "../queries/insights";
+import { activitiesWithoutFeedback, saveInsight } from "../queries/insights";
 import { aiConfig } from "./config";
 import { activityFeedbackInput } from "./feedback";
 import { ACTIVITY_FEEDBACK_VERSION, activityFeedbackInstructions } from "./prompts/activity-feedback";
@@ -15,30 +12,7 @@ import { prepareModel } from "./provider";
 // After a sync, when enabled in Settings: feedback for new activities of the last three days, at
 // most five per run. If the coach is busy it simply skips; the next sync picks them up again.
 
-const DAYS = 3;
-const MAX_PER_RUN = 5;
 const CALL_TIMEOUT_MS = 240_000;
-
-export function activitiesWithoutFeedback(db: Db = getDb(), today = todayLocal()): number[] {
-  return db
-    .select({ id: activities.id })
-    .from(activities)
-    .where(
-      and(
-        gte(activities.startLocal, addDays(today, -DAYS)),
-        notExists(
-          db
-            .select()
-            .from(aiInsights)
-            .where(and(eq(aiInsights.scope, "activity"), eq(aiInsights.ref, activities.id))),
-        ),
-      ),
-    )
-    .orderBy(desc(activities.startUtc))
-    .limit(MAX_PER_RUN)
-    .all()
-    .map((r) => r.id);
-}
 
 export async function afterSync(db: Db = getDb()) {
   const cfg = aiConfig(db);

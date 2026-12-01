@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { daysBetween, todayLocal } from "@/lib/dates";
 import { SPORT_LABELS } from "@/lib/metrics/sport";
 import { formatDate, formatDuration } from "@/lib/metrics/units";
-import type { Goal } from "@/lib/queries/plans";
+import type { Goal } from "@/lib/contract/plans";
 import { GoalComparison } from "./goal-comparison";
 import { GoalDialog } from "./goal-dialog";
 

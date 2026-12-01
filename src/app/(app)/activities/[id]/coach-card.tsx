@@ -1,28 +1,29 @@
 "use client";
 
 import { useCompletion } from "@ai-sdk/react";
+import { useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { CircleAlert, RefreshCw, Sparkles, Square } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Markdown } from "@/components/markdown";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { useAiStatus } from "@/hooks/use-data";
+import { activityKeys } from "@/hooks/use-activities";
+import { useAiStatus } from "@/hooks/use-ai";
 import { useWaitingLabel } from "@/hooks/use-waiting-label";
 import { type AiProblem, parseAiError } from "@/lib/ai/client-errors";
-import type { InsightState } from "@/lib/ai/feedback";
+import type { InsightState } from "@/lib/contract/ai";
 
 export function CoachCard({ activityId, initial }: { activityId: number; initial: InsightState }) {
-  const router = useRouter();
+  const queryClient = useQueryClient();
   const { data: ai } = useAiStatus();
   const [problem, setProblem] = useState<AiProblem | null>(null);
   const { completion, complete, isLoading, stop } = useCompletion({
     api: `/api/activities/${activityId}/insight`,
-    onFinish: () => router.refresh(),
+    onFinish: () => void queryClient.invalidateQueries({ queryKey: activityKeys.detail(activityId) }),
     onError: (e) => setProblem(parseAiError(e)),
   });
   const waitingLabel = useWaitingLabel(isLoading && !completion);

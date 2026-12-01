@@ -3,7 +3,7 @@ import { periodStart } from "../metrics/load";
 import type { Sport } from "../metrics/sport";
 import type { FitnessSnapshot } from "./fitness";
 import { type ModelId, type PlanParams, resolveParams } from "./plan-params";
-import type { PlanInputs } from "./plan-schemas";
+import type { PlanInputs } from "../contract/plans";
 
 // The deterministic frame of a generated plan: phases, weekly time per sport, the long session and
 // how many quality sessions each week gets. Templates and the AI fill the weeks within it.

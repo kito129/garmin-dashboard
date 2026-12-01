@@ -1,4 +1,5 @@
 import { and, desc, eq, getTableColumns, isNotNull, sql } from "drizzle-orm";
+import type { TrainingActivity, WatchZones } from "../contract/training";
 import { getDb, type Db } from "../db";
 import { activities, activityFit } from "../db/schema";
 import type { Sport } from "../metrics/sport";
@@ -12,7 +13,7 @@ function parseZones(json: string | null): number[] | null {
 }
 
 // Every activity with the summary fields the training calculations need (no raw JSON, no streams).
-export function trainingActivities(db: Db = getDb()) {
+export function trainingActivities(db: Db = getDb()): TrainingActivity[] {
   return db
     .select({
       ...columns,
@@ -32,16 +33,6 @@ export function trainingActivities(db: Db = getDb()) {
     .all()
     .map(({ zonesJson, ...row }) => ({ ...row, sport: row.sport as Sport, zoneS: parseZones(zonesJson) }));
 }
-
-export type TrainingActivity = ReturnType<typeof trainingActivities>[number];
-
-export type WatchZones = {
-  hrBounds: number[]; // zone floors and the top: [z1 low, z2 low, …, z5 high]
-  maxHr: number | null;
-  thresholdHr: number | null;
-  restingHr: number | null;
-  ftpW: number | null;
-};
 
 const num = (v: unknown) => (typeof v === "number" && v > 0 ? v : null);
 

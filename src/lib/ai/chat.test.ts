@@ -1,11 +1,13 @@
-import { simulateReadableStream, type UIMessage } from "ai";
+import { createUIMessageStreamResponse, simulateReadableStream, type UIMessage } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it } from "vitest";
 import { createDb, type Db } from "../db";
 import type { ActivitySummary } from "../garmin/types";
 import { createThread, getThread } from "../queries/coach";
 import { toActivityRow, upsertActivities } from "../sync/activities";
-import { incomingMessage, streamCoachReply } from "./chat";
+import { incomingMessage } from "../contract/coach";
+import { streamCoachReply, threadKey } from "./chat";
+import { isRunning } from "./inflight";
 import type { PreparedModel } from "./provider";
 
 const usage = {
@@ -73,11 +75,13 @@ describe("streamCoachReply", () => {
     const db = seed();
     const thread = createThread({ activityId: 7 }, db);
     const { prepared, prompts } = toolThenAnswer();
-    const res = await streamCoachReply(thread, question("How many runs this week?"), {
-      prepared,
-      numCtx: 8192,
-      today: "2026-10-24",
-      db,
+    const res = createUIMessageStreamResponse({
+      stream: await streamCoachReply(thread, question("How many runs this week?"), {
+        prepared,
+        numCtx: 8192,
+        today: "2026-10-24",
+        db,
+      }),
     });
 
     const body = await res.text();
@@ -105,11 +109,13 @@ describe("streamCoachReply", () => {
   it("finishes and saves the answer when the browser disconnects", async () => {
     const db = seed();
     const thread = createThread({}, db);
-    const res = await streamCoachReply(thread, question("Runs?"), {
-      prepared: toolThenAnswer().prepared,
-      numCtx: 8192,
-      today: "2026-10-24",
-      db,
+    const res = createUIMessageStreamResponse({
+      stream: await streamCoachReply(thread, question("Runs?"), {
+        prepared: toolThenAnswer().prepared,
+        numCtx: 8192,
+        today: "2026-10-24",
+        db,
+      }),
     });
     const reader = res.body!.getReader();
     await reader.read();
@@ -129,14 +135,51 @@ describe("streamCoachReply", () => {
         throw Object.assign(new Error("fetch failed"), { cause: new Error("connect ECONNREFUSED 127.0.0.1:11434") });
       },
     });
-    const res = await streamCoachReply(thread, question("Hello?"), {
-      prepared: { model: broken, name: "mock:1b", capabilities: ["tools"] },
-      numCtx: 8192,
-      today: "2026-10-24",
-      db,
+    const res = createUIMessageStreamResponse({
+      stream: await streamCoachReply(thread, question("Hello?"), {
+        prepared: { model: broken, name: "mock:1b", capabilities: ["tools"] },
+        numCtx: 8192,
+        today: "2026-10-24",
+        db,
+      }),
     });
     expect(await res.text()).toContain("unreachable");
     expect(getThread(thread.id, db)?.messages.map((m) => m.id)).toEqual(["q1"]);
+  });
+
+  it("streamCoachReply throws a busy AiUnavailableError while the thread is answering", async () => {
+    const db = seed();
+    const thread = createThread({}, db);
+    const options = { numCtx: 8192, today: "2026-10-24", db };
+    const first = await streamCoachReply(thread, question("Runs?"), {
+      ...options,
+      prepared: toolThenAnswer().prepared,
+    });
+    const second = streamCoachReply(thread, question("Again?"), { ...options, prepared: toolThenAnswer().prepared });
+    await expect(second).rejects.toMatchObject({ code: "busy" });
+    await createUIMessageStreamResponse({ stream: first }).text();
+    await settle(() => (getThread(thread.id, db)?.messages.length ?? 0) === 2);
+  });
+
+  it("a failure before streaming releases the thread so the next message is not busy", async () => {
+    const db = seed();
+    const thread = createThread({}, db);
+    const options = { numCtx: 8192, today: "2026-10-24" };
+    db.$client.close();
+    await expect(
+      streamCoachReply(thread, question("Runs?"), { ...options, prepared: toolThenAnswer().prepared, db }),
+    ).rejects.not.toMatchObject({ code: "busy" });
+    expect(isRunning(threadKey(thread.id))).toBe(false);
+
+    const freshDb = seed();
+    const sameThread = { ...createThread({}, freshDb), id: thread.id };
+    const stream = await streamCoachReply(sameThread, question("Again?"), {
+      ...options,
+      prepared: toolThenAnswer().prepared,
+      db: freshDb,
+    });
+    await createUIMessageStreamResponse({ stream }).text();
+    await settle(() => !isRunning(threadKey(thread.id)));
   });
 
   it("accepts only a text question from the browser", () => {

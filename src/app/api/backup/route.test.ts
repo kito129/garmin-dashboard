@@ -19,14 +19,14 @@ afterAll(() => {
 
 describe("/api/backup", () => {
   it("lists nothing before the first backup", async () => {
-    const res = await GET();
+    const res = await GET(new Request("http://x/api/backup"), {} as never);
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ dir: path.join(dir, "backups"), backups: [] });
   });
 
   it("takes a backup on POST and lists it afterwards", async () => {
-    const res = await POST();
+    const res = await POST(new Request("http://x/api/backup", { method: "POST" }), {} as never);
     const created = await res.json();
 
     expect(res.status).toBe(201);
@@ -34,7 +34,7 @@ describe("/api/backup", () => {
     expect(created.bytes).toBeGreaterThan(0);
     expect(fs.existsSync(path.join(dir, "backups", created.name))).toBe(true);
 
-    const listed = await (await GET()).json();
+    const listed = await (await GET(new Request("http://x/api/backup"), {} as never)).json();
     expect(listed.backups.map((b: { name: string }) => b.name)).toEqual([created.name]);
   });
 
@@ -43,7 +43,7 @@ describe("/api/backup", () => {
     fs.writeFileSync(blocker, "a file, not a folder");
     vi.stubEnv("BACKUP_DIR", path.join(blocker, "backups"));
 
-    const res = await POST();
+    const res = await POST(new Request("http://x/api/backup", { method: "POST" }), {} as never);
     const body = await res.json();
 
     expect(res.status).toBe(500);

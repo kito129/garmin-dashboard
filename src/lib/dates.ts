@@ -1,5 +1,7 @@
 import { format } from "date-fns";
 
+export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
 // Calendar-day arithmetic on "YYYY-MM-DD" strings, at noon UTC so DST never shifts the day.
 export function addDays(date: string, days: number): string {
   const d = new Date(`${date}T12:00:00Z`);

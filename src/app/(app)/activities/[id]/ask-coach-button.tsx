@@ -2,7 +2,7 @@
 
 import { MessagesSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useStartConversation } from "@/hooks/use-start-conversation";
+import { useStartConversation } from "@/hooks/use-coach";
 
 export function AskCoachButton({ activityId }: { activityId: number }) {
   const start = useStartConversation();

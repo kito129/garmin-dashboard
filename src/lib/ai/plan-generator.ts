@@ -1,13 +1,14 @@
 import { generateText, type JSONSchema7, jsonSchema, Output } from "ai";
 import { z } from "zod";
 import { addDays } from "../dates";
+import type { GenerationState } from "../contract/ai";
 import { getDb, type Db } from "../db";
 import { startAiJob } from "../jobs/ai-job";
 import { SPORT_LABELS, SPORTS, type Sport } from "../metrics/sport";
 import { formatMinutes } from "../metrics/units";
 import { saveWeek, validateDrafts, type WeekContext, weekContext } from "../queries/plan-builder";
 import { getPlan, listWorkouts, updatePlan } from "../queries/plans";
-import { WEEKDAYS } from "../training/plan-schemas";
+import { WEEKDAYS } from "../contract/plans";
 import type { PlanSkeleton } from "../training/skeleton";
 import { templateWeek } from "../training/templates";
 import type { DraftWorkout } from "../training/validate";
@@ -23,19 +24,6 @@ import { type PreparedModel, prepareModel } from "./provider";
 // model may improve it, its answer is checked against the rules and sent back with the errors up
 // to twice, and if it still fails the draft is kept. Progress is saved after every week, so an
 // interrupted job resumes where it stopped.
-
-export type GenerationState = {
-  status: "running" | "done" | "error" | "cancelled";
-  done: number;
-  total: number;
-  model: string;
-  startedAt: number;
-  heartbeat: number;
-  finishedAt?: number;
-  error?: string;
-  hint?: string;
-  fallbacks: number; // weeks where the template draft was kept
-};
 
 const RETRIES = 2;
 const CALL_TIMEOUT_MS = 240_000;

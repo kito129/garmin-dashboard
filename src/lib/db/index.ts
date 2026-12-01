@@ -3,11 +3,12 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
+import { getEnv } from "@/lib/env";
 import * as schema from "./schema";
 
 // Runtime location of the SQLite file and FIT archive; excluded from build tracing so personal data
 // never ends up in the standalone output or the Docker image.
-export const dataDir = () => path.resolve(/*turbopackIgnore: true*/ process.env.DATA_DIR ?? "data");
+export const dataDir = () => path.resolve(/*turbopackIgnore: true*/ getEnv().dataDir);
 
 export function createDb(file: string) {
   if (file !== ":memory:") fs.mkdirSync(path.dirname(file), { recursive: true });

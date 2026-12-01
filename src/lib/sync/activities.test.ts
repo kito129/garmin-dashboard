@@ -4,7 +4,7 @@ import { createDb } from "../db";
 import { activities } from "../db/schema";
 import type { ActivitySummary } from "../garmin/types";
 import { syncActivities, toActivityRow, type FetchPage } from "./activities";
-import { getState } from "./state";
+import { getState } from "../queries/sync-state";
 
 function summary(id: number, day: number, extra: Partial<ActivitySummary> = {}): ActivitySummary {
   const date = `2026-10-${String(day).padStart(2, "0")}`;

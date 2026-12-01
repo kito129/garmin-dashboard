@@ -3,53 +3,59 @@
 //   --fit-limit  download at most N FIT files (default: all pending)
 //   --reparse    re-parse every stored .fit from disk (after parser changes)
 import { getDb } from "../src/lib/db";
-import { activities } from "../src/lib/db/schema";
-import { syncActivities } from "../src/lib/sync/activities";
-import { syncPendingFits } from "../src/lib/sync/fit";
-import { syncHealth } from "../src/lib/sync/health";
-import { getSyncStatus } from "../src/lib/sync/run";
+import { claimSync, releaseSync, runLocked, type SyncOptions } from "../src/lib/sync/run";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(`--${name}`);
 const fitLimit = Number(args.find((a) => a.startsWith("--fit-limit="))?.split("=")[1]) || undefined;
 
 async function main() {
-  const db = getDb();
-  if (getSyncStatus(db).running) {
-    console.error("The server is syncing right now; try again when it has finished.");
-    process.exit(1);
-  }
-
-  console.log("Syncing activities…");
-  const result = await syncActivities(db, { full: flag("full") });
-  console.log(
-    `  fetched ${result.fetched}, new ${result.created}, skipped ${result.skipped}` +
-      (result.since ? ` (since ${result.since})` : " (full history)"),
-  );
-
-  console.log("Syncing health data…");
-  const health = await syncHealth(db, { full: flag("full") });
-  console.log(
-    `  ${Object.entries(health)
-      .map(([kind, n]) => `${kind} ${n}`)
-      .join(", ")} days`,
-  );
-
-  if (flag("reparse")) db.update(activities).set({ fitStatus: "pending" }).run();
-
-  console.log("Syncing FIT files…");
-  const started = Date.now();
-  const fits = await syncPendingFits(db, {
-    limit: fitLimit,
-    onProgress: (done, total, id, status) => {
+  const options: SyncOptions = {
+    full: flag("full"),
+    reparse: flag("reparse"),
+    fitLimit,
+    onFitProgress: (done, total, id, status) => {
       if (status !== "done" || done % 10 === 0 || done === total) {
         console.log(`  ${done}/${total} ${id} ${status}`);
       }
     },
-  });
-  console.log(
-    `  done ${fits.done}, missing ${fits.missing}, errors ${fits.error} in ${((Date.now() - started) / 1000).toFixed(1)}s`,
-  );
+  };
+  const db = getDb();
+  const claim = claimSync(db, options);
+  if (!claim) {
+    console.error("The server is syncing right now; try again when it has finished.");
+    process.exit(1);
+  }
+  // Without this, Ctrl-C would leave the lock held until the lease expires (10 minutes).
+  for (const signal of ["SIGINT", "SIGTERM"] as const) {
+    process.once(signal, () => {
+      releaseSync(db, claim.owner);
+      process.exit(130);
+    });
+  }
+  const report = await runLocked(db, claim.owner, claim.report, options);
+
+  const { activities, health, fits } = report;
+  if (activities) {
+    console.log(
+      `Activities: fetched ${activities.fetched}, new ${activities.created}, skipped ${activities.skipped}` +
+        (activities.since ? ` (since ${activities.since})` : " (full history)"),
+    );
+  }
+  if (health) {
+    console.log(
+      `Health: ${Object.entries(health)
+        .map(([kind, n]) => `${kind} ${n}`)
+        .join(", ")} days`,
+    );
+  }
+  if (fits) console.log(`FIT files: done ${fits.done}, missing ${fits.missing}, errors ${fits.error}`);
+  const seconds = ((report.finishedAt ?? Date.now()) - report.startedAt) / 1000;
+  console.log(`Finished in ${seconds.toFixed(1)}s`);
+  if (report.error) {
+    console.error(`Sync failed: ${report.error}`);
+    process.exit(1);
+  }
 }
 
 main().catch((error) => {

@@ -1,17 +1,13 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useRefreshPlanning } from "@/hooks/use-planning";
-import { fetchJson } from "@/lib/api";
-import type { ApplyResult, ProposalView } from "@/lib/queries/proposals";
+import { useApplyProposal, useDismissProposal, usePlanProposals, useProposal } from "@/hooks/use-proposals";
+import type { ApplyResult, ProposalView } from "@/lib/contract/plans";
 import { cn } from "@/lib/utils";
-
-export const PROPOSALS_KEY = ["proposals"];
 
 // A change the coach suggested, with Apply and Dismiss. Reads the proposal itself so it shows its
 // current status wherever it appears (in the chat, on the plan page).
@@ -24,33 +20,16 @@ export function ProposalCard({
   initial?: ProposalView;
   compact?: boolean;
 }) {
-  const queryClient = useQueryClient();
-  const refresh = useRefreshPlanning();
-  const { data: p } = useQuery({
-    queryKey: [...PROPOSALS_KEY, id],
-    queryFn: () => fetchJson<ProposalView>(`/api/proposals/${id}`),
-    initialData: initial,
-  });
-  const done = () => {
-    void queryClient.invalidateQueries({ queryKey: PROPOSALS_KEY });
-    refresh();
+  const { data: p } = useProposal(id, initial);
+  const apply = useApplyProposal(id);
+  const dismiss = useDismissProposal(id);
+  const onApplied = (r: ApplyResult) => {
+    if (r.skipped.length)
+      toast.warning(`Applied ${r.applied} change${r.applied === 1 ? "" : "s"}; skipped ${r.skipped.length}`, {
+        description: r.skipped.map((s) => `${s.change}: ${s.reason}`).join("\n"),
+      });
+    else toast.success("The plan was updated");
   };
-  const apply = useMutation({
-    mutationFn: () => fetchJson<ApplyResult>(`/api/proposals/${id}/apply`, { method: "POST" }),
-    onSuccess: (r) => {
-      done();
-      if (r.skipped.length)
-        toast.warning(`Applied ${r.applied} change${r.applied === 1 ? "" : "s"}; skipped ${r.skipped.length}`, {
-          description: r.skipped.map((s) => `${s.change}: ${s.reason}`).join("\n"),
-        });
-      else toast.success("The plan was updated");
-    },
-    onError: (e) => toast.error(e.message),
-  });
-  const dismiss = useMutation({
-    mutationFn: () => fetchJson(`/api/proposals/${id}/dismiss`, { method: "POST" }),
-    onSuccess: done,
-  });
 
   if (!p) return null;
   const pending = p.status === "pending";
@@ -81,7 +60,11 @@ export function ProposalCard({
       </ul>
       {pending && (
         <div className="flex gap-2 pl-6">
-          <Button size="sm" disabled={apply.isPending || dismiss.isPending} onClick={() => apply.mutate()}>
+          <Button
+            size="sm"
+            disabled={apply.isPending || dismiss.isPending}
+            onClick={() => apply.mutate(undefined, { onSuccess: onApplied })}
+          >
             <Check />
             Apply
           </Button>
@@ -101,10 +84,7 @@ export function ProposalCard({
 }
 
 export function PendingProposals({ planId }: { planId: number }) {
-  const { data } = useQuery({
-    queryKey: [...PROPOSALS_KEY, "plan", planId],
-    queryFn: () => fetchJson<ProposalView[]>(`/api/plans/${planId}/proposals`),
-  });
+  const { data } = usePlanProposals(planId);
   if (!data?.length) return null;
   return (
     <div className="flex flex-col gap-2">

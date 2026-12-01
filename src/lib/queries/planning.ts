@@ -1,34 +1,45 @@
 import { addDays } from "../dates";
+import type { GenerationState } from "../contract/ai";
+import type { TrainingActivity } from "../contract/training";
 import { getDb, type Db } from "../db";
-import { type ProjectedDay, periodStart, projectLoadSeries } from "../metrics/load";
-import type { WorkoutState } from "../training/compliance";
-import { calibrate, estimateLoad, type Intensity, sessionSeconds } from "../training/estimate";
-import { type EvalActivity, type EvalHints, planEvaluator, type TallyWithRates, withRates } from "../training/evaluate";
-import { actualIntensity, type Execution } from "../training/execution";
-import type { Match } from "../training/match";
+import { periodStart, projectLoadSeries } from "../metrics/load";
+import { calibrate, estimateLoad, sessionSeconds } from "../training/estimate";
+import { type EvalActivity, type EvalHints, planEvaluator, withRates } from "../training/evaluate";
+import { actualIntensity } from "../training/execution";
 import { type PlanSummary, summarizePlan } from "../training/plan-summary";
 import type { PlanSkeleton } from "../training/skeleton";
-import type { PlanInputs, WorkoutInput } from "../training/plan-schemas";
+import type {
+  PlanInputs,
+  PlanningOverview,
+  PlanProjection,
+  PlanState,
+  PlanWeek,
+  WeekActivity,
+  WeekWorkout,
+  WorkoutInput,
+} from "../contract/plans";
 import { expandSpec } from "../training/workout";
 import { planZones } from "./plan-builder";
 import { currentFitness } from "./fitness";
-import {
-  type Goal,
-  getActivePlan,
-  getGoal,
-  getPlan,
-  listGoals,
-  listPlans,
-  listWorkouts,
-  type Plan,
-  type PlannedWorkout,
-} from "./plans";
-import { type TrainingActivity, trainingActivities } from "./training";
+import { getActivePlan, getGoal, getPlan, listGoals, listPlans, listWorkouts, type Plan } from "./plans";
+import { trainingActivities } from "./training";
 
-export type PlanningOverview = { active: Plan | null; plans: Plan[]; goals: Goal[] };
+// A job whose heartbeat is older than this died without saying so.
+const STALE_JOB_MS = 3 * 60_000;
 
-export function planningOverview(db: Db = getDb()): PlanningOverview {
-  return { active: getActivePlan(db), plans: listPlans(db), goals: listGoals(db) };
+// An AI generation still running: status "running" with a recent heartbeat.
+function withGenerating(plan: Plan, now: number): PlanState {
+  const g = plan.generation as GenerationState | null;
+  return { ...plan, generating: g?.status === "running" && now - g.heartbeat < STALE_JOB_MS };
+}
+
+export function planningOverview(db: Db = getDb(), now: number = Date.now()): PlanningOverview {
+  const active = getActivePlan(db);
+  return {
+    active: active && withGenerating(active, now),
+    plans: listPlans(db).map((p) => withGenerating(p, now)),
+    goals: listGoals(db),
+  };
 }
 
 // A workout written as a spec gets its steps (with today's paces and zones) and duration.
@@ -44,38 +55,6 @@ export function resolveWorkout<T extends Partial<WorkoutInput>>(
     durationS: input.durationS ?? input.spec.min * 60,
   };
 }
-
-export type WeekActivity = {
-  id: number;
-  name: string | null;
-  typeKey: string;
-  sport: TrainingActivity["sport"];
-  date: string;
-  seconds: number | null;
-  distanceM: number | null;
-  trainingLoad: number | null;
-  intensity: Intensity | null;
-  // Set when the activity counts toward another week, linked by hand to a workout there.
-  countsToward?: string;
-};
-
-export type WeekWorkout = PlannedWorkout & {
-  state: WorkoutState;
-  estLoad: number | null;
-  // Done by an activity of another sport.
-  substitute: boolean;
-  execution: Execution | null;
-  match: (Omit<Match, "plannedId"> & { activity: WeekActivity }) | null;
-};
-
-export type PlanWeek = {
-  weekStart: string;
-  weekEnd: string;
-  days: { date: string; workouts: WeekWorkout[]; unplanned: WeekActivity[] }[];
-  // The whole week, and only the workouts due so far.
-  summary: TallyWithRates;
-  due: TallyWithRates;
-};
 
 const toWeekActivity = (a: EvalActivity, countsToward?: string): WeekActivity => ({
   id: a.id,
@@ -169,13 +148,6 @@ export function planWeek(planId: number, start: string, today: string, db: Db = 
 
   return { weekStart, weekEnd, days, summary: withRates(ev.week), due: withRates(ev.due) };
 }
-
-export type PlanProjection = {
-  days: ProjectedDay[];
-  until: string;
-  raceDay: ProjectedDay | null;
-  lastPlanned: string | null;
-};
 
 // Fitness, fatigue and form from six weeks ago to the end of the plan, with planned load estimated
 // from your own history after today. Race-day numbers only when the race falls within the plan.

@@ -1,13 +1,10 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useGoalComparison, useRefreshPlanning } from "@/hooks/use-planning";
-import { fetchJson } from "@/lib/api";
+import { useGoalComparison, useSetGoalActivity } from "@/hooks/use-goals";
 import { formatDate, formatDistance, formatDuration, formatPace } from "@/lib/metrics/units";
-import type { Goal } from "@/lib/queries/plans";
+import type { Goal } from "@/lib/contract/plans";
 import type { ReferenceSource } from "@/lib/training/goal-reference";
 
 const SOURCE_LABEL: Record<ReferenceSource, string> = {
@@ -21,13 +18,7 @@ const signed = (seconds: number) => `${seconds > 0 ? "−" : "+"}${formatDuratio
 // A goal read against the race it is measured by: what it took, what the target asks, form then and now.
 export function GoalComparison({ goal }: { goal: Goal }) {
   const { data: c } = useGoalComparison(goal.id);
-  const refresh = useRefreshPlanning();
-  const setGoal = useMutation({
-    mutationFn: (patch: Record<string, number | null>) =>
-      fetchJson(`/api/goals/${goal.id}`, { method: "PATCH", body: JSON.stringify(patch) }),
-    onSuccess: () => refresh(),
-    onError: (e) => toast.error(e.message),
-  });
+  const setGoal = useSetGoalActivity(goal.id);
   if (!c) return null;
 
   const { reference: r, target, form } = c;

@@ -1,13 +1,12 @@
-import { aiErrorResponse } from "@/lib/ai/errors";
 import { startPlanGeneration } from "@/lib/ai/plan-generator";
-import { busy, notFound, readBody } from "@/lib/http";
+import { aiErrorResponse, busy, notFound, readBody, route } from "@/app/api/_lib/http";
 import { createBuiltPlan, fillPlanFromTemplate } from "@/lib/queries/plan-builder";
 import { activatePlan, getGoal, getPlan } from "@/lib/queries/plans";
-import { buildRequest } from "@/lib/training/build-schemas";
+import { buildRequest } from "@/lib/contract/build";
 
 // Creates a plan from the builder's answers and fills it from templates, or starts the AI coach
 // writing it in the background from the same skeleton.
-export async function POST(request: Request) {
+export const POST = route(async (request) => {
   const body = await readBody(request, buildRequest);
   if ("response" in body) return body.response;
   const { name, goalId, startDate, endDate, inputs, mode, activate } = body.data;
@@ -30,4 +29,4 @@ export async function POST(request: Request) {
     }
   }
   return Response.json(getPlan(plan.id), { status: 201 });
-}
+});

@@ -1,6 +1,8 @@
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, gte, notExists } from "drizzle-orm";
+import { addDays, todayLocal } from "../dates";
 import { getDb, type Db } from "../db";
-import { type AiInsight, aiInsights } from "../db/schema";
+import type { AiInsight } from "../contract/ai";
+import { activities, aiInsights } from "../db/schema";
 
 export type InsightScope = AiInsight["scope"];
 
@@ -27,4 +29,28 @@ export function deleteInsight(scope: InsightScope, ref: string, db: Db = getDb()
   db.delete(aiInsights)
     .where(and(eq(aiInsights.scope, scope), eq(aiInsights.ref, ref)))
     .run();
+}
+
+const DAYS = 3;
+const MAX_PER_RUN = 5;
+
+export function activitiesWithoutFeedback(db: Db = getDb(), today = todayLocal()): number[] {
+  return db
+    .select({ id: activities.id })
+    .from(activities)
+    .where(
+      and(
+        gte(activities.startLocal, addDays(today, -DAYS)),
+        notExists(
+          db
+            .select()
+            .from(aiInsights)
+            .where(and(eq(aiInsights.scope, "activity"), eq(aiInsights.ref, activities.id))),
+        ),
+      ),
+    )
+    .orderBy(desc(activities.startUtc))
+    .limit(MAX_PER_RUN)
+    .all()
+    .map((r) => r.id);
 }

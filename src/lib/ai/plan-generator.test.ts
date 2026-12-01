@@ -3,10 +3,11 @@ import { describe, expect, it } from "vitest";
 import { createDb, type Db } from "../db";
 import { createBuiltPlan, weekContext } from "../queries/plan-builder";
 import { getPlan, listWorkouts } from "../queries/plans";
-import { WEEKDAYS, type PlanInputs } from "../training/plan-schemas";
+import { WEEKDAYS, type PlanInputs } from "../contract/plans";
 import type { PlanSkeleton } from "../training/skeleton";
 import { templateWeek } from "../training/templates";
-import { type GenerationState, generatePlan } from "./plan-generator";
+import type { GenerationState } from "../contract/ai";
+import { generatePlan } from "./plan-generator";
 import type { PreparedModel } from "./provider";
 
 const usage = {

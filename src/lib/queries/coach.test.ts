@@ -1,6 +1,7 @@
 import type { UIMessage } from "ai";
 import { describe, expect, it } from "vitest";
 import { createDb } from "../db";
+import { activities } from "../db/schema";
 import {
   createThread,
   deleteThread,
@@ -9,6 +10,7 @@ import {
   NEW_THREAD_TITLE,
   renameThread,
   saveMessages,
+  threadView,
 } from "./coach";
 
 const user = (id: string, text: string): UIMessage => ({ id, role: "user", parts: [{ type: "text", text }] });
@@ -38,5 +40,34 @@ describe("coach threads", () => {
 
     deleteThread(first.id, db);
     expect(getThread(first.id, db)).toBeNull();
+  });
+
+  it("threadView attaches the context activity", () => {
+    const db = createDb(":memory:");
+    db.insert(activities)
+      .values({
+        id: 42,
+        name: "Long run",
+        typeKey: "running",
+        sport: "running",
+        startLocal: "2026-01-01 08:00:00",
+        startUtc: 0,
+        raw: {} as never,
+        syncedAt: 0,
+      })
+      .run();
+    const about = createThread({ activityId: 42 }, db);
+    const general = createThread({}, db);
+
+    expect(threadView(about.id, db)).toMatchObject({
+      id: about.id,
+      messages: [],
+      activity: { id: 42, name: "Long run", date: "2026-01-01 08:00:00" },
+    });
+    expect(threadView(general.id, db)?.activity).toBeNull();
+  });
+
+  it("threadView returns null for an unknown id", () => {
+    expect(threadView("nope", createDb(":memory:"))).toBeNull();
   });
 });

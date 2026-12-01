@@ -80,6 +80,21 @@ describe("schemas", () => {
     expect(specSchema.safeParse({ sport: "running", kind: "easy", min: 40 }).success).toBe(true);
   });
 
+  it("specSchema gives readable messages for the typed fields", () => {
+    const run = { sport: "running", kind: "intervals", min: 45 } as const;
+    const work = { reps: 5, min: 3, zone: "I" } as const;
+    const message = (spec: object) => specSchema.safeParse({ ...run, ...spec }).error?.issues[0]?.message;
+    expect(message({ min: 4 })).toBe("At least 5 minutes");
+    expect(message({ min: 700 })).toBe("At most 600 minutes");
+    expect(message({ work: { ...work, reps: 0 } })).toBe("At least 1 repeat");
+    expect(message({ work: { ...work, reps: 31 } })).toBe("At most 30 repeats");
+    expect(message({ work: { ...work, min: 0 } })).toBe("Each repeat must be above 0");
+    expect(message({ work: { ...work, min: 300 } })).toBe("At most 240 minutes");
+    expect(message({ work: { reps: 5, km: 150, zone: "I" } })).toBe("At most 100 km");
+    expect(message({ work: { ...work, recMin: -1 } })).toBe("The recovery cannot be negative");
+    expect(message({ work: { ...work, recMin: 20 } })).toBe("At most 15 minutes");
+  });
+
   it("accepts steps it produced", () => {
     const steps = expandSpec(
       { sport: "running", kind: "intervals", min: 55, work: { reps: 5, min: 3, zone: "I", recMin: 2 } },

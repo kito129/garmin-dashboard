@@ -1,13 +1,12 @@
 import { and, desc, eq } from "drizzle-orm";
 import { todayLocal } from "../dates";
 import { getDb, type Db } from "../db";
-import { type InjuryRow, injuries, type PainLogRow, painLogs } from "../db/schema";
-import { assessRisk, type RiskActivity, type RiskReport } from "../training/injury-risk";
-import type { InjuryInput, PainInput } from "../training/injury-schemas";
+import { injuries, painLogs } from "../db/schema";
+import { assessRisk, type RiskActivity } from "../training/injury-risk";
+import type { Injury, InjuryInput, InjuryOverview, PainInput, PainLog } from "../contract/injuries";
 import { trainingActivities } from "./training";
 
-export type Injury = InjuryRow;
-export type PainLog = PainLogRow;
+export type { Injury, PainLog };
 
 export function listInjuries(db: Db = getDb()): Injury[] {
   return db.select().from(injuries).orderBy(desc(injuries.startDate)).all();
@@ -85,8 +84,6 @@ export function deletePain(id: number, injuryId: number, db: Db = getDb()) {
     .where(and(eq(painLogs.id, id), eq(painLogs.injuryId, injuryId)))
     .run();
 }
-
-export type InjuryOverview = { injuries: (Injury & { pain: PainLog[] })[]; risk: RiskReport };
 
 // Injuries with their pain logs, and the risk signals against the limits that apply to them.
 export function injuryOverview(today: string, db: Db = getDb()): InjuryOverview {

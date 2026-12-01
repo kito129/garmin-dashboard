@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FitnessSnapshot } from "./fitness";
 import { resolveParams } from "./plan-params";
-import type { PlanInputs } from "./plan-schemas";
+import type { PlanInputs } from "../contract/plans";
 import { buildSkeleton, goalKind, type PlanGoal } from "./skeleton";
 
 const week = (hours: number) => ({ hoursPerWeek: hours, kmPerWeek: 0, sessionsPerWeek: 2, loadPerWeek: 0 });

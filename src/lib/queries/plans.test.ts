@@ -18,7 +18,7 @@ import {
   unlinkActivity,
   updateWorkout,
 } from "./plans";
-import { workoutPatch } from "../training/plan-schemas";
+import { workoutPatch } from "../contract/plans";
 
 const plan = { name: "Autumn base", startDate: "2026-10-26", endDate: "2026-12-20" };
 const easy = (date: string, extra = {}) => ({

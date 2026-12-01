@@ -1,10 +1,9 @@
 import { eq } from "drizzle-orm";
 import { getDb, type Db } from "../db";
+import type { Fields } from "../contract/activities";
 import { activities, activityFit } from "../db/schema";
 import { decodeStreams, type Streams } from "../fit/parse";
 import type { Sport } from "../metrics/sport";
-
-export type Fields = Record<string, unknown>;
 
 export type ActivityDetail = {
   activity: Omit<typeof activities.$inferSelect, "sport"> & { sport: Sport };

@@ -1,38 +1,41 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { SearchX } from "lucide-react";
+import { EmptyState } from "@/components/empty-state";
 import { BestEffortChart } from "@/components/training/best-effort-chart";
 import { RangeSelect } from "@/components/training/range-select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { bestEffortsQuery } from "@/hooks/use-best-efforts";
 import { useLocalStorage } from "@/hooks/use-local-storage";
+import { errorToast } from "@/lib/api";
 import { todayLocal } from "@/lib/dates";
-import { EFFORTS, effortSeries, personalBests } from "@/lib/metrics/best-efforts";
-import { isRangeKey, type RangeKey, rangeStart } from "@/lib/metrics/range";
+import { isRangeKey, type RangeKey, rangeFrom } from "@/lib/metrics/range";
 import { formatDate, formatDuration, formatPace } from "@/lib/metrics/units";
-import type { ActivityListItem } from "@/lib/queries/activities";
 
 const DEFAULT_RANGE: RangeKey = "12";
 
 // Running best efforts over a period of the card's own, independent of the page's date range. The
 // record line always counts the whole history, so a short period still shows the real record.
-export function BestEffortsCard({ activities }: { activities: ActivityListItem[] }) {
+export function BestEffortsCard() {
   const [stored, setRange] = useLocalStorage<string>("trends.effortRange", DEFAULT_RANGE);
   const range = isRangeKey(stored) ? stored : DEFAULT_RANGE;
   const today = todayLocal();
+  const { data, error, isPlaceholderData } = useQuery(bestEffortsQuery({ from: rangeFrom(range, today), to: today }));
 
-  const runs = useMemo(() => activities.filter((a) => a.sport === "running"), [activities]);
-  const window = useMemo(() => ({ from: rangeStart(range, runs, today), to: today }), [range, runs, today]);
-  const rows = useMemo(
-    () =>
-      EFFORTS.map((effort) => ({ effort, series: effortSeries(runs, effort.key, window) })).filter(
-        ({ series }) => series.dots.length > 0 || series.carryIn !== null,
-      ),
-    [runs, window],
-  );
-
+  if (error && data === undefined) {
+    return (
+      <EmptyState icon={SearchX} title="Could not load the best efforts">
+        {errorToast(error).message}
+      </EmptyState>
+    );
+  }
+  if (!data) return <Skeleton className="h-64 w-full" />;
   // Nothing to show whatever the period: no run has a best effort at all.
-  if (!personalBests(runs).some((b) => b.best)) return null;
+  if (!data.bests.some((b) => b.best)) return null;
+  const { rows, window } = data;
   const anyInWindow = rows.some(({ series }) => series.dots.length > 0);
 
   return (
@@ -47,7 +50,13 @@ export function BestEffortsCard({ activities }: { activities: ActivityListItem[]
         </div>
         <RangeSelect value={range} onChange={setRange} label="Best efforts period" />
       </CardHeader>
-      <CardContent className="grid gap-6 lg:grid-cols-2">
+      <CardContent
+        className={
+          isPlaceholderData
+            ? "grid gap-6 opacity-60 transition-opacity lg:grid-cols-2"
+            : "grid gap-6 transition-opacity lg:grid-cols-2"
+        }
+      >
         {!anyInWindow && (
           <p className="text-sm text-muted-foreground lg:col-span-2">
             No best efforts in this period. Try a longer one.

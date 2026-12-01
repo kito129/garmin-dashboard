@@ -1,3 +1,4 @@
+import { route } from "@/app/api/_lib/http";
 import { backupDatabase, backupDir, listBackups } from "@/lib/backup";
 import { getDb } from "@/lib/db";
 
@@ -7,12 +8,12 @@ const toJson = ({ name, bytes, createdAt }: { name: string; bytes: number; creat
   createdAt,
 });
 
-export async function GET() {
+export const GET = route(async () => {
   const dir = backupDir();
   return Response.json({ dir, backups: listBackups(dir).map(toJson) });
-}
+});
 
-export async function POST() {
+export const POST = route(async () => {
   try {
     return Response.json(toJson(await backupDatabase(getDb(), backupDir())), { status: 201 });
   } catch (error) {
@@ -24,4 +25,4 @@ export async function POST() {
       { status: 500 },
     );
   }
-}
+});

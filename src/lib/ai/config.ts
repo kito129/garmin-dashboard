@@ -1,4 +1,5 @@
 import { getDb, type Db } from "../db";
+import { getEnv } from "../env";
 import { getSetting } from "../queries/settings";
 import type { AiLanguage } from "./languages";
 
@@ -34,11 +35,11 @@ export function normalizeBaseUrl(url: string): string {
 
 // Settings chosen in the UI win over env vars, which win over the defaults.
 export function aiConfig(db: Db = getDb()): AiConfig {
-  const numCtx = Number(process.env.AI_NUM_CTX);
+  const env = getEnv();
   return {
-    baseUrl: normalizeBaseUrl(process.env.OLLAMA_BASE_URL || DEFAULT_BASE_URL),
-    model: getSetting<string>("ai.model", db) || process.env.AI_MODEL || DEFAULT_MODEL,
-    numCtx: Number.isInteger(numCtx) && numCtx >= 2048 ? numCtx : DEFAULT_NUM_CTX,
+    baseUrl: normalizeBaseUrl(env.ollamaBaseUrl || DEFAULT_BASE_URL),
+    model: getSetting<string>("ai.model", db) || env.aiModel || DEFAULT_MODEL,
+    numCtx: env.aiNumCtx ?? DEFAULT_NUM_CTX,
     allowCloud: getSetting<boolean>("ai.allowCloud", db) ?? false,
     language: getSetting<AiLanguage>("ai.language", db) ?? "en",
     autoFeedback: getSetting<boolean>("ai.autoFeedback", db) ?? false,

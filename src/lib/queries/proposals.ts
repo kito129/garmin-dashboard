@@ -3,6 +3,7 @@ import { format } from "date-fns";
 import { todayLocal } from "../dates";
 import { getDb, type Db } from "../db";
 import { type PlanProposalRow, planProposals, plannedWorkouts } from "../db/schema";
+import type { ApplyResult, Proposal, ProposalView } from "../contract/plans";
 import { DEFAULT_INTENSITY, expandSpec, type WorkoutSpec } from "../training/workout";
 import { MODEL_LABEL } from "../training/plan-params";
 import { type ProposalOp, workoutIdsOf } from "../training/proposals";
@@ -11,8 +12,7 @@ import { currentFitness } from "./fitness";
 import { planZones, retunePlan } from "./plan-builder";
 import { getPlan, getWorkout, listWorkouts, type PlannedWorkout, touchPlan } from "./plans";
 
-export type Proposal = Omit<PlanProposalRow, "changes"> & { changes: ProposalOp[] };
-export type ProposalView = Proposal & { lines: string[] };
+export type { Proposal };
 
 const toProposal = (row: PlanProposalRow): Proposal => ({ ...row, changes: row.changes as ProposalOp[] });
 const day = (date: string) => format(new Date(`${date}T12:00:00`), "EEE d MMM");
@@ -100,8 +100,6 @@ export function describeChanges(changes: ProposalOp[], db: Db = getDb()): string
 export function proposalView(p: Proposal, db: Db = getDb()): ProposalView {
   return { ...p, lines: describeChanges(p.changes, db) };
 }
-
-export type ApplyResult = { applied: number; skipped: { change: string; reason: string }[] };
 
 // Applies a proposal in one transaction. Every change is checked again against the plan as it is
 // now (the plan may have changed since): the workout must still exist in this plan, not be in the

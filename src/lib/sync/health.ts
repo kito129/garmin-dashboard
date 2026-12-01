@@ -4,7 +4,7 @@ import { addDays } from "../dates";
 import { garmin, unwrap } from "../garmin/client";
 import type { Db } from "../db";
 import { activities, healthDays } from "../db/schema";
-import { getState, setState } from "./state";
+import { getState, setState } from "../queries/sync-state";
 
 export { addDays };
 

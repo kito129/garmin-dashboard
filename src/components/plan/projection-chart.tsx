@@ -1,14 +1,12 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { axisStyle, baseOption, tooltipBase, EChart, useChartPalette } from "@/components/charts/echart";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PLAN_PROJECTION_KEY } from "@/hooks/use-planning";
-import { fetchJson } from "@/lib/api";
+import { usePlanProjection } from "@/hooks/use-plans";
 import type { ChartPalette } from "@/lib/chart-theme";
 import { daysBetween, todayLocal } from "@/lib/dates";
 import { formatDate } from "@/lib/metrics/units";
-import type { PlanProjection } from "@/lib/queries/planning";
+import type { PlanProjection } from "@/lib/contract/plans";
 
 // The same colors as the training load charts on the Trends page.
 const SERIES = [
@@ -49,10 +47,7 @@ function RaceDayNote({ projection }: { projection: PlanProjection }) {
 export function ProjectionChart({ planId, raceName }: { planId: number; raceName?: string }) {
   const palette = useChartPalette();
   const today = todayLocal();
-  const { data, isLoading } = useQuery({
-    queryKey: [...PLAN_PROJECTION_KEY, planId, today],
-    queryFn: () => fetchJson<PlanProjection>(`/api/plans/${planId}/projection?today=${today}`),
-  });
+  const { data, isLoading } = usePlanProjection(planId);
   if (isLoading || !data) return <Skeleton className="h-72 w-full" />;
   if (!data.days.length) return <p className="text-sm text-muted-foreground">No training load yet.</p>;
 

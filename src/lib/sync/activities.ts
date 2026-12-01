@@ -1,10 +1,11 @@
 import { count, desc, getTableColumns, sql } from "drizzle-orm";
+import type { ActivitySyncResult } from "../contract/sync";
 import { garmin, unwrap } from "../garmin/client";
 import type { ActivitySummary } from "../garmin/types";
 import type { Db } from "../db";
 import { activities, type NewActivityRow } from "../db/schema";
 import { sportFromTypeKey } from "../metrics/sport";
-import { setState } from "./state";
+import { setState } from "../queries/sync-state";
 
 const PAGE_SIZE = 500;
 // Activities can be renamed or favorited after upload, so each sync re-reads a recent window.
@@ -88,8 +89,6 @@ const countActivities = (db: Db) => db.select({ n: count() }).from(activities).g
 function daysBefore(isoDate: string, days: number): string {
   return new Date(Date.parse(`${isoDate}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10);
 }
-
-export type ActivitySyncResult = { fetched: number; created: number; skipped: number; since: string | null };
 
 export async function syncActivities(
   db: Db,

@@ -1,25 +1,23 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
 import { Sparkles, Square } from "lucide-react";
 import { useEffect } from "react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { isGenerating, useRefreshPlanning } from "@/hooks/use-planning";
-import type { GenerationState } from "@/lib/ai/plan-generator";
-import { ApiError, fetchJson } from "@/lib/api";
-import type { Plan } from "@/lib/queries/plans";
+import { useGenerationAction, useRefreshPlanning } from "@/hooks/use-plans";
+import type { GenerationState } from "@/lib/contract/ai";
+import type { PlanState } from "@/lib/contract/plans";
 import type { PlanSkeleton } from "@/lib/training/skeleton";
 
 // Where the AI coach is with writing this plan, and what to do if it stopped.
-export function GenerationBanner({ plan }: { plan: Plan }) {
+export function GenerationBanner({ plan }: { plan: PlanState }) {
   const refresh = useRefreshPlanning();
   const g = plan.generation as GenerationState | null;
   const skeleton = plan.skeleton as PlanSkeleton | null;
   const pending = skeleton?.weeks.filter((w) => w.gen === "pending").map((w) => w.weekStart) ?? [];
-  const running = isGenerating(g);
+  const running = plan.generating;
 
   // New weeks appear in the calendar as the job saves them.
   useEffect(() => {
@@ -27,20 +25,7 @@ export function GenerationBanner({ plan }: { plan: Plan }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g?.done]);
 
-  const act = useMutation({
-    mutationFn: (action: "resume" | "template" | "cancel") =>
-      action === "cancel"
-        ? fetchJson(`/api/plans/${plan.id}/generate/cancel`, { method: "POST" })
-        : fetchJson(`/api/plans/${plan.id}/generate`, {
-            method: "POST",
-            body: JSON.stringify(action === "resume" ? { mode: "ai" } : { mode: "template", weeks: pending }),
-          }),
-    onSuccess: (_, action) => {
-      refresh();
-      if (action === "template") toast.success("The remaining weeks were filled from templates");
-    },
-    onError: (e) => toast.error(e.message, { description: e instanceof ApiError ? e.hint : undefined }),
-  });
+  const act = useGenerationAction(plan.id, pending);
 
   if (!g && !pending.length) return null;
   const stopped = !running && pending.length > 0;
@@ -50,7 +35,16 @@ export function GenerationBanner({ plan }: { plan: Plan }) {
         <Sparkles />
         {g ? "Resume with the AI coach" : "Write with the AI coach"}
       </Button>
-      <Button size="sm" variant="outline" disabled={act.isPending} onClick={() => act.mutate("template")}>
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={act.isPending}
+        onClick={() =>
+          act.mutate("template", {
+            onSuccess: () => toast.success("The remaining weeks were filled from templates"),
+          })
+        }
+      >
         Fill the {pending.length} remaining weeks from templates
       </Button>
     </div>

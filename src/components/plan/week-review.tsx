@@ -1,36 +1,20 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { ClipboardCheck, Loader2 } from "lucide-react";
-import { toast } from "sonner";
 import { Markdown } from "@/components/markdown";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { AI_STATUS_KEY, useAiStatus } from "@/hooks/use-data";
-import type { ReviewState } from "@/lib/ai/review";
-import { ApiError, fetchJson } from "@/lib/api";
+import { useAiStatus } from "@/hooks/use-ai";
+import { usePlanReview, useStartReview } from "@/hooks/use-plans";
 import { ProposalCard } from "./proposal-card";
 
 // The coach's look back at a week: how it went, recovery, and changes it suggests for next week.
 export function WeekReview({ planId, weekStart }: { planId: number; weekStart: string }) {
-  const queryClient = useQueryClient();
   const { data: ai } = useAiStatus();
-  const key = ["plan-review", planId, weekStart];
-  const { data } = useQuery({
-    queryKey: key,
-    queryFn: () => fetchJson<ReviewState>(`/api/plans/${planId}/review?week=${weekStart}`),
-    refetchInterval: (query) => (query.state.data?.running ? 3_000 : false),
-  });
-  const start = useMutation({
-    mutationFn: () => fetchJson(`/api/plans/${planId}/review`, { method: "POST", body: JSON.stringify({ weekStart }) }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: key });
-      void queryClient.invalidateQueries({ queryKey: AI_STATUS_KEY });
-    },
-    onError: (e) => toast.error(e.message, { description: e instanceof ApiError ? e.hint : undefined }),
-  });
+  const { data } = usePlanReview(planId, weekStart);
+  const start = useStartReview(planId, weekStart);
   const running = data?.running || start.isPending;
   const disabled = !ai?.features.feedback || (Boolean(ai?.busy) && !running);
 
@@ -64,7 +48,7 @@ export function WeekReview({ planId, weekStart }: { planId: number; weekStart: s
           {running ? "Reviewing…" : data?.insight ? "Review again" : "Review this week"}
         </Button>
       </CardHeader>
-      {(data?.insight || data?.proposals.length) && (
+      {data && (data.insight || data.proposals.length > 0) && (
         <CardContent className="flex flex-col gap-3">
           {data.insight && <Markdown>{data.insight.content}</Markdown>}
           {data.proposals.map((p) => (

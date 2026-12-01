@@ -2,7 +2,7 @@ import { generateText, type JSONSchema7, jsonSchema, NoObjectGeneratedError, Out
 import { z } from "zod";
 import { addDays, todayLocal } from "../dates";
 import { getDb, type Db } from "../db";
-import type { AiInsight } from "../db/schema";
+import type { ReviewState } from "../contract/ai";
 import { aiJobStatus, startAiJob } from "../jobs/ai-job";
 import { periodStart } from "../metrics/load";
 import { currentFitness } from "../queries/fitness";
@@ -11,7 +11,8 @@ import { getInsight, saveInsight } from "../queries/insights";
 import { injuryOverview } from "../queries/injuries";
 import { planWeek } from "../queries/planning";
 import { getGoal, getPlan } from "../queries/plans";
-import { createProposal, listProposals, type ProposalView, proposalView, unknownWorkouts } from "../queries/proposals";
+import type { ProposalView } from "../contract/plans";
+import { createProposal, listProposals, proposalView, unknownWorkouts } from "../queries/proposals";
 import { proposalOp, workoutIdsOf } from "../training/proposals";
 import { MODEL_LABEL, MODELS } from "../training/plan-params";
 import { readinessFlags, weekForReview } from "../training/review";
@@ -270,8 +271,6 @@ export async function startReview(planId: number, weekStart: string, db: Db = ge
     db,
   );
 }
-
-export type ReviewState = { insight: AiInsight | null; stale: boolean; running: boolean; proposals: ProposalView[] };
 
 export function reviewState(planId: number, weekStart: string, db: Db = getDb(), today = todayLocal()): ReviewState {
   const start = periodStart(weekStart, "week");

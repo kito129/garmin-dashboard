@@ -56,7 +56,8 @@ export function projectLoadSeries(
   return trainingLoadSeries([...past, ...future], to).map((d) => ({ ...d, projected: d.date > today }));
 }
 
-export type Period = "week" | "month";
+export const PERIODS = ["week", "month"] as const;
+export type Period = (typeof PERIODS)[number];
 
 export const WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
 
@@ -80,7 +81,8 @@ export type VolumeInput = LoadInput & {
   durationS: number | null;
   elevGainM: number | null;
 };
-export type VolumeMetric = "time" | "distance" | "load" | "elevation" | "count";
+export const VOLUME_METRIC_KEYS = ["time", "distance", "load", "elevation", "count"] as const;
+export type VolumeMetric = (typeof VOLUME_METRIC_KEYS)[number];
 
 const valueOf = (a: VolumeInput, metric: VolumeMetric): number => {
   switch (metric) {
@@ -120,6 +122,19 @@ export function volumeByPeriod(
     bySport.get(a.sport)![i] += valueOf(a, metric);
   }
   return { periods, bySport };
+}
+
+// Training load per day from `from` on, newest activity's day first as the list comes. Days with
+// sessions but no load stay in at zero (unlike dailyLoads), so the calendar shows them as trained.
+// The colour scale tops out at 50 or the biggest day.
+export function calendarLoads(activities: LoadInput[], from: string): { days: [string, number][]; max: number } {
+  const loads = new Map<string, number>();
+  for (const a of activities) {
+    const date = a.startLocal.slice(0, 10);
+    if (date >= from) loads.set(date, (loads.get(date) ?? 0) + (a.trainingLoad ?? 0));
+  }
+  const days = [...loads.entries()];
+  return { days, max: Math.max(50, ...days.map(([, v]) => v)) };
 }
 
 // Sessions per weekday, Monday first, every sport together.

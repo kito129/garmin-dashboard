@@ -1,15 +1,5 @@
+import type { OllamaModel } from "../contract/ai";
 import { isCloudModel } from "./config";
-
-export type OllamaModel = {
-  name: string;
-  sizeBytes: number | null;
-  family: string | null;
-  parameterSize: string | null;
-  quantization: string | null;
-  cloud: boolean;
-  capabilities: string[];
-  contextLength: number | null;
-};
 
 type TagsResponse = {
   models?: {
