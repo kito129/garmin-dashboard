@@ -17,7 +17,7 @@ const eslintConfig = defineConfig([
             {
               // Matches the alias and relative forms alike: @/lib/db, ../db (from lib/forms), ../../lib/db.
               regex:
-                "^(?:@/lib/|(?:\\.\\./)+(?:lib/)?)(?:db|queries|sync|jobs|garmin|backup|auth|status|env|ai/(?!(?:languages|client-errors|tool-labels)$)[^/]+)(?:/|$)|^@/app/api/",
+                "^(?:@/lib/|(?:\\.\\./)+(?:lib/)?)(?:db|queries|analysis|sync|jobs|garmin|backup|auth|status|env|ai/(?!(?:languages|client-errors|tool-labels)$)[^/]+)(?:/|$)|^@/app/api/",
               message: "Client code takes types from @/lib/contract and data from src/hooks.",
             },
           ],
