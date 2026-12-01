@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nearestIndex, rollingMean } from "./series";
+import { cumulative, nearestIndex, rollingMean, trailingMean } from "./series";
 
 describe("rollingMean", () => {
   it("averages a centered window and shrinks it at the edges", () => {
@@ -13,6 +13,22 @@ describe("rollingMean", () => {
   it("returns the input for a window of 1", () => {
     const values = [1, null, 3];
     expect(rollingMean(values, 1)).toBe(values);
+  });
+});
+
+describe("trailingMean", () => {
+  it("averages the last window of non-null values up to each index", () => {
+    expect(trailingMean([1, null, 3, 5], 2)).toEqual([1, 1, 2, 4]);
+  });
+
+  it("stays null until the first value", () => {
+    expect(trailingMean([null, 2], 3)).toEqual([null, 2]);
+  });
+});
+
+describe("cumulative", () => {
+  it("adds values and counts a null as zero", () => {
+    expect(cumulative([1, null, 2])).toEqual([1, 1, 3]);
   });
 });
 
