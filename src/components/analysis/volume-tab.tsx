@@ -11,7 +11,6 @@ import type { RunAnalysis, RunVolume } from "@/lib/contract/analysis";
 import type { CountBar } from "@/lib/metrics/frequency";
 import { WEEKDAY_NAMES } from "@/lib/metrics/load";
 import { formatNumber } from "@/lib/metrics/units";
-import { GoalCard } from "./goal-card";
 
 const date = (value: string, pattern: string) => format(new Date(`${value.slice(0, 10)}T12:00:00`), pattern);
 
@@ -148,21 +147,18 @@ export function VolumeTab({ data }: { data: RunAnalysis }) {
         )}
       </Card>
 
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Runs by weekday</CardTitle>
-          </CardHeader>
-          {empty ? (
-            noRuns
-          ) : (
-            <CardContent>
-              <CountBarChart bars={weekdays} />
-            </CardContent>
-          )}
-        </Card>
-        <GoalCard goal={volume.goal} />
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Runs by weekday</CardTitle>
+        </CardHeader>
+        {empty ? (
+          noRuns
+        ) : (
+          <CardContent>
+            <CountBarChart bars={weekdays} />
+          </CardContent>
+        )}
+      </Card>
     </div>
   );
 }

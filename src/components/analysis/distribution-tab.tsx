@@ -1,0 +1,162 @@
+"use client";
+
+import { format } from "date-fns";
+import { useMemo } from "react";
+import { BarsLineChart } from "@/components/charts/bars-line-chart";
+import { useChartPalette } from "@/components/charts/echart";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import type { RunAnalysis, RunDistribution } from "@/lib/contract/analysis";
+import { formatDuration, formatNumber } from "@/lib/metrics/units";
+
+type Percentiles = RunDistribution["pacePercentiles"];
+
+const date = (value: string, pattern: string) => format(new Date(`${value.slice(0, 10)}T12:00:00`), pattern);
+
+const ordinal = (p: number) => {
+  const n = Math.round(p * 100);
+  const last = n % 10;
+  const suffix =
+    n % 100 >= 11 && n % 100 <= 13 ? "th" : last === 1 ? "st" : last === 2 ? "nd" : last === 3 ? "rd" : "th";
+  return `${n}${suffix}`;
+};
+
+const percent = (v: number) => formatNumber(v, 0, "%");
+
+// One bar per percentile, as tall as the percentile; the label is the value at that percentile.
+function percentileInput(list: Percentiles, color: string, label: (v: number) => string, title: (v: number) => string) {
+  return {
+    labels: list.map((q) => (q.value === null ? "–" : label(q.value))),
+    titles: list.map((q) => `${ordinal(q.p)} percentile: ${q.value === null ? "–" : title(q.value)}`),
+    bars: { name: "Percentile", values: list.map((q) => q.p * 100), color },
+    format: percent,
+  };
+}
+
+function NoRuns() {
+  return <CardContent className="py-12 text-center text-sm text-muted-foreground">No runs in this range</CardContent>;
+}
+
+export function DistributionTab({ data }: { data: RunAnalysis }) {
+  const palette = useChartPalette();
+  const { distribution } = data;
+  const { rest } = distribution;
+
+  const histogram = useMemo(
+    () => ({
+      labels: distribution.distanceKm.map((b) => `${b.from}–${b.to}`),
+      titles: distribution.distanceKm.map((b) => `${b.from}–${b.to} km`),
+      bars: { name: "Runs", values: distribution.distanceKm.map((b) => b.count), color: palette.sport.running },
+      format: (v: number) => formatNumber(v, 0),
+    }),
+    [distribution.distanceKm, palette],
+  );
+
+  const pace = useMemo(
+    () =>
+      percentileInput(
+        distribution.pacePercentiles,
+        palette.sport.running,
+        formatDuration,
+        (v) => `${formatDuration(v)} /km`,
+      ),
+    [distribution.pacePercentiles, palette],
+  );
+  const distance = useMemo(
+    () =>
+      percentileInput(
+        distribution.distancePercentiles,
+        palette.sport.running,
+        (v) => formatNumber(v / 1000, 1),
+        (v) => formatNumber(v / 1000, 1, " km"),
+      ),
+    [distribution.distancePercentiles, palette],
+  );
+
+  const restInput = useMemo(
+    () => ({
+      labels: rest.dates.map((d) => date(d, "d MMM yy")),
+      titles: rest.dates.map((d) => date(d, "EEE d MMMM yyyy")),
+      bars: { name: "Days since previous run", values: rest.days, color: palette.sport.running },
+      lines: [
+        { name: "Mean so far", values: rest.mean, color: palette.training.fitness },
+        ...(rest.fit
+          ? [
+              {
+                name: "Trend",
+                values: rest.days.map((_, i) => rest.fit!.slope * i + rest.fit!.intercept),
+                color: palette.textSecondary,
+                dashed: true,
+              },
+            ]
+          : []),
+      ],
+      format: (v: number) => formatNumber(v, 1),
+    }),
+    [rest, palette],
+  );
+
+  const empty = data.count === 0;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Card>
+        <CardHeader>
+          <CardTitle>Distance</CardTitle>
+          <CardDescription>Runs by distance, in bins of 2 km.</CardDescription>
+        </CardHeader>
+        {empty ? (
+          <NoRuns />
+        ) : (
+          <CardContent>
+            <BarsLineChart input={histogram} />
+          </CardContent>
+        )}
+      </Card>
+
+      <div className="grid gap-4 xl:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Pace percentiles</CardTitle>
+            <CardDescription>Each bar is a percentile; the label is the pace (min/km) at that point.</CardDescription>
+          </CardHeader>
+          {empty ? (
+            <NoRuns />
+          ) : (
+            <CardContent>
+              <BarsLineChart input={pace} />
+            </CardContent>
+          )}
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Distance percentiles</CardTitle>
+            <CardDescription>Each bar is a percentile; the label is the distance (km) at that point.</CardDescription>
+          </CardHeader>
+          {empty ? (
+            <NoRuns />
+          ) : (
+            <CardContent>
+              <BarsLineChart input={distance} />
+            </CardContent>
+          )}
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Days between runs</CardTitle>
+          <CardDescription>With the mean so far and a straight-line fit.</CardDescription>
+        </CardHeader>
+        {empty ? (
+          <NoRuns />
+        ) : rest.days.length === 0 ? (
+          <CardContent className="py-12 text-center text-sm text-muted-foreground">Needs two runs or more</CardContent>
+        ) : (
+          <CardContent>
+            <BarsLineChart input={restInput} height={260} />
+          </CardContent>
+        )}
+      </Card>
+    </div>
+  );
+}
