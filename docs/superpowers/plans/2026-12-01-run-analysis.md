@@ -18,6 +18,7 @@
 - A new `/analysis` page that gives the full running picture. Monthly and weekday counts are repeated here for runs, and Trends stays as it is.
 - The Excel charts, plus the standards that summaries allow: EF, long-run progression, weekly intensity distribution, CTL ramp rate and weekly VDOT.
 - A road/trail filter.
+- A filter for short runs (added 2026-12-02): runs under 2 km, such as warm-ups, are left out of every count. It is on by default and the user can turn it off.
 - A compact plan "Progress" tab with four metric groups:
   - volume: km per week and the long run;
   - aerobic efficiency: EF;
@@ -263,6 +264,35 @@
 
 ## Tranche 2: Explorer and Pace & HR
 
+### Task 2.0: Short-run filter
+
+The owner asked for this on 2026-12-02, after the T1 comparison with the sheet: warm-up runs of about 1 km were counted.
+
+**Files:**
+
+- Modify `src/lib/contract/analysis.ts`, `src/lib/analysis/runs.ts` (and its test), `src/lib/queries/analysis.ts` (and its test), `src/app/api/analysis/route.ts`, `src/hooks/use-analysis.ts` and `src/app/(app)/analysis/analysis-view.tsx`.
+
+**Produces:**
+
+- `SHORT_RUN_M = 2000` in the contract.
+- `AnalysisParams` gains `excludeShort: boolean`.
+- `dropShort(rows: RawRun[]): RawRun[]` in `runs.ts`.
+  - It drops a run when `distanceM !== null && distanceM < SHORT_RUN_M`.
+  - A run without a distance stays, because its length is unknown.
+- `runAnalysis` applies `dropShort` first, when `excludeShort` is set, before `volumeData`. So the goal and the yearly totals also leave short runs out. Later tasks apply it the same way, before `withDerived`, so `restDays` skips warm-ups.
+- The route reads `excludeShort` as `z.enum(["true", "false"]).default("true").transform((v) => v === "true")`.
+- The page:
+  - It shows a switch, "Hide runs under 2 km", kept in `useLocalStorage("analysis.excludeShort", true)`.
+  - It passes the value in `analysisQuery`. The query key includes the value, and the request sends it.
+
+- [ ] Write the failing tests:
+  - `dropShort` keeps 2.0 km and a null distance, and drops 1.06 km.
+  - `runAnalysis` with a 1 km run and a 10 km run: with `excludeShort: true`, `count` is 1 and `goal.km` is 10; with `false`, `count` is 2.
+- [ ] Run them and see them FAIL.
+- [ ] Implement.
+- [ ] Run them and see them PASS, then run `npm run check`.
+- [ ] Commit "Leave runs under 2 km out of the analysis unless the user includes them".
+
 ### Task 2.1: Linear fit, derived fields and scatter
 
 **Files:**
@@ -287,7 +317,7 @@
   - A run is skipped per series when it lacks x or y.
   - `trend` is `trailingMean` over 10 points, and only when `x === "day"`.
 - `scatterAnalysis(params: AnalysisParams & { x: RunFieldKey; ys: RunFieldKey[] }, db?): ScatterData` in `queries/analysis.ts`.
-- From this task on, `runAnalysis` passes `withDerived(filterRuns(runRows(), run))` to the range-based functions. Tranche 3 needs `RunRow` there.
+- From this task on, `runAnalysis` passes `withDerived(filterRuns(excludeShort ? dropShort(runRows()) : runRows(), run))`, and `scatterAnalysis` does the same, to the range-based functions. Tranche 3 needs `RunRow` there.
 - `GET /api/analysis/scatter?from&to&run&x&y`, where `y` is `z.string().transform(s => s.split(",")).pipe(z.array(z.enum(RUN_FIELD_KEYS)).min(1).max(2))`.
 
 - [ ] Write the failing tests:
