@@ -87,15 +87,40 @@ describe("scatter legend", () => {
   type Legend = { data: string[] };
 
   it("lists only the point series, by field label", () => {
-    const legend = build(data("day", ["avgHr", "maxHr"])).legend as Legend;
+    const legend = build(data("day", ["avgHr", "maxHr"], false)).legend as Legend;
     expect(legend.data).toEqual(["Avg HR", "Max HR"]);
   });
 
   it("marks a series on the right axis", () => {
-    const option = build(data("day", ["paceS", "distanceM"]));
+    const option = build(data("day", ["paceS", "distanceM"], false));
     expect((option.legend as Legend).data).toEqual(["Avg pace", "Distance (right)"]);
     const names = (option.series as Series[]).filter((s) => s.type === "scatter").map((s) => s.name);
     expect(names).toEqual(["Avg pace", "Distance (right)"]);
+  });
+});
+
+describe("scatter R²", () => {
+  type Legend = { data: string[] };
+  const withR2 = (r2: number): ScatterData => {
+    const d = data("distanceM", ["avgHr"]);
+    d.series[0].fit = { slope: 2, intercept: 1, r2 };
+    return d;
+  };
+
+  it("adds the R² of the fit to the legend name, after the axis note", () => {
+    expect((build(withR2(0.4237)).legend as Legend).data).toEqual(["Avg HR · R² 0.42"]);
+    const two = data("day", ["paceS", "distanceM"]);
+    two.series[1].fit = { slope: 2, intercept: 1, r2: 0.4237 };
+    expect((build(two).legend as Legend).data).toEqual(["Avg pace · R² 0.50", "Distance (right) · R² 0.42"]);
+  });
+
+  it("adds nothing without a fit", () => {
+    expect((build(data("distanceM", ["avgHr"], false)).legend as Legend).data).toEqual(["Avg HR"]);
+  });
+
+  it("labels the end of the fit line", () => {
+    const fitLine = lines(withR2(0.4237))[0] as unknown as { endLabel: { formatter: string } };
+    expect(fitLine.endLabel.formatter).toBe("R² 0.42");
   });
 });
 

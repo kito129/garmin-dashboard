@@ -53,8 +53,12 @@ export function scatterOption({
     axisLabel: { ...axis.axisLabel, formatter: (v: number) => format(field, v) },
   });
 
-  // A series on the right axis says so in its name, which the legend shows.
-  const pointNames = data.series.map((s, i) => RUN_FIELD_META[s.field].label + (axisOf[i] === 1 ? " (right)" : ""));
+  // A series on the right axis and one with a fit say so in their name, which the legend shows.
+  const r2Text = (r2: number) => `R² ${r2.toFixed(2)}`;
+  const pointNames = data.series.map(
+    (s, i) =>
+      RUN_FIELD_META[s.field].label + (axisOf[i] === 1 ? " (right)" : "") + (s.fit ? ` · ${r2Text(s.fit.r2)}` : ""),
+  );
 
   // The scatter series come first, so a tooltip's `seriesIndex` is the index of its y field.
   const points = data.series.map((s, i) => ({
@@ -82,6 +86,7 @@ export function scatterOption({
         z: 2,
         data: [lo, hi].map((x) => [toX(x), slope * x + intercept]),
         lineStyle: { width: 1, color, type: "dashed" },
+        endLabel: { show: true, formatter: r2Text(s.fit.r2), color, fontSize: 11 },
       });
     }
     if (s.trend?.length) {
@@ -99,7 +104,7 @@ export function scatterOption({
   return {
     ...baseOption(palette),
     useUTC: true,
-    grid: { left: 8, right: 8, top: 36, bottom: 28, containLabel: true },
+    grid: { left: 8, right: data.series.some((s) => s.fit) ? 44 : 8, top: 36, bottom: 28, containLabel: true },
     // Only the points are listed, not the fit and trend lines. A color key: an entry does not hide its series.
     legend: {
       top: 0,
