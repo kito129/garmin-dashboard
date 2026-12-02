@@ -31,7 +31,7 @@ const SPLITS: [keyof TrainingActivity, number][] = [
 ];
 // Splits on trails or a treadmill don't reflect flat-road fitness.
 const ROAD_RUNS = new Set(["running", "track_running", "street_running"]);
-const AEROBIC_CROSS: Sport[] = ["cycling", "swimming", "hiking"];
+export const AEROBIC_CROSS: Sport[] = ["cycling", "swimming", "hiking"];
 
 const climbPerKm = (a: TrainingActivity) =>
   a.distanceM && a.elevGainM !== null ? a.elevGainM / (a.distanceM / 1000) : 0;

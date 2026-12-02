@@ -243,6 +243,21 @@ export type StatRow = {
   max: number | null;
 };
 
+// Weekly series on the Monday weeks in `weeks`, all the same length. `km`, `longestKm`, `share` and the intensity
+// shares (0..1, all 0 in a week without zone data) follow the run filters. `ramp` (CTL change over the week, all
+// sports) and `vdot` (from the best efforts) cover the whole athlete; both are null before there is data.
+export type RunStandards = {
+  weeks: string[];
+  km: number[];
+  longestKm: number[];
+  share: (number | null)[];
+  low: number[];
+  moderate: number[];
+  high: number[];
+  ramp: (number | null)[];
+  vdot: (number | null)[];
+};
+
 export type RunAnalysis = {
   from: string;
   to: string;
@@ -250,4 +265,5 @@ export type RunAnalysis = {
   volume: RunVolume;
   distribution: RunDistribution;
   stats: StatRow[];
+  standards: RunStandards;
 };

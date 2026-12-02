@@ -10,6 +10,7 @@ type Seed = {
   sport: string;
   startLocal: string;
   distanceM?: number;
+  trainingLoad?: number;
   raw?: Record<string, unknown>;
 };
 
@@ -25,6 +26,7 @@ function seed(rows: Seed[]) {
         startUtc: Date.parse(r.startLocal.replace(" ", "T") + "Z"),
         distanceM: r.distanceM ?? 10000,
         movingS: 3000,
+        trainingLoad: r.trainingLoad ?? null,
         raw: (r.raw ?? {}) as never,
         syncedAt: 0,
       })
@@ -108,6 +110,41 @@ describe("runAnalysis distribution and stats", () => {
     const result = runAnalysis({ from: "2026-02-01", to: "2026-02-28", run: "all", excludeShort: false, binKm: 2 }, db);
     expect(result.distribution.distanceKm).toEqual([]);
     expect(result.stats.every((s) => s.mean === null)).toBe(true);
+  });
+});
+
+describe("runAnalysis standards", () => {
+  const db = seed([
+    { id: 1, typeKey: "running", sport: "running", startLocal: "2026-01-06 08:00:00", trainingLoad: 100 },
+    { id: 2, typeKey: "cycling", sport: "cycling", startLocal: "2026-01-14 08:00:00", trainingLoad: 100 },
+    {
+      id: 3,
+      typeKey: "running",
+      sport: "running",
+      startLocal: "2026-01-21 08:00:00",
+      distanceM: 1000,
+      trainingLoad: 50,
+    },
+  ]);
+  const params = { from: "2026-01-05", to: "2026-01-25", excludeShort: false, binKm: 2 } as const;
+
+  it("gives every series one entry per week", () => {
+    const { standards } = runAnalysis({ ...params, run: "all" }, db);
+    expect(standards.weeks).toEqual(["2026-01-05", "2026-01-12", "2026-01-19"]);
+    for (const [key, series] of Object.entries(standards)) expect([key, series.length]).toEqual([key, 3]);
+    expect(standards.km).toEqual([10, 0, 1]);
+  });
+
+  it("filters the run series but not the ramp", () => {
+    const all = runAnalysis({ ...params, run: "all" }, db).standards;
+    const trail = runAnalysis({ ...params, run: "trail" }, db).standards;
+    expect(trail.km).toEqual([0, 0, 0]);
+    expect(trail.ramp).toEqual(all.ramp);
+    expect(all.ramp[0]).toBeNull();
+    expect(all.ramp[2]).not.toBeNull();
+    const short = runAnalysis({ ...params, run: "all", excludeShort: true }, db).standards;
+    expect(short.km).toEqual([10, 0, 0]);
+    expect(short.ramp).toEqual(all.ramp);
   });
 });
 

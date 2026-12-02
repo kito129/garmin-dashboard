@@ -2,6 +2,8 @@ import { asc, eq, sql } from "drizzle-orm";
 import { distributionData, runStats } from "../analysis/distribution";
 import { dropShort, filterRuns, inRange, withDerived } from "../analysis/runs";
 import { scatterData } from "../analysis/scatter";
+import { intensityByWeek, longRunsByWeek, rampByWeek } from "../analysis/standards";
+import { vdotHistory } from "../analysis/vdot-history";
 import { volumeData } from "../analysis/volume";
 import type {
   AnalysisParams,
@@ -14,10 +16,11 @@ import type {
 } from "../contract/analysis";
 import { getDb, type Db } from "../db";
 import { activities } from "../db/schema";
+import { trainingLoadSeries } from "../metrics/load";
 import { rangeStart } from "../metrics/range";
 import type { Sport } from "../metrics/sport";
 import { getSetting } from "./settings";
-import { parseZones } from "./training";
+import { parseZones, trainingActivities } from "./training";
 
 const rawField = (field: string) => sql<number | null>`json_extract(${activities.raw}, ${sql.raw(`'$.${field}'`)})`;
 
@@ -88,6 +91,10 @@ export function runAnalysis(params: AnalysisParams, db: Db = getDb()): RunAnalys
   const { from, shortDropped, typed } = selectRuns(params, db);
   const goalKm = getSetting<{ km: number }>("training.yearlyKm", db)?.km ?? null;
   const volume = volumeData(shortDropped, { run, from, to, goalKm });
+  // The ramp and the VDOT cover the whole athlete: every sport, neither the run filter nor the short-run cut.
+  const all = trainingActivities(db);
+  const longRuns = longRunsByWeek(typed, from, to);
+  const intensity = intensityByWeek(typed, from, to);
   return {
     from,
     to,
@@ -95,6 +102,17 @@ export function runAnalysis(params: AnalysisParams, db: Db = getDb()): RunAnalys
     volume,
     distribution: distributionData(typed, params.binKm),
     stats: runStats(typed),
+    standards: {
+      weeks: longRuns.weeks,
+      km: longRuns.km,
+      longestKm: longRuns.longestKm,
+      share: longRuns.share,
+      low: intensity.low,
+      moderate: intensity.moderate,
+      high: intensity.high,
+      ramp: rampByWeek(trainingLoadSeries(all, to), from, to).ramp,
+      vdot: vdotHistory(all, from, to).vdot,
+    },
   };
 }
 
