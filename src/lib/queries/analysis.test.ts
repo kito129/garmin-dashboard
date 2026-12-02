@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createDb } from "../db";
 import { activities } from "../db/schema";
-import { runAnalysis, runRows, scatterAnalysis, selectRuns } from "./analysis";
+import { planProgress, runAnalysis, runRows, scatterAnalysis, selectRuns } from "./analysis";
+import { createPlan } from "./plans";
 import { setSetting } from "./settings";
 
 type Seed = {
@@ -205,5 +206,38 @@ describe("selectRuns", () => {
     expect(
       scatterAnalysis({ ...params, x: "distanceM", ys: ["movingS"] }, db).series[0].points.map((p) => p[2]),
     ).toEqual([2]);
+  });
+});
+
+describe("planProgress", () => {
+  const input = { name: "P", goalId: null, startDate: "2026-03-01", endDate: "2026-06-01" };
+
+  it("is null for an unknown plan", () => {
+    expect(planProgress(99, "2026-03-10", true, createDb(":memory:"))).toBeNull();
+  });
+
+  it("compares the runs before the start with the latest ones, over all run types", () => {
+    const db = seed([
+      { id: 1, typeKey: "running", sport: "running", startLocal: "2026-02-10 08:00:00", distanceM: 20000 },
+      { id: 2, typeKey: "trail_running", sport: "running", startLocal: "2026-03-05 08:00:00", distanceM: 40000 },
+      { id: 3, typeKey: "running", sport: "running", startLocal: "2026-03-06 08:00:00", distanceM: 1000 },
+    ]);
+    const plan = createPlan(input, db);
+    const p = planProgress(plan.id, "2026-03-28", true, db)!;
+    expect(p.from).toBe("2026-02-01");
+    expect(p.to).toBe("2026-03-28");
+    expect(p.kpis.find((k) => k.key === "kmPerWeek")).toMatchObject({ start: 5, now: 10 });
+    expect(planProgress(plan.id, "2026-03-28", false, db)!.kpis[0].now).toBeCloseTo(10.25);
+  });
+
+  it("keeps the start window and nulls every now before the plan starts", () => {
+    const db = seed([
+      { id: 1, typeKey: "running", sport: "running", startLocal: "2026-02-10 08:00:00", distanceM: 20000 },
+    ]);
+    const plan = createPlan(input, db);
+    const p = planProgress(plan.id, "2026-02-20", true, db)!;
+    expect(p.to).toBe("2026-02-20");
+    expect(p.kpis[0].start).toBe(5);
+    expect(p.kpis.every((k) => k.now === null)).toBe(true);
   });
 });

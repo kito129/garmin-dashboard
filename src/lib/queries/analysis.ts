@@ -1,5 +1,6 @@
 import { asc, eq, sql } from "drizzle-orm";
 import { distributionData, runStats } from "../analysis/distribution";
+import { planProgressData } from "../analysis/plan-progress";
 import { dropShort, filterRuns, inRange, withDerived } from "../analysis/runs";
 import { scatterData } from "../analysis/scatter";
 import { intensityByWeek, longRunsByWeek, rampByWeek } from "../analysis/standards";
@@ -7,6 +8,7 @@ import { vdotHistory } from "../analysis/vdot-history";
 import { volumeData } from "../analysis/volume";
 import type {
   AnalysisParams,
+  PlanProgress,
   RangeParams,
   RawRun,
   RunAnalysis,
@@ -19,6 +21,8 @@ import { activities } from "../db/schema";
 import { trainingLoadSeries } from "../metrics/load";
 import { rangeStart } from "../metrics/range";
 import type { Sport } from "../metrics/sport";
+import { addDays } from "../dates";
+import { getPlan } from "./plans";
 import { getSetting } from "./settings";
 import { parseZones, trainingActivities } from "./training";
 
@@ -123,4 +127,24 @@ export function scatterAnalysis(
 ): ScatterData {
   const { x, ys } = params;
   return scatterData(selectRuns(params, db).typed, x, ys);
+}
+
+// Progress of a plan: the 28 days before it started against the latest 28 days of it, over every run (no
+// type filter). Null for an unknown plan. Before the start the runs stop the day before it, so `now` stays null.
+export function planProgress(
+  planId: number,
+  today: string,
+  excludeShort: boolean,
+  db: Db = getDb(),
+): PlanProgress | null {
+  const plan = getPlan(planId, db);
+  if (!plan) return null;
+  const { startDate, endDate } = plan;
+  const from = addDays(startDate, -28);
+  const to = today < endDate ? today : endDate;
+  const rows = selectRuns(
+    { from, to: to < startDate ? addDays(startDate, -1) : to, run: "all", excludeShort },
+    db,
+  ).typed;
+  return { from, to, kpis: planProgressData({ rows, activities: trainingActivities(db), startDate, endDate }, today) };
 }

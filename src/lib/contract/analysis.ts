@@ -267,3 +267,12 @@ export type RunAnalysis = {
   stats: StatRow[];
   standards: RunStandards;
 };
+
+export type ProgressKpiKey = "kmPerWeek" | "longRun" | "ef" | "pace" | "avgHr" | "vdot";
+
+// One key metric before the plan (the 28 days up to its start) and now (the latest 28 days of the plan).
+// A null is a window without data; `better` says which direction is an improvement.
+export type ProgressKpi = { key: ProgressKpiKey; start: number | null; now: number | null; better: "up" | "down" };
+
+// `from` and `to` are the span the two windows cover: 28 days before the plan to the end of the now window.
+export type PlanProgress = { from: string; to: string; kpis: ProgressKpi[] };

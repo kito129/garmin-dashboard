@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import type { RunRow } from "../contract/analysis";
+import { planProgressData } from "./plan-progress";
+
+let nextId = 1;
+function run(date: string, km: number, extra: Partial<RunRow> = {}): RunRow {
+  return { id: nextId++, startLocal: `${date} 08:00:00`, distanceM: km * 1000, movingS: km * 360, ...extra } as RunRow;
+}
+
+const kpi = (kpis: ReturnType<typeof planProgressData>, key: string) => kpis.find((k) => k.key === key)!;
+const plan = { startDate: "2026-03-01", endDate: "2026-06-01", activities: [] };
+
+describe("planProgressData", () => {
+  it("gives every now null while the plan has not started", () => {
+    const rows = [run("2026-02-10", 10)];
+    const kpis = planProgressData({ ...plan, rows }, "2026-02-20");
+    expect(kpis.map((k) => k.key)).toEqual(["kmPerWeek", "longRun", "ef", "pace", "avgHr", "vdot"]);
+    expect(kpis.every((k) => k.now === null)).toBe(true);
+    expect(kpi(kpis, "kmPerWeek").start).toBe(2.5);
+  });
+
+  it("compares km per week before the plan with the latest four weeks", () => {
+    // 40 km in the 28 days before the start is 10 km/week; 80 km in the 28 days up to today is 20.
+    const rows = [run("2026-02-10", 20), run("2026-02-20", 20), run("2026-03-05", 40), run("2026-03-25", 40)];
+    const kpis = planProgressData({ ...plan, rows }, "2026-03-28");
+    expect(kpi(kpis, "kmPerWeek")).toEqual({ key: "kmPerWeek", start: 10, now: 20, better: "up" });
+    expect(kpi(kpis, "longRun")).toMatchObject({ start: 20, now: 40 });
+  });
+
+  it("uses a window of 10 days for a plan started 10 days ago", () => {
+    const rows = [run("2026-03-02", 10)];
+    const kpis = planProgressData({ ...plan, rows }, "2026-03-10");
+    expect(kpi(kpis, "kmPerWeek").now).toBeCloseTo(7);
+  });
+
+  it("clips the now window at the plan's end", () => {
+    const rows = [run("2026-03-02", 10), run("2026-06-10", 50)];
+    const kpis = planProgressData(
+      { startDate: "2026-03-01", endDate: "2026-03-14", rows, activities: [] },
+      "2026-06-20",
+    );
+    expect(kpi(kpis, "kmPerWeek").now).toBe(5);
+    expect(kpi(kpis, "longRun").now).toBe(10);
+  });
+
+  it("has 0 km per week for a window without runs and null for the rest", () => {
+    const kpis = planProgressData({ ...plan, rows: [run("2026-03-05", 10)] }, "2026-03-10");
+    expect(kpi(kpis, "kmPerWeek").start).toBe(0);
+    for (const key of ["longRun", "ef", "pace", "avgHr"]) expect(kpi(kpis, key).start).toBeNull();
+  });
+
+  it("takes medians of ef and heart rate, pace from total distance over total time, and the direction", () => {
+    const rows = [
+      run("2026-02-10", 10, { ef: 1.0, avgHr: 150, movingS: 3600 }),
+      run("2026-02-12", 10, { ef: 2.0, avgHr: 160, movingS: 3000 }),
+      run("2026-02-14", 5, { ef: null, avgHr: null, movingS: null }),
+    ];
+    const kpis = planProgressData({ ...plan, rows }, "2026-03-10");
+    expect(kpi(kpis, "ef")).toMatchObject({ start: 1.5, better: "up" });
+    expect(kpi(kpis, "avgHr")).toMatchObject({ start: 155, better: "down" });
+    // 20 km in 6600 s: 330 s/km. The run without a moving time is left out.
+    expect(kpi(kpis, "pace")).toMatchObject({ start: 330, better: "down" });
+    expect(kpi(kpis, "longRun").start).toBe(10);
+    expect(kpi(kpis, "vdot").better).toBe("up");
+  });
+});
