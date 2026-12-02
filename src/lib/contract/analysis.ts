@@ -186,6 +186,17 @@ export const PERCENTILES = [0.98, 0.9, 0.8, 0.7, 0.5, 0.25, 0.1, 0.05, 0.02];
 // Counts of values in [from, to).
 export type Bin = { from: number; to: number; count: number };
 
+// Fixed bands for the days between two runs: a band holds the days up to and including `max`. The bars of the
+// days-between-runs chart take their color from the band.
+export const REST_BANDS = [
+  { max: 1, label: "1 day" },
+  { max: 3, label: "2–3 days" },
+  { max: 7, label: "4–7 days" },
+  { max: Infinity, label: "Over 7 days" },
+];
+
+export const restBand = (days: number): number => REST_BANDS.findIndex((band) => days <= band.max);
+
 // `rest` has one point per run that has a previous run: the days since it, its expanding mean and a fit
 // over the run index. Percentile values are SI (s/km for pace, m for distance).
 export type RunDistribution = {

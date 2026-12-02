@@ -2,7 +2,14 @@ import type { ChartPalette } from "@/lib/chart-theme";
 import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
 import { tooltipRow } from "./stream-panels";
 
-export type BarsSeries = { name: string; values: (number | null)[]; color: string; muted?: boolean[] };
+// `colors` colors each bar on its own and wins over `color` and `muted`.
+export type BarsSeries = {
+  name: string;
+  values: (number | null)[];
+  color: string;
+  muted?: boolean[];
+  colors?: string[];
+};
 export type LineSeries = { name: string; values: (number | null)[]; color: string; axis?: 0 | 1; dashed?: boolean };
 
 // Bars with trend or cumulative lines over them, one category per label. A line on `axis: 1` gets a second
@@ -73,7 +80,10 @@ export function barsLineOption({
         barMaxWidth: 28,
         data: bars.values.map((value, i) => ({
           value,
-          itemStyle: { color: bars.muted?.[i] ? palette.muted : bars.color, borderRadius: [3, 3, 0, 0] },
+          itemStyle: {
+            color: bars.colors?.[i] ?? (bars.muted?.[i] ? palette.muted : bars.color),
+            borderRadius: [3, 3, 0, 0],
+          },
         })),
         emphasis: { disabled: true },
       },

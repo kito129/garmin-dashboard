@@ -5,7 +5,14 @@ import { BarsLineChart } from "@/components/charts/bars-line-chart";
 import { useChartPalette } from "@/components/charts/echart";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { DISTANCE_BINS_KM, type DistanceBinKm, type RunAnalysis, type RunDistribution } from "@/lib/contract/analysis";
+import {
+  DISTANCE_BINS_KM,
+  REST_BANDS,
+  restBand,
+  type DistanceBinKm,
+  type RunAnalysis,
+  type RunDistribution,
+} from "@/lib/contract/analysis";
 import { formatDuration, formatNumber } from "@/lib/metrics/units";
 import { formatDay } from "./format-field";
 
@@ -93,7 +100,12 @@ export function DistributionTab({
     () => ({
       labels: rest.dates.map((d) => formatDay(d, "d MMM yy")),
       titles: rest.dates.map((d) => formatDay(d, "EEE d MMMM yyyy")),
-      bars: { name: "Days since previous run", values: rest.days, color: palette.sport.running },
+      bars: {
+        name: "Days since previous run",
+        values: rest.days,
+        color: palette.sport.running,
+        colors: rest.days.map((d) => palette.stress[restBand(d)]),
+      },
       lines: [
         { name: "Mean so far", values: rest.mean, color: palette.training.fitness },
         ...(rest.fit
@@ -192,6 +204,14 @@ export function DistributionTab({
         ) : (
           <CardContent>
             <BarsLineChart input={restInput} height={260} />
+            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              {REST_BANDS.map((band, i) => (
+                <li key={band.label} className="flex items-center gap-1.5">
+                  <span className="size-2.5 rounded-sm" style={{ backgroundColor: palette.stress[i] }} />
+                  {band.label}
+                </li>
+              ))}
+            </ul>
           </CardContent>
         )}
       </Card>

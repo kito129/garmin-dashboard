@@ -22,6 +22,15 @@ describe("barsLineOption", () => {
     expect((option.series as Series[]).every((s) => (s.yAxisIndex ?? 0) === 0)).toBe(true);
   });
 
+  it("colors each bar from `colors`, over `color` and `muted`", () => {
+    const colors = ["red", "green", "blue"];
+    const option = barsLineOption({ ...base, bars: { ...base.bars, colors } });
+    const bars = (option.series as { type: string; data: { itemStyle: { color: string } }[] }[]).find(
+      (s) => s.type === "bar",
+    )!;
+    expect(bars.data.map((d) => d.itemStyle.color)).toEqual(colors);
+  });
+
   it("has one y axis without lines", () => {
     expect((barsLineOption(base).yAxis as unknown[]).length).toBe(1);
   });
