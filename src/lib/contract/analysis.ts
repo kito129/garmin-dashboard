@@ -181,6 +181,32 @@ export type RunDistribution = {
   rest: { dates: string[]; days: number[]; mean: (number | null)[]; fit: LinearFit | null };
 };
 
+// The summary table's rows, in the order of the owner's sheet, then the extras the sheet lacks.
+export const STAT_FIELDS: RunFieldKey[] = [
+  "distanceM",
+  "movingS",
+  "avgHr",
+  "maxHr",
+  "avgCadence",
+  "maxCadence",
+  "paceS",
+  "bestPaceS",
+  "elevGainM",
+  "elevLossM",
+  "strideM",
+  "verticalRatio",
+  "verticalOscillationCm",
+  "gctMs",
+  "avgPowerW",
+  "maxPowerW",
+  "steps",
+  "bodyBatteryDelta",
+  "restDays",
+  "gapS",
+  "ef",
+  "trainingLoad",
+];
+
 // `sum` is set only for the totals (distance, time, ascent, descent, steps).
 export type StatRow = { field: RunFieldKey; sum: number | null; mean: number | null; stdev: number | null };
 

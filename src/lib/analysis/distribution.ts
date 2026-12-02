@@ -1,6 +1,6 @@
 import {
   PERCENTILES,
-  RUN_FIELD_KEYS,
+  STAT_FIELDS,
   type RunDistribution,
   type RunFieldKey,
   type RunRow,
@@ -38,10 +38,10 @@ export function distributionData(rows: RunRow[]): RunDistribution {
 
 const TOTALS: RunFieldKey[] = ["distanceM", "movingS", "elevGainM", "elevLossM", "steps"];
 
-// Sum, mean and sample stdev of every field but the date, over the runs in the range. Mean pace is total
+// Sum, mean and sample stdev of each of `STAT_FIELDS`, over the runs in the range. Mean pace is total
 // distance over total time (like the sheet's overall pace), not the mean of the paces.
 export function runStats(rows: RunRow[]): StatRow[] {
-  return RUN_FIELD_KEYS.filter((field) => field !== "day").map((field) => {
+  return STAT_FIELDS.map((field) => {
     const values = present(rows, field);
     return {
       field,

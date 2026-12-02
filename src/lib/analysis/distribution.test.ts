@@ -77,6 +77,13 @@ describe("runStats", () => {
     expect(pace?.mean).toBeCloseTo(3900 / 10);
   });
 
+  it("lists the fields in the owner's sheet order", () => {
+    const fields = runStats([]).map((s) => s.field);
+    expect(fields.slice(0, 3)).toEqual(["distanceM", "movingS", "avgHr"]);
+    expect(fields.at(-1)).toBe("trainingLoad");
+    expect(fields).not.toContain("day");
+  });
+
   it("is all null for no runs", () => {
     const stats = runStats([]);
     expect(stats.length).toBeGreaterThan(0);
