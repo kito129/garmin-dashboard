@@ -372,6 +372,18 @@ The owner asked for this on 2026-12-02, after the T1 comparison with the sheet: 
 
 ---
 
+**T2 status (2026-12-02): done.**
+
+- Commits: `eee7fe5` (plan for the short-run filter), `4920969`, `f9aeac0` and `d477995`. The final review of T2 and T3 was merged, and its fixes came in one wave, `b406a22`..`ac6b5c5`.
+- The owner asked for these during the tranche:
+  - the short-run filter (under 2 km, on by default);
+  - R² on the scatter charts;
+  - the EF definition under its chart.
+- Checked with tsx on the prod copy: on HR against distance, the max-HR fit rises by +0.93 bpm per km, as in the sheet, but with R² 0.09.
+- Not seen in a browser: the legend, the R² end labels and the explorer.
+
+---
+
 ## Tranche 3: Distribution and Summary
 
 ### Task 3.1: Distribution and stats
@@ -424,6 +436,22 @@ The owner asked for this on 2026-12-02, after the T1 comparison with the sheet: 
 - [ ] Commit "Add the distribution and summary tabs".
 
 **T3 verification:** on the prod copy, the "all" range comes close to the sheet: 102 runs, 888 km and 5:59/km at the sheet's date. The prod copy is newer, so pick a matching range.
+
+---
+
+**T3 status (2026-12-02): done.**
+
+- Commits: `1f1941e`, `2b74a60` and `b8ffee4`, plus the merged fix wave.
+- The owner asked for these during the tranche:
+  - a choice of histogram bin width (1, 2, 5 or 10 km);
+  - rest-day bars coloured by fixed bands;
+  - the σ spread bar in the stats table, with min and max.
+- The percentile bars now show the value as the height, not the percentile, which is a change from the sheet.
+- Checked with tsx on the prod copy, over 70 runs to 2026-07-31. The averages match the sheet: HR 152 against 155, cadence 159 against 158, stride 1.09, GCT 269 against 270, power 260 against 258.
+- Two differences remain:
+  - Mean pace is 5:52 against the sheet's 5:59, because the app uses Σdistance/Σtime.
+  - Rest days are 4.5 against the sheet's 8, because the database starts in Sep 2025.
+- Not seen in a browser.
 
 ---
 
