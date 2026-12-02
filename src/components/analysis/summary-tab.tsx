@@ -2,7 +2,7 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { RunAnalysis } from "@/lib/contract/analysis";
+import { type RunAnalysis, SHORT_RUN_M } from "@/lib/contract/analysis";
 import { formatNumber } from "@/lib/metrics/units";
 import { GoalCard } from "./goal-card";
 import { StatsTable } from "./stats-table";
@@ -18,8 +18,8 @@ export function SummaryTab({ data }: { data: RunAnalysis }) {
           <CardHeader>
             <CardTitle>Yearly totals</CardTitle>
             <CardDescription>
-              Every run of each year, whatever the range or run type. Runs under 2 km are left out while that filter is
-              on.
+              Every run of each year, whatever the range or run type. Runs under {SHORT_RUN_M / 1000} km are left out
+              while that filter is on.
             </CardDescription>
           </CardHeader>
           <CardContent>

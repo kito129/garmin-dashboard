@@ -7,10 +7,10 @@ import { EChart, useChartPalette } from "@/components/charts/echart";
 import { monthCurvesOption } from "@/components/charts/month-curves-option";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { RunAnalysis, RunVolume } from "@/lib/contract/analysis";
+import { formatDay } from "@/lib/dates";
 import type { CountBar } from "@/lib/metrics/frequency";
 import { WEEKDAY_NAMES } from "@/lib/metrics/load";
 import { formatNumber } from "@/lib/metrics/units";
-import { formatDay } from "./format-field";
 
 // Month labels as on the Trends frequency chart: the year under the first month and each January, and
 // past two years only the Januaries.

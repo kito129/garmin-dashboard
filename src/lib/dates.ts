@@ -25,3 +25,9 @@ export const todayLocal = () => format(new Date(), "yyyy-MM-dd");
 export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000);
 }
+
+export const DAY_MS = 86_400_000;
+
+// A "YYYY-MM-DD ..." string as a local date in `pattern`, read at noon so the day never shifts.
+export const formatDay = (value: string, pattern: string) =>
+  format(new Date(`${value.slice(0, 10)}T12:00:00`), pattern);

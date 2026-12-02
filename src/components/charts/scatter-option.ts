@@ -1,5 +1,5 @@
 import type { ChartPalette } from "@/lib/chart-theme";
-import { DAY_MS } from "@/components/analysis/format-field";
+import { DAY_MS } from "@/lib/dates";
 import { RUN_FIELD_META, type RunFieldKey, type ScatterData } from "@/lib/contract/analysis";
 import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
 import { tooltipRow } from "./stream-panels";
@@ -38,8 +38,11 @@ export function scatterOption({
   const isTime = data.x === "day";
   const toX = (x: number) => (isTime ? x * DAY_MS : x);
   const fields = data.series.map((s) => s.field);
-  const same = (a: RunFieldKey, b: RunFieldKey) =>
-    RUN_FIELD_META[a].kind === RUN_FIELD_META[b].kind && RUN_FIELD_META[a].unit === RUN_FIELD_META[b].unit;
+  // Two different unitless fields are different quantities, so they never share an axis.
+  const same = (a: RunFieldKey, b: RunFieldKey) => {
+    const [ma, mb] = [RUN_FIELD_META[a], RUN_FIELD_META[b]];
+    return ma.kind === mb.kind && ma.unit === mb.unit && (a === b || ma.unit !== "");
+  };
   const axisOf = fields.map((field) => (same(field, fields[0]) ? 0 : 1));
   const second = axisOf.includes(1);
 

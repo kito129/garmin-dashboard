@@ -1,12 +1,7 @@
 import { format } from "date-fns";
 import { RUN_FIELD_META, type RunFieldKey } from "@/lib/contract/analysis";
+import { DAY_MS } from "@/lib/dates";
 import { formatDuration, formatNumber } from "@/lib/metrics/units";
-
-export const DAY_MS = 86_400_000;
-
-// A "YYYY-MM-DD ..." string as a local date in `pattern`, read at noon so the day never shifts.
-export const formatDay = (value: string, pattern: string) =>
-  format(new Date(`${value.slice(0, 10)}T12:00:00`), pattern);
 
 // A field's SI value as text: pace in s/km, distance in m, durations in s, dates as epoch days. Plain numbers
 // carry the field's unit and group thousands.
@@ -29,6 +24,6 @@ export function formatField(field: RunFieldKey, v: number): string {
     case "percent":
       return formatNumber(v, 1, "%");
     case "number":
-      return `${v.toLocaleString("en-GB", { maximumFractionDigits: 2 })}${unit ? ` ${unit}` : ""}`;
+      return `${v.toLocaleString("en-GB", { maximumFractionDigits: 2 })}${unit ? ` ${v === 1 && unit === "days" ? "day" : unit}` : ""}`;
   }
 }

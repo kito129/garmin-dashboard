@@ -20,6 +20,11 @@ describe("formatField", () => {
     expect(formatField("restDays", 3)).toBe("3 days");
   });
 
+  it("uses the singular for one day", () => {
+    expect(formatField("restDays", 1)).toBe("1 day");
+    expect(formatField("restDays", 2)).toBe("2 days");
+  });
+
   it("groups the thousands of steps", () => {
     expect(formatField("steps", 1_234_567)).toBe("1,234,567 steps");
   });

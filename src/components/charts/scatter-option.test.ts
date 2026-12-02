@@ -81,6 +81,10 @@ describe("scatterOption", () => {
   it("gives fields of the same kind but another unit their own axis", () => {
     expect((build(data("day", ["steps", "ef"])).yAxis as unknown[]).length).toBe(2);
   });
+
+  it("gives two different unitless fields their own axes", () => {
+    expect((build(data("day", ["ef", "trainingLoad"])).yAxis as unknown[]).length).toBe(2);
+  });
 });
 
 describe("scatter legend", () => {

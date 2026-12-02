@@ -13,8 +13,8 @@ import {
   type RunAnalysis,
   type RunDistribution,
 } from "@/lib/contract/analysis";
+import { formatDay } from "@/lib/dates";
 import { formatDuration, formatNumber } from "@/lib/metrics/units";
-import { formatDay } from "./format-field";
 
 type Percentiles = RunDistribution["pacePercentiles"];
 
