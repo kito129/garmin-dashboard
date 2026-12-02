@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createDb } from "../db";
 import { activities } from "../db/schema";
-import { runAnalysis, runRows } from "./analysis";
+import { runAnalysis, runRows, scatterAnalysis } from "./analysis";
 import { setSetting } from "./settings";
 
 type Seed = {
@@ -102,5 +102,23 @@ describe("runAnalysis with short runs", () => {
   it("counts them when excludeShort is off", () => {
     const result = runAnalysis({ to: "2026-03-31", run: "all", excludeShort: false }, db);
     expect(result.count).toBe(2);
+  });
+});
+
+describe("scatterAnalysis", () => {
+  const db = seed([
+    { id: 1, typeKey: "running", sport: "running", startLocal: "2026-01-01 08:00:00" },
+    { id: 2, typeKey: "trail_running", sport: "running", startLocal: "2026-01-04 08:00:00" },
+    { id: 3, typeKey: "running", sport: "running", startLocal: "2026-01-08 08:00:00", distanceM: 1000 },
+  ]);
+
+  it("keeps the gap to the run before the range and applies the filters", () => {
+    const base = { from: "2026-01-02", to: "2026-01-31", run: "all", excludeShort: true } as const;
+    const data = scatterAnalysis({ ...base, x: "distanceM", ys: ["restDays"] }, db);
+    expect(data.series[0].points).toEqual([[10000, 3, 2]]);
+    const withShort = scatterAnalysis({ ...base, excludeShort: false, x: "distanceM", ys: ["restDays"] }, db);
+    expect(withShort.series[0].points.map((p) => p[2])).toEqual([2, 3]);
+    const road = scatterAnalysis({ ...base, run: "road", x: "distanceM", ys: ["restDays"] }, db);
+    expect(road.series[0].points).toEqual([]);
   });
 });

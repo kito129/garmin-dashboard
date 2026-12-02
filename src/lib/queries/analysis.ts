@@ -1,7 +1,8 @@
 import { asc, eq, sql } from "drizzle-orm";
-import { dropShort, filterRuns, inRange } from "../analysis/runs";
+import { dropShort, filterRuns, inRange, withDerived } from "../analysis/runs";
+import { scatterData } from "../analysis/scatter";
 import { volumeData } from "../analysis/volume";
-import type { AnalysisParams, RawRun, RunAnalysis } from "../contract/analysis";
+import type { AnalysisParams, RawRun, RunAnalysis, RunFieldKey, ScatterData } from "../contract/analysis";
 import { getDb, type Db } from "../db";
 import { activities } from "../db/schema";
 import { rangeStart } from "../metrics/range";
@@ -61,9 +62,22 @@ export function runRows(db: Db = getDb()): RawRun[] {
 // Without `from`, the range starts at the earliest run over the whole history (a year back when there is none).
 export function runAnalysis(params: AnalysisParams, db: Db = getDb()): RunAnalysis {
   const { to, run } = params;
-  const all = params.excludeShort ? dropShort(runRows(db)) : runRows(db);
+  const all = withDerived(params.excludeShort ? dropShort(runRows(db)) : runRows(db));
   const from = params.from ?? rangeStart("all", all, to);
   const goalKm = getSetting<{ km: number }>("training.yearlyKm", db)?.km ?? null;
   const volume = volumeData(all, { run, from, to, goalKm });
   return { from, to, count: inRange(filterRuns(all, run), from, to).length, volume };
+}
+
+// The same runs and range as `runAnalysis`; `restDays` is computed before the range cut, so the first run
+// in range keeps its gap to the run before it.
+export function scatterAnalysis(
+  params: AnalysisParams & { x: RunFieldKey; ys: RunFieldKey[] },
+  db: Db = getDb(),
+): ScatterData {
+  const { to, run, x, ys } = params;
+  const all = params.excludeShort ? dropShort(runRows(db)) : runRows(db);
+  const from = params.from ?? rangeStart("all", all, to);
+  const rows = withDerived(filterRuns(all, run));
+  return scatterData(inRange(rows, from, to), x, ys);
 }
