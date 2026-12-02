@@ -1,5 +1,5 @@
 import { asc, eq, sql } from "drizzle-orm";
-import { filterRuns, inRange } from "../analysis/runs";
+import { dropShort, filterRuns, inRange } from "../analysis/runs";
 import { volumeData } from "../analysis/volume";
 import type { AnalysisParams, RawRun, RunAnalysis } from "../contract/analysis";
 import { getDb, type Db } from "../db";
@@ -61,7 +61,7 @@ export function runRows(db: Db = getDb()): RawRun[] {
 // Without `from`, the range starts at the earliest run over the whole history (a year back when there is none).
 export function runAnalysis(params: AnalysisParams, db: Db = getDb()): RunAnalysis {
   const { to, run } = params;
-  const all = runRows(db);
+  const all = params.excludeShort ? dropShort(runRows(db)) : runRows(db);
   const from = params.from ?? rangeStart("all", all, to);
   const goalKm = getSetting<{ km: number }>("training.yearlyKm", db)?.km ?? null;
   const volume = volumeData(all, { run, from, to, goalKm });

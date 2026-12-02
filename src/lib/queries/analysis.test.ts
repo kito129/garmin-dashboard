@@ -4,7 +4,14 @@ import { activities } from "../db/schema";
 import { runAnalysis, runRows } from "./analysis";
 import { setSetting } from "./settings";
 
-type Seed = { id: number; typeKey: string; sport: string; startLocal: string; raw?: Record<string, unknown> };
+type Seed = {
+  id: number;
+  typeKey: string;
+  sport: string;
+  startLocal: string;
+  distanceM?: number;
+  raw?: Record<string, unknown>;
+};
 
 function seed(rows: Seed[]) {
   const db = createDb(":memory:");
@@ -16,7 +23,7 @@ function seed(rows: Seed[]) {
         sport: r.sport,
         startLocal: r.startLocal,
         startUtc: Date.parse(r.startLocal.replace(" ", "T") + "Z"),
-        distanceM: 10000,
+        distanceM: r.distanceM ?? 10000,
         movingS: 3000,
         raw: (r.raw ?? {}) as never,
         syncedAt: 0,
@@ -61,12 +68,12 @@ describe("runAnalysis", () => {
       { id: 1, typeKey: "running", sport: "running", startLocal: "2026-01-10 08:00:00" },
     ]);
     setSetting("training.yearlyKm", { km: 100 }, db);
-    const all = runAnalysis({ to: "2026-03-31", run: "all" }, db);
+    const all = runAnalysis({ to: "2026-03-31", run: "all", excludeShort: false }, db);
     expect(all.from).toBe("2026-01-10");
     expect(all.count).toBe(2);
     expect(all.volume.months.months).toEqual(["2026-01-01", "2026-02-01", "2026-03-01"]);
     expect(all.volume.goal?.km).toBe(20);
-    const trail = runAnalysis({ from: "2026-02-01", to: "2026-03-31", run: "trail" }, db);
+    const trail = runAnalysis({ from: "2026-02-01", to: "2026-03-31", run: "trail", excludeShort: false }, db);
     expect(trail.from).toBe("2026-02-01");
     expect(trail.count).toBe(1);
     expect(trail.volume.goal?.km).toBe(20);
@@ -74,6 +81,26 @@ describe("runAnalysis", () => {
 
   it("has no goal until the setting exists", () => {
     const db = seed([]);
-    expect(runAnalysis({ to: "2026-03-31", run: "all" }, db).volume.goal).toBeNull();
+    expect(runAnalysis({ to: "2026-03-31", run: "all", excludeShort: false }, db).volume.goal).toBeNull();
+  });
+});
+
+describe("runAnalysis with short runs", () => {
+  const db = seed([
+    { id: 1, typeKey: "running", sport: "running", startLocal: "2026-03-01 08:00:00", distanceM: 1000 },
+    { id: 2, typeKey: "running", sport: "running", startLocal: "2026-03-02 08:00:00", distanceM: 10000 },
+  ]);
+
+  it("leaves runs under 2 km out of the count, the goal and the years when excludeShort is set", () => {
+    setSetting("training.yearlyKm", { km: 100 }, db);
+    const result = runAnalysis({ to: "2026-03-31", run: "all", excludeShort: true }, db);
+    expect(result.count).toBe(1);
+    expect(result.volume.goal?.km).toBe(10);
+    expect(result.volume.years[0].count).toBe(1);
+  });
+
+  it("counts them when excludeShort is off", () => {
+    const result = runAnalysis({ to: "2026-03-31", run: "all", excludeShort: false }, db);
+    expect(result.count).toBe(2);
   });
 });

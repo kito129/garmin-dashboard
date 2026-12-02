@@ -12,7 +12,11 @@ export const analysisQuery = (params: AnalysisParams) =>
   queryOptions({
     queryKey: [...analysisKeys.all, params] as const,
     queryFn: () => {
-      const query = new URLSearchParams({ to: params.to, run: params.run });
+      const query = new URLSearchParams({
+        to: params.to,
+        run: params.run,
+        excludeShort: String(params.excludeShort),
+      });
       if (params.from) query.set("from", params.from);
       return fetchJson<RunAnalysis>(`/api/analysis?${query}`);
     },

@@ -6,8 +6,10 @@ import { VolumeTab } from "@/components/analysis/volume-tab";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { RangeSelect } from "@/components/training/range-select";
+import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { analysisQuery } from "@/hooks/use-analysis";
 import { useLocalStorage } from "@/hooks/use-local-storage";
@@ -22,12 +24,15 @@ const TABS = ["volume"] as const;
 export function AnalysisView() {
   const [storedRange, setRange] = useLocalStorage<RangeKey>("analysis.range", "12");
   const [storedRun, setRun] = useLocalStorage<RunFilter>("analysis.run", "all");
+  const [excludeShort, setExcludeShort] = useLocalStorage<boolean>("analysis.excludeShort", true);
   const [storedTab, setTab] = useLocalStorage<string>("analysis.tab", "volume");
   const range = isRangeKey(storedRange) ? storedRange : "12";
   const run = RUN_FILTERS.includes(storedRun) ? storedRun : "all";
   const tab = TABS.find((t) => t === storedTab) ?? "volume";
   const today = todayLocal();
-  const { data, error, isPlaceholderData } = useQuery(analysisQuery({ from: rangeFrom(range, today), to: today, run }));
+  const { data, error, isPlaceholderData } = useQuery(
+    analysisQuery({ from: rangeFrom(range, today), to: today, run, excludeShort }),
+  );
 
   return (
     <>
@@ -47,6 +52,10 @@ export function AnalysisView() {
               ))}
             </SelectContent>
           </Select>
+          <div className="flex items-center gap-2">
+            <Switch id="exclude-short" size="sm" checked={excludeShort} onCheckedChange={setExcludeShort} />
+            <Label htmlFor="exclude-short">Hide runs under 2 km</Label>
+          </div>
         </div>
 
         <Tabs value={tab} onValueChange={setTab}>

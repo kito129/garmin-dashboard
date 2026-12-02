@@ -3,7 +3,10 @@ import type { Sport } from "../metrics/sport";
 export const RUN_FILTERS = ["all", "road", "trail"] as const;
 export type RunFilter = (typeof RUN_FILTERS)[number];
 
-export type AnalysisParams = { from?: string; to: string; run: RunFilter };
+// Runs under this distance, such as warm-ups, are left out when `excludeShort` is set.
+export const SHORT_RUN_M = 2000;
+
+export type AnalysisParams = { from?: string; to: string; run: RunFilter; excludeShort: boolean };
 
 // One run with the summary fields the analysis needs (SI units, no raw JSON, no streams).
 export type RawRun = {
