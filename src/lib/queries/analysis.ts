@@ -1,4 +1,5 @@
 import { asc, eq, sql } from "drizzle-orm";
+import { filterRuns, inRange } from "../analysis/runs";
 import { volumeData } from "../analysis/volume";
 import type { AnalysisParams, RawRun, RunAnalysis } from "../contract/analysis";
 import { getDb, type Db } from "../db";
@@ -64,5 +65,5 @@ export function runAnalysis(params: AnalysisParams, db: Db = getDb()): RunAnalys
   const from = params.from ?? rangeStart("all", all, to);
   const goalKm = getSetting<{ km: number }>("training.yearlyKm", db)?.km ?? null;
   const volume = volumeData(all, { run, from, to, goalKm });
-  return { from, to, count: volume.runs.dates.length, volume };
+  return { from, to, count: inRange(filterRuns(all, run), from, to).length, volume };
 }

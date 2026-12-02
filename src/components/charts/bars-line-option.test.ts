@@ -50,4 +50,13 @@ describe("barsLineOption", () => {
     ]);
     expect(line.lineStyle?.type).toBe("dashed");
   });
+
+  it("heads the tooltip with the title when given, else the label", () => {
+    type Tip = { formatter: (params: unknown) => string };
+    const tip = (o: ReturnType<typeof barsLineOption>) => (o.tooltip as unknown as Tip).formatter([{ dataIndex: 1 }]);
+    const titles = ["October 2025", "November 2025", "December 2025"];
+    expect(tip(barsLineOption({ ...base, titles }))).toContain("November 2025");
+    expect(tip(barsLineOption(base))).toContain("Nov");
+    expect(tip(barsLineOption(base))).not.toContain("November");
+  });
 });

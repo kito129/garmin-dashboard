@@ -10,23 +10,37 @@ import type {
 import { addDays, addMonths, daysBetween } from "../dates";
 import { countByMonth, countByWeekday, volumeByPeriod } from "../metrics/load";
 import { cumulative, trailingMean } from "../metrics/series";
-import { filterRuns } from "./runs";
+import { filterRuns, inRange } from "./runs";
 
 const km = (r: RawRun) => (r.distanceM ?? 0) / 1000;
 const monthStart = (date: string) => `${date.slice(0, 7)}-01`;
 
 // Runs per calendar month, km per month, both with a 3-month trailing mean (Excel AVERAGE of the last three).
-function monthsData(inRange: RawRun[], from: string, to: string): RunVolume["months"] {
-  const { periods, bySport } = volumeByPeriod(inRange, "month", "distance", from, to);
+// The bars cover the range; the means also read the two months before `from` (from the first run on), so
+// the first months of the range average the same months Excel would.
+function monthsData(runs: RawRun[], from: string, to: string): RunVolume["months"] {
+  const rangeRuns = inRange(runs, from, to);
+  const { periods, bySport } = volumeByPeriod(rangeRuns, "month", "distance", from, to);
   const kmByMonth = bySport.get("running") ?? new Array<number>(periods.length).fill(0);
-  const counts = countByMonth(inRange, from, to);
+  const counts = countByMonth(rangeRuns, from, to);
   const count = counts.map((c) => c.count);
+
+  const fromMonth = monthStart(from);
+  const earliest = monthStart(runs.reduce((min, r) => (r.startLocal < min ? r.startLocal : min), "9999-12-31"));
+  const back = addMonths(fromMonth, -2);
+  const trendFrom = [fromMonth, back > earliest ? back : earliest].reduce((a, b) => (a < b ? a : b));
+  const history = inRange(runs, trendFrom, to);
+  const countHistory = countByMonth(history, trendFrom, to).map((c) => c.count);
+  const kmHistory =
+    volumeByPeriod(history, "month", "distance", trendFrom, to).bySport.get("running") ??
+    new Array<number>(countHistory.length).fill(0);
+  const trend = (values: number[]) => trailingMean(values, 3).slice(-periods.length);
   return {
     months: periods,
     km: kmByMonth,
-    kmTrend: trailingMean(kmByMonth, 3),
+    kmTrend: trend(kmHistory),
     count,
-    countTrend: trailingMean(count, 3),
+    countTrend: trend(countHistory),
     partial: counts.map((c) => c.partial),
   };
 }
@@ -56,13 +70,18 @@ export function monthCurves(runs: RawRun[], to: string): { curves: MonthCurve[];
   return { curves, average };
 }
 
-function runBars(inRange: RawRun[]): RunBars {
-  const kms = inRange.map(km);
+// The 10-run mean also reads the runs before `from`; the bars and the running total cover the range.
+function runBars(runs: RawRun[], from: string, to: string): RunBars {
+  const history = inRange(runs, "0000-01-01", to);
+  const trend = trailingMean(history.map(km), 10);
+  const keep = history.map((r) => r.startLocal >= from);
+  const rangeRuns = history.filter((_, i) => keep[i]);
+  const kms = rangeRuns.map(km);
   return {
-    dates: inRange.map((r) => r.startLocal.slice(0, 10)),
-    ids: inRange.map((r) => r.id),
+    dates: rangeRuns.map((r) => r.startLocal.slice(0, 10)),
+    ids: rangeRuns.map((r) => r.id),
     km: kms,
-    kmTrend: trailingMean(kms, 10),
+    kmTrend: trend.filter((_, i) => keep[i]),
     cumulativeKm: cumulative(kms),
   };
 }
@@ -85,10 +104,8 @@ function yearTotals(all: RawRun[]): YearTotal[] {
 // the year gone by, counting the day of `to`; `projectedKm` is the year's total at the current pace.
 function goalProgress(all: RawRun[], to: string, goalKm: number): GoalProgress {
   const year = Number(to.slice(0, 4));
-  const done = all
-    .filter((r) => r.startLocal.startsWith(`${year}-`) && r.startLocal <= `${to} 23:59:59`)
-    .reduce((sum, r) => sum + km(r), 0);
   const yearStart = `${year}-01-01`;
+  const done = inRange(all, yearStart, to).reduce((sum, r) => sum + km(r), 0);
   const expectedShare = (daysBetween(yearStart, to) + 1) / daysBetween(yearStart, `${year + 1}-01-01`);
   return { year, goalKm, km: done, share: done / goalKm, expectedShare, projectedKm: done / expectedShare };
 }
@@ -99,12 +116,11 @@ export function volumeData(
   p: { run: AnalysisParams["run"]; from: string; to: string; goalKm: number | null },
 ): RunVolume {
   const runs = filterRuns(all, p.run);
-  const inRange = runs.filter((r) => r.startLocal >= p.from && r.startLocal <= `${p.to} 23:59:59`);
   return {
-    months: monthsData(inRange, p.from, p.to),
+    months: monthsData(runs, p.from, p.to),
     curves: monthCurves(runs, p.to),
-    runs: runBars(inRange),
-    weekdays: countByWeekday(inRange),
+    runs: runBars(runs, p.from, p.to),
+    weekdays: countByWeekday(inRange(runs, p.from, p.to)),
     years: yearTotals(all),
     goal: p.goalKm === null ? null : goalProgress(all, p.to, p.goalKm),
   };

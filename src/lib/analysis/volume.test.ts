@@ -29,6 +29,23 @@ describe("volumeData", () => {
     expect(months.count).toEqual([2, 0]);
   });
 
+  it("takes the month trends over the history before `from`, leaving the bars in range", () => {
+    const q = { ...p, from: "2026-02-01", to: "2026-03-31" };
+    const { months } = volumeData([run("2026-01-10 08:00:00", 30), run("2026-02-10 08:00:00", 6)], q);
+    expect(months.km).toEqual([6, 0]);
+    expect(months.kmTrend).toEqual([18, 12]);
+    expect(months.count).toEqual([1, 0]);
+    expect(months.countTrend).toEqual([1, 2 / 3]);
+  });
+
+  it("takes the per-run trend over the runs before `from`", () => {
+    const q = { ...p, from: "2026-02-01" };
+    const { runs } = volumeData([run("2026-01-10 08:00:00", 30), run("2026-02-10 08:00:00", 6)], q);
+    expect(runs.km).toEqual([6]);
+    expect(runs.kmTrend).toEqual([18]);
+    expect(runs.cumulativeKm).toEqual([6]);
+  });
+
   it("gives per-run bars with a 10-run trend and a running total", () => {
     const { runs } = volumeData([run("2026-01-05 08:00:00", 5), run("2026-01-20 08:00:00", 10)], p);
     expect(runs.dates).toEqual(["2026-01-05", "2026-01-20"]);

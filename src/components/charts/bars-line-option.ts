@@ -7,8 +7,10 @@ export type LineSeries = { name: string; values: (number | null)[]; color: strin
 
 // Bars with trend or cumulative lines over them, one category per label. A line on `axis: 1` gets a second
 // y axis on the right (its values read with `format2`); a bar flagged in `muted` is drawn in the muted color.
+// `titles` head the tooltip where the axis labels are short or blank.
 export function barsLineOption({
   labels,
+  titles,
   bars,
   lines = [],
   format,
@@ -16,6 +18,7 @@ export function barsLineOption({
   palette,
 }: {
   labels: string[];
+  titles?: string[];
   bars: BarsSeries;
   lines?: LineSeries[];
   format: (v: number) => string;
@@ -52,7 +55,7 @@ export function barsLineOption({
           ),
         ];
         const note = bars.muted?.[i] ? `<div style="color:${palette.muted}">Partial period</div>` : "";
-        return `<div style="min-width:150px"><div style="color:${palette.muted};margin-bottom:2px">${labels[i].replace("\n", " ")}</div>${note}${rows.join("")}</div>`;
+        return `<div style="min-width:150px"><div style="color:${palette.muted};margin-bottom:2px">${titles?.[i] ?? labels[i].replace("\n", " ")}</div>${note}${rows.join("")}</div>`;
       },
     },
     xAxis: {

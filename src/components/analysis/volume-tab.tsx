@@ -27,6 +27,8 @@ function monthLabels(months: string[]) {
   });
 }
 
+const monthTitles = (months: string[]) => months.map((month) => date(month, "MMMM yyyy"));
+
 const km0 = (v: number) => formatNumber(v, 0, " km");
 const km1 = (v: number) => formatNumber(v, 1, " km");
 
@@ -44,6 +46,7 @@ export function VolumeTab({ data }: { data: RunAnalysis }) {
   const monthKm = useMemo(
     () => ({
       labels: monthLabels(months.months),
+      titles: monthTitles(months.months),
       bars: { name: "Km", values: months.km, color: palette.sport.running, muted: months.partial },
       lines: [{ name: "3-month mean", values: months.kmTrend, color: palette.training.fitness }],
       format: km0,
@@ -54,6 +57,7 @@ export function VolumeTab({ data }: { data: RunAnalysis }) {
   const monthCount = useMemo(
     () => ({
       labels: monthLabels(months.months),
+      titles: monthTitles(months.months),
       bars: { name: "Runs", values: months.count, color: palette.series[0], muted: months.partial },
       lines: [{ name: "3-month mean", values: months.countTrend, color: palette.training.fitness }],
       format: (v: number) => formatNumber(v, 0),
@@ -64,6 +68,7 @@ export function VolumeTab({ data }: { data: RunAnalysis }) {
   const perRun = useMemo(
     () => ({
       labels: runs.dates.map((d) => date(d, "d MMM yy")),
+      titles: runs.dates.map((d) => date(d, "EEE d MMMM yyyy")),
       bars: { name: "Km", values: runs.km, color: palette.sport.running },
       lines: [
         { name: "10-run mean", values: runs.kmTrend, color: palette.training.fitness },
@@ -120,8 +125,8 @@ export function VolumeTab({ data }: { data: RunAnalysis }) {
         <CardHeader>
           <CardTitle>Month by month</CardTitle>
           <CardDescription>
-            Km cumulated by day of the month over the last 12 months, the current month in blue; the dashed line is the
-            mean.
+            Km cumulated by day of the month over the last 12 months, whatever the range; the current month is
+            highlighted and the dashed line is the mean.
           </CardDescription>
         </CardHeader>
         <CardContent>
