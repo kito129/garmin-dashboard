@@ -85,8 +85,6 @@ export type RunVolume = {
   goal: GoalProgress | null;
 };
 
-export type RunAnalysis = { from: string; to: string; count: number; volume: RunVolume };
-
 // A run plus the columns derived once on the server. Paces are s/km; `day` is the epoch day of `startLocal`;
 // `restDays` counts the days since the previous run in the list.
 export type RunRow = RawRun & {
@@ -166,4 +164,31 @@ export type ScatterData = {
   x: RunFieldKey;
   series: ScatterSeries[];
   runs: Record<number, { date: string; name: string | null }>;
+};
+
+// Percentile levels of the distribution cards, highest first like the sheet.
+export const PERCENTILES = [0.98, 0.9, 0.8, 0.7, 0.5, 0.25, 0.1, 0.05, 0.02];
+
+// Counts of values in [from, to).
+export type Bin = { from: number; to: number; count: number };
+
+// `rest` has one point per run that has a previous run: the days since it, its expanding mean and a fit
+// over the run index. Percentile values are SI (s/km for pace, m for distance).
+export type RunDistribution = {
+  distanceKm: Bin[];
+  pacePercentiles: { p: number; value: number | null }[];
+  distancePercentiles: { p: number; value: number | null }[];
+  rest: { dates: string[]; days: number[]; mean: (number | null)[]; fit: LinearFit | null };
+};
+
+// `sum` is set only for the totals (distance, time, ascent, descent, steps).
+export type StatRow = { field: RunFieldKey; sum: number | null; mean: number | null; stdev: number | null };
+
+export type RunAnalysis = {
+  from: string;
+  to: string;
+  count: number;
+  volume: RunVolume;
+  distribution: RunDistribution;
+  stats: StatRow[];
 };

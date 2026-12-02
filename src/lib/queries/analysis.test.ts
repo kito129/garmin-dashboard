@@ -85,6 +85,26 @@ describe("runAnalysis", () => {
   });
 });
 
+describe("runAnalysis distribution and stats", () => {
+  const db = seed([
+    { id: 1, typeKey: "running", sport: "running", startLocal: "2026-01-01 08:00:00" },
+    { id: 2, typeKey: "trail_running", sport: "running", startLocal: "2026-01-02 08:00:00" },
+    { id: 3, typeKey: "running", sport: "running", startLocal: "2026-01-05 08:00:00" },
+  ]);
+
+  it("keeps the gap to the previous run of the type across the range cut", () => {
+    const result = runAnalysis({ from: "2026-01-02", to: "2026-01-31", run: "road", excludeShort: false }, db);
+    expect(result.distribution.rest.days).toEqual([4]);
+    expect(result.stats.find((s) => s.field === "distanceM")?.sum).toBe(10000);
+  });
+
+  it("returns empty distribution and null stats for no runs", () => {
+    const result = runAnalysis({ from: "2026-02-01", to: "2026-02-28", run: "all", excludeShort: false }, db);
+    expect(result.distribution.distanceKm).toEqual([]);
+    expect(result.stats.every((s) => s.mean === null)).toBe(true);
+  });
+});
+
 describe("runAnalysis with short runs", () => {
   const db = seed([
     { id: 1, typeKey: "running", sport: "running", startLocal: "2026-03-01 08:00:00", distanceM: 1000 },
