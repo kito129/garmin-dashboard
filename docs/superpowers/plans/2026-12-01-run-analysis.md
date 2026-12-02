@@ -244,11 +244,22 @@
 
 - `npm run check` and `npm run build` exit 0.
 - Run `run-prod-copy` and open `/analysis`:
-  - Oct 2025 is about 100 km and Dec 2025 about 96 km, matching the sheet.
+  - Under "All time", Oct 2025 is about 100 km and Dec 2025 about 96 km, matching the sheet. The default range "12" starts after Oct 2025.
   - Trail with range 3 shows the empty states.
   - A goal of 800 km updates the card without a reload.
 
 ---
+
+**T1 status (2026-12-02): done.**
+
+- Commits: `78dc42f` (plan), `cb95bae`, `95cb91f`, `7b55d7f`, `1f27e76`, and `b3cc2b0`, which fixes the final review (trends look back before `from`; tooltips name the month).
+- Checks: 740 tests; `npm run check` and `npm run build` green.
+- Checked on the prod copy (snapshot of 2026-12-01, all time):
+  - 8 of 11 months match the sheet to the decimal. Dec 2025 has +4.2 km (a treadmill run and a 1 km run the sheet leaves out), Mar 2026 +1.15 km (a warm-up run) and Apr 2026 −5.5 km.
+  - Trail over 3 months is empty, with no error.
+  - The 800 km goal saved through the API counts every run under the trail filter.
+  - `/analysis` renders (200), and a bad filter answers 400.
+- Not checked in a browser: the charts, the tooltips and the goal card's save and refresh.
 
 ## Tranche 2: Explorer and Pace & HR
 
