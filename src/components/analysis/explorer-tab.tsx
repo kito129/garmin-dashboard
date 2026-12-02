@@ -3,7 +3,7 @@
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useLocalStorage } from "@/hooks/use-local-storage";
-import { RUN_FIELD_KEYS, RUN_FIELD_META, type AnalysisParams, type RunFieldKey } from "@/lib/contract/analysis";
+import { RUN_FIELD_KEYS, RUN_FIELD_META, type RangeParams, type RunFieldKey } from "@/lib/contract/analysis";
 import { ScatterCard } from "./scatter-card";
 
 type Choice = { x: RunFieldKey; y: RunFieldKey; y2: RunFieldKey | null };
@@ -44,7 +44,7 @@ function FieldSelect({
 }
 
 // Any field of the run table against any other, with an optional second y field.
-export function ExplorerTab({ params }: { params: AnalysisParams }) {
+export function ExplorerTab({ params }: { params: RangeParams }) {
   const [stored, setStored] = useLocalStorage<Choice>("analysis.explorer", DEFAULT);
   const saved: Partial<Record<keyof Choice, unknown>> = stored && typeof stored === "object" ? stored : {};
   const x = isField(saved.x) ? saved.x : DEFAULT.x;

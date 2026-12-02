@@ -21,6 +21,18 @@ describe("distributionData", () => {
     ]);
   });
 
+  it("bins by the given width", () => {
+    const rows = withDerived([
+      run(1, "2026-01-01 08:00:00", { distanceM: 3600 }),
+      run(2, "2026-01-02 08:00:00", { distanceM: 4200 }),
+      run(3, "2026-01-03 08:00:00", { distanceM: 9900 }),
+    ]);
+    expect(distributionData(rows, 5).distanceKm).toEqual([
+      { from: 0, to: 5, count: 2 },
+      { from: 5, to: 10, count: 1 },
+    ]);
+  });
+
   it("has one percentile per level, in SI units", () => {
     const rows = withDerived([
       run(1, "2026-01-01 08:00:00", { distanceM: 5000, avgSpeedMps: 1000 / 300 }),

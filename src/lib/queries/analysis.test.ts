@@ -68,12 +68,15 @@ describe("runAnalysis", () => {
       { id: 1, typeKey: "running", sport: "running", startLocal: "2026-01-10 08:00:00" },
     ]);
     setSetting("training.yearlyKm", { km: 100 }, db);
-    const all = runAnalysis({ to: "2026-03-31", run: "all", excludeShort: false }, db);
+    const all = runAnalysis({ to: "2026-03-31", run: "all", excludeShort: false, binKm: 2 }, db);
     expect(all.from).toBe("2026-01-10");
     expect(all.count).toBe(2);
     expect(all.volume.months.months).toEqual(["2026-01-01", "2026-02-01", "2026-03-01"]);
     expect(all.volume.goal?.km).toBe(20);
-    const trail = runAnalysis({ from: "2026-02-01", to: "2026-03-31", run: "trail", excludeShort: false }, db);
+    const trail = runAnalysis(
+      { from: "2026-02-01", to: "2026-03-31", run: "trail", excludeShort: false, binKm: 2 },
+      db,
+    );
     expect(trail.from).toBe("2026-02-01");
     expect(trail.count).toBe(1);
     expect(trail.volume.goal?.km).toBe(20);
@@ -81,7 +84,7 @@ describe("runAnalysis", () => {
 
   it("has no goal until the setting exists", () => {
     const db = seed([]);
-    expect(runAnalysis({ to: "2026-03-31", run: "all", excludeShort: false }, db).volume.goal).toBeNull();
+    expect(runAnalysis({ to: "2026-03-31", run: "all", excludeShort: false, binKm: 2 }, db).volume.goal).toBeNull();
   });
 });
 
@@ -93,13 +96,16 @@ describe("runAnalysis distribution and stats", () => {
   ]);
 
   it("keeps the gap to the previous run of the type across the range cut", () => {
-    const result = runAnalysis({ from: "2026-01-02", to: "2026-01-31", run: "road", excludeShort: false }, db);
+    const result = runAnalysis(
+      { from: "2026-01-02", to: "2026-01-31", run: "road", excludeShort: false, binKm: 2 },
+      db,
+    );
     expect(result.distribution.rest.days).toEqual([4]);
     expect(result.stats.find((s) => s.field === "distanceM")?.sum).toBe(10000);
   });
 
   it("returns empty distribution and null stats for no runs", () => {
-    const result = runAnalysis({ from: "2026-02-01", to: "2026-02-28", run: "all", excludeShort: false }, db);
+    const result = runAnalysis({ from: "2026-02-01", to: "2026-02-28", run: "all", excludeShort: false, binKm: 2 }, db);
     expect(result.distribution.distanceKm).toEqual([]);
     expect(result.stats.every((s) => s.mean === null)).toBe(true);
   });
@@ -113,14 +119,14 @@ describe("runAnalysis with short runs", () => {
 
   it("leaves runs under 2 km out of the count, the goal and the years when excludeShort is set", () => {
     setSetting("training.yearlyKm", { km: 100 }, db);
-    const result = runAnalysis({ to: "2026-03-31", run: "all", excludeShort: true }, db);
+    const result = runAnalysis({ to: "2026-03-31", run: "all", excludeShort: true, binKm: 2 }, db);
     expect(result.count).toBe(1);
     expect(result.volume.goal?.km).toBe(10);
     expect(result.volume.years[0].count).toBe(1);
   });
 
   it("counts them when excludeShort is off", () => {
-    const result = runAnalysis({ to: "2026-03-31", run: "all", excludeShort: false }, db);
+    const result = runAnalysis({ to: "2026-03-31", run: "all", excludeShort: false, binKm: 2 }, db);
     expect(result.count).toBe(2);
   });
 });
@@ -133,7 +139,7 @@ describe("scatterAnalysis", () => {
   ]);
 
   it("keeps the gap to the run before the range and applies the filters", () => {
-    const base = { from: "2026-01-02", to: "2026-01-31", run: "all", excludeShort: true } as const;
+    const base = { from: "2026-01-02", to: "2026-01-31", run: "all", excludeShort: true, binKm: 2 } as const;
     const data = scatterAnalysis({ ...base, x: "distanceM", ys: ["restDays"] }, db);
     expect(data.series[0].points).toEqual([[10000, 3, 2]]);
     const withShort = scatterAnalysis({ ...base, excludeShort: false, x: "distanceM", ys: ["restDays"] }, db);
@@ -148,7 +154,7 @@ describe("selectRuns", () => {
     { id: 1, typeKey: "running", sport: "running", startLocal: "2026-01-01 08:00:00", distanceM: 1000 },
     { id: 2, typeKey: "running", sport: "running", startLocal: "2026-02-10 08:00:00", distanceM: 10000 },
   ]);
-  const params = { to: "2026-03-31", run: "all", excludeShort: true } as const;
+  const params = { to: "2026-03-31", run: "all", excludeShort: true, binKm: 2 } as const;
 
   it("starts the range at the earliest run that is left after the short ones go", () => {
     const { from, shortDropped, typed } = selectRuns(params, db);

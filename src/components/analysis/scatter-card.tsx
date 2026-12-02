@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { scatterQuery } from "@/hooks/use-analysis";
 import { errorToast } from "@/lib/api";
-import type { AnalysisParams, RunFieldKey } from "@/lib/contract/analysis";
+import type { RangeParams, RunFieldKey } from "@/lib/contract/analysis";
 import { formatField } from "./format-field";
 
 // One y field (or two) against x, with the fit and, over time, the trend. A new range keeps the old
@@ -23,7 +23,7 @@ export function ScatterCard({
 }: {
   x: RunFieldKey;
   ys: RunFieldKey[];
-  params: AnalysisParams;
+  params: RangeParams;
   title: string;
   description?: string;
   height?: number;

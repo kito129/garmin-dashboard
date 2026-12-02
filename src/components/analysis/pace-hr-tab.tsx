@@ -1,6 +1,6 @@
 "use client";
 
-import type { AnalysisParams, RunFieldKey } from "@/lib/contract/analysis";
+import type { RangeParams, RunFieldKey } from "@/lib/contract/analysis";
 import { ScatterCard } from "./scatter-card";
 
 const PRESETS: { title: string; x: RunFieldKey; ys: RunFieldKey[]; description?: string }[] = [
@@ -17,7 +17,7 @@ const PRESETS: { title: string; x: RunFieldKey; ys: RunFieldKey[]; description?:
   },
 ];
 
-export function PaceHrTab({ params }: { params: AnalysisParams }) {
+export function PaceHrTab({ params }: { params: RangeParams }) {
   return (
     <div className="grid gap-4 xl:grid-cols-2">
       {PRESETS.map((p) => (

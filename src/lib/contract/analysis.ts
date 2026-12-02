@@ -9,7 +9,20 @@ export type RunFilter = (typeof RUN_FILTERS)[number];
 // Runs under this distance, such as warm-ups, are left out when `excludeShort` is set.
 export const SHORT_RUN_M = 2000;
 
-export type AnalysisParams = { from?: string; to: string; run: RunFilter; excludeShort: boolean };
+// Widths offered for the distance histogram, in km.
+export const DISTANCE_BINS_KM = [1, 2, 5, 10] as const;
+export type DistanceBinKm = (typeof DISTANCE_BINS_KM)[number];
+
+export type AnalysisParams = {
+  from?: string;
+  to: string;
+  run: RunFilter;
+  excludeShort: boolean;
+  binKm: DistanceBinKm;
+};
+
+// What the run selection and the scatter charts read: everything but the histogram width.
+export type RangeParams = Omit<AnalysisParams, "binKm">;
 
 // One run with the summary fields the analysis needs (SI units, no raw JSON, no streams).
 export type RawRun = {

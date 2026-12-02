@@ -19,7 +19,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { analysisQuery } from "@/hooks/use-analysis";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { errorToast } from "@/lib/api";
-import { RUN_FILTERS, type RunAnalysis, type RunFilter } from "@/lib/contract/analysis";
+import { DISTANCE_BINS_KM, RUN_FILTERS, type RunAnalysis, type RunFilter } from "@/lib/contract/analysis";
 import { todayLocal } from "@/lib/dates";
 import { isRangeKey, type RangeKey, rangeFrom } from "@/lib/metrics/range";
 
@@ -31,13 +31,15 @@ export function AnalysisView() {
   const [storedRun, setRun] = useLocalStorage<RunFilter>("analysis.run", "all");
   const [storedShort, setExcludeShort] = useLocalStorage<boolean>("analysis.excludeShort", true);
   const [storedTab, setTab] = useLocalStorage<string>("analysis.tab", "summary");
+  const [storedBin, setBinKm] = useLocalStorage<number>("analysis.binKm", 2);
+  const binKm = DISTANCE_BINS_KM.find((b) => b === storedBin) ?? 2;
   const range = isRangeKey(storedRange) ? storedRange : "12";
   const run = RUN_FILTERS.includes(storedRun) ? storedRun : "all";
   const tab = TABS.find((t) => t === storedTab) ?? "summary";
   const excludeShort = storedShort !== false;
   const today = todayLocal();
   const params = { from: rangeFrom(range, today), to: today, run, excludeShort };
-  const { data, error, isPlaceholderData } = useQuery(analysisQuery(params));
+  const { data, error, isPlaceholderData } = useQuery(analysisQuery({ ...params, binKm }));
 
   // The tabs that read the whole `/api/analysis` payload share its loading and error states.
   const loaded = (render: (data: RunAnalysis) => ReactNode) =>
@@ -98,7 +100,7 @@ export function AnalysisView() {
           </TabsContent>
           <TabsContent value="distribution">
             {loaded((d) => (
-              <DistributionTab data={d} />
+              <DistributionTab data={d} binKm={binKm} onBinKm={setBinKm} />
             ))}
           </TabsContent>
           <TabsContent value="explorer">

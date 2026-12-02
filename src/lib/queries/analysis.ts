@@ -3,7 +3,15 @@ import { distributionData, runStats } from "../analysis/distribution";
 import { dropShort, filterRuns, inRange, withDerived } from "../analysis/runs";
 import { scatterData } from "../analysis/scatter";
 import { volumeData } from "../analysis/volume";
-import type { AnalysisParams, RawRun, RunAnalysis, RunFieldKey, RunRow, ScatterData } from "../contract/analysis";
+import type {
+  AnalysisParams,
+  RangeParams,
+  RawRun,
+  RunAnalysis,
+  RunFieldKey,
+  RunRow,
+  ScatterData,
+} from "../contract/analysis";
 import { getDb, type Db } from "../db";
 import { activities } from "../db/schema";
 import { rangeStart } from "../metrics/range";
@@ -64,7 +72,7 @@ export function runRows(db: Db = getDb()): RawRun[] {
 // then the type filter and the derived columns, then the range cut. `restDays` is computed per type before the
 // range cut, so the first run in range keeps its gap to the run before it.
 export function selectRuns(
-  params: AnalysisParams,
+  params: RangeParams,
   db: Db = getDb(),
 ): { from: string; shortDropped: RawRun[]; typed: RunRow[] } {
   const { to, run } = params;
@@ -85,14 +93,14 @@ export function runAnalysis(params: AnalysisParams, db: Db = getDb()): RunAnalys
     to,
     count: typed.length,
     volume,
-    distribution: distributionData(typed),
+    distribution: distributionData(typed, params.binKm),
     stats: runStats(typed),
   };
 }
 
 // The same runs and range as `runAnalysis`.
 export function scatterAnalysis(
-  params: AnalysisParams & { x: RunFieldKey; ys: RunFieldKey[] },
+  params: RangeParams & { x: RunFieldKey; ys: RunFieldKey[] },
   db: Db = getDb(),
 ): ScatterData {
   const { x, ys } = params;

@@ -3,8 +3,9 @@
 import { useMemo } from "react";
 import { BarsLineChart } from "@/components/charts/bars-line-chart";
 import { useChartPalette } from "@/components/charts/echart";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import type { RunAnalysis, RunDistribution } from "@/lib/contract/analysis";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { DISTANCE_BINS_KM, type DistanceBinKm, type RunAnalysis, type RunDistribution } from "@/lib/contract/analysis";
 import { formatDuration, formatNumber } from "@/lib/metrics/units";
 import { formatDay } from "./format-field";
 
@@ -40,7 +41,15 @@ function NoRuns({ message = "No runs in this range" }: { message?: string }) {
   return <CardContent className="py-12 text-center text-sm text-muted-foreground">{message}</CardContent>;
 }
 
-export function DistributionTab({ data }: { data: RunAnalysis }) {
+export function DistributionTab({
+  data,
+  binKm,
+  onBinKm,
+}: {
+  data: RunAnalysis;
+  binKm: DistanceBinKm;
+  onBinKm: (value: DistanceBinKm) => void;
+}) {
   const palette = useChartPalette();
   const { distribution } = data;
   const { rest } = distribution;
@@ -110,7 +119,26 @@ export function DistributionTab({ data }: { data: RunAnalysis }) {
       <Card>
         <CardHeader>
           <CardTitle>Distance</CardTitle>
-          <CardDescription>Runs by distance, in bins of 2 km.</CardDescription>
+          <CardDescription>Runs by distance, in bins of {binKm} km.</CardDescription>
+          <CardAction>
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              size="sm"
+              value={String(binKm)}
+              onValueChange={(v) => {
+                const next = DISTANCE_BINS_KM.find((b) => String(b) === v);
+                if (next) onBinKm(next);
+              }}
+              aria-label="Bin width"
+            >
+              {DISTANCE_BINS_KM.map((b) => (
+                <ToggleGroupItem key={b} value={String(b)}>
+                  {b} km
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </CardAction>
         </CardHeader>
         {empty ? (
           <NoRuns />

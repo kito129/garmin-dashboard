@@ -15,15 +15,15 @@ const present = (rows: RunRow[], field: RunFieldKey): number[] =>
 
 const percentiles = (values: number[]) => PERCENTILES.map((p) => ({ p, value: quantile(values, p) }));
 
-// Histogram, percentiles and the gaps between runs, over the runs in the range. `restDays` was measured
+// Histogram (bins of `binKm`), percentiles and the gaps between runs, over the runs in the range. `restDays` was measured
 // before the range cut, so the first run in range keeps its gap to the run before it.
-export function distributionData(rows: RunRow[]): RunDistribution {
+export function distributionData(rows: RunRow[], binKm = 2): RunDistribution {
   const gaps = rows.filter((r) => r.restDays !== null);
   const days = gaps.map((r) => r.restDays as number);
   return {
     distanceKm: histogram(
       present(rows, "distanceM").map((m) => m / 1000),
-      2,
+      binKm,
     ),
     pacePercentiles: percentiles(present(rows, "paceS")),
     distancePercentiles: percentiles(present(rows, "distanceM")),
