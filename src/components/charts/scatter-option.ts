@@ -1,9 +1,9 @@
 import type { ChartPalette } from "@/lib/chart-theme";
-import { RUN_FIELD_META, type RunFieldKey, type RunFieldKind, type ScatterData } from "@/lib/contract/analysis";
+import { DAY_MS } from "@/components/analysis/format-field";
+import { RUN_FIELD_META, type RunFieldKey, type ScatterData } from "@/lib/contract/analysis";
 import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
 import { tooltipRow } from "./stream-panels";
 
-const DAY_MS = 86_400_000;
 const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 // Heart rate is red and pace blue wherever they appear; any other field takes the series colors.
@@ -21,7 +21,7 @@ export function scatterColors(fields: RunFieldKey[], palette: ChartPalette): str
 }
 
 // Points per y field with a dashed least-squares line across the x extent and, over time, a solid trend line.
-// A second field of another kind gets its own axis on the right. `day` is epoch days on the wire and a time
+// A second field of another kind or unit gets its own axis on the right. `day` is epoch days on the wire and a time
 // axis here.
 export function scatterOption({
   data,
@@ -32,24 +32,25 @@ export function scatterOption({
   data: ScatterData;
   colors: string[];
   palette: ChartPalette;
-  format: (kind: RunFieldKind, v: number) => string;
+  format: (field: RunFieldKey, v: number) => string;
 }): EChartsOption {
   const axis = axisStyle(palette);
-  const xKind = RUN_FIELD_META[data.x].kind;
   const isTime = data.x === "day";
   const toX = (x: number) => (isTime ? x * DAY_MS : x);
-  const kinds = data.series.map((s) => RUN_FIELD_META[s.field].kind);
-  const axisOf = kinds.map((kind) => (kind === kinds[0] ? 0 : 1));
+  const fields = data.series.map((s) => s.field);
+  const same = (a: RunFieldKey, b: RunFieldKey) =>
+    RUN_FIELD_META[a].kind === RUN_FIELD_META[b].kind && RUN_FIELD_META[a].unit === RUN_FIELD_META[b].unit;
+  const axisOf = fields.map((field) => (same(field, fields[0]) ? 0 : 1));
   const second = axisOf.includes(1);
 
-  const yAxis = (kind: RunFieldKind, grid: boolean) => ({
+  const yAxis = (field: RunFieldKey, grid: boolean) => ({
     type: "value" as const,
     scale: true,
     splitNumber: 4,
     ...axis,
     splitLine: { ...axis.splitLine, show: grid },
     axisLine: { show: false },
-    axisLabel: { ...axis.axisLabel, formatter: (v: number) => format(kind, v) },
+    axisLabel: { ...axis.axisLabel, formatter: (v: number) => format(field, v) },
   });
 
   // The scatter series come first, so a tooltip's `seriesIndex` is the index of its y field.
@@ -107,7 +108,7 @@ export function scatterOption({
         const [x, y, id] = p.value;
         const run = data.runs[id];
         const xValue = isTime ? x / DAY_MS : x;
-        return `<div style="min-width:160px"><div style="color:${palette.muted};margin-bottom:2px">${run?.date ?? ""}${run?.name ? ` · ${escape(run.name)}` : ""}</div>${tooltipRow(colors[i], RUN_FIELD_META[data.x].label, format(xKind, xValue), palette)}${tooltipRow(colors[i], RUN_FIELD_META[s.field].label, format(kinds[i], y), palette)}</div>`;
+        return `<div style="min-width:160px"><div style="color:${palette.muted};margin-bottom:2px">${run?.date ?? ""}${run?.name ? ` · ${escape(run.name)}` : ""}</div>${tooltipRow(colors[i], RUN_FIELD_META[data.x].label, format(data.x, xValue), palette)}${tooltipRow(colors[i], RUN_FIELD_META[s.field].label, format(s.field, y), palette)}</div>`;
       },
     },
     xAxis: {
@@ -118,10 +119,10 @@ export function scatterOption({
       axisLabel: {
         ...axis.axisLabel,
         hideOverlap: true,
-        ...(isTime ? {} : { formatter: (v: number) => format(xKind, v) }),
+        ...(isTime ? {} : { formatter: (v: number) => format(data.x, v) }),
       },
     },
-    yAxis: second ? [yAxis(kinds[0], true), yAxis(kinds[axisOf.indexOf(1)], false)] : [yAxis(kinds[0], true)],
+    yAxis: second ? [yAxis(fields[0], true), yAxis(fields[axisOf.indexOf(1)], false)] : [yAxis(fields[0], true)],
     series: [...points, ...overlays],
   };
 }

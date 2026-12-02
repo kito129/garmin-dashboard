@@ -10,7 +10,7 @@ function cell(field: RunFieldKey, v: number | null, spread = false): string {
   if (v === null) return DASH;
   if (field === "restDays") return formatNumber(v, 1);
   if (spread && RUN_FIELD_META[field].kind === "pace") return formatDuration(v);
-  return formatField(RUN_FIELD_META[field].kind, v);
+  return formatField(field, v);
 }
 
 export function StatsTable({ stats, count }: { stats: StatRow[]; count: number }) {

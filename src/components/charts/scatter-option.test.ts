@@ -77,6 +77,10 @@ describe("scatterOption", () => {
   it("shares the axis for fields of the same kind", () => {
     expect((build(data("day", ["avgHr", "maxHr"])).yAxis as unknown[]).length).toBe(1);
   });
+
+  it("gives fields of the same kind but another unit their own axis", () => {
+    expect((build(data("day", ["steps", "ef"])).yAxis as unknown[]).length).toBe(2);
+  });
 });
 
 describe("scatterColors", () => {
