@@ -53,10 +53,13 @@ export function scatterOption({
     axisLabel: { ...axis.axisLabel, formatter: (v: number) => format(field, v) },
   });
 
+  // A series on the right axis says so in its name, which the legend shows.
+  const pointNames = data.series.map((s, i) => RUN_FIELD_META[s.field].label + (axisOf[i] === 1 ? " (right)" : ""));
+
   // The scatter series come first, so a tooltip's `seriesIndex` is the index of its y field.
   const points = data.series.map((s, i) => ({
     type: "scatter",
-    name: RUN_FIELD_META[s.field].label,
+    name: pointNames[i],
     yAxisIndex: axisOf[i],
     symbolSize: 7,
     itemStyle: { color: colors[i], opacity: 0.7 },
@@ -96,7 +99,17 @@ export function scatterOption({
   return {
     ...baseOption(palette),
     useUTC: true,
-    grid: { left: 8, right: 8, top: 16, bottom: 28, containLabel: true },
+    grid: { left: 8, right: 8, top: 36, bottom: 28, containLabel: true },
+    // Only the points are listed, not the fit and trend lines. A color key: an entry does not hide its series.
+    legend: {
+      top: 0,
+      left: 0,
+      itemWidth: 12,
+      itemHeight: 8,
+      selectedMode: false,
+      textStyle: { color: palette.textSecondary, fontSize: 12 },
+      data: pointNames,
+    },
     tooltip: {
       ...tooltipBase(palette),
       trigger: "item",

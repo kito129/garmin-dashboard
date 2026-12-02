@@ -83,6 +83,22 @@ describe("scatterOption", () => {
   });
 });
 
+describe("scatter legend", () => {
+  type Legend = { data: string[] };
+
+  it("lists only the point series, by field label", () => {
+    const legend = build(data("day", ["avgHr", "maxHr"])).legend as Legend;
+    expect(legend.data).toEqual(["Avg HR", "Max HR"]);
+  });
+
+  it("marks a series on the right axis", () => {
+    const option = build(data("day", ["paceS", "distanceM"]));
+    expect((option.legend as Legend).data).toEqual(["Avg pace", "Distance (right)"]);
+    const names = (option.series as Series[]).filter((s) => s.type === "scatter").map((s) => s.name);
+    expect(names).toEqual(["Avg pace", "Distance (right)"]);
+  });
+});
+
 describe("scatterColors", () => {
   it("colors hr red and pace blue, else the series colors", () => {
     expect(scatterColors(["avgHr"], palette)).toEqual([palette.metric.hr]);
