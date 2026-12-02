@@ -5,6 +5,7 @@ import { fetchJson } from "@/lib/api";
 import { todayLocal } from "@/lib/dates";
 import type { ReviewState } from "@/lib/contract/ai";
 import type { buildInput, buildRequest } from "@/lib/contract/build";
+import type { PlanProgress } from "@/lib/contract/analysis";
 import type { Plan, PlanInputs, planCreate } from "@/lib/contract/plans";
 import type { PlanningOverview, PlanProjection, PlanWeek } from "@/lib/contract/plans";
 import type { PlanSkeleton } from "@/lib/training/skeleton";
@@ -15,6 +16,7 @@ export const planKeys = {
   week: ["plan-week"] as const,
   projection: ["plan-projection"] as const,
   summary: ["plan-summary"] as const,
+  progress: ["plan-progress"] as const,
   review: (planId: number, weekStart: string) => ["plan-review", planId, weekStart] as const,
   suggest: ["plan-suggest"] as const,
 };
@@ -58,6 +60,16 @@ export function usePlanSummary(planId: number) {
   return useQuery(planSummaryQuery(planId));
 }
 
+// The key numbers before the plan against its latest 4 weeks. "Today" is in the key so it refetches when the
+// day changes.
+export const planProgressQuery = (planId: number, excludeShort: boolean) => {
+  const today = todayLocal();
+  return queryOptions({
+    queryKey: [...planKeys.progress, planId, today, excludeShort],
+    queryFn: () => fetchJson<PlanProgress>(`/api/plans/${planId}/progress?today=${today}&excludeShort=${excludeShort}`),
+  });
+};
+
 // Fitness, fatigue and form so far and as the plan would take them.
 export const planProjectionQuery = (planId: number) => {
   const today = todayLocal();
@@ -95,6 +107,7 @@ export function invalidatePlanning(queryClient: QueryClient) {
   void queryClient.invalidateQueries({ queryKey: planKeys.week });
   void queryClient.invalidateQueries({ queryKey: planKeys.projection });
   void queryClient.invalidateQueries({ queryKey: planKeys.summary });
+  void queryClient.invalidateQueries({ queryKey: planKeys.progress });
   void queryClient.invalidateQueries({ queryKey: GOAL_COMPARISON_KEY });
   void queryClient.invalidateQueries({ queryKey: INJURIES_KEY });
 }

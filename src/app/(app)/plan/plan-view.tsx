@@ -35,6 +35,7 @@ import type { PlanningOverview } from "@/lib/contract/plans";
 import type { Plan } from "@/lib/contract/plans";
 import type { PlanSkeleton } from "@/lib/training/skeleton";
 import { PlanOverview } from "./plan-overview";
+import { ProgressTab } from "@/components/plan/progress-tab";
 
 const STATUS_LABEL: Record<Plan["status"], string> = { draft: "Draft", active: "Active", archived: "Archived" };
 
@@ -246,6 +247,7 @@ export function PlanView({ selectedId }: { selectedId: number | null }) {
           <TabsList>
             <TabsTrigger value="week">Week</TabsTrigger>
             <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="progress">Progress</TabsTrigger>
             <TabsTrigger value="goals">Goals</TabsTrigger>
           </TabsList>
           <TabsContent value="week" className="mt-4">
@@ -258,6 +260,9 @@ export function PlanView({ selectedId }: { selectedId: number | null }) {
           </TabsContent>
           <TabsContent value="overview" className="mt-4">
             <PlanOverview plan={plan} goal={goal ?? null} goals={data.goals} />
+          </TabsContent>
+          <TabsContent value="progress" className="mt-4">
+            <ProgressTab planId={plan.id} onShowGoals={() => setTab("goals")} />
           </TabsContent>
           <TabsContent value="goals" className="mt-4 flex flex-col gap-4">
             <Card>
