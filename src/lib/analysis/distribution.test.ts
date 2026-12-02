@@ -73,7 +73,14 @@ describe("runStats", () => {
       run(2, "2026-01-02 08:00:00", { distanceM: 10000, movingS: 3300, avgHr: 160, steps: null }),
     ]);
     const by = Object.fromEntries(runStats(rows).map((s) => [s.field, s]));
-    expect(by.distanceM).toEqual({ field: "distanceM", sum: 15000, mean: 7500, stdev: expect.closeTo(3535.534, 2) });
+    expect(by.distanceM).toEqual({
+      field: "distanceM",
+      sum: 15000,
+      mean: 7500,
+      stdev: expect.closeTo(3535.534, 2),
+      min: 5000,
+      max: 10000,
+    });
     expect(by.movingS.sum).toBe(4800);
     expect(by.steps).toMatchObject({ sum: 100, mean: 100, stdev: null });
     expect(by.avgHr).toMatchObject({ sum: null, mean: 155 });
@@ -89,6 +96,17 @@ describe("runStats", () => {
     expect(pace?.mean).toBeCloseTo(3900 / 10);
   });
 
+  it("gives the fastest and slowest pace as min and max, while the mean stays distance over time", () => {
+    const rows = withDerived([
+      run(1, "2026-01-01 08:00:00", { distanceM: 1000, movingS: 300, avgSpeedMps: 1000 / 300 }),
+      run(2, "2026-01-02 08:00:00", { distanceM: 9000, movingS: 3600, avgSpeedMps: 9000 / 3600 }),
+    ]);
+    const pace = runStats(rows).find((s) => s.field === "paceS");
+    expect(pace?.min).toBeCloseTo(300);
+    expect(pace?.max).toBeCloseTo(400);
+    expect(pace?.mean).toBeCloseTo(390);
+  });
+
   it("lists the fields in the owner's sheet order", () => {
     const fields = runStats([]).map((s) => s.field);
     expect(fields.slice(0, 3)).toEqual(["distanceM", "movingS", "avgHr"]);
@@ -99,6 +117,8 @@ describe("runStats", () => {
   it("is all null for no runs", () => {
     const stats = runStats([]);
     expect(stats.length).toBeGreaterThan(0);
-    expect(stats.every((s) => s.sum === null && s.mean === null && s.stdev === null)).toBe(true);
+    expect(
+      stats.every((s) => s.sum === null && s.mean === null && s.stdev === null && s.min === null && s.max === null),
+    ).toBe(true);
   });
 });

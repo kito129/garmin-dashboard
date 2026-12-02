@@ -38,7 +38,7 @@ export function distributionData(rows: RunRow[], binKm = 2): RunDistribution {
 
 const TOTALS: RunFieldKey[] = ["distanceM", "movingS", "elevGainM", "elevLossM", "steps"];
 
-// Sum, mean and sample stdev of each of `STAT_FIELDS`, over the runs in the range. Mean pace is total
+// Sum, mean, sample stdev, min and max of each of `STAT_FIELDS`, over the runs in the range. Mean pace is total
 // distance over total time (like the sheet's overall pace), not the mean of the paces.
 export function runStats(rows: RunRow[]): StatRow[] {
   return STAT_FIELDS.map((field) => {
@@ -48,6 +48,8 @@ export function runStats(rows: RunRow[]): StatRow[] {
       sum: TOTALS.includes(field) && values.length ? values.reduce((a, b) => a + b, 0) : null,
       mean: field === "paceS" ? meanPace(rows) : mean(values),
       stdev: stdev(values),
+      min: values.length ? Math.min(...values) : null,
+      max: values.length ? Math.max(...values) : null,
     };
   });
 }

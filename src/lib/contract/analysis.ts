@@ -232,8 +232,16 @@ export const STAT_FIELDS: RunFieldKey[] = [
   "trainingLoad",
 ];
 
-// `sum` is set only for the totals (distance, time, ascent, descent, steps).
-export type StatRow = { field: RunFieldKey; sum: number | null; mean: number | null; stdev: number | null };
+// `sum` is set only for the totals (distance, time, ascent, descent, steps). `min` and `max` are over the runs
+// that have the field, so for pace they are the fastest and slowest run while the mean is distance over time.
+export type StatRow = {
+  field: RunFieldKey;
+  sum: number | null;
+  mean: number | null;
+  stdev: number | null;
+  min: number | null;
+  max: number | null;
+};
 
 export type RunAnalysis = {
   from: string;
