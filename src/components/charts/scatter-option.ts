@@ -1,0 +1,127 @@
+import type { ChartPalette } from "@/lib/chart-theme";
+import { RUN_FIELD_META, type RunFieldKey, type RunFieldKind, type ScatterData } from "@/lib/contract/analysis";
+import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
+import { tooltipRow } from "./stream-panels";
+
+const DAY_MS = 86_400_000;
+const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// Heart rate is red and pace blue wherever they appear; any other field takes the series colors.
+const kindColor = (field: RunFieldKey, palette: ChartPalette) => {
+  const kind = RUN_FIELD_META[field].kind;
+  return kind === "hr" ? palette.metric.hr : kind === "pace" ? palette.metric.speed : null;
+};
+
+// One color per y field. The second never repeats the first: it takes `series[1]` when both map to the same color.
+export function scatterColors(fields: RunFieldKey[], palette: ChartPalette): string[] {
+  const first = kindColor(fields[0], palette) ?? palette.series[0];
+  if (fields.length < 2) return [first];
+  const own = kindColor(fields[1], palette);
+  return [first, own && own !== first ? own : palette.series[1]];
+}
+
+// Points per y field with a dashed least-squares line across the x extent and, over time, a solid trend line.
+// A second field of another kind gets its own axis on the right. `day` is epoch days on the wire and a time
+// axis here.
+export function scatterOption({
+  data,
+  colors,
+  palette,
+  format,
+}: {
+  data: ScatterData;
+  colors: string[];
+  palette: ChartPalette;
+  format: (kind: RunFieldKind, v: number) => string;
+}): EChartsOption {
+  const axis = axisStyle(palette);
+  const xKind = RUN_FIELD_META[data.x].kind;
+  const isTime = data.x === "day";
+  const toX = (x: number) => (isTime ? x * DAY_MS : x);
+  const kinds = data.series.map((s) => RUN_FIELD_META[s.field].kind);
+  const axisOf = kinds.map((kind) => (kind === kinds[0] ? 0 : 1));
+  const second = axisOf.includes(1);
+
+  const yAxis = (kind: RunFieldKind, grid: boolean) => ({
+    type: "value" as const,
+    scale: true,
+    splitNumber: 4,
+    ...axis,
+    splitLine: { ...axis.splitLine, show: grid },
+    axisLine: { show: false },
+    axisLabel: { ...axis.axisLabel, formatter: (v: number) => format(kind, v) },
+  });
+
+  // The scatter series come first, so a tooltip's `seriesIndex` is the index of its y field.
+  const points = data.series.map((s, i) => ({
+    type: "scatter",
+    name: RUN_FIELD_META[s.field].label,
+    yAxisIndex: axisOf[i],
+    symbolSize: 7,
+    itemStyle: { color: colors[i], opacity: 0.7 },
+    data: s.points.map(([x, y, id]) => [toX(x), y, id]),
+    emphasis: { itemStyle: { opacity: 1 } },
+  }));
+  const overlays = data.series.flatMap((s, i) => {
+    const color = colors[i];
+    const name = RUN_FIELD_META[s.field].label;
+    const yAxisIndex = axisOf[i];
+    const xs = s.points.map(([x]) => x);
+    const lineBase = { type: "line", yAxisIndex, silent: true, showSymbol: false, tooltip: { show: false } };
+    const out: object[] = [];
+    if (s.fit && xs.length > 1) {
+      const [lo, hi] = [Math.min(...xs), Math.max(...xs)];
+      const { slope, intercept } = s.fit;
+      out.push({
+        ...lineBase,
+        name: `${name} fit`,
+        z: 2,
+        data: [lo, hi].map((x) => [toX(x), slope * x + intercept]),
+        lineStyle: { width: 1, color, type: "dashed" },
+      });
+    }
+    if (s.trend?.length) {
+      out.push({
+        ...lineBase,
+        name: `${name} trend`,
+        z: 3,
+        data: s.trend.map(([x, y]) => [toX(x), y]),
+        lineStyle: { width: 2.5, color, type: "solid" },
+      });
+    }
+    return out;
+  });
+
+  return {
+    ...baseOption(palette),
+    useUTC: true,
+    grid: { left: 8, right: 8, top: 16, bottom: 28, containLabel: true },
+    tooltip: {
+      ...tooltipBase(palette),
+      trigger: "item",
+      formatter: (params: unknown) => {
+        const p = params as { seriesIndex: number; value: [number, number, number] };
+        const i = p.seriesIndex;
+        const s = data.series[i];
+        if (!s || !Array.isArray(p.value)) return "";
+        const [x, y, id] = p.value;
+        const run = data.runs[id];
+        const xValue = isTime ? x / DAY_MS : x;
+        return `<div style="min-width:160px"><div style="color:${palette.muted};margin-bottom:2px">${run?.date ?? ""}${run?.name ? ` · ${escape(run.name)}` : ""}</div>${tooltipRow(colors[i], RUN_FIELD_META[data.x].label, format(xKind, xValue), palette)}${tooltipRow(colors[i], RUN_FIELD_META[s.field].label, format(kinds[i], y), palette)}</div>`;
+      },
+    },
+    xAxis: {
+      type: isTime ? "time" : "value",
+      scale: true,
+      ...axis,
+      splitLine: { show: false },
+      axisLabel: {
+        ...axis.axisLabel,
+        hideOverlap: true,
+        ...(isTime ? {} : { formatter: (v: number) => format(xKind, v) }),
+      },
+    },
+    yAxis: second ? [yAxis(kinds[0], true), yAxis(kinds[axisOf.indexOf(1)], false)] : [yAxis(kinds[0], true)],
+    series: [...points, ...overlays],
+  };
+}

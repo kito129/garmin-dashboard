@@ -1,6 +1,6 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { fetchJson } from "@/lib/api";
-import type { AnalysisParams, RunAnalysis } from "@/lib/contract/analysis";
+import type { AnalysisParams, RunAnalysis, RunFieldKey, ScatterData } from "@/lib/contract/analysis";
 import { settingKeys, type SettingValue } from "./use-settings";
 
 // Under "activities" so a note or padel save, which refreshes every activity query, refreshes these too.
@@ -19,6 +19,24 @@ export const analysisQuery = (params: AnalysisParams) =>
       });
       if (params.from) query.set("from", params.from);
       return fetchJson<RunAnalysis>(`/api/analysis?${query}`);
+    },
+    placeholderData: (previous) => previous,
+  });
+
+// One x field against one or two y fields, for the current range and filters.
+export const scatterQuery = ({ x, ys, ...params }: AnalysisParams & { x: RunFieldKey; ys: RunFieldKey[] }) =>
+  queryOptions({
+    queryKey: [...analysisKeys.all, "scatter", params, x, ys] as const,
+    queryFn: () => {
+      const query = new URLSearchParams({
+        to: params.to,
+        run: params.run,
+        excludeShort: String(params.excludeShort),
+        x,
+        y: ys.join(","),
+      });
+      if (params.from) query.set("from", params.from);
+      return fetchJson<ScatterData>(`/api/analysis/scatter?${query}`);
     },
     placeholderData: (previous) => previous,
   });

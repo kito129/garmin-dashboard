@@ -2,6 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { SearchX } from "lucide-react";
+import { ExplorerTab } from "@/components/analysis/explorer-tab";
+import { PaceHrTab } from "@/components/analysis/pace-hr-tab";
 import { VolumeTab } from "@/components/analysis/volume-tab";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
@@ -19,20 +21,20 @@ import { todayLocal } from "@/lib/dates";
 import { isRangeKey, type RangeKey, rangeFrom } from "@/lib/metrics/range";
 
 const RUN_LABELS: Record<RunFilter, string> = { all: "All runs", road: "Road", trail: "Trail" };
-const TABS = ["volume"] as const;
+const TABS = ["volume", "pace-hr", "explorer"] as const;
 
 export function AnalysisView() {
   const [storedRange, setRange] = useLocalStorage<RangeKey>("analysis.range", "12");
   const [storedRun, setRun] = useLocalStorage<RunFilter>("analysis.run", "all");
-  const [excludeShort, setExcludeShort] = useLocalStorage<boolean>("analysis.excludeShort", true);
+  const [storedShort, setExcludeShort] = useLocalStorage<boolean>("analysis.excludeShort", true);
   const [storedTab, setTab] = useLocalStorage<string>("analysis.tab", "volume");
   const range = isRangeKey(storedRange) ? storedRange : "12";
   const run = RUN_FILTERS.includes(storedRun) ? storedRun : "all";
   const tab = TABS.find((t) => t === storedTab) ?? "volume";
+  const excludeShort = storedShort !== false;
   const today = todayLocal();
-  const { data, error, isPlaceholderData } = useQuery(
-    analysisQuery({ from: rangeFrom(range, today), to: today, run, excludeShort }),
-  );
+  const params = { from: rangeFrom(range, today), to: today, run, excludeShort };
+  const { data, error, isPlaceholderData } = useQuery(analysisQuery(params));
 
   return (
     <>
@@ -61,6 +63,8 @@ export function AnalysisView() {
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList>
             <TabsTrigger value="volume">Volume</TabsTrigger>
+            <TabsTrigger value="pace-hr">Pace &amp; HR</TabsTrigger>
+            <TabsTrigger value="explorer">Explorer</TabsTrigger>
           </TabsList>
           <TabsContent value="volume">
             {error && data === undefined ? (
@@ -74,6 +78,12 @@ export function AnalysisView() {
                 <VolumeTab data={data} />
               </div>
             )}
+          </TabsContent>
+          <TabsContent value="pace-hr">
+            <PaceHrTab params={params} />
+          </TabsContent>
+          <TabsContent value="explorer">
+            <ExplorerTab params={params} />
           </TabsContent>
         </Tabs>
       </div>
