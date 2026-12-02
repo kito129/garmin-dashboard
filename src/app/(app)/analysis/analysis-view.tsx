@@ -7,6 +7,7 @@ import { DistributionTab } from "@/components/analysis/distribution-tab";
 import { ExplorerTab } from "@/components/analysis/explorer-tab";
 import { PaceHrTab } from "@/components/analysis/pace-hr-tab";
 import { SummaryTab } from "@/components/analysis/summary-tab";
+import { TrainingTab } from "@/components/analysis/training-tab";
 import { VolumeTab } from "@/components/analysis/volume-tab";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
@@ -24,7 +25,7 @@ import { todayLocal } from "@/lib/dates";
 import { isRangeKey, type RangeKey, rangeFrom } from "@/lib/metrics/range";
 
 const RUN_LABELS: Record<RunFilter, string> = { all: "All runs", road: "Road", trail: "Trail" };
-const TABS = ["summary", "volume", "pace-hr", "distribution", "explorer"] as const;
+const TABS = ["summary", "volume", "pace-hr", "distribution", "training", "explorer"] as const;
 
 export function AnalysisView() {
   const [storedRange, setRange] = useLocalStorage<RangeKey>("analysis.range", "12");
@@ -83,6 +84,7 @@ export function AnalysisView() {
             <TabsTrigger value="volume">Volume</TabsTrigger>
             <TabsTrigger value="pace-hr">Pace &amp; HR</TabsTrigger>
             <TabsTrigger value="distribution">Distribution</TabsTrigger>
+            <TabsTrigger value="training">Training</TabsTrigger>
             <TabsTrigger value="explorer">Explorer</TabsTrigger>
           </TabsList>
           <TabsContent value="summary">
@@ -101,6 +103,11 @@ export function AnalysisView() {
           <TabsContent value="distribution">
             {loaded((d) => (
               <DistributionTab data={d} binKm={binKm} onBinKm={setBinKm} />
+            ))}
+          </TabsContent>
+          <TabsContent value="training">
+            {loaded((d) => (
+              <TrainingTab data={d} />
             ))}
           </TabsContent>
           <TabsContent value="explorer">

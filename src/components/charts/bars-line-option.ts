@@ -14,7 +14,7 @@ export type LineSeries = { name: string; values: (number | null)[]; color: strin
 
 // Bars with trend or cumulative lines over them, one category per label. A line on `axis: 1` gets a second
 // y axis on the right (its values read with `format2`); a bar flagged in `muted` is drawn in the muted color.
-// `titles` head the tooltip where the axis labels are short or blank.
+// `titles` head the tooltip where the axis labels are short or blank. `signed` lets the y axis go below 0.
 export function barsLineOption({
   labels,
   titles,
@@ -22,6 +22,7 @@ export function barsLineOption({
   lines = [],
   format,
   format2 = format,
+  signed = false,
   palette,
 }: {
   labels: string[];
@@ -30,6 +31,7 @@ export function barsLineOption({
   lines?: LineSeries[];
   format: (v: number) => string;
   format2?: (v: number) => string;
+  signed?: boolean;
   palette: ChartPalette;
 }): EChartsOption {
   const axis = axisStyle(palette);
@@ -37,7 +39,7 @@ export function barsLineOption({
   const fmt = (axisIndex: 0 | 1 | undefined) => (axisIndex === 1 ? format2 : format);
   const yAxis = (formatter: (v: number) => string, grid: boolean) => ({
     type: "value" as const,
-    min: 0,
+    min: signed ? undefined : 0,
     splitNumber: 4,
     ...axis,
     splitLine: { ...axis.splitLine, show: grid },

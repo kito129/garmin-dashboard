@@ -31,6 +31,12 @@ describe("barsLineOption", () => {
     expect(bars.data.map((d) => d.itemStyle.color)).toEqual(colors);
   });
 
+  it("starts the y axis at 0, or lets it span negative values when signed", () => {
+    const min = (o: ReturnType<typeof barsLineOption>) => (o.yAxis as { min?: number }[])[0].min;
+    expect(min(barsLineOption(base))).toBe(0);
+    expect(min(barsLineOption({ ...base, signed: true }))).toBeUndefined();
+  });
+
   it("has one y axis without lines", () => {
     expect((barsLineOption(base).yAxis as unknown[]).length).toBe(1);
   });
