@@ -20,15 +20,21 @@ const ordinal = (p: number) => {
   return `${n}${suffix}`;
 };
 
-const percent = (v: number) => formatNumber(v, 0, "%");
-
-// One bar per percentile, as tall as the percentile; the label is the value at that percentile.
-function percentileInput(list: Percentiles, color: string, label: (v: number) => string, title: (v: number) => string) {
+// One bar per percentile, as tall as the value at that percentile (no bar when there is none); the label is
+// the percentile.
+function percentileInput(
+  list: Percentiles,
+  name: string,
+  color: string,
+  scale: (v: number) => number,
+  axis: (v: number) => string,
+  title: (v: number) => string,
+) {
   return {
-    labels: list.map((q) => (q.value === null ? "–" : label(q.value))),
+    labels: list.map((q) => `${Math.round(q.p * 100)}%`),
     titles: list.map((q) => `${ordinal(q.p)} percentile: ${q.value === null ? "–" : title(q.value)}`),
-    bars: { name: "Percentile", values: list.map((q) => q.p * 100), color },
-    format: percent,
+    bars: { name, values: list.map((q) => (q.value === null ? null : scale(q.value))), color },
+    format: axis,
   };
 }
 
@@ -55,7 +61,9 @@ export function DistributionTab({ data }: { data: RunAnalysis }) {
     () =>
       percentileInput(
         distribution.pacePercentiles,
+        "Pace",
         palette.sport.running,
+        (v) => v,
         formatDuration,
         (v) => `${formatDuration(v)} /km`,
       ),
@@ -65,8 +73,10 @@ export function DistributionTab({ data }: { data: RunAnalysis }) {
     () =>
       percentileInput(
         distribution.distancePercentiles,
+        "Distance",
         palette.sport.running,
-        (v) => formatNumber(v / 1000, 1),
+        (v) => v / 1000,
+        (v) => formatNumber(v, 1, " km"),
         (v) => formatNumber(v / 1000, 1, " km"),
       ),
     [distribution.distancePercentiles, palette],
@@ -117,7 +127,7 @@ export function DistributionTab({ data }: { data: RunAnalysis }) {
         <Card>
           <CardHeader>
             <CardTitle>Pace percentiles</CardTitle>
-            <CardDescription>Each bar is a percentile; the label is the pace (min/km) at that point.</CardDescription>
+            <CardDescription>Each bar is the pace (min/km) at that percentile.</CardDescription>
           </CardHeader>
           {empty ? (
             <NoRuns />
@@ -130,7 +140,7 @@ export function DistributionTab({ data }: { data: RunAnalysis }) {
         <Card>
           <CardHeader>
             <CardTitle>Distance percentiles</CardTitle>
-            <CardDescription>Each bar is a percentile; the label is the distance (km) at that point.</CardDescription>
+            <CardDescription>Each bar is the distance (km) at that percentile.</CardDescription>
           </CardHeader>
           {empty ? (
             <NoRuns />
