@@ -41,6 +41,24 @@ describe("linearFit", () => {
       ]),
     ).toEqual({ slope: 0, intercept: 4, r2: 1 });
   });
+  it("is null when every x is the same, even a float like 0.1", () => {
+    expect(
+      linearFit([
+        [0.1, 1],
+        [0.1, 2],
+        [0.1, 3],
+      ]),
+    ).toBeNull();
+  });
+  it("has slope 0 and r2 1 when every y is the same float", () => {
+    const fit = linearFit([
+      [0, 0.1],
+      [1, 0.1],
+      [2, 0.1],
+    ]);
+    expect(fit?.slope).toBe(0);
+    expect(fit?.r2).toBe(1);
+  });
   it("has an r2 below 1 for scattered points", () => {
     const fit = linearFit([
       [0, 0],
