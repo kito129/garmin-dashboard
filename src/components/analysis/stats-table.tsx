@@ -2,6 +2,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { RUN_FIELD_META, type RunFieldKey, type StatRow } from "@/lib/contract/analysis";
 import { formatDuration, formatNumber } from "@/lib/metrics/units";
 import { formatField } from "./format-field";
+import { SigmaBar } from "./sigma-bar";
 
 const DASH = "–";
 
@@ -21,7 +22,7 @@ export function StatsTable({ stats, count }: { stats: StatRow[]; count: number }
           <TableHead>Field</TableHead>
           <TableHead className="text-right">Total</TableHead>
           <TableHead className="text-right">Average</TableHead>
-          <TableHead className="text-right">Std dev</TableHead>
+          <TableHead className="text-right">Spread</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -36,7 +37,21 @@ export function StatsTable({ stats, count }: { stats: StatRow[]; count: number }
             <TableCell className="font-medium">{RUN_FIELD_META[row.field].label}</TableCell>
             <TableCell className="text-right tabular-nums">{cell(row.field, row.sum)}</TableCell>
             <TableCell className="text-right tabular-nums">{cell(row.field, row.mean)}</TableCell>
-            <TableCell className="text-right tabular-nums">{cell(row.field, row.stdev, true)}</TableCell>
+            <TableCell className="tabular-nums">
+              <div className="flex items-center justify-end gap-3">
+                <span>{cell(row.field, row.stdev, true)}</span>
+                {row.stdev !== null && row.mean !== null && row.min !== null && row.max !== null && (
+                  <SigmaBar
+                    mean={row.mean}
+                    stdev={row.stdev}
+                    min={row.min}
+                    max={row.max}
+                    format={(v) => cell(row.field, v)}
+                    formatSpread={(v) => cell(row.field, v, true)}
+                  />
+                )}
+              </div>
+            </TableCell>
           </TableRow>
         ))}
       </TableBody>
