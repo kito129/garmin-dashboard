@@ -57,7 +57,7 @@ export function ExplorerTab({ params }: { params: AnalysisParams }) {
       <div className="flex flex-wrap gap-3">
         <FieldSelect label="X axis" value={x} onChange={(v) => v && setStored({ x: v, y, y2 })} />
         <FieldSelect label="Y axis" value={y} onChange={(v) => v && setStored({ x, y: v, y2 })} />
-        <FieldSelect label="Second Y axis" value={y2} none onChange={(v) => setStored({ x, y, y2: v })} />
+        <FieldSelect label="Second field" value={y2} none onChange={(v) => setStored({ x, y, y2: v })} />
       </div>
       <ScatterCard
         x={x}

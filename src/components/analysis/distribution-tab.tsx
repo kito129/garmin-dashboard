@@ -1,16 +1,14 @@
 "use client";
 
-import { format } from "date-fns";
 import { useMemo } from "react";
 import { BarsLineChart } from "@/components/charts/bars-line-chart";
 import { useChartPalette } from "@/components/charts/echart";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { RunAnalysis, RunDistribution } from "@/lib/contract/analysis";
 import { formatDuration, formatNumber } from "@/lib/metrics/units";
+import { formatDay } from "./format-field";
 
 type Percentiles = RunDistribution["pacePercentiles"];
-
-const date = (value: string, pattern: string) => format(new Date(`${value.slice(0, 10)}T12:00:00`), pattern);
 
 const ordinal = (p: number) => {
   const n = Math.round(p * 100);
@@ -38,8 +36,8 @@ function percentileInput(
   };
 }
 
-function NoRuns() {
-  return <CardContent className="py-12 text-center text-sm text-muted-foreground">No runs in this range</CardContent>;
+function NoRuns({ message = "No runs in this range" }: { message?: string }) {
+  return <CardContent className="py-12 text-center text-sm text-muted-foreground">{message}</CardContent>;
 }
 
 export function DistributionTab({ data }: { data: RunAnalysis }) {
@@ -84,8 +82,8 @@ export function DistributionTab({ data }: { data: RunAnalysis }) {
 
   const restInput = useMemo(
     () => ({
-      labels: rest.dates.map((d) => date(d, "d MMM yy")),
-      titles: rest.dates.map((d) => date(d, "EEE d MMMM yyyy")),
+      labels: rest.dates.map((d) => formatDay(d, "d MMM yy")),
+      titles: rest.dates.map((d) => formatDay(d, "EEE d MMMM yyyy")),
       bars: { name: "Days since previous run", values: rest.days, color: palette.sport.running },
       lines: [
         { name: "Mean so far", values: rest.mean, color: palette.training.fitness },
@@ -116,6 +114,8 @@ export function DistributionTab({ data }: { data: RunAnalysis }) {
         </CardHeader>
         {empty ? (
           <NoRuns />
+        ) : distribution.distanceKm.length === 0 ? (
+          <NoRuns message="No runs with a distance in this range" />
         ) : (
           <CardContent>
             <BarsLineChart input={histogram} />

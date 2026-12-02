@@ -17,7 +17,10 @@ export function SummaryTab({ data }: { data: RunAnalysis }) {
         <Card>
           <CardHeader>
             <CardTitle>Yearly totals</CardTitle>
-            <CardDescription>All runs of each year, whatever the range.</CardDescription>
+            <CardDescription>
+              Every run of each year, whatever the range or run type. Runs under 2 km are left out while that filter is
+              on.
+            </CardDescription>
           </CardHeader>
           <CardContent>
             {years.length === 0 ? (

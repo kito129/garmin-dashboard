@@ -1,6 +1,5 @@
 "use client";
 
-import { format } from "date-fns";
 import { useMemo } from "react";
 import { BarsLineChart } from "@/components/charts/bars-line-chart";
 import { CountBarChart } from "@/components/charts/count-bar-chart";
@@ -11,8 +10,7 @@ import type { RunAnalysis, RunVolume } from "@/lib/contract/analysis";
 import type { CountBar } from "@/lib/metrics/frequency";
 import { WEEKDAY_NAMES } from "@/lib/metrics/load";
 import { formatNumber } from "@/lib/metrics/units";
-
-const date = (value: string, pattern: string) => format(new Date(`${value.slice(0, 10)}T12:00:00`), pattern);
+import { formatDay } from "./format-field";
 
 // Month labels as on the Trends frequency chart: the year under the first month and each January, and
 // past two years only the Januaries.
@@ -20,13 +18,13 @@ function monthLabels(months: string[]) {
   return months.map((month, i) => {
     const january = month.endsWith("-01-01");
     if (months.length > 24) return january ? month.slice(0, 4) : "";
-    const name = date(month, "MMM");
+    const name = formatDay(month, "MMM");
     if (i !== 0 && !january) return name;
     return `${name}\n${months.length > 12 ? `'${month.slice(2, 4)}` : month.slice(0, 4)}`;
   });
 }
 
-const monthTitles = (months: string[]) => months.map((month) => date(month, "MMMM yyyy"));
+const monthTitles = (months: string[]) => months.map((month) => formatDay(month, "MMMM yyyy"));
 
 const km0 = (v: number) => formatNumber(v, 0, " km");
 const km1 = (v: number) => formatNumber(v, 1, " km");
@@ -66,8 +64,8 @@ export function VolumeTab({ data }: { data: RunAnalysis }) {
   );
   const perRun = useMemo(
     () => ({
-      labels: runs.dates.map((d) => date(d, "d MMM yy")),
-      titles: runs.dates.map((d) => date(d, "EEE d MMMM yyyy")),
+      labels: runs.dates.map((d) => formatDay(d, "d MMM yy")),
+      titles: runs.dates.map((d) => formatDay(d, "EEE d MMMM yyyy")),
       bars: { name: "Km", values: runs.km, color: palette.sport.running },
       lines: [
         { name: "10-run mean", values: runs.kmTrend, color: palette.training.fitness },
