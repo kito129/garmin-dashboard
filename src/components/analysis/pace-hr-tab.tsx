@@ -13,7 +13,8 @@ const PRESETS: { title: string; x: RunFieldKey; ys: RunFieldKey[]; description?:
     title: "Efficiency over time",
     x: "day",
     ys: ["ef"],
-    description: "Speed per heartbeat, for runs of 20 minutes or more.",
+    description:
+      "Efficiency factor = grade-adjusted speed (m/min) ÷ average heart rate, for runs of 20 minutes or more with heart rate. It falls back to average speed when a run has no grade-adjusted speed. Higher means more distance per heartbeat. The solid line is the mean of the last 10 runs; the dashed line is the linear trend.",
   },
 ];
 
