@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createDb } from "../db";
 import { activities } from "../db/schema";
-import { runAnalysis, runRows, scatterAnalysis } from "./analysis";
+import { runAnalysis, runRows, scatterAnalysis, selectRuns } from "./analysis";
 import { setSetting } from "./settings";
 
 type Seed = {
@@ -140,5 +140,27 @@ describe("scatterAnalysis", () => {
     expect(withShort.series[0].points.map((p) => p[2])).toEqual([2, 3]);
     const road = scatterAnalysis({ ...base, run: "road", x: "distanceM", ys: ["restDays"] }, db);
     expect(road.series[0].points).toEqual([]);
+  });
+});
+
+describe("selectRuns", () => {
+  const db = seed([
+    { id: 1, typeKey: "running", sport: "running", startLocal: "2026-01-01 08:00:00", distanceM: 1000 },
+    { id: 2, typeKey: "running", sport: "running", startLocal: "2026-02-10 08:00:00", distanceM: 10000 },
+  ]);
+  const params = { to: "2026-03-31", run: "all", excludeShort: true } as const;
+
+  it("starts the range at the earliest run that is left after the short ones go", () => {
+    const { from, shortDropped, typed } = selectRuns(params, db);
+    expect(from).toBe("2026-02-10");
+    expect(shortDropped.map((r) => r.id)).toEqual([2]);
+    expect(typed.map((r) => r.id)).toEqual([2]);
+  });
+
+  it("gives runAnalysis and scatterAnalysis the same `from`", () => {
+    expect(runAnalysis(params, db).from).toBe("2026-02-10");
+    expect(
+      scatterAnalysis({ ...params, x: "distanceM", ys: ["movingS"] }, db).series[0].points.map((p) => p[2]),
+    ).toEqual([2]);
   });
 });

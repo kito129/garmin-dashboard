@@ -3,7 +3,7 @@ import { distributionData, runStats } from "../analysis/distribution";
 import { dropShort, filterRuns, inRange, withDerived } from "../analysis/runs";
 import { scatterData } from "../analysis/scatter";
 import { volumeData } from "../analysis/volume";
-import type { AnalysisParams, RawRun, RunAnalysis, RunFieldKey, ScatterData } from "../contract/analysis";
+import type { AnalysisParams, RawRun, RunAnalysis, RunFieldKey, RunRow, ScatterData } from "../contract/analysis";
 import { getDb, type Db } from "../db";
 import { activities } from "../db/schema";
 import { rangeStart } from "../metrics/range";
@@ -60,16 +60,26 @@ export function runRows(db: Db = getDb()): RawRun[] {
     }));
 }
 
-// Without `from`, the range starts at the earliest run over the whole history (a year back when there is none).
+// The one run pipeline: short runs out when asked, `from` at the earliest run left (a year back when none),
+// then the type filter and the derived columns, then the range cut. `restDays` is computed per type before the
+// range cut, so the first run in range keeps its gap to the run before it.
+export function selectRuns(
+  params: AnalysisParams,
+  db: Db = getDb(),
+): { from: string; shortDropped: RawRun[]; typed: RunRow[] } {
+  const { to, run } = params;
+  const rows = runRows(db);
+  const shortDropped = params.excludeShort ? dropShort(rows) : rows;
+  const from = params.from ?? rangeStart("all", shortDropped, to);
+  const typed = inRange(withDerived(filterRuns(shortDropped, run)), from, to);
+  return { from, shortDropped, typed };
+}
+
 export function runAnalysis(params: AnalysisParams, db: Db = getDb()): RunAnalysis {
   const { to, run } = params;
-  const shortDropped = params.excludeShort ? dropShort(runRows(db)) : runRows(db);
-  const all = withDerived(shortDropped);
-  const from = params.from ?? rangeStart("all", all, to);
+  const { from, shortDropped, typed } = selectRuns(params, db);
   const goalKm = getSetting<{ km: number }>("training.yearlyKm", db)?.km ?? null;
-  const volume = volumeData(all, { run, from, to, goalKm });
-  // `restDays` is computed per type before the range cut, so the first run in range keeps its gap.
-  const typed = inRange(withDerived(filterRuns(shortDropped, run)), from, to);
+  const volume = volumeData(shortDropped, { run, from, to, goalKm });
   return {
     from,
     to,
@@ -80,15 +90,11 @@ export function runAnalysis(params: AnalysisParams, db: Db = getDb()): RunAnalys
   };
 }
 
-// The same runs and range as `runAnalysis`; `restDays` is computed before the range cut, so the first run
-// in range keeps its gap to the run before it.
+// The same runs and range as `runAnalysis`.
 export function scatterAnalysis(
   params: AnalysisParams & { x: RunFieldKey; ys: RunFieldKey[] },
   db: Db = getDb(),
 ): ScatterData {
-  const { to, run, x, ys } = params;
-  const all = params.excludeShort ? dropShort(runRows(db)) : runRows(db);
-  const from = params.from ?? rangeStart("all", all, to);
-  const rows = withDerived(filterRuns(all, run));
-  return scatterData(inRange(rows, from, to), x, ys);
+  const { x, ys } = params;
+  return scatterData(selectRuns(params, db).typed, x, ys);
 }
