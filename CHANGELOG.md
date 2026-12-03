@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/kito129/garmin-dashboard/compare/v0.4.1...v0.5.0) (2026-12-03)
+
+
+### Features
+
+* **analysis:** add a run analysis page and a plan progress tab ([#13](https://github.com/kito129/garmin-dashboard/issues/13)) ([8cfcbe3](https://github.com/kito129/garmin-dashboard/commit/8cfcbe357c53ad7d63b996e418afd353aa61bde8))
+
 ## [0.4.1](https://github.com/kito129/garmin-dashboard/compare/v0.4.0...v0.4.1) (2026-12-01)
 
 
