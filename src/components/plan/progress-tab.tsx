@@ -7,7 +7,6 @@ import { formatField } from "@/components/analysis/format-field";
 import { ScatterCard } from "@/components/analysis/scatter-card";
 import { TrainingTab } from "@/components/analysis/training-tab";
 import { EmptyState } from "@/components/empty-state";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { analysisQuery } from "@/hooks/use-analysis";
 import { useLocalStorage } from "@/hooks/use-local-storage";
@@ -110,9 +109,9 @@ export function ProgressTab({ planId, onShowGoals }: { planId: number; onShowGoa
         </p>
         <p>
           Predicted race time:{" "}
-          <Button type="button" variant="link" className="h-auto p-0" onClick={onShowGoals}>
+          <button type="button" className="underline underline-offset-2" onClick={onShowGoals}>
             see Goals
-          </Button>
+          </button>
           .
         </p>
       </div>
