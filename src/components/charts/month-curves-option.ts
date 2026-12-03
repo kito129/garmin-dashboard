@@ -22,8 +22,9 @@ function mix(a: string, b: string, t: number): string {
     .join("")}`;
 }
 
-// Km cumulated by day of month, one line per month: oldest in the muted color up to the current month in
-// series[0], and the mean of the months as a thick dashed line.
+// Km cumulated by day of month, one line per month. Past months go from the muted color, for the oldest, to
+// halfway to series[0], so the current month in full series[0] stands apart; it is drawn over the mean of the
+// months, a thick dashed line.
 export function monthCurvesOption({
   curves,
   average,
@@ -34,10 +35,9 @@ export function monthCurvesOption({
   palette: ChartPalette;
 }): EChartsOption {
   const axis = axisStyle(palette);
+  const current = curves.length - 1;
   const colors = curves.map((_, i) =>
-    i === curves.length - 1
-      ? palette.series[0]
-      : mix(palette.muted, palette.series[0], i / Math.max(1, curves.length - 1)),
+    i === current ? palette.series[0] : mix(palette.muted, palette.series[0], (0.5 * i) / Math.max(1, current - 1)),
   );
   const days = Array.from({ length: 31 }, (_, d) => String(d + 1));
 
@@ -82,8 +82,8 @@ export function monthCurvesOption({
         data: c.km,
         connectNulls: false,
         showSymbol: false,
-        z: 2 + i,
-        lineStyle: { width: i === curves.length - 1 ? 2.5 : 1.5, color: colors[i] },
+        z: i === current ? 60 : 2 + i,
+        lineStyle: { width: i === current ? 3 : 1.5, color: colors[i] },
         itemStyle: { color: colors[i] },
         emphasis: { disabled: true },
       })),
