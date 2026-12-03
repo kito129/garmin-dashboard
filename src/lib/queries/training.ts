@@ -6,7 +6,7 @@ import type { Sport } from "../metrics/sport";
 
 const { raw: _raw, syncedAt: _synced, fitError: _fitError, ...columns } = getTableColumns(activities);
 
-function parseZones(json: string | null): number[] | null {
+export function parseZones(json: string | null): number[] | null {
   if (!json) return null;
   const zones = (JSON.parse(json) as (number | null)[]).map((s) => (typeof s === "number" ? s : 0));
   return zones.some((s) => s > 0) ? zones : null;

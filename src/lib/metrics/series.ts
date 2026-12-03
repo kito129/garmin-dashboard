@@ -24,6 +24,35 @@ export function rollingMean(values: Series, window: number): Series {
   return out;
 }
 
+// Mean of the last `window` non-null values up to each index. Trailing, not centered,
+// like the Excel moving averages it has to match; sits next to rollingMean for that reason.
+export function trailingMean(values: Series, window: number): Series {
+  const out: Series = new Array(values.length);
+  const recent: number[] = [];
+  let sum = 0;
+  for (let i = 0; i < values.length; i++) {
+    const v = values[i];
+    if (v !== null && v !== undefined) {
+      recent.push(v);
+      sum += v;
+      if (recent.length > window) sum -= recent.shift() ?? 0;
+    }
+    out[i] = recent.length ? sum / recent.length : null;
+  }
+  return out;
+}
+
+// Running total; a null adds nothing.
+export function cumulative(values: Series): number[] {
+  const out: number[] = new Array(values.length);
+  let total = 0;
+  for (let i = 0; i < values.length; i++) {
+    total += values[i] ?? 0;
+    out[i] = total;
+  }
+  return out;
+}
+
 // Index of the last x <= target in an ascending array (for hover lookups).
 export function nearestIndex(xs: number[], target: number): number {
   let lo = 0;
