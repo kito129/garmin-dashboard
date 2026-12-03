@@ -33,6 +33,9 @@ describe("/api/plans/[id]/progress", () => {
     expect(body.from).toBe("2026-02-01");
     expect(body.to).toBe("2026-03-10");
     expect(body.kpis).toHaveLength(6);
+    expect(body.started).toBe(true);
+    const before = await GET(new Request("http://x/api/plans/1/progress?today=2026-02-10"), ctx(plan.id));
+    expect((await before.json()).started).toBe(false);
   });
 
   it("rejects a malformed today", async () => {

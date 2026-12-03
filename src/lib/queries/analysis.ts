@@ -146,5 +146,10 @@ export function planProgress(
     { from, to: to < startDate ? addDays(startDate, -1) : to, run: "all", excludeShort },
     db,
   ).typed;
-  return { from, to, kpis: planProgressData({ rows, activities: trainingActivities(db), startDate, endDate }, today) };
+  return {
+    from,
+    to,
+    started: today >= startDate,
+    kpis: planProgressData({ rows, activities: trainingActivities(db), startDate, endDate }, today),
+  };
 }

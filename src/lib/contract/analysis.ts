@@ -275,4 +275,5 @@ export type ProgressKpiKey = "kmPerWeek" | "longRun" | "ef" | "pace" | "avgHr" |
 export type ProgressKpi = { key: ProgressKpiKey; start: number | null; now: number | null; better: "up" | "down" };
 
 // `from` and `to` are the span the two windows cover: 28 days before the plan to the end of the now window.
-export type PlanProgress = { from: string; to: string; kpis: ProgressKpi[] };
+// `started` is false while today is before the plan's first day.
+export type PlanProgress = { from: string; to: string; started: boolean; kpis: ProgressKpi[] };

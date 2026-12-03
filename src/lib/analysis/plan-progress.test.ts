@@ -16,7 +16,19 @@ describe("planProgressData", () => {
     const kpis = planProgressData({ ...plan, rows }, "2026-02-20");
     expect(kpis.map((k) => k.key)).toEqual(["kmPerWeek", "longRun", "ef", "pace", "avgHr", "vdot"]);
     expect(kpis.every((k) => k.now === null)).toBe(true);
-    expect(kpi(kpis, "kmPerWeek").start).toBe(2.5);
+  });
+
+  it("clips the start window at today, so future days do not dilute it", () => {
+    // Today is 20 days into the window [02-01, 03-01): 10 km over 20 days is 3.5 km/week, not 2.5.
+    const rows = [run("2026-02-10", 10)];
+    const kpis = planProgressData({ ...plan, rows }, "2026-02-20");
+    expect(kpi(kpis, "kmPerWeek").start).toBeCloseTo(3.5);
+    expect(kpi(kpis, "longRun").start).toBe(10);
+  });
+
+  it("has no start values when today is before the start window", () => {
+    const kpis = planProgressData({ ...plan, rows: [run("2026-02-10", 10)] }, "2026-01-20");
+    expect(kpis.every((k) => k.start === null && k.now === null)).toBe(true);
   });
 
   it("compares km per week before the plan with the latest four weeks", () => {

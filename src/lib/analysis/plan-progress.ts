@@ -44,14 +44,16 @@ function windowValues(rows: RunRow[], activities: TrainingActivity[], from: stri
 }
 
 // The 28 days before `startDate` against the latest 28 days of the plan, up to min(today, endDate) and no
-// earlier than the start (a younger plan gets a shorter window). Before the plan starts every `now` is null.
+// earlier than the start (a younger plan gets a shorter window). Neither window counts days after `today`:
+// before the plan starts every `now` is null, and the start window ends at today when that is earlier.
 // `rows` are the derived runs covering both windows, already cut for short runs.
 export function planProgressData(
   input: { rows: RunRow[]; activities: TrainingActivity[]; startDate: string; endDate: string },
   today: string,
 ): ProgressKpi[] {
   const { rows, activities, startDate, endDate } = input;
-  const start = windowValues(rows, activities, addDays(startDate, -WINDOW_DAYS), addDays(startDate, -1));
+  const dayBefore = addDays(startDate, -1);
+  const start = windowValues(rows, activities, addDays(startDate, -WINDOW_DAYS), today < dayBefore ? today : dayBefore);
   const nowEnd = today < endDate ? today : endDate;
   const nowFrom = addDays(nowEnd, 1 - WINDOW_DAYS);
   const now = windowValues(rows, activities, nowFrom > startDate ? nowFrom : startDate, nowEnd);

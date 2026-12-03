@@ -226,6 +226,7 @@ describe("planProgress", () => {
     const p = planProgress(plan.id, "2026-03-28", true, db)!;
     expect(p.from).toBe("2026-02-01");
     expect(p.to).toBe("2026-03-28");
+    expect(p.started).toBe(true);
     expect(p.kpis.find((k) => k.key === "kmPerWeek")).toMatchObject({ start: 5, now: 10 });
     expect(planProgress(plan.id, "2026-03-28", false, db)!.kpis[0].now).toBeCloseTo(10.25);
   });
@@ -237,7 +238,9 @@ describe("planProgress", () => {
     const plan = createPlan(input, db);
     const p = planProgress(plan.id, "2026-02-20", true, db)!;
     expect(p.to).toBe("2026-02-20");
-    expect(p.kpis[0].start).toBe(5);
+    // The start window stops at today: 20 km over 20 days.
+    expect(p.kpis[0].start).toBeCloseTo(7);
     expect(p.kpis.every((k) => k.now === null)).toBe(true);
+    expect(p.started).toBe(false);
   });
 });

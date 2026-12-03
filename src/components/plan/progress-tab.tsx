@@ -106,7 +106,7 @@ export function ProgressTab({ planId, onShowGoals }: { planId: number; onShowGoa
           <KpiTile key={kpi.key} kpi={kpi} />
         ))}
       </div>
-      {data.to < data.from ? (
+      {!data.started ? (
         <p className="py-8 text-center text-sm text-muted-foreground">The plan has not started yet.</p>
       ) : (
         <ProgressCharts params={{ from: data.from, to: data.to, run: "all", excludeShort }} />
