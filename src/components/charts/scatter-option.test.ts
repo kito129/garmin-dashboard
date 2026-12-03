@@ -126,6 +126,17 @@ describe("scatter R²", () => {
     const fitLine = lines(withR2(0.4237))[0] as unknown as { endLabel: { formatter: string } };
     expect(fitLine.endLabel.formatter).toBe("R² 0.42");
   });
+
+  // The R² label starts at the plot's right edge, where the right axis puts its labels.
+  it("moves a right axis out by the room the R² labels take on a one-axis chart", () => {
+    type Layout = { grid: { right: number }; yAxis: { offset?: number }[] };
+    const gutter = (build(data("day", ["avgHr"])) as unknown as Layout).grid.right;
+    const twoAxes = build(data("day", ["paceS", "avgHr"])) as unknown as Layout;
+    expect(twoAxes.yAxis[1].offset).toBe(gutter);
+    expect(twoAxes.grid.right).toBeLessThan(gutter);
+    const noFit = build(data("day", ["paceS", "avgHr"], false)) as unknown as Layout;
+    expect(noFit.yAxis[1].offset ?? 0).toBe(0);
+  });
 });
 
 describe("scatterColors", () => {

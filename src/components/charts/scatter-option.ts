@@ -45,6 +45,9 @@ export function scatterOption({
   };
   const axisOf = fields.map((field) => (same(field, fields[0]) ? 0 : 1));
   const second = axisOf.includes(1);
+  // Room for the R² labels, which start at the plot's right edge: a margin on a one-axis chart, and on a two-axis
+  // chart a gap between the plot and the right axis labels.
+  const r2Room = data.series.some((s) => s.fit) ? 44 : 0;
 
   const yAxis = (field: RunFieldKey, grid: boolean) => ({
     type: "value" as const,
@@ -107,7 +110,7 @@ export function scatterOption({
   return {
     ...baseOption(palette),
     useUTC: true,
-    grid: { left: 8, right: data.series.some((s) => s.fit) ? 44 : 8, top: 36, bottom: 28, containLabel: true },
+    grid: { left: 8, right: second ? 8 : Math.max(r2Room, 8), top: 36, bottom: 28, containLabel: true },
     // Only the points are listed, not the fit and trend lines. A color key: an entry does not hide its series.
     legend: {
       top: 0,
@@ -143,7 +146,9 @@ export function scatterOption({
         ...(isTime ? {} : { formatter: (v: number) => format(data.x, v) }),
       },
     },
-    yAxis: second ? [yAxis(fields[0], true), yAxis(fields[axisOf.indexOf(1)], false)] : [yAxis(fields[0], true)],
+    yAxis: second
+      ? [yAxis(fields[0], true), { ...yAxis(fields[axisOf.indexOf(1)], false), offset: r2Room }]
+      : [yAxis(fields[0], true)],
     series: [...points, ...overlays],
   };
 }
