@@ -140,8 +140,8 @@ export function TrainingTab({ data }: { data: RunAnalysis }) {
           <CardHeader>
             <CardTitle>VDOT</CardTitle>
             <CardDescription>
-              Estimated from your best efforts in the last 120 days, all running. A manual VDOT in Settings is not used
-              here.
+              Estimated from your best efforts and race results (last 120 days, else the last year). A manual VDOT in
+              Settings is not used here.
             </CardDescription>
           </CardHeader>
           {vdot.every((v) => v === null) ? (

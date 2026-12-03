@@ -270,10 +270,11 @@ export type RunAnalysis = {
   standards: RunStandards;
 };
 
-export type ProgressKpiKey = "kmPerWeek" | "longRun" | "ef" | "pace" | "avgHr" | "vdot";
+export type ProgressKpiKey = "kmPerWeek" | "longRunKm" | "ef" | "pace" | "avgHr" | "vdot";
 
 // One key metric before the plan (the 28 days up to its start) and now (the latest 28 days of the plan).
-// A null is a window without data; `better` says which direction is an improvement.
+// A null is a window without data; `better` says which direction is an improvement. Units: kmPerWeek km/week,
+// longRunKm km, ef m/min per bpm, avgHr bpm, pace s/km, vdot VDOT points.
 export type ProgressKpi = { key: ProgressKpiKey; start: number | null; now: number | null; better: "up" | "down" };
 
 // The days a window covers and the runs in it (`easyRuns` of them labelled Aerobic base or Recovery). `days` is 0

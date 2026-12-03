@@ -1,6 +1,6 @@
 import { asc, eq, sql } from "drizzle-orm";
 import { distributionData, runStats } from "../analysis/distribution";
-import { planProgressData } from "../analysis/plan-progress";
+import { planProgressData, WINDOW_DAYS } from "../analysis/plan-progress";
 import { dropShort, filterRuns, inRange, withDerived } from "../analysis/runs";
 import { scatterData } from "../analysis/scatter";
 import { intensityByWeek, longRunsByWeek, rampByWeek } from "../analysis/standards";
@@ -141,7 +141,7 @@ export function planProgress(
   const plan = getPlan(planId, db);
   if (!plan) return null;
   const { startDate, endDate } = plan;
-  const from = addDays(startDate, -28);
+  const from = addDays(startDate, -WINDOW_DAYS);
   const to = today < endDate ? today : endDate;
   const rows = selectRuns(
     { from, to: to < startDate ? addDays(startDate, -1) : to, run: "all", excludeShort },

@@ -13,14 +13,14 @@ import { analysisQuery } from "@/hooks/use-analysis";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { planProgressQuery } from "@/hooks/use-plans";
 import { errorToast } from "@/lib/api";
-import type { ProgressKpi, ProgressKpiKey, RangeParams } from "@/lib/contract/analysis";
+import { type ProgressKpi, type ProgressKpiKey, type RangeParams, SHORT_RUN_M } from "@/lib/contract/analysis";
 
 // Heart rate, pace and efficiency are read from the easy runs only.
 const EASY_KPIS: ProgressKpiKey[] = ["ef", "pace", "avgHr"];
 
 const KPI_META: Record<ProgressKpiKey, { label: string; format: (v: number) => string }> = {
   kmPerWeek: { label: "Km per week", format: (v) => `${v.toFixed(1)} km/wk` },
-  longRun: { label: "Longest run", format: (v) => `${v.toFixed(1)} km` },
+  longRunKm: { label: "Longest run", format: (v) => `${v.toFixed(1)} km` },
   ef: { label: "EF (easy runs)", format: (v) => v.toFixed(2) },
   pace: { label: "Pace (easy runs)", format: (v) => formatField("paceS", v) },
   avgHr: { label: "Avg HR (easy runs)", format: (v) => formatField("avgHr", v) },
@@ -78,14 +78,14 @@ function ProgressCharts({ params }: { params: RangeParams }) {
       )}
       <ScatterCard x="day" ys={["ef"]} params={params} title="Efficiency factor over time" />
       <ScatterCard x="day" ys={["paceS", "avgHr"]} params={params} title="Pace and heart rate over time" />
-      <ScatterCard x="day" ys={["distanceM"]} params={params} title="Long runs over time" />
+      <ScatterCard x="day" ys={["distanceM"]} params={params} title="Run distance over time" />
     </>
   );
 }
 
-// The 4 weeks before the plan against its latest 4 weeks, then the analysis charts over the plan's dates.
+// The 4 weeks before the plan against its latest days, then the analysis charts over the plan's dates.
 export function ProgressTab({ planId, onShowGoals }: { planId: number; onShowGoals: () => void }) {
-  // The Analysis page's switch for runs under 2 km.
+  // The Analysis page's switch for the short runs.
   const [storedShort] = useLocalStorage<boolean>("analysis.excludeShort", true);
   const excludeShort = storedShort !== false;
   const { data, error } = useQuery(planProgressQuery(planId, excludeShort));
@@ -104,8 +104,9 @@ export function ProgressTab({ planId, onShowGoals }: { planId: number; onShowGoa
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1 text-sm text-muted-foreground">
         <p>
-          The 4 weeks before the plan against its latest 4 weeks. Runs under 2 km are{" "}
-          {excludeShort ? "hidden" : "included"}, as on the Analysis page.
+          The 4 weeks before the plan against{" "}
+          {nowWindow.days > 0 ? `its latest ${plural(nowWindow.days, "day")}` : "its first days"}. Runs under{" "}
+          {SHORT_RUN_M / 1000} km are {excludeShort ? "hidden" : "included"}, as on the Analysis page.
         </p>
         <p>
           Predicted race time:{" "}

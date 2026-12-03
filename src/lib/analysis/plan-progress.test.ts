@@ -14,7 +14,7 @@ describe("planProgressData", () => {
   it("gives every now null while the plan has not started", () => {
     const rows = [run("2026-02-10", 10)];
     const { kpis } = planProgressData({ ...plan, rows }, "2026-02-20");
-    expect(kpis.map((k) => k.key)).toEqual(["kmPerWeek", "longRun", "ef", "pace", "avgHr", "vdot"]);
+    expect(kpis.map((k) => k.key)).toEqual(["kmPerWeek", "longRunKm", "ef", "pace", "avgHr", "vdot"]);
     expect(kpis.every((k) => k.now === null)).toBe(true);
   });
 
@@ -23,7 +23,7 @@ describe("planProgressData", () => {
     const rows = [run("2026-02-10", 10)];
     const { kpis } = planProgressData({ ...plan, rows }, "2026-02-20");
     expect(kpi(kpis, "kmPerWeek").start).toBeCloseTo(3.5);
-    expect(kpi(kpis, "longRun").start).toBe(10);
+    expect(kpi(kpis, "longRunKm").start).toBe(10);
   });
 
   it("has no start values when today is before the start window", () => {
@@ -36,7 +36,7 @@ describe("planProgressData", () => {
     const rows = [run("2026-02-10", 20), run("2026-02-20", 20), run("2026-03-05", 40), run("2026-03-25", 40)];
     const { kpis } = planProgressData({ ...plan, rows }, "2026-03-28");
     expect(kpi(kpis, "kmPerWeek")).toEqual({ key: "kmPerWeek", start: 10, now: 20, better: "up" });
-    expect(kpi(kpis, "longRun")).toMatchObject({ start: 20, now: 40 });
+    expect(kpi(kpis, "longRunKm")).toMatchObject({ start: 20, now: 40 });
   });
 
   it("uses a window of 10 days for a plan started 10 days ago", () => {
@@ -52,13 +52,13 @@ describe("planProgressData", () => {
       "2026-06-20",
     );
     expect(kpi(kpis, "kmPerWeek").now).toBe(5);
-    expect(kpi(kpis, "longRun").now).toBe(10);
+    expect(kpi(kpis, "longRunKm").now).toBe(10);
   });
 
   it("has 0 km per week for a window without runs and null for the rest", () => {
     const { kpis } = planProgressData({ ...plan, rows: [run("2026-03-05", 10)] }, "2026-03-10");
     expect(kpi(kpis, "kmPerWeek").start).toBe(0);
-    for (const key of ["longRun", "ef", "pace", "avgHr"]) expect(kpi(kpis, key).start).toBeNull();
+    for (const key of ["longRunKm", "ef", "pace", "avgHr"]) expect(kpi(kpis, key).start).toBeNull();
   });
 
   it("takes medians of ef and heart rate, pace from total distance over total time, and the direction", () => {
@@ -73,7 +73,7 @@ describe("planProgressData", () => {
     expect(kpi(kpis, "avgHr")).toMatchObject({ start: 155, better: "down" });
     // 20 km in 6600 s: 330 s/km. The run without a moving time is left out.
     expect(kpi(kpis, "pace")).toMatchObject({ start: 330, better: "down" });
-    expect(kpi(kpis, "longRun").start).toBe(10);
+    expect(kpi(kpis, "longRunKm").start).toBe(10);
     expect(kpi(kpis, "vdot").better).toBe("up");
   });
 
@@ -88,7 +88,7 @@ describe("planProgressData", () => {
     expect(kpi(kpis, "ef").start).toBe(1.6);
     // 8 km in 3000 s: 375 s/km.
     expect(kpi(kpis, "pace").start).toBe(375);
-    expect(kpi(kpis, "longRun").start).toBe(12);
+    expect(kpi(kpis, "longRunKm").start).toBe(12);
     expect(kpi(kpis, "kmPerWeek").start).toBeCloseTo(26 / 4);
   });
 

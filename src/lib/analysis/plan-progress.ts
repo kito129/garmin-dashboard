@@ -6,7 +6,8 @@ import { paceSeconds } from "../metrics/units";
 import { inRange, isEasyRun } from "./runs";
 import { vdotAt } from "./vdot-history";
 
-const WINDOW_DAYS = 28;
+// Days in each of the two windows.
+export const WINDOW_DAYS = 28;
 
 type Kpis = Omit<ProgressKpi, "start" | "now">[];
 type Values = Record<ProgressKpi["key"], number | null>;
@@ -14,7 +15,7 @@ type Values = Record<ProgressKpi["key"], number | null>;
 // Lower heart rate and pace at the same work are better, so those two improve downward.
 const ORDER: Kpis = [
   { key: "kmPerWeek", better: "up" },
-  { key: "longRun", better: "up" },
+  { key: "longRunKm", better: "up" },
   { key: "ef", better: "up" },
   { key: "pace", better: "down" },
   { key: "avgHr", better: "down" },
@@ -34,7 +35,7 @@ function windowValues(
 ): { values: Values; window: ProgressWindow } {
   const days = Math.max(0, daysBetween(from, to) + 1);
   if (days === 0) {
-    const values = { kmPerWeek: null, longRun: null, ef: null, pace: null, avgHr: null, vdot: null };
+    const values = { kmPerWeek: null, longRunKm: null, ef: null, pace: null, avgHr: null, vdot: null };
     return { values, window: { from, to, days, runs: 0, easyRuns: 0 } };
   }
   const runs = inRange(rows, from, to);
@@ -46,7 +47,7 @@ function windowValues(
   const timedS = timed.reduce((sum, r) => sum + r.movingS!, 0);
   const values = {
     kmPerWeek: distances.reduce((sum, m) => sum + m, 0) / 1000 / (Math.max(days, 7) / 7),
-    longRun: distances.length ? Math.max(...distances) / 1000 : null,
+    longRunKm: distances.length ? Math.max(...distances) / 1000 : null,
     ef: median(nonNull(easy.map((r) => r.ef))),
     pace: timedS > 0 ? paceSeconds(timedM / timedS) : null,
     avgHr: median(nonNull(easy.map((r) => r.avgHr))),
