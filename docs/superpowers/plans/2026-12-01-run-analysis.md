@@ -508,6 +508,16 @@ The owner asked for this on 2026-12-02, after the T1 comparison with the sheet: 
 
 ---
 
+**T4 status (2026-12-03): done.**
+
+- Commits: `16c7151`, `21a0c7a` (σ-bar tooltip and T2/T3 leftovers), `950755d`, `29c2777`, plus the merged fix wave `fca70b6`..`ce7005d`.
+- The ramp now measures the change over the labelled week (plan said "CTL on Monday", which lagged the other series by a week).
+- The intensity caption names the watch's %-of-max-HR zones. Threshold-based zones are later work the owner chose.
+- Checked with tsx on the prod copy: the last VDOT is 39.9, the same as `FitnessCard`.
+- Not seen in a browser.
+
+---
+
 ## Tranche 5: Plan Progress
 
 ### Task 5.1: KPIs and endpoint
@@ -569,6 +579,27 @@ The owner asked for this on 2026-12-02, after the T1 comparison with the sheet: 
 - [ ] Commit "Add the plan progress tab".
 
 **T5 verification:** on the prod copy, the active plan's Progress tab shows the KPIs and charts, and a draft plan in the future shows "–" with no errors.
+
+---
+
+**T5 status (2026-12-03): done.**
+
+- Commits: `ebe9767`, `2e9711f`, plus the merged fix wave.
+- Changes after review, partly on the owner's decisions:
+  - Each window shows its run counts.
+  - EF, avg HR and pace use easy runs only. An easy run is Garmin's `trainingEffectLabel` RECOVERY or AEROBIC_BASE.
+  - The start window stops at today.
+  - km/week divides by at least 7 days.
+  - A delta stays neutral below 3 runs.
+- Checked with tsx on the prod copy, active plan, today 2026-12-01:
+  - before the plan: 1 run, 1 easy;
+  - last 4 weeks: 11 runs, 3 easy;
+  - km/week 1.9 → 26.8;
+  - long run 7.5 → 17.1 km;
+  - VDOT 33.9 → 39.9.
+  - A not-yet-started plan returns `started: false`.
+- 834 tests. `npm run check` and `npm run build` green.
+- Not seen in a browser.
 
 ---
 
