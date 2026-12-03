@@ -63,7 +63,7 @@ describe("rampByWeek", () => {
   const days = (from: string, n: number, ctl: (i: number) => number) =>
     Array.from({ length: n }, (_, i) => day(addDays(from, i), ctl(i)));
 
-  it("is CTL on Monday minus CTL a week before", () => {
+  it("is CTL on the week's Sunday minus CTL on the Sunday before", () => {
     const flat = rampByWeek(
       days("2026-01-01", 30, () => 40),
       "2026-01-12",
@@ -74,19 +74,36 @@ describe("rampByWeek", () => {
     const rising = rampByWeek(
       days("2026-01-01", 30, (i) => i),
       "2026-01-12",
-      "2026-01-19",
+      "2026-01-25",
     );
     expect(rising.ramp).toEqual([7, 7]);
   });
 
+  it("peaks on the week the load fell in", () => {
+    // CTL jumps on Wednesday 2026-01-14, inside the week of Monday 2026-01-12.
+    const series = days("2026-01-01", 30, (i) => (addDays("2026-01-01", i) >= "2026-01-14" ? 20 : 10));
+    expect(rampByWeek(series, "2026-01-05", "2026-01-25").ramp).toEqual([0, 10, 0]);
+  });
+
+  it("ends the last week at `to`", () => {
+    // Week of 2026-01-26 is cut at Wednesday 2026-01-28: CTL 27 minus CTL on 2026-01-25 (24).
+    expect(
+      rampByWeek(
+        days("2026-01-01", 30, (i) => i),
+        "2026-01-26",
+        "2026-01-28",
+      ).ramp,
+    ).toEqual([3]);
+  });
+
   it("is null when a day is missing", () => {
-    // Series starts on Thursday 2026-01-01, so the Monday of 2026-01-05 has no day a week before it.
+    // The series starts on Thursday 2026-01-01, so the week of Monday 2025-12-29 has no day before it.
     expect(
       rampByWeek(
         days("2026-01-01", 30, () => 40),
-        "2026-01-05",
+        "2025-12-29",
         "2026-01-12",
       ).ramp,
-    ).toEqual([null, 0]);
+    ).toEqual([null, 0, 0]);
   });
 });

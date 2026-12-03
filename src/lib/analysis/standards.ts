@@ -56,16 +56,18 @@ export function intensityByWeek(
   };
 }
 
-// CTL on each Monday minus CTL seven days before; null when either day is not in the series.
+// CTL change over each week: CTL on its Sunday (or `to`) minus CTL the day before its Monday, the same days as the
+// week's km. Null when either day is not in the series.
 export function rampByWeek(days: LoadDay[], from: string, to: string): { weeks: string[]; ramp: (number | null)[] } {
   const ctl = new Map(days.map((d) => [d.date, d.ctl]));
   const weeks = weekStarts(from, to);
   return {
     weeks,
     ramp: weeks.map((monday) => {
-      const now = ctl.get(monday);
-      const before = ctl.get(addDays(monday, -7));
-      return now === undefined || before === undefined ? null : now - before;
+      const end = addDays(monday, 6);
+      const last = ctl.get(end < to ? end : to);
+      const before = ctl.get(addDays(monday, -1));
+      return last === undefined || before === undefined ? null : last - before;
     }),
   };
 }

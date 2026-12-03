@@ -74,11 +74,10 @@ export function TrainingTab({ data }: { data: RunAnalysis }) {
         color: palette.training.fitness,
         colors: ramp.map((r) => (r !== null && r > FAST_RAMP ? palette.status.missed : palette.training.fitness)),
       },
-      lines: [{ name: "No change", values: weeks.map(() => 0), color: palette.muted, dashed: true }],
       format: points,
       signed: true,
     }),
-    [labels, titles, weeks, ramp, palette],
+    [labels, titles, ramp, palette],
   );
 
   const vdotSeries = useMemo(() => [{ name: "VDOT", values: vdot, color: palette.sport.running }], [vdot, palette]);
@@ -125,8 +124,8 @@ export function TrainingTab({ data }: { data: RunAnalysis }) {
           <CardHeader>
             <CardTitle>Ramp rate</CardTitle>
             <CardDescription>
-              Change in fitness (CTL, all sports) from one Monday to the next. Above about {FAST_RAMP} points a week,
-              load is rising fast.
+              Change in fitness (CTL, all sports) over each week. Above about {FAST_RAMP} points a week, load is rising
+              fast.
             </CardDescription>
           </CardHeader>
           {ramp.every((r) => r === null) ? (
