@@ -15,6 +15,9 @@ import { planProgressQuery } from "@/hooks/use-plans";
 import { errorToast } from "@/lib/api";
 import type { ProgressKpi, ProgressKpiKey, RangeParams } from "@/lib/contract/analysis";
 
+// Heart rate, pace and efficiency are read from the easy runs only.
+const EASY_KPIS: ProgressKpiKey[] = ["ef", "pace", "avgHr"];
+
 const KPI_META: Record<ProgressKpiKey, { label: string; format: (v: number) => string }> = {
   kmPerWeek: { label: "Km per week", format: (v) => `${v.toFixed(1)} km/wk` },
   longRun: { label: "Longest run", format: (v) => `${v.toFixed(1)} km` },
@@ -24,7 +27,13 @@ const KPI_META: Record<ProgressKpiKey, { label: string; format: (v: number) => s
   vdot: { label: "VDOT", format: (v) => v.toFixed(1) },
 };
 
-function KpiTile({ kpi }: { kpi: ProgressKpi }) {
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+// Below this many runs in a window, a change is too small a sample to call good or bad.
+const FEW_RUNS = 3;
+
+// `startRuns` and `nowRuns` count the runs the value is built from: the easy runs for ef, pace and heart rate.
+function KpiTile({ kpi, startRuns, nowRuns }: { kpi: ProgressKpi; startRuns: number; nowRuns: number }) {
   const palette = useChartPalette();
   const { label, format } = KPI_META[kpi.key];
   const { start, now, better } = kpi;
@@ -34,17 +43,21 @@ function KpiTile({ kpi }: { kpi: ProgressKpi }) {
   const text = format(Math.abs(delta));
   const flat = !hasBoth || text === format(0);
   const good = better === "up" ? delta > 0 : delta < 0;
-  const color = flat ? palette.textSecondary : good ? palette.status.success : palette.status.missed;
+  const few = Math.min(startRuns, nowRuns) < FEW_RUNS;
+  const color = flat || few ? palette.textSecondary : good ? palette.status.success : palette.status.missed;
   return (
     <div className="flex flex-col gap-1 rounded-lg border p-3">
       <span className="text-xs text-muted-foreground">{label}</span>
       <span className="text-xl font-semibold tabular-nums">{now === null ? "–" : format(now)}</span>
-      <span className="text-xs text-muted-foreground tabular-nums">from {start === null ? "–" : format(start)}</span>
+      <span className="text-xs text-muted-foreground tabular-nums">
+        from {start === null ? "–" : format(start)} · {plural(startRuns, "run")}
+      </span>
       {hasBoth && (
         <span className="w-fit text-xs font-medium tabular-nums" style={{ color }}>
           {flat ? "No change" : `${delta < 0 ? "−" : "+"}${text}`}
         </span>
       )}
+      {hasBoth && few && <span className="text-xs text-muted-foreground">few runs</span>}
     </div>
   );
 }
@@ -85,6 +98,7 @@ export function ProgressTab({ planId, onShowGoals }: { planId: number; onShowGoa
     );
   }
   if (!data) return <Skeleton className="h-96 w-full" />;
+  const { startWindow, nowWindow } = data;
 
   return (
     <div className="flex flex-col gap-4">
@@ -101,10 +115,27 @@ export function ProgressTab({ planId, onShowGoals }: { planId: number; onShowGoa
           .
         </p>
       </div>
+      <p className="text-sm text-muted-foreground tabular-nums">
+        Before the plan: {plural(startWindow.runs, "run")} in {plural(startWindow.days, "day")}
+        {nowWindow.days > 0 && (
+          <>
+            {" "}
+            · Plan, last {plural(nowWindow.days, "day")}: {plural(nowWindow.runs, "run")}
+          </>
+        )}
+      </p>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        {data.kpis.map((kpi) => (
-          <KpiTile key={kpi.key} kpi={kpi} />
-        ))}
+        {data.kpis.map((kpi) => {
+          const easy = EASY_KPIS.includes(kpi.key);
+          return (
+            <KpiTile
+              key={kpi.key}
+              kpi={kpi}
+              startRuns={easy ? startWindow.easyRuns : startWindow.runs}
+              nowRuns={easy ? nowWindow.easyRuns : nowWindow.runs}
+            />
+          );
+        })}
       </div>
       <p className="text-xs text-muted-foreground">
         Easy runs are the runs Garmin labels Aerobic base or Recovery, so effort does not skew the comparison.

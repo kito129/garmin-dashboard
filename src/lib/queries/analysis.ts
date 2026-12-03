@@ -151,6 +151,6 @@ export function planProgress(
     from,
     to,
     started: today >= startDate,
-    kpis: planProgressData({ rows, activities: trainingActivities(db), startDate, endDate }, today),
+    ...planProgressData({ rows, activities: trainingActivities(db), startDate, endDate }, today),
   };
 }

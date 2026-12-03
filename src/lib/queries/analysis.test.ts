@@ -235,6 +235,8 @@ describe("planProgress", () => {
     expect(p.from).toBe("2026-02-01");
     expect(p.to).toBe("2026-03-28");
     expect(p.started).toBe(true);
+    expect(p.startWindow).toMatchObject({ from: "2026-02-01", to: "2026-02-28", days: 28, runs: 1 });
+    expect(p.nowWindow).toMatchObject({ from: "2026-03-01", to: "2026-03-28", days: 28, runs: 1 });
     expect(p.kpis.find((k) => k.key === "kmPerWeek")).toMatchObject({ start: 5, now: 10 });
     expect(planProgress(plan.id, "2026-03-28", false, db)!.kpis[0].now).toBeCloseTo(10.25);
   });

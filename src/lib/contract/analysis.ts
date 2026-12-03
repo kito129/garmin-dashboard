@@ -276,6 +276,17 @@ export type ProgressKpiKey = "kmPerWeek" | "longRun" | "ef" | "pace" | "avgHr" |
 // A null is a window without data; `better` says which direction is an improvement.
 export type ProgressKpi = { key: ProgressKpiKey; start: number | null; now: number | null; better: "up" | "down" };
 
+// The days a window covers and the runs in it (`easyRuns` of them labelled Aerobic base or Recovery). `days` is 0
+// for a window that does not exist, such as the plan's latest days before it starts.
+export type ProgressWindow = { from: string; to: string; days: number; runs: number; easyRuns: number };
+
 // `from` and `to` are the span the two windows cover: 28 days before the plan to the end of the now window.
 // `started` is false while today is before the plan's first day.
-export type PlanProgress = { from: string; to: string; started: boolean; kpis: ProgressKpi[] };
+export type PlanProgress = {
+  from: string;
+  to: string;
+  started: boolean;
+  startWindow: ProgressWindow;
+  nowWindow: ProgressWindow;
+  kpis: ProgressKpi[];
+};
