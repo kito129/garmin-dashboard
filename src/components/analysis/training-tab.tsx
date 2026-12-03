@@ -106,8 +106,8 @@ export function TrainingTab({ data }: { data: RunAnalysis }) {
         <CardHeader>
           <CardTitle>Intensity by week</CardTitle>
           <CardDescription>
-            Share of time in heart-rate zones 1–2 (low), 3 (moderate) and 4–5 (high). Weeks without heart-rate zones are
-            empty.
+            Share of time in your watch&apos;s heart-rate zones (Garmin sets them as % of max HR): zones 1–2 low, 3
+            moderate, 4–5 high. Weeks without heart-rate zones are empty.
           </CardDescription>
         </CardHeader>
         {empty ? (
