@@ -59,6 +59,7 @@ export function runRows(db: Db = getDb()): RawRun[] {
       // Not in the generated DTO type, but present on runs.
       bodyBatteryDelta: rawField("differenceBodyBattery"),
       trainingLoad: activities.trainingLoad,
+      teLabel: sql<string | null>`json_extract(${activities.raw}, '$.trainingEffectLabel')`,
       zonesJson: sql<string | null>`json_array(${sql.raw(
         [1, 2, 3, 4, 5].map((z) => `json_extract(raw, '$.hrTimeInZone_${z}')`).join(", "),
       )})`,

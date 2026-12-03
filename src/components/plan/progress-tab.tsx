@@ -18,9 +18,9 @@ import type { ProgressKpi, ProgressKpiKey, RangeParams } from "@/lib/contract/an
 const KPI_META: Record<ProgressKpiKey, { label: string; format: (v: number) => string }> = {
   kmPerWeek: { label: "Km per week", format: (v) => `${v.toFixed(1)} km/wk` },
   longRun: { label: "Longest run", format: (v) => `${v.toFixed(1)} km` },
-  ef: { label: "Efficiency factor", format: (v) => v.toFixed(2) },
-  pace: { label: "Avg pace", format: (v) => formatField("paceS", v) },
-  avgHr: { label: "Avg HR", format: (v) => formatField("avgHr", v) },
+  ef: { label: "EF (easy runs)", format: (v) => v.toFixed(2) },
+  pace: { label: "Pace (easy runs)", format: (v) => formatField("paceS", v) },
+  avgHr: { label: "Avg HR (easy runs)", format: (v) => formatField("avgHr", v) },
   vdot: { label: "VDOT", format: (v) => v.toFixed(1) },
 };
 
@@ -106,6 +106,9 @@ export function ProgressTab({ planId, onShowGoals }: { planId: number; onShowGoa
           <KpiTile key={kpi.key} kpi={kpi} />
         ))}
       </div>
+      <p className="text-xs text-muted-foreground">
+        Easy runs are the runs Garmin labels Aerobic base or Recovery, so effort does not skew the comparison.
+      </p>
       {!data.started ? (
         <p className="py-8 text-center text-sm text-muted-foreground">The plan has not started yet.</p>
       ) : (

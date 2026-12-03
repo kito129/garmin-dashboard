@@ -52,6 +52,8 @@ export type RawRun = {
   steps: number | null;
   bodyBatteryDelta: number | null;
   trainingLoad: number | null;
+  // Garmin's training effect label (AEROBIC_BASE, TEMPO, ...).
+  teLabel: string | null;
   zoneS: number[] | null;
 };
 

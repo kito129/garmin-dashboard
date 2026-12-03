@@ -3,7 +3,7 @@ import type { TrainingActivity } from "../contract/training";
 import { addDays, daysBetween } from "../dates";
 import { median } from "../metrics/stats";
 import { paceSeconds } from "../metrics/units";
-import { inRange } from "./runs";
+import { inRange, isEasyRun } from "./runs";
 import { vdotAt } from "./vdot-history";
 
 const WINDOW_DAYS = 28;
@@ -30,15 +30,17 @@ function windowValues(rows: RunRow[], activities: TrainingActivity[], from: stri
   if (days <= 0) return { kmPerWeek: null, longRun: null, ef: null, pace: null, avgHr: null, vdot: null };
   const runs = inRange(rows, from, to);
   const distances = nonNull(runs.map((r) => r.distanceM));
-  const timed = runs.filter((r) => r.distanceM !== null && r.movingS !== null && r.movingS > 0);
+  // Heart rate, pace and efficiency only mean something at the same effort, so they use the easy runs.
+  const easy = runs.filter(isEasyRun);
+  const timed = easy.filter((r) => r.distanceM !== null && r.movingS !== null && r.movingS > 0);
   const timedM = timed.reduce((sum, r) => sum + r.distanceM!, 0);
   const timedS = timed.reduce((sum, r) => sum + r.movingS!, 0);
   return {
     kmPerWeek: distances.reduce((sum, m) => sum + m, 0) / 1000 / (days / 7),
     longRun: distances.length ? Math.max(...distances) / 1000 : null,
-    ef: median(nonNull(runs.map((r) => r.ef))),
+    ef: median(nonNull(easy.map((r) => r.ef))),
     pace: timedS > 0 ? paceSeconds(timedM / timedS) : null,
-    avgHr: median(nonNull(runs.map((r) => r.avgHr))),
+    avgHr: median(nonNull(easy.map((r) => r.avgHr))),
     vdot: vdotAt(activities, to),
   };
 }

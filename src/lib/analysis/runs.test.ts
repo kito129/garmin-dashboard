@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RawRun } from "../contract/analysis";
-import { dropShort, filterRuns, inRange, withDerived } from "./runs";
+import { dropShort, filterRuns, inRange, isEasyRun, withDerived } from "./runs";
 
 const run = (id: number, typeKey: string) => ({ id, typeKey }) as RawRun;
 const rows = [run(1, "running"), run(2, "trail_running"), run(3, "treadmill_running")];
@@ -78,5 +78,15 @@ describe("withDerived", () => {
     ]);
     expect(rows.map((r) => r.restDays)).toEqual([null, 3, 0]);
     expect(rows[0].day).toBe(20454);
+  });
+});
+
+describe("isEasyRun", () => {
+  it("is a run Garmin labels recovery or aerobic base", () => {
+    const labelled = (teLabel: string | null) => ({ teLabel }) as RawRun;
+    expect(isEasyRun(labelled("RECOVERY"))).toBe(true);
+    expect(isEasyRun(labelled("AEROBIC_BASE"))).toBe(true);
+    expect(isEasyRun(labelled("TEMPO"))).toBe(false);
+    expect(isEasyRun(labelled(null))).toBe(false);
   });
 });

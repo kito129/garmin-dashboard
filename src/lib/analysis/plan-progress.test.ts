@@ -62,10 +62,11 @@ describe("planProgressData", () => {
   });
 
   it("takes medians of ef and heart rate, pace from total distance over total time, and the direction", () => {
+    const easy = { teLabel: "AEROBIC_BASE" };
     const rows = [
-      run("2026-02-10", 10, { ef: 1.0, avgHr: 150, movingS: 3600 }),
-      run("2026-02-12", 10, { ef: 2.0, avgHr: 160, movingS: 3000 }),
-      run("2026-02-14", 5, { ef: null, avgHr: null, movingS: null }),
+      run("2026-02-10", 10, { ...easy, ef: 1.0, avgHr: 150, movingS: 3600 }),
+      run("2026-02-12", 10, { teLabel: "RECOVERY", ef: 2.0, avgHr: 160, movingS: 3000 }),
+      run("2026-02-14", 5, { ...easy, ef: null, avgHr: null, movingS: null }),
     ];
     const kpis = planProgressData({ ...plan, rows }, "2026-03-10");
     expect(kpi(kpis, "ef")).toMatchObject({ start: 1.5, better: "up" });
@@ -74,5 +75,20 @@ describe("planProgressData", () => {
     expect(kpi(kpis, "pace")).toMatchObject({ start: 330, better: "down" });
     expect(kpi(kpis, "longRun").start).toBe(10);
     expect(kpi(kpis, "vdot").better).toBe("up");
+  });
+
+  it("takes ef, heart rate and pace from easy runs only, and km and the longest run from every run", () => {
+    const rows = [
+      run("2026-02-10", 12, { teLabel: "TEMPO", ef: 1.2, avgHr: 165, movingS: 2400 }),
+      run("2026-02-12", 8, { teLabel: "AEROBIC_BASE", ef: 1.6, avgHr: 145, movingS: 3000 }),
+      run("2026-02-14", 6, { teLabel: null, ef: 1.4, avgHr: 150, movingS: 2400 }),
+    ];
+    const kpis = planProgressData({ ...plan, rows }, "2026-03-10");
+    expect(kpi(kpis, "avgHr").start).toBe(145);
+    expect(kpi(kpis, "ef").start).toBe(1.6);
+    // 8 km in 3000 s: 375 s/km.
+    expect(kpi(kpis, "pace").start).toBe(375);
+    expect(kpi(kpis, "longRun").start).toBe(12);
+    expect(kpi(kpis, "kmPerWeek").start).toBeCloseTo(26 / 4);
   });
 });

@@ -17,6 +17,9 @@ export function dropShort(rows: RawRun[]): RawRun[] {
   return rows.filter((r) => r.distanceM === null || r.distanceM >= SHORT_RUN_M);
 }
 
+// Garmin labels these efforts as easy, so heart rate, pace and efficiency compare like with like.
+export const isEasyRun = (r: RawRun) => r.teLabel === "RECOVERY" || r.teLabel === "AEROBIC_BASE";
+
 // Epoch day of the date in "YYYY-MM-DD ..." (UTC arithmetic on the string, no time zones).
 const epochDay = (startLocal: string) => Date.parse(`${startLocal.slice(0, 10)}T00:00:00Z`) / 86_400_000;
 

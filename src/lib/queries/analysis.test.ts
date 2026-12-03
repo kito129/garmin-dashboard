@@ -43,7 +43,13 @@ describe("runRows", () => {
       typeKey: "trail_running",
       sport: "running",
       startLocal: "2026-03-05 08:00:00",
-      raw: { avgStrideLength: 112, differenceBodyBattery: -9, hrTimeInZone_1: 60, hrTimeInZone_3: 120 },
+      raw: {
+        trainingEffectLabel: "TEMPO",
+        avgStrideLength: 112,
+        differenceBodyBattery: -9,
+        hrTimeInZone_1: 60,
+        hrTimeInZone_3: 120,
+      },
     },
     { id: 2, typeKey: "cycling", sport: "cycling", startLocal: "2026-03-03 08:00:00" },
     { id: 1, typeKey: "running", sport: "running", startLocal: "2026-03-01 08:00:00" },
@@ -58,6 +64,8 @@ describe("runRows", () => {
     expect(trail.strideM).toBeCloseTo(1.12);
     expect(trail.bodyBatteryDelta).toBe(-9);
     expect(trail.zoneS).toEqual([60, 0, 120, 0, 0]);
+    expect(trail.teLabel).toBe("TEMPO");
+    expect(road.teLabel).toBeNull();
     expect(road.strideM).toBeNull();
     expect(road.zoneS).toBeNull();
     expect(road.distanceM).toBe(10000);
