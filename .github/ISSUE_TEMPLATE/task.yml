@@ -14,7 +14,7 @@ body:
     id: area
     attributes:
       label: Area
-      description: The bounded context (docs/architecture/context-map.md).
+      description: The bounded context (docs/adr/context-map.md).
       options: [identity, ingestion, activities, health, training, coach, platform]
     validations:
       required: true

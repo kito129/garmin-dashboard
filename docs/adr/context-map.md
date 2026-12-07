@@ -22,17 +22,18 @@ Notes:
 
 ## Relationships
 
-```text
-            identity (users, roles, provider connections)
-                 │ user_id on every aggregate
-                 ▼
- providers ──► ingestion ──► activities ──► training
- (Garmin,      ActivitySource    │              │
-  upload,      HealthSource      ▼              │
-  COROS)       ports ────────► health           │
-                                 │              │
-                                 └──► coach ◄───┘
+```mermaid
+flowchart LR
+    providers[Providers] --> ingestion
+    ingestion --> activities
+    ingestion --> health
+    activities --> training
+    activities --> coach
+    health --> coach
+    training --> coach
 ```
+
+`identity` sits under all of them: every aggregate carries `user_id`.
 
 - `ingestion` talks to providers only through two ports, `ActivitySource` and `HealthSource`. Each provider is an adapter and the anti-corruption layer for that provider. Downstream contexts see only normalized activities and health days, keyed by `(user, provider, external_id)` and deduplicated across providers (start within ±2 min, duration within 5 %).
 - `coach` reads from `activities`, `health` and `training` and never writes plan rows. It writes proposals that the user applies.

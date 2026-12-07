@@ -1,4 +1,8 @@
-# Architecture decision records
+# Architecture
+
+This folder holds the architecture in one place: the bounded context map (`context-map.md`) and the decision records below.
+
+## Decision records
 
 Each decision is one file, `NNNN-short-title.md`, in the [MADR 4](https://adr.github.io/madr/) format:
 
