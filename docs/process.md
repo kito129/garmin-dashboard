@@ -43,7 +43,7 @@ Size is `s` (about 150 changed lines) or `m` (about 400). Generated files don't 
 2. **Dev with TDD.** The failing test from the issue comes first, then the least code that passes it, then a refactor. One commit per step.
 3. **Run locally** on the owner's data. This is `run-prod-copy` until M5, then docker compose restored from the latest backup with ingestion off, and with the observability stack.
 4. **Acceptance in the browser.** Claude in Chrome walks every Given/When/Then and the issue's Verification. It also walks one neighbouring journey, to catch a regression. Before clicking a delete, it replaces `window.confirm` with `() => true`.
-5. **Read the signals** for new errors, warnings, slow spans or failed jobs during the acceptance. Before M1 that means the dev server output. From M1 it means the `grafana-local` MCP server and GlitchTip, with `docker compose logs` as the fallback. Anything new is a bug: back to step 2.
+5. **Read the signals** for new errors, warnings, slow spans or failed jobs during the acceptance. Before M1 that means the dev server output. From M1 the app (including `run-prod-copy` until M5) sends telemetry to the local `otel-lgtm`, and the signals are read through the `grafana-local` MCP server, errors included as Tempo exceptions; GlitchTip runs only in prod (ADR-0007). `docker compose logs` is the fallback. Anything new is a bug: back to step 2.
 6. **Pull request.** CI must be green; from M1 that includes the Playwright smoke. The body lists the acceptance steps walked, the signal query and its result, and screenshots where the UI changed.
 7. **Merge**, by the owner, closes the issue.
 8. **Per release**, `verify-release` runs after the deploy:

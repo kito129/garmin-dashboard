@@ -20,8 +20,8 @@ Turn raw reports from the owner and the beta friends into issues an agent can wo
    - First failing test (for infra issues, the Verification command)
    - Likely files, found in the current code
    - Out of scope
-   - Verification, the steps a person or Claude in Chrome walks in the app
-   - Blocked by, with issue numbers or "None"
+   - Verification, the commands to run and what to see in the app
+   - Blocked by, with issue numbers or "none"
 6. Add an "Evidence" line. For a feature, that is the survey score and indispensable count (and the `source:survey` label), or the number of `source:beta` reports and +1s. For a bug, the reproduction from step 4.
 7. Propose the labels and the milestone:
    - `type:feature`, `type:bug` or `type:task`.
