@@ -21,7 +21,7 @@ Run the Feature loop from `docs/process.md`, steps 1 to 6, for one issue, and le
    - A feature of size `m`: `superpowers:brainstorming`, then a short `superpowers:writing-plans` plan that goes into the PR description, then `superpowers:subagent-driven-development`.
    - A bug: reproduce it first. Its regression test is the first failing test.
 5. Develop with TDD. Write the failing test from the issue's "First failing test", run it and see it fail, write the least code that passes, then refactor. One commit per step, each with the pre-commit sequence below.
-6. Run the app locally. Until M5 that is the `run-prod-copy` skill. From M5, `docker compose up` with the observability stack on the owner's data restored locally.
+6. Run the app locally. Until M5 that is the `run-prod-copy` skill. From M5, `docker compose up` with the observability stack on the owner's data restored, with ingestion off, locally.
 7. Acceptance in the browser. Load the `anthropic-skills:chrome-browser` skill first.
    - Walk every Given/When/Then and the issue's Verification, then one neighbouring journey that the change did not touch.
    - Before clicking a delete, run `window.confirm = () => true` in the page, so the native dialog does not block the extension.
