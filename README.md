@@ -20,6 +20,12 @@ The first sync reads your whole history: about 2–5 minutes. After that it sync
 
 A self-hosted dashboard for your Garmin training and health data, read from a local SQLite copy.
 
+```mermaid
+flowchart LR
+    W[Your watch] --> G[Garmin Connect] --> S[Sync] --> A[Activities and health]
+    A --> T[Trends and analysis] --> P[Plans] --> C[AI coach]
+```
+
 ### Training
 
 - **Dashboard:** a widget grid you rearrange, resize and extend. The server saves the layout.
