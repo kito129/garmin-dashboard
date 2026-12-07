@@ -33,7 +33,7 @@ GitHub milestone titles are exactly the bold names. Each milestone's epic lists 
 
 Two things to know when reading the issues:
 
-- The M4 ports of `/api/training` (fitness and trends) carry `area:training`, as `docs/adr/context-map.md` says, even though they land in M4. Triage should not "fix" that.
+- The M4 ports of `/api/training` (fitness and trends) carry `area:training`, as `docs/adr/0000-context-map.md` says, even though they land in M4. Triage should not "fix" that.
 - Until M8 there are two prods: the Mac (the current app, owner only) and the VPS. `docs/process.md` says which release goes where.
 
 Every port extends the owner importer and ships its parity test (ADR-0002).

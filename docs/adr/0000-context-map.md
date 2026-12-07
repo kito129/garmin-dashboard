@@ -1,6 +1,18 @@
-# Bounded context map
+---
+status: accepted
+date: 2026-12-07
+decision-makers: owner
+---
 
-The app splits into seven contexts. Each becomes one backend package (ADR-0001) and one `area:` label on GitHub. This page keeps only what stays true while code moves to FastAPI: who owns which tables and routes, the order of the port, and the shared vocabulary.
+# 0000: Bounded context map
+
+## Context and Problem
+
+The app is one Next.js codebase with 15 tables and 18 API route groups. Moving it to a multi-user FastAPI backend one group at a time (ADR-0002) needs a shared answer to three questions: which part of the domain owns which tables and routes, in which order they move, and what the domain words mean. Every other ADR, backend package and `area:` label builds on that answer, so it is decision zero.
+
+## Decision Outcome
+
+The app splits into seven bounded contexts. Each becomes one backend package (ADR-0001) and one `area:` label on GitHub. This record keeps only what stays true while code moves: ownership, port order and vocabulary. A change to a context boundary is a new ADR that supersedes this one.
 
 ## Contexts
 

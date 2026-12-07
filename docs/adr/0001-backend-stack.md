@@ -31,7 +31,7 @@ FastAPI + Pydantic v2, with:
 | FIT files           | `garmin-fit-sdk` from PyPI, pinned to the same version as `@garmin/fitsdk` and bumped together            |
 | Garmin Personal API | `GarminPersonalApiClient` from Garmin's `connect-personal-api-python`, fed the per-user token from the DB |
 
-Backend packages follow the bounded contexts in `docs/adr/context-map.md` (one package per context). Domain math stays in pure functions, as `src/lib/metrics` does today, so ported TypeScript tests become pytest cases with the same expected numbers.
+Backend packages follow the bounded contexts in `docs/adr/0000-context-map.md` (one package per context). Domain math stays in pure functions, as `src/lib/metrics` does today, so ported TypeScript tests become pytest cases with the same expected numbers.
 
 ## Consequences
 

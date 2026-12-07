@@ -6,7 +6,7 @@
 
 **Goal:** Produce the decisions, domain map, roadmap, GitHub backlog and agent skills that let Claude agents turn RRC into a multi-user beta for about 50 friends, one issue and one PR at a time. This plan writes no product code.
 
-**Architecture:** Decisions are recorded as MADR files in `docs/adr/`, made just in time: M0 decides only what M1 needs, and every later decision is the first spike issue of its milestone. The bounded contexts go in `docs/adr/context-map.md`, the milestones in `docs/roadmap.md` and the lifecycle in `docs/process.md`. GitHub holds the work: labels, milestones, the "RRC Beta" Projects board, two issue forms, and epics with sub-issues. Three new project skills run in local Claude Code sessions: `triage` and `issue-to-pr` take feedback to an issue and on to a PR, and `verify-release` checks each release in prod. They run the feature loop described in `docs/process.md`: design → TDD → acceptance in Chrome → signals from Grafana and GlitchTip → PR → prod check.
+**Architecture:** Decisions are recorded as MADR files in `docs/adr/`, made just in time: M0 decides only what M1 needs, and every later decision is the first spike issue of its milestone. The bounded contexts go in `docs/adr/0000-context-map.md`, the milestones in `docs/roadmap.md` and the lifecycle in `docs/process.md`. GitHub holds the work: labels, milestones, the "RRC Beta" Projects board, two issue forms, and epics with sub-issues. Three new project skills run in local Claude Code sessions: `triage` and `issue-to-pr` take feedback to an issue and on to a PR, and `verify-release` checks each release in prod. They run the feature loop described in `docs/process.md`: design → TDD → acceptance in Chrome → signals from Grafana and GlitchTip → PR → prod check.
 
 **Tech Stack:** Markdown (MADR 4), GitHub issue forms (YAML), `gh` CLI (2.90, so REST for sub-issues), bash, Claude Code skills.
 
@@ -326,7 +326,7 @@ The main session writes two more ADRs itself from the observability research in 
 
 ### Task 3: Context map and glossary
 
-**Files:** Create `docs/adr/context-map.md`.
+**Files:** Create `docs/adr/0000-context-map.md`.
 
 **Produces:** the `area:` labels (Task 5) and the backend package names (ADR-0001). The doc keeps only what stays true while code moves:
 
@@ -350,12 +350,12 @@ Ingestion feeds activities and health through two ports, `ActivitySource` and `H
 - [ ] **Step 2:** Verify that every table is mapped. The loop prints nothing:
   ```bash
   for t in $(perl -0ne 'print "$1\n" while /sqliteTable\(\s*"([a-z_]+)"/g' src/lib/db/schema.ts); do
-    grep -q "\`$t\`" docs/adr/context-map.md || echo "missing $t"; done
+    grep -q "\`$t\`" docs/adr/0000-context-map.md || echo "missing $t"; done
   ```
 - [ ] **Step 3:** Verify that every route group is mapped. The loop prints nothing:
   ```bash
   for g in $(ls src/app/api | grep -v _lib); do
-    grep -q "/api/$g" docs/adr/context-map.md || echo "missing $g"; done
+    grep -q "/api/$g" docs/adr/0000-context-map.md || echo "missing $g"; done
   ```
 - [ ] **Step 4:** Commit `Add the bounded context map and glossary`.
 
@@ -706,7 +706,7 @@ Placed items are part of their milestone's exit criterion. The rest are `type:fe
 
 ## Verification (end to end)
 
-- `docs/adr/` holds 8 accepted ADRs and the index, observability (0007) and testing (0008) included. `docs/adr/context-map.md` passes both loops in Task 3. `docs/roadmap.md` and `docs/process.md` exist.
+- `docs/adr/` holds 8 accepted ADRs and the index, observability (0007) and testing (0008) included. `docs/adr/0000-context-map.md` passes both loops in Task 3. `docs/roadmap.md` and `docs/process.md` exist.
 - Both scripts are idempotent: a second run changes no counts and adds no links.
 - Epics M1–M8 exist. The M1 epic has agent-ready sub-issues that pass the DoR jq check. M2 to M7 each have their ADR spike, and the January Garmin spike exists.
 - The survey features are in Backlog with `source:survey` and an Evidence line. The survey doc holds aggregates only.

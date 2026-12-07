@@ -25,7 +25,7 @@ Turn raw reports from the owner and the beta friends into issues an agent can wo
 6. Add an "Evidence" line. For a feature, that is the survey score and indispensable count (and the `source:survey` label), or the number of `source:beta` reports and +1s. For a bug, the reproduction from step 4.
 7. Propose the labels and the milestone:
    - `type:feature`, `type:bug` or `type:task`.
-   - `area:` from the context map in `docs/adr/`.
+   - `area:` from ADR-0000 (`docs/adr/0000-context-map.md`).
    - `priority:p0` if it blocks use or loses data, `p1` if several friends ask for it, `p2` otherwise.
    - `size:s` (about 150 changed lines) or `size:m` (about 400). Generated files don't count. Anything larger is split into several issues, each with its own DoR sections and a "Blocked by" chain.
    - The milestone. Only the next milestone and Beta 1.x get agent-ready issues (the rolling-wave rule). An issue for a later milestone goes under that milestone's epic, or into Backlog, without `status:ready`.
