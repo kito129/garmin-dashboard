@@ -12,5 +12,8 @@ Decisions are made just in time: the beta plan (`../superpowers/plans/2026-12-02
 
 ## Index
 
-| ADR | Title | Status | Milestone |
-| --- | ----- | ------ | --------- |
+| ADR                            | Title                        | Status   | Milestone |
+| ------------------------------ | ---------------------------- | -------- | --------- |
+| [0001](0001-backend-stack.md)  | Backend stack                | accepted | M0        |
+| [0002](0002-migration-path.md) | Migration path               | accepted | M0        |
+| [0003](0003-garmin-access.md)  | Garmin access for many users | accepted | M0        |
