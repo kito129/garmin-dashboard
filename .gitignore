@@ -20,3 +20,6 @@ next-env.d.ts
 
 # Database backups made with `make backup`
 /backups/
+
+# Raw survey exports stay on the owner's machine
+/docs/discovery/*.csv
