@@ -16,7 +16,7 @@ Turn raw reports from the owner and the beta friends into issues an agent can wo
 5. Rewrite the issue in English. Friends often write in Italian, so translate the meaning and keep a short quote of the original only when the wording matters. Use the DoR sections from `docs/process.md`, each as a `### ` heading with content:
    - Context
    - Area
-   - Acceptance criteria, as Given/When/Then lines
+   - Acceptance criteria, as bullets `- **Given** …`, `- **When** …`, `- **Then** …` (`- **And** …` when needed), one scenario per group, a blank line between groups
    - First failing test (for infra issues, the Verification command)
    - Likely files, found in the current code
    - Out of scope

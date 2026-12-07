@@ -22,7 +22,10 @@ An issue is ready when the owner has set `status:ready` and it has every one of 
 
 1. **Context**: why the change is needed.
 2. **Area**: one bounded context from `docs/adr/0000-context-map.md`.
-3. **Acceptance criteria**: Given/When/Then.
+3. **Acceptance criteria**: Given/When/Then as bullets, one scenario per group with a blank line between groups:
+   - **Given** a starting state
+   - **When** an action
+   - **Then** the visible result (add `- **And** …` lines as needed)
 4. **First failing test**: its name and assertion. Infra issues (compose, CI, deploy) put their Verification command here.
 5. **Likely files**.
 6. **Out of scope**.
