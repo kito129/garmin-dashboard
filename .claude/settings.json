@@ -6,9 +6,15 @@
       "Bash(git status*)",
       "Bash(git diff*)",
       "Bash(git log*)",
-      "Bash(git branch --show-current)"
+      "Bash(git branch --show-current)",
+      "Bash(gh issue view*)",
+      "Bash(gh issue list*)",
+      "Bash(gh pr view*)",
+      "Bash(gh pr checks*)",
+      "Bash(gh release view*)",
+      "Bash(gh label list*)"
     ],
-    "deny": ["Bash(git worktree add*)", "EnterWorktree", "Read(./.env)"]
+    "deny": ["Bash(git worktree add*)", "EnterWorktree", "Read(./.env)", "Bash(npm run sync*)", "Bash(npm run smoke*)"]
   },
   "attribution": {
     "name": "",

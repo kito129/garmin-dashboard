@@ -27,6 +27,16 @@ The owner approves a plan once and then wants delivery in tranches, with a stop 
 7. Mark the tranche done in the plan with a status line: commits, test count, checks run, what was verified and what was not. Update the ledger and the project memory file (what is done, what is unverified, the next tranche). Keep decisions the owner made.
 8. Stop. Report in Italian: milestones done, test count, what was checked in the app, known gaps. Wait for the owner before starting the next tranche.
 
+## GitHub milestones (beta roadmap)
+
+For a milestone of the beta roadmap (`docs/roadmap.md`), the milestone is the tranche and GitHub holds the progress:
+
+- Step 2 writes agent-ready sub-issues under the milestone's epic instead of plan sections. The same Explore agents and two Plan reviews apply, and the owner approves the batch before `node scripts/github/create-issues.mjs <drafts-dir> [--dry-run]` creates it.
+- Step 4 delivers each sub-issue with `issue-to-pr`, one branch and one pull request per issue.
+- Steps 7 and 8 report from the epic's sub-issue list instead of a plan status line and ledger.
+
+The plan-file and ledger path above stays for plans that live in `docs/superpowers/plans/`.
+
 ## Commits during a tranche
 
 - Gate the commit on `npm run check` itself: `npm run check && git commit ...`. Never run `npm run check; echo $?` and then commit in a separate `&&` chain. That once committed with a failing check.

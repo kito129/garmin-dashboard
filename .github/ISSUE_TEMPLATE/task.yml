@@ -1,0 +1,65 @@
+name: Task
+description: A change an agent can implement in one pull request. Sections follow the Definition of Ready in docs/process.md.
+title: "<short imperative title>"
+labels: ["type:task", "status:needs-triage"]
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Why the change is needed, and for whom.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: The bounded context (docs/adr/0000-context-map.md).
+      options: [identity, ingestion, activities, health, training, coach, platform]
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: One scenario per group of bullets, a blank line between scenarios.
+      placeholder: |
+        - **Given** ...
+        - **When** ...
+        - **Then** ...
+    validations:
+      required: true
+  - type: textarea
+    id: first-test
+    attributes:
+      label: First failing test
+      description: Test name and its assertion. Infra issues give their Verification command instead.
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Likely files
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification
+      description: Commands to run and what to see in the app.
+    validations:
+      required: true
+  - type: input
+    id: blocked-by
+    attributes:
+      label: Blocked by
+      description: Issue numbers, or "none".
+      placeholder: none
+    validations:
+      required: true
