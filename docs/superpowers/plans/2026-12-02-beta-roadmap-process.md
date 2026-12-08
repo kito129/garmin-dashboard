@@ -55,8 +55,8 @@ RRC today is a single-user Next.js 16 app: SQLite through Drizzle, FIT files on 
 **Friends survey** ("Risotto Racing Coach: cosa ti serve davvero", 5 responses on 2026-12-01/02). This is a small sample, so it gives direction, not proof. Only aggregates are recorded here.
 
 - **Who they are:**
-  - 5/5 run on the road and ride on the road; trail 3, hiking 2, MTB, gym and swimming 1 each.
-  - Watches: 3 Garmin, 1 COROS, 1 probably another brand.
+  - 5/5 run on the road and ride on the road; most also run trails or hike; a few do MTB, gym or swimming.
+  - Watches: 3 Garmin, 2 other brands.
   - Strava: all 5 use it, 3 after every workout. Garmin Connect is opened monthly or weekly.
 - **What they want:**
   - All 5 have asked an AI for training advice. One complains about "uploading screenshots to the AI".
@@ -578,7 +578,7 @@ Task 0 wrote first drafts from the specs below. This task brings them in line wi
 **Files:**
 
 - Drafts go in `.superpowers/backlog/`, which is git-excluded and prettier-ignored. Each draft is one markdown file with front matter `title, labels, milestone, parent`.
-- Create `scripts/github/create-issues.sh`. It works in two passes.
+- Create `scripts/github/create-issues.mjs`. It works in passes.
   - **Create:** skip titles that already exist. Read them with `gh issue list --state all --limit 300 --json number,title` and match the exact title in jq. Do not use `--search`: its index lags behind just-created issues, so a rerun would create duplicates. Otherwise run `gh issue create --body-file`, then `gh project item-add`.
   - **Link:** for each draft with a parent, read the parent's `gh api repos/{owner}/{repo}/issues/P/sub_issues --jq '.[].number'`. Add the child only if it is missing: `gh api -X POST repos/{owner}/{repo}/issues/P/sub_issues -F sub_issue_id=$(gh api repos/{owner}/{repo}/issues/C --jq .id)`. `-F` sends the internal id as an integer.
 
@@ -688,7 +688,7 @@ Placed items are part of their milestone's exit criterion. The rest are `type:fe
 | Strava archive and Garmin export import                                    | ingestion           | m     | Strava import 13 (3 indispensable)              | M3                  |
 | Load and zones that work for every provider (model chosen in the M4 spike) | activities          | m     | Load 9; one "only one"; "zones too superficial" | M4                  |
 | PWA and a mobile pass                                                      | platform            | m     | Phone app 11 (2 indispensable)                  | M5                  |
-| COROS sync, then workouts to the COROS watch                               | ingestion, training | m     | 1 COROS user; watch push 12                     | M6, then Backlog p1 |
+| COROS sync, then workouts to the COROS watch                               | ingestion, training | m     | non-Garmin watches 9; watch push 12             | M6, then Backlog p1 |
 | RPE input after each activity, shown and passed to the coach               | activities          | s     | One "only one" (analysis with RPE)              | Backlog p1          |
 | Statistics for a selected range on the chart or map                        | activities          | s     | Analysis 12                                     | Backlog p1          |
 | Interval detection without laps                                            | activities          | m     | Analysis 12; open answer                        | Backlog p1          |

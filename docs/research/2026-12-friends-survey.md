@@ -4,15 +4,15 @@ The survey "Risotto Racing Coach: cosa ti serve davvero" got 5 answers on 1 and 
 
 ## Who answered
 
-- **Sports:** all 5 run on the road and ride on the road. Trail running 3, hiking 2, MTB, gym and swimming 1 each.
-- **Training:** 3 train 3–5 hours a week, 2 train 6–8 hours. 3 race as amateurs, 2 train to stay fit.
-- **Watches:** 3 Garmin, 1 COROS, 1 probably another brand.
+- **Sports:** all 5 run on the road and ride on the road. Most also run trails or hike; a few do MTB, gym or swimming.
+- **Training:** They train 3 to 8 hours a week. Most race as amateurs; the others train to stay fit.
+- **Watches:** 3 Garmin, 2 other brands.
 - **Apps:**
   - All 5 use Strava, 3 of them after every workout.
   - Garmin Connect is opened monthly or weekly.
   - Nobody uses TrainingPeaks, intervals.icu, Runna or Zwift.
-  - 1 pays for Strava; the other 4 pay for nothing.
-- **How they decide what to do:** 3 by feel, 1 from a plan found in books or apps, 1 with a human coach.
+  - Almost nobody pays for an app.
+- **How they decide what to do:** most by feel; the others follow a plan or a coach.
 - **Trust:**
   - They follow watch suggestions little, 2.8 out of 5 on average.
   - They trust the watch's estimates a bit more, 3.6 out of 5.

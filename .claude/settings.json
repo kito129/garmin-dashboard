@@ -14,7 +14,7 @@
       "Bash(gh release view*)",
       "Bash(gh label list*)"
     ],
-    "deny": ["Bash(git worktree add*)", "EnterWorktree", "Read(./.env)"]
+    "deny": ["Bash(git worktree add*)", "EnterWorktree", "Read(./.env)", "Bash(npm run sync*)", "Bash(npm run smoke*)"]
   },
   "attribution": {
     "name": "",
