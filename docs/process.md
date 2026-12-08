@@ -30,7 +30,7 @@ An issue is ready when the owner has set `status:ready` and it has every one of 
 5. **Likely files**.
 6. **Out of scope**.
 7. **Verification**: commands to run and what to see in the app.
-8. **Blocked by**: issue numbers, or "none". Every listed issue is closed.
+8. **Blocked by**: issue numbers (`#N`), or "none". Every listed issue is closed.
 
 The Task form, `issue-to-pr` and the backlog checks all use this list. An empty section, or one that reads `_No response_`, makes the issue not ready.
 
@@ -70,7 +70,7 @@ Size is `s` (about 150 changed lines) or `m` (about 400). Generated files don't 
 
 **For a release, checked after the deploy:**
 
-- `verify-release` passed: smoke green, every issue's Verification walked, no new errors since the deploy.
+- (from M2) `verify-release` passed: smoke green, every issue's Verification walked, no new errors since the deploy.
 - The release note is posted.
 
 ## Triage and ranking
@@ -94,7 +94,7 @@ From M1 to M8 there are two prods:
 
 How releases and checks split between them:
 
-- Every release deploys to the VPS. The owner also deploys it to the Mac when it changes something the Mac prod uses.
+- Every release deploys to the VPS. The Mac prod stays on the last release before the first port (ADR-0004). A later Mac build sets no rewrites (`API_ORIGIN` empty).
 - `verify-release` checks only the VPS, and only the groups already ported, because `tester` gets 404 elsewhere.
 - The Mac prod keeps today's check: `run-prod-copy` plus a click-through by Claude in Chrome or the owner.
 - At M8 the Mac prod is retired and this section goes away.

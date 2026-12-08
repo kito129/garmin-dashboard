@@ -62,4 +62,4 @@ body:
       description: Issue numbers, or "none".
       placeholder: none
     validations:
-      required: false
+      required: true

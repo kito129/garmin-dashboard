@@ -31,7 +31,7 @@ The owner approves a plan once and then wants delivery in tranches, with a stop 
 
 For a milestone of the beta roadmap (`docs/roadmap.md`), the milestone is the tranche and GitHub holds the progress:
 
-- Step 2 writes agent-ready sub-issues under the milestone's epic instead of plan sections. The same Explore agents and two Plan reviews apply, and the owner approves the batch before `scripts/github/create-issues.sh` creates it.
+- Step 2 writes agent-ready sub-issues under the milestone's epic instead of plan sections. The same Explore agents and two Plan reviews apply, and the owner approves the batch before `node scripts/github/create-issues.mjs <drafts-dir> [--dry-run]` creates it.
 - Step 4 delivers each sub-issue with `issue-to-pr`, one branch and one pull request per issue.
 - Steps 7 and 8 report from the epic's sub-issue list instead of a plan status line and ledger.
 

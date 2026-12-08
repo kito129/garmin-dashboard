@@ -8,7 +8,7 @@ Guidance for Claude Code working in this repository.
 
 1. Check where you are: `git branch --show-current` and `git status`. Other sessions switch branches in this folder.
 2. Find the work:
-   - a GitHub issue with `status:ready` → `/issue-to-pr <N>`;
+   - when the owner names a `status:ready` issue → `/issue-to-pr <N>`;
    - an approved plan in `docs/superpowers/plans/` → `tranche-step`.
 3. Read the accepted ADRs in `docs/adr/` that the work touches. They win over older text in this file.
 4. Work test-first, one commit per step, with the pre-commit sequence below.
@@ -151,7 +151,7 @@ After the owner merges and releases, `verify-release` checks prod.
 - Every model call goes through `prepareModel` in `provider.ts`. It keeps `num_ctx` identical between requests (a change makes Ollama reload the model), refuses `:cloud` models unless `ai.allowCloud` is on, and checks capabilities (chat and plans need tool calling, e.g. gpt-oss; gemma3 can only write feedback).
 - Chat uses the AI SDK data stream protocol (not plain text), so mid-stream errors reach the UI.
 - The model never writes plan rows. It creates proposals (`queries/proposals.ts`) that the user applies.
-- Background AI work (plan generation, reviews, automatic feedback) runs one job at a time through the lease in `jobs/ai-job.ts`.
+- Background AI work (plan generation, reviews, automatic feedback) runs one job at a time through the lease in `src/lib/jobs/ai-job.ts`.
 
 ### UI
 

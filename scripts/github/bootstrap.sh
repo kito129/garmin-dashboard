@@ -60,7 +60,7 @@ Backlog
 EOF
 
 echo "Project"
-number=$(gh project list --owner "$OWNER" --format json --jq ".projects[] | select(.title == \"$PROJECT_TITLE\") | .number")
+number=$(gh project list --owner "$OWNER" --limit 100 --format json --jq ".projects[] | select(.title == \"$PROJECT_TITLE\") | .number")
 if [[ -z "$number" ]]; then
   number=$(gh project create --owner "$OWNER" --title "$PROJECT_TITLE" --format json --jq .number)
   echo "  created: $PROJECT_TITLE (#$number)"
