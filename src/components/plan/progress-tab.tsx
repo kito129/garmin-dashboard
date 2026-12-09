@@ -61,7 +61,7 @@ function KpiTile({ kpi, startRuns, nowRuns }: { kpi: ProgressKpi; startRuns: num
   );
 }
 
-// The analysis charts over the plan's dates.
+// The analysis charts over the plan's dates. Efficiency, pace and heart rate use the easy runs, like their tiles.
 function ProgressCharts({ params }: { params: RangeParams }) {
   const { data, error } = useQuery(analysisQuery({ ...params, binKm: 2 }));
   return (
@@ -75,8 +75,14 @@ function ProgressCharts({ params }: { params: RangeParams }) {
       ) : (
         <Skeleton className="h-96 w-full" />
       )}
-      <ScatterCard x="day" ys={["ef"]} params={params} title="Efficiency factor over time" />
-      <ScatterCard x="day" ys={["paceS", "avgHr"]} params={params} title="Pace and heart rate over time" />
+      <ScatterCard x="day" ys={["ef"]} params={params} easyOnly title="Efficiency factor over time (easy runs)" />
+      <ScatterCard
+        x="day"
+        ys={["paceS", "avgHr"]}
+        params={params}
+        easyOnly
+        title="Pace and heart rate over time (easy runs)"
+      />
       <ScatterCard x="day" ys={["distanceM"]} params={params} title="Run distance over time" />
     </>
   );

@@ -25,9 +25,14 @@ export const analysisQuery = (params: AnalysisParams) =>
   });
 
 // One x field against one or two y fields, for the current range and filters.
-export const scatterQuery = ({ x, ys, ...params }: RangeParams & { x: RunFieldKey; ys: RunFieldKey[] }) =>
+export const scatterQuery = ({
+  x,
+  ys,
+  easyOnly = false,
+  ...params
+}: RangeParams & { x: RunFieldKey; ys: RunFieldKey[]; easyOnly?: boolean }) =>
   queryOptions({
-    queryKey: [...analysisKeys.all, "scatter", params, x, ys] as const,
+    queryKey: [...analysisKeys.all, "scatter", params, x, ys, easyOnly] as const,
     queryFn: () => {
       const query = new URLSearchParams({
         to: params.to,
@@ -37,6 +42,7 @@ export const scatterQuery = ({ x, ys, ...params }: RangeParams & { x: RunFieldKe
         y: ys.join(","),
       });
       if (params.from) query.set("from", params.from);
+      if (easyOnly) query.set("easyOnly", "true");
       return fetchJson<ScatterData>(`/api/analysis/scatter?${query}`);
     },
     placeholderData: (previous) => previous,
