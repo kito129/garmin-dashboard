@@ -1,7 +1,7 @@
 [project]
 name = "rrc-api"
 version = "0.0.0"
-description = "Risotto Racing Coach api (FastAPI). The release version comes from the VERSION build arg (ADR-0005)."
+description = "Risotto Racing Coach api (FastAPI). The release version comes from the VERSION build arg."
 requires-python = ">=3.12"
 dependencies = [
     "fastapi",

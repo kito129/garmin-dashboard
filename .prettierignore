@@ -12,5 +12,5 @@ next-env.d.ts
 *.tsbuildinfo
 CHANGELOG.md
 .superpowers/
-# FastAPI backend: ruff formats it (ADR-0005)
+# FastAPI backend: ruff formats it
 backend/
