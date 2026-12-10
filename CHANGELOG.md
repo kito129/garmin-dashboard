@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/kito129/garmin-dashboard/compare/v0.5.0...v0.5.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **analysis:** plot only easy runs in the Progress efficiency and pace scatters ([#99](https://github.com/kito129/garmin-dashboard/issues/99)) ([eab9a4b](https://github.com/kito129/garmin-dashboard/commit/eab9a4bba4e819ffcfb2c570844fa55c63672959))
+
 ## [0.5.0](https://github.com/kito129/garmin-dashboard/compare/v0.4.1...v0.5.0) (2026-12-03)
 
 
