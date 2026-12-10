@@ -10,3 +10,5 @@ coverage/
 .git/
 *.tsbuildinfo
 backups/
+# FastAPI backend, built by backend/Dockerfile (ADR-0005)
+backend/

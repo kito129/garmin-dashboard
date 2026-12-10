@@ -11,7 +11,7 @@ const nextConfig: NextConfig = {
   // DATA_DIR (SQLite + FIT files) is resolved at runtime; the tracer must never copy personal data
   // or raw sources into the standalone output / Docker image.
   outputFileTracingExcludes: {
-    "**/*": ["./data/**/*", "./src/**/*"],
+    "**/*": ["./data/**/*", "./src/**/*", "./backend/**/*"],
   },
 };
 

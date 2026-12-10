@@ -23,3 +23,9 @@ next-env.d.ts
 
 # Raw survey exports stay on the owner's machine
 /docs/research/*.csv
+
+# Python (backend/, ADR-0005): unanchored on purpose
+.venv/
+__pycache__/
+.ruff_cache/
+.pytest_cache/
