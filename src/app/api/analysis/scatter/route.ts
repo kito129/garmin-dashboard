@@ -15,6 +15,10 @@ export const GET = route(async (request) => {
         .enum(["true", "false"])
         .default("true")
         .transform((v) => v === "true"),
+      easyOnly: z
+        .enum(["true", "false"])
+        .default("false")
+        .transform((v) => v === "true"),
       x: z.enum(RUN_FIELD_KEYS),
       y: z
         .string()

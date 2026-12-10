@@ -193,6 +193,45 @@ describe("scatterAnalysis", () => {
     const road = scatterAnalysis({ ...base, run: "road", x: "distanceM", ys: ["restDays"] }, db);
     expect(road.series[0].points).toEqual([]);
   });
+
+  it("keeps only the easy runs when asked, as the Progress tiles do", () => {
+    const labelled = seed([
+      {
+        id: 1,
+        typeKey: "running",
+        sport: "running",
+        startLocal: "2026-01-01 08:00:00",
+        raw: { trainingEffectLabel: "AEROBIC_BASE" },
+      },
+      {
+        id: 2,
+        typeKey: "running",
+        sport: "running",
+        startLocal: "2026-01-03 08:00:00",
+        raw: { trainingEffectLabel: "TEMPO" },
+      },
+      {
+        id: 3,
+        typeKey: "running",
+        sport: "running",
+        startLocal: "2026-01-05 08:00:00",
+        raw: { trainingEffectLabel: "RECOVERY" },
+      },
+      { id: 4, typeKey: "running", sport: "running", startLocal: "2026-01-07 08:00:00" },
+    ]);
+    const base = {
+      from: "2026-01-01",
+      to: "2026-01-31",
+      run: "all",
+      excludeShort: true,
+      x: "day",
+      ys: ["distanceM"],
+    } as const;
+    const ids = (easyOnly?: boolean) =>
+      scatterAnalysis({ ...base, ys: [...base.ys], easyOnly }, labelled).series[0].points.map((p) => p[2]);
+    expect(ids(true)).toEqual([1, 3]);
+    expect(ids()).toEqual([1, 2, 3, 4]);
+  });
 });
 
 describe("selectRuns", () => {

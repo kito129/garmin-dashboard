@@ -12,7 +12,7 @@ import type { RangeParams, RunFieldKey } from "@/lib/contract/analysis";
 import { formatField } from "./format-field";
 
 // One y field (or two) against x, with the fit and, over time, the trend. A new range keeps the old
-// chart on screen, paled, until the new one arrives.
+// chart on screen, paled, until the new one arrives. `easyOnly` keeps the easy runs.
 export function ScatterCard({
   x,
   ys,
@@ -20,6 +20,7 @@ export function ScatterCard({
   title,
   description,
   height = 280,
+  easyOnly,
 }: {
   x: RunFieldKey;
   ys: RunFieldKey[];
@@ -27,9 +28,10 @@ export function ScatterCard({
   title: string;
   description?: string;
   height?: number;
+  easyOnly?: boolean;
 }) {
   const palette = useChartPalette();
-  const { data, error, isPlaceholderData } = useQuery(scatterQuery({ ...params, x, ys }));
+  const { data, error, isPlaceholderData } = useQuery(scatterQuery({ ...params, x, ys, easyOnly }));
   const option = useMemo(
     () =>
       data

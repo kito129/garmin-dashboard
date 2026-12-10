@@ -1,7 +1,7 @@
 import { asc, eq, sql } from "drizzle-orm";
 import { distributionData, runStats } from "../analysis/distribution";
 import { planProgressData, WINDOW_DAYS } from "../analysis/plan-progress";
-import { dropShort, filterRuns, inRange, withDerived } from "../analysis/runs";
+import { dropShort, filterRuns, inRange, isEasyRun, withDerived } from "../analysis/runs";
 import { scatterData } from "../analysis/scatter";
 import { intensityByWeek, longRunsByWeek, rampByWeek } from "../analysis/standards";
 import { vdotHistory } from "../analysis/vdot-history";
@@ -121,13 +121,14 @@ export function runAnalysis(params: AnalysisParams, db: Db = getDb()): RunAnalys
   };
 }
 
-// The same runs and range as `runAnalysis`.
+// The same runs and range as `runAnalysis`; `easyOnly` keeps the easy runs, as the Progress tiles do.
 export function scatterAnalysis(
-  params: RangeParams & { x: RunFieldKey; ys: RunFieldKey[] },
+  params: RangeParams & { x: RunFieldKey; ys: RunFieldKey[]; easyOnly?: boolean },
   db: Db = getDb(),
 ): ScatterData {
-  const { x, ys } = params;
-  return scatterData(selectRuns(params, db).typed, x, ys);
+  const { x, ys, easyOnly } = params;
+  const { typed } = selectRuns(params, db);
+  return scatterData(easyOnly ? typed.filter(isEasyRun) : typed, x, ys);
 }
 
 // Progress of a plan: the 28 days before it started against the latest 28 days of it, over every run (no
