@@ -1,6 +1,6 @@
 name: Task
 description: A change an agent can implement in one pull request. Sections follow the Definition of Ready in docs/process.md.
-title: "<short imperative title>"
+title: "Task: "
 labels: ["type:task", "status:needs-triage"]
 body:
   - type: textarea

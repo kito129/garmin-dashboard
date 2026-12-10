@@ -1,6 +1,6 @@
 name: Bug
 description: Something does not work as it should.
-title: "<what is wrong, where>"
+title: "Bug: "
 labels: ["type:bug", "status:needs-triage"]
 body:
   - type: textarea
