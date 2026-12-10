@@ -44,6 +44,7 @@ npm run ai:smoke       # check the Ollama setup
 npm run sync -- --full # sync from the terminal (also --reparse, --fit-limit=N)
 npm run db:generate    # new migration after editing src/lib/db/schema.ts
 npm run gen:api        # regenerate src/lib/garmin/schema.d.ts from openapi/garmin-personal.json
+cd backend && uv run uvicorn app.main:app --reload --port 8000  # FastAPI backend (uv, ruff, pyright, pytest)
 ```
 
 - `make` lists the Docker targets: `make deploy`, `make compose-dev-up` (live reload on :3001), `make compose-backup`, `make ai-model`.
@@ -56,6 +57,7 @@ npm run gen:api        # regenerate src/lib/garmin/schema.d.ts from openapi/garm
 2. `npx prettier --write <changed files>`.
 3. `git status`: look for untracked files. Never stage `.env`, `data/` or `backups/`.
 4. `npm run check && git commit -m "…"`. Gate the commit on the check's own exit code; never pipe the check through `tail` or `grep`.
+5. When the commit touches `backend/`, the backend check must pass too: `(cd backend && uv sync --locked && uv run ruff check && uv run ruff format --check && uv run pyright && uv run pytest)`. Chain it with `&&` before `git commit` like `npm run check`.
 
 Commits on a branch are plain sentences. Do not skip the hook with `--no-verify`.
 
