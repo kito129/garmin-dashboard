@@ -18,6 +18,9 @@ Run the Feature loop from `docs/process.md`, steps 1 to 6, for one issue, and le
    Also stop if "Blocked by" names an issue that is still open.
 
 3. Create the branch. `git status --short` must print nothing and no other session may be working in this folder. Then `git switch main && git pull --ff-only && git switch -c <type>/<N>-<slug>`, where the type is `feat` for `type:feature`, `fix` for `type:bug` and `chore` for anything else, and the slug is a few kebab-case words from the title.
+
+   Before writing code, check that Claude in Chrome answers (step 7). If its tools are missing or `tabs_context_mcp` fails, tell the owner now, in Italian, so they can connect it while you work. If it is still missing at step 7, open the PR with the acceptance marked "not done" and list the steps for the owner to walk.
+
 4. Design.
    - A feature of size `m`: `superpowers:brainstorming`, then a short `superpowers:writing-plans` plan that goes into the PR description, then `superpowers:subagent-driven-development`.
    - A bug: reproduce it first. Its regression test is the first failing test.
