@@ -32,7 +32,7 @@ target-version = "py312"
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.pyright]
-include = ["app", "migrations", "tests"]
+include = ["app", "migrations", "scripts", "tests"]
 typeCheckingMode = "strict"
 venvPath = "."
 venv = ".venv"

@@ -36,6 +36,7 @@ const eslintConfig = defineConfig([
     "public/maplibre/**",
     // Generated from the OpenAPI spec.
     "src/lib/garmin/schema.d.ts",
+    "src/lib/contract/rrc-api.d.ts",
     // FastAPI backend: ruff lints it.
     "backend/**",
   ]),

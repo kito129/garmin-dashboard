@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "gen:api": "openapi-typescript openapi/garmin-personal.json -o src/lib/garmin/schema.d.ts",
+    "gen:rrc": "openapi-typescript openapi/rrc-api.json -o src/lib/contract/rrc-api.d.ts",
     "test": "vitest run",
     "typecheck": "next typegen && tsc --noEmit",
     "smoke": "tsx --env-file=.env scripts/smoke.ts",

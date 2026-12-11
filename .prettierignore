@@ -2,6 +2,7 @@
 node_modules/
 public/maplibre/
 src/lib/garmin/schema.d.ts
+src/lib/contract/rrc-api.d.ts
 drizzle/
 openapi/
 data/
