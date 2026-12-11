@@ -41,7 +41,7 @@ Run the Feature loop from `docs/process.md`, steps 1 to 6, for one issue, and le
 
 1. `git branch --show-current` prints this issue's branch. Other sessions switch branches in this folder. If it prints anything else, stop and report.
 2. `npx prettier --write <changed files>`, then `git status` to catch untracked files. Never stage `.env`, `data/` or `backups/`.
-3. `npm run check && git commit -m "<plain sentence>"`, plus the backend check once ADR-0005 defines it. Never skip the hook with `--no-verify`.
+3. `npm run check && git commit -m "<plain sentence>"`. When the commit touches `backend/`, put the backend check before the commit in the same `&&` chain: `(cd backend && uv sync --locked && uv run ruff check && uv run ruff format --check && uv run pyright && uv run pytest)`. Never skip the hook with `--no-verify`.
 
 ## Do not
 

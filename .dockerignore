@@ -10,3 +10,5 @@ coverage/
 .git/
 *.tsbuildinfo
 backups/
+# FastAPI backend: it has its own image, built from backend/Dockerfile
+backend/
