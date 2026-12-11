@@ -4,8 +4,11 @@ version = "0.0.0"
 description = "Risotto Racing Coach api (FastAPI). The release version comes from the VERSION build arg."
 requires-python = ">=3.12"
 dependencies = [
+    "alembic>=1.20.1",
     "fastapi",
+    "psycopg[binary]>=3.3.10",
     "pydantic-settings",
+    "sqlalchemy>=2.1,<2.2",
     "uvicorn",
 ]
 
@@ -15,6 +18,7 @@ dev = [
     "pyright",
     "pytest",
     "ruff",
+    "testcontainers[postgres]>=4.15.0",
 ]
 
 [tool.uv]
