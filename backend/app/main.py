@@ -5,12 +5,19 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.contract import ApiErrorBody
 from app.db import DatabaseNotConfigured, get_engine
+from app.errors import install_error_handlers
 from app.settings import get_settings
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="Risotto Racing Coach api", version=get_settings().version)
+app = FastAPI(
+    title="Risotto Racing Coach api",
+    version=get_settings().version,
+    responses={"default": {"model": ApiErrorBody, "description": "Error"}},
+)
+install_error_handlers(app)
 
 
 @app.get("/healthz")

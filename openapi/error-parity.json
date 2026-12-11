@@ -1,0 +1,61 @@
+{
+  "description": "Error responses that the Next handlers and the FastAPI api must give alike. pytest runs every case against FastAPI; vitest runs the cases with next: true against route(), readBody, readQuery and HttpError. Validation wording differs between zod and Pydantic, so the next: true validation cases use Pydantic's 'Field required' and the Next test schema declares the same message.",
+  "cases": [
+    {
+      "name": "body field missing",
+      "request": { "method": "POST", "path": "/parity/body", "json": {} },
+      "status": 400,
+      "body": { "error": "name: Field required" },
+      "next": true
+    },
+    {
+      "name": "query field missing",
+      "request": { "method": "GET", "path": "/parity/query" },
+      "status": 400,
+      "body": { "error": "count: Field required" },
+      "next": true
+    },
+    {
+      "name": "body field of the wrong type",
+      "request": { "method": "POST", "path": "/parity/body", "json": { "name": 5 } },
+      "status": 400,
+      "body": { "error": "name: Input should be a valid string" },
+      "next": false
+    },
+    {
+      "name": "domain error with a code and no hint",
+      "request": { "method": "POST", "path": "/parity/busy" },
+      "status": 409,
+      "body": { "error": "The coach is busy: another AI job", "code": "busy" },
+      "next": true
+    },
+    {
+      "name": "domain error with a code and a hint",
+      "request": { "method": "GET", "path": "/parity/hint" },
+      "status": 503,
+      "body": { "error": "Service unavailable", "code": "unavailable", "hint": "Try again in a minute." },
+      "next": true
+    },
+    {
+      "name": "unexpected exception",
+      "request": { "method": "GET", "path": "/parity/crash" },
+      "status": 500,
+      "body": { "error": "Internal error" },
+      "next": true
+    },
+    {
+      "name": "unknown path",
+      "request": { "method": "GET", "path": "/parity/nope" },
+      "status": 404,
+      "body": { "error": "Not Found" },
+      "next": false
+    },
+    {
+      "name": "wrong method",
+      "request": { "method": "DELETE", "path": "/parity/body" },
+      "status": 405,
+      "body": { "error": "Method Not Allowed" },
+      "next": false
+    }
+  ]
+}
