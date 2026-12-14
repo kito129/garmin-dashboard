@@ -13,6 +13,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# Bare `docker compose` reads compose.yaml, the local dev stack: production is always the Mac file.
+export COMPOSE_FILE="${COMPOSE_FILE:-compose.mac-prod.yml}"
+
 IMAGE="risotto-racing-coach"
 SERVICE="rrc"
 HISTORY="${DEPLOY_HISTORY:-backups/deploy-history.log}"
