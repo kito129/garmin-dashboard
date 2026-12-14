@@ -41,3 +41,9 @@ export function resolvePrefs(saved: SportChartPrefs | undefined, recorded: Metri
     overlay: saved.overlay.filter((key) => has.has(key)),
   };
 }
+
+// The saved value, or no choices when nothing is saved or the stored value no longer fits the schema.
+export function prefsFromSetting(value: unknown): ChartPrefs {
+  const parsed = chartPrefsSchema.safeParse(value);
+  return parsed.success ? parsed.data : {};
+}

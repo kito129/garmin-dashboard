@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolvePrefs, type SportChartPrefs } from "./prefs";
+import { prefsFromSetting, resolvePrefs, type SportChartPrefs } from "./prefs";
 
 const recorded = ["pace", "hr", "power"] as const;
 
@@ -33,5 +33,16 @@ describe("resolvePrefs", () => {
   it("keeps an empty saved list as nothing visible, because the athlete chose it", () => {
     const saved: SportChartPrefs = { view: "stacked", visible: [], overlay: [], height: "normal" };
     expect(resolvePrefs(saved, [...recorded]).visible).toEqual([]);
+  });
+});
+
+describe("prefsFromSetting", () => {
+  it("reads a stored value, and treats nothing saved, or a value of an old shape, as no choices", () => {
+    const stored = { running: { view: "overlay", visible: ["hr"], overlay: ["hr"], height: "tall" } };
+    expect(prefsFromSetting(stored)).toEqual(stored);
+    expect(prefsFromSetting(null)).toEqual({});
+    expect(prefsFromSetting(undefined)).toEqual({});
+    expect(prefsFromSetting({ running: { view: "grid" } })).toEqual({});
+    expect(prefsFromSetting("running")).toEqual({});
   });
 });
