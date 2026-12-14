@@ -2,7 +2,7 @@ import { MOBILE_BREAKPOINT } from "@/hooks/use-mobile";
 
 export type HeightPreset = "compact" | "normal" | "tall";
 
-/** The smallest a chart panel is drawn, on any screen. */
+/** The smallest a chart panel is drawn, on any screen. 36px of it is the title and axis gap, the rest (99px) is the plot. */
 export const MIN_PANEL_HEIGHT = 135;
 
 const PRESETS: HeightPreset[] = ["compact", "normal", "tall"];

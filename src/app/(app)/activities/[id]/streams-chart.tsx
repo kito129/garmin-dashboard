@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { MIN_PANEL_HEIGHT } from "@/components/charts/chart-height";
 import { EChart, type EChartsInstance, useChartPalette, type EChartsOption } from "@/components/charts/echart";
-import { PANEL_HEIGHT, type Panel, stackedOption, ZOOM_BAND } from "@/components/charts/stream-panels";
+import { type Panel, stackedOption, ZOOM_BAND } from "@/components/charts/stream-panels";
 import type { Streams } from "@/lib/fit/parse";
 import { formatXFor, recordedMetrics, xAxisFor, type XMode } from "@/lib/metrics/stream-metrics";
 import { nearestIndex } from "@/lib/metrics/series";
@@ -49,6 +50,7 @@ export function StreamsChart({
         panels,
         palette,
         formatX,
+        panelHeight: MIN_PANEL_HEIGHT,
         // The values sit in the readout under the chart; the tooltip only says where the cursor is.
         tooltip: (params) => {
           const index = (params as { dataIndex: number }[])[0]?.dataIndex;
@@ -94,7 +96,7 @@ export function StreamsChart({
       return;
     }
     const x = instance.convertToPixel({ xAxisIndex: 0 }, xs[cursor]);
-    instance.dispatchAction({ type: "showTip", x, y: 24 + PANEL_HEIGHT / 2 });
+    instance.dispatchAction({ type: "showTip", x, y: 24 + MIN_PANEL_HEIGHT / 2 });
   }, [cursor, xs]);
 
   const cells = readoutAt(
@@ -127,7 +129,7 @@ export function StreamsChart({
       </dl>
       <EChart
         option={option}
-        height={panels.length * PANEL_HEIGHT + ZOOM_BAND}
+        height={panels.length * MIN_PANEL_HEIGHT + ZOOM_BAND}
         onEvents={onEvents}
         onReady={(instance) => (chart.current = instance)}
       />

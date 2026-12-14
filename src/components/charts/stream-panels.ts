@@ -2,8 +2,6 @@ import type { ChartPalette } from "@/lib/chart-theme";
 import { type Metric, robustRange, type Series } from "@/lib/metrics/stream-metrics";
 import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
 
-// 36px of each panel is the title and axis gap, the rest (99px) is the plot, 30% taller than the old 76px.
-export const PANEL_HEIGHT = 135;
 export const ZOOM_BAND = 56;
 
 export type PanelSeries = { name: string; color: string; xs: number[]; values: Series };
@@ -18,11 +16,14 @@ export function stackedOption({
   palette,
   formatX,
   tooltip,
+  panelHeight,
 }: {
   panels: Panel[];
   palette: ChartPalette;
   formatX: (v: number) => string;
   tooltip: (params: unknown) => string;
+  // Height of one panel; 36px of it is the title and axis gap, the rest is the plot.
+  panelHeight: number;
 }): EChartsOption {
   const axis = axisStyle(palette);
   const xMax = Math.max(0, ...panels.flatMap((panel) => panel.series.map((s) => s.xs.at(-1) ?? 0)));
@@ -37,7 +38,7 @@ export function stackedOption({
       axisPointer: { type: "line", animation: false },
       formatter: tooltip,
     },
-    grid: panels.map((_, i) => ({ left: 56, right: 16, top: 24 + i * PANEL_HEIGHT, height: PANEL_HEIGHT - 36 })),
+    grid: panels.map((_, i) => ({ left: 56, right: 16, top: 24 + i * panelHeight, height: panelHeight - 36 })),
     xAxis: panels.map((_, i) => ({
       type: "value",
       gridIndex: i,
