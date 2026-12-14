@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { METRIC_KEYS } from "@/lib/metrics/stream-metrics";
+import { METRIC_KEYS, type MetricKey } from "@/lib/metrics/stream-metrics";
 import { SPORTS } from "@/lib/metrics/sport";
 
 // How many metrics one overlay plot can carry: one y-axis each, and more than three stops being readable.
@@ -26,3 +26,18 @@ export const chartPrefsSchema = z.partialRecord(z.enum(SPORTS), sportChartPrefs)
 
 export type SportChartPrefs = z.infer<typeof sportChartPrefs>;
 export type ChartPrefs = z.infer<typeof chartPrefsSchema>;
+
+/**
+ * The choices to draw one activity's charts with. With nothing saved, every recorded metric is visible in the
+ * standard order. With saved choices, a metric the activity did not record is skipped and a recorded metric the
+ * athlete did not list stays hidden, so a newly recorded metric never shows up on its own.
+ */
+export function resolvePrefs(saved: SportChartPrefs | undefined, recorded: MetricKey[]): SportChartPrefs {
+  if (!saved) return { view: "stacked", visible: recorded, overlay: [], height: "normal" };
+  const has = new Set(recorded);
+  return {
+    ...saved,
+    visible: saved.visible.filter((key) => has.has(key)),
+    overlay: saved.overlay.filter((key) => has.has(key)),
+  };
+}
