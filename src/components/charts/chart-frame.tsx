@@ -1,7 +1,15 @@
 "use client";
 
-import { RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
-import { type ComponentProps, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { Maximize2, Minimize2, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
+import {
+  type ComponentProps,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Button } from "@/components/ui/button";
 import { MOBILE_BREAKPOINT } from "@/hooks/use-mobile";
 import { chartHeight, type HeightPreset } from "./chart-height";
@@ -33,6 +41,8 @@ type FrameProps = {
   height: number;
   // Zoom in, out and reset buttons. They never show on the compact preset.
   zoom?: boolean;
+  // A button that fills the viewport with the chart. Never on the compact preset either.
+  fullscreen?: boolean;
   preset?: HeightPreset;
   // A new key drops the zoom window, e.g. when the x axis changes meaning.
   resetKey?: string | number;
@@ -44,8 +54,19 @@ export function ChartFrame({ resetKey, ...props }: FrameProps) {
   return <Frame key={resetKey} {...props} />;
 }
 
-function Frame({ option, height, zoom = true, preset = "normal", onEvents, onReady }: Omit<FrameProps, "resetKey">) {
+function Frame({
+  option,
+  height,
+  zoom = true,
+  fullscreen = true,
+  preset = "normal",
+  onEvents,
+  onReady,
+}: Omit<FrameProps, "resetKey">) {
+  const root = useRef<HTMLDivElement>(null);
   const instance = useRef<EChartsInstance | null>(null);
+  const [full, setFull] = useState(false);
+  const pushed = useRef(false);
   // In a ref, not state: a wheel zoom changes it often and nothing needs to re-render for it.
   const zoomed = useRef<ZoomWindow>(FULL_WINDOW);
 
@@ -73,40 +94,105 @@ function Frame({ option, height, zoom = true, preset = "normal", onEvents, onRea
     }
   }, [option]);
 
+  // A tap outside the frame takes the tooltip away, like a mouse-out does. On touch the tooltip is pinned until then.
+  // The leave also tells the page's updateAxisPointer listener, which clears its readout.
+  useEffect(() => {
+    const dismiss = (event: PointerEvent) => {
+      const chart = instance.current;
+      if (!chart || chart.isDisposed() || root.current?.contains(event.target as Node)) return;
+      // ECharts ignores hideTip while the tooltip is pinned: drop the pin for the hide, then pin it again for the next touch.
+      const tooltip = (chart.getOption() as { tooltip?: { alwaysShowContent?: boolean }[] }).tooltip?.[0];
+      const pinned = tooltip?.alwaysShowContent === true;
+      if (pinned) chart.setOption({ tooltip: { alwaysShowContent: false } });
+      chart.dispatchAction({ type: "hideTip" });
+      chart.dispatchAction({ type: "updateAxisPointer", currTrigger: "leave" });
+      if (pinned) chart.setOption({ tooltip: { alwaysShowContent: true } });
+    };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, []);
+
+  // Full screen is a CSS state on the same elements, not the Fullscreen API (an iPhone has none for a chart) and not a
+  // portal (that would mount a new chart and lose the zoom). Entering adds a history entry so Back leaves it.
+  const enterFull = () => {
+    window.history.pushState(window.history.state, "");
+    pushed.current = true;
+    setFull(true);
+  };
+  const exitFull = () => {
+    // Going back removes the entry we added; its popstate does the state change.
+    if (pushed.current) window.history.back();
+    else setFull(false);
+  };
+
+  useEffect(() => {
+    if (!full) return;
+    const onPop = () => {
+      pushed.current = false;
+      setFull(false);
+    };
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && exitFull();
+    window.addEventListener("popstate", onPop);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [full]);
+
+  const toolbar = preset !== "compact";
+
   return (
-    <div className="relative">
-      {zoom && preset !== "compact" && (
+    // pan-y: a vertical swipe scrolls the page, a horizontal drag or a pinch goes to the chart.
+    <div ref={root} className={full ? "fixed inset-0 z-50 touch-pan-y bg-background" : "relative touch-pan-y"}>
+      {toolbar && (
         <div className="absolute top-1 right-1 z-10 flex gap-1">
-          <Button
-            variant="outline"
-            size="icon-xs"
-            aria-label="Zoom in"
-            onClick={() => apply(zoomWindow(zoomed.current, "in"))}
-          >
-            <ZoomIn />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon-xs"
-            aria-label="Zoom out"
-            onClick={() => apply(zoomWindow(zoomed.current, "out"))}
-          >
-            <ZoomOut />
-          </Button>
-          <Button variant="outline" size="icon-xs" aria-label="Reset zoom" onClick={() => apply(FULL_WINDOW)}>
-            <RotateCcw />
-          </Button>
+          {zoom && (
+            <>
+              <Button
+                variant="outline"
+                size="icon-xs"
+                aria-label="Zoom in"
+                onClick={() => apply(zoomWindow(zoomed.current, "in"))}
+              >
+                <ZoomIn />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon-xs"
+                aria-label="Zoom out"
+                onClick={() => apply(zoomWindow(zoomed.current, "out"))}
+              >
+                <ZoomOut />
+              </Button>
+              <Button variant="outline" size="icon-xs" aria-label="Reset zoom" onClick={() => apply(FULL_WINDOW)}>
+                <RotateCcw />
+              </Button>
+            </>
+          )}
+          {fullscreen && (
+            <Button
+              variant="outline"
+              size="icon-xs"
+              aria-label={full ? "Exit full screen" : "Full screen"}
+              onClick={full ? exitFull : enterFull}
+            >
+              {full ? <Minimize2 /> : <Maximize2 />}
+            </Button>
+          )}
         </div>
       )}
-      <EChart
-        option={option}
-        height={height}
-        onEvents={events}
-        onReady={(chart) => {
-          instance.current = chart;
-          onReady?.(chart);
-        }}
-      />
+      <div className={full ? "h-full overflow-y-auto overscroll-contain p-3 pt-10" : undefined}>
+        <EChart
+          option={option}
+          height={height}
+          onEvents={events}
+          onReady={(chart) => {
+            instance.current = chart;
+            onReady?.(chart);
+          }}
+        />
+      </div>
     </div>
   );
 }

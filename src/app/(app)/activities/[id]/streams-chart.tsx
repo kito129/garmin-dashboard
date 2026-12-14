@@ -5,6 +5,7 @@ import type { HeightPreset } from "@/components/charts/chart-height";
 import { ChartFrame, usePanelHeight } from "@/components/charts/chart-frame";
 import { type EChartsInstance, useChartPalette, type EChartsOption } from "@/components/charts/echart";
 import { type Panel, stackedOption, ZOOM_BAND } from "@/components/charts/stream-panels";
+import { useTouch } from "@/hooks/use-touch";
 import type { Streams } from "@/lib/fit/parse";
 import { formatXFor, recordedMetrics, xAxisFor, type XMode } from "@/lib/metrics/stream-metrics";
 import { nearestIndex } from "@/lib/metrics/series";
@@ -32,6 +33,7 @@ export function StreamsChart({
 }) {
   const palette = useChartPalette();
   const panelHeight = usePanelHeight(preset);
+  const touch = useTouch();
   // Sample under the cursor, kept here (not only forwarded to the map) so the readout works
   // for activities without GPS too.
   const [hover, setHover] = useState<{ xs: number[]; index: number } | null>(null);
@@ -55,13 +57,14 @@ export function StreamsChart({
         palette,
         formatX,
         panelHeight,
+        touch,
         // The values sit in the readout under the chart; the tooltip only says where the cursor is.
         tooltip: (params) => {
           const index = (params as { dataIndex: number }[])[0]?.dataIndex;
           return index === undefined ? "" : `<span style="color:${palette.muted}">${formatX(xs[index])}</span>`;
         },
       }),
-    [panels, palette, formatX, xs, panelHeight],
+    [panels, palette, formatX, xs, panelHeight, touch],
   );
 
   const onEvents = useMemo(() => {
@@ -76,7 +79,11 @@ export function StreamsChart({
         )?.value;
         report(value === undefined ? null : nearestIndex(xs, value));
       },
-      globalout: () => report(null),
+      // Lifting a finger ends the touch like a mouse-out. The tooltip stays, so the readout stays with it, until a tap
+      // outside the chart makes the frame send a leave.
+      globalout: () => {
+        if (!touch) report(null);
+      },
       datazoom: (_event: unknown, instance: EChartsInstance) => {
         if (!onRange) return;
         // Read the window from the option: the slider and the wheel report it differently.
@@ -87,7 +94,7 @@ export function StreamsChart({
         onRange([nearestIndex(xs, (xMax * start) / 100), nearestIndex(xs, (xMax * end) / 100)]);
       },
     };
-  }, [onHover, onRange, xs]);
+  }, [onHover, onRange, xs, touch]);
 
   // The route map moves the cursor: show the tooltip at that x in the first panel. Its
   // updateAxisPointer then reports the sample like a mouse would, updating the readout too.

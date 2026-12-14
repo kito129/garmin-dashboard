@@ -1,5 +1,6 @@
 import type { ChartPalette } from "@/lib/chart-theme";
 import { type Metric, robustRange, type Series } from "@/lib/metrics/stream-metrics";
+import { touchOptions } from "./chart-touch";
 import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
 
 export const ZOOM_BAND = 56;
@@ -17,6 +18,7 @@ export function stackedOption({
   formatX,
   tooltip,
   panelHeight,
+  touch = false,
 }: {
   panels: Panel[];
   palette: ChartPalette;
@@ -24,8 +26,11 @@ export function stackedOption({
   tooltip: (params: unknown) => string;
   // Height of one panel; 36px of it is the title and axis gap, the rest is the plot.
   panelHeight: number;
+  // A touch screen scrubs with one finger and keeps the tooltip after the finger lifts. Leave it off for a mouse.
+  touch?: boolean;
 }): EChartsOption {
   const axis = axisStyle(palette);
+  const touchOpts = touch ? touchOptions() : undefined;
   const xMax = Math.max(0, ...panels.flatMap((panel) => panel.series.map((s) => s.xs.at(-1) ?? 0)));
   const allX = panels.map((_, i) => i);
 
@@ -37,6 +42,7 @@ export function stackedOption({
       trigger: "axis",
       axisPointer: { type: "line", animation: false },
       formatter: tooltip,
+      ...touchOpts?.tooltip,
     },
     grid: panels.map((_, i) => ({ left: 56, right: 16, top: 24 + i * panelHeight, height: panelHeight - 36 })),
     xAxis: panels.map((_, i) => ({
@@ -69,7 +75,7 @@ export function stackedOption({
       axisLabel: { ...axis.axisLabel, formatter: metric.axisFormat ?? ((v: number) => String(Math.round(v))) },
     })),
     dataZoom: [
-      { type: "inside", xAxisIndex: allX, filterMode: "none" },
+      { type: "inside", xAxisIndex: allX, filterMode: "none", ...touchOpts?.dataZoomInside },
       {
         type: "slider",
         xAxisIndex: allX,
