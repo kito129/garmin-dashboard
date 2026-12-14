@@ -100,8 +100,13 @@ function Frame({
     const dismiss = (event: PointerEvent) => {
       const chart = instance.current;
       if (!chart || chart.isDisposed() || root.current?.contains(event.target as Node)) return;
+      // ECharts ignores hideTip while the tooltip is pinned: drop the pin for the hide, then pin it again for the next touch.
+      const tooltip = (chart.getOption() as { tooltip?: { alwaysShowContent?: boolean }[] }).tooltip?.[0];
+      const pinned = tooltip?.alwaysShowContent === true;
+      if (pinned) chart.setOption({ tooltip: { alwaysShowContent: false } });
       chart.dispatchAction({ type: "hideTip" });
       chart.dispatchAction({ type: "updateAxisPointer", currTrigger: "leave" });
+      if (pinned) chart.setOption({ tooltip: { alwaysShowContent: true } });
     };
     document.addEventListener("pointerdown", dismiss);
     return () => document.removeEventListener("pointerdown", dismiss);
