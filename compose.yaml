@@ -1,0 +1,96 @@
+# The default local stack: `docker compose up` (or `make compose-dev-up`) starts the web app with live reload,
+# the api, its Postgres and the one-shot migration. The sources are mounted, so saving a file reloads the page at
+# http://localhost:3001. The Mac production stack is compose.mac-prod.yml and is never touched from here.
+#
+# Grafana, Loki, Tempo and Prometheus (otel-lgtm, about 2 GB) are opt-in: set COMPOSE_PROFILES=observability in
+# the root .env, or pass --profile observability. Grafana is then on http://127.0.0.1:3002.
+name: rrc-dev
+
+services:
+  web:
+    build:
+      context: .
+      target: dev
+    image: risotto-racing-coach:dev
+    ports:
+      - "3001:3000"
+    # The root .env is optional: CI has none.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      TZ: Europe/Rome
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      # The Mac prod is the only process that requests tokens for the owner's key, so this web never
+      # runs the sync scheduler, whatever .env holds.
+      GARMIN_API_KEY: ""
+      API_KEY: ""
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # ./data is the folder `npm run dev` uses (DATA_DIR defaults to ./data under /app).
+      - .:/app
+      # Linux builds of node_modules (better-sqlite3 is native) and of .next stay in the
+      # container instead of mixing with the macOS ones on the host.
+      - rrc-dev-node-modules:/app/node_modules
+      - rrc-dev-next:/app/.next
+
+  api:
+    build: ./backend
+    image: rrc-api:dev
+    # Published so `next dev` on the host reaches it at http://localhost:8000.
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: &database-url postgresql+psycopg://rrc:rrc@db:5432/rrc
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Runs `alembic upgrade head` once and exits. The api starts after it succeeds.
+  migrate:
+    build: ./backend
+    image: rrc-api:dev
+    command: ["python", "-m", "app.migrate"]
+    restart: "no"
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: rrc
+      POSTGRES_PASSWORD: rrc
+      POSTGRES_DB: rrc
+    volumes:
+      - rrc-dev-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rrc -d rrc"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # No service depends on it, so the stack runs the same without the profile. Ports are bound to
+  # localhost: 3002 is the Grafana the `grafana-local` MCP server reads, 4317 and 4318 take OTLP from `next dev`.
+  otel-lgtm:
+    image: grafana/otel-lgtm:0.43.0
+    profiles: [observability]
+    ports:
+      - "127.0.0.1:3002:3000"
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+
+volumes:
+  rrc-dev-node-modules:
+  rrc-dev-next:
+  rrc-dev-pgdata:

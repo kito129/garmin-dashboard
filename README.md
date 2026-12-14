@@ -6,7 +6,7 @@
 
 ```bash
 cp .env.example .env          # set GARMIN_API_KEY and DASHBOARD_PASSWORD
-docker compose up -d --build  # then open http://<your-server>:3000
+docker compose -f compose.mac-prod.yml up -d --build  # then open http://<your-server>:3000
 ```
 
 You need two things first:
@@ -49,21 +49,21 @@ flowchart LR
 
 Everyday commands (`make` lists the rest):
 
-| Command                  | What it does                                                    |
-| ------------------------ | --------------------------------------------------------------- |
-| `npm run check`          | Typecheck, lint, format check and tests. Run before committing. |
-| `npm run sync -- --full` | Sync from the terminal. Also `--reparse`, `--fit-limit=N`.      |
-| `make compose-dev-up`    | Live-reload dev in Docker on `:3001`, sharing `./data`.         |
-| `make compose-backup`    | Copy the database to `./backups`.                               |
-| `npm run format`         | Format everything. A Git hook formats the files you commit.     |
+| Command                  | What it does                                                                       |
+| ------------------------ | ---------------------------------------------------------------------------------- |
+| `npm run check`          | Typecheck, lint, format check and tests. Run before committing.                    |
+| `npm run sync -- --full` | Sync from the terminal. Also `--reparse`, `--fit-limit=N`.                         |
+| `make compose-dev-up`    | Local dev stack in Docker: web on `:3001` (live reload, `./data`), api on `:8000`. |
+| `make compose-backup`    | Copy the database to `./backups`.                                                  |
+| `npm run format`         | Format everything. A Git hook formats the files you commit.                        |
 
 ## Update
 
 ```bash
-git pull && docker compose up -d --build   # migrations run on start
+git pull && docker compose -f compose.mac-prod.yml up -d --build   # migrations run on start
 ```
 
-Data lives in the `rrc-data` volume. To use a folder instead, change the volume in `docker-compose.yml` to `./data:/data` (writable by uid 1000).
+Data lives in the `rrc-data` volume. To use a folder instead, change the volume in `compose.mac-prod.yml` to `./data:/data` (writable by uid 1000).
 
 ## Releases and deploys
 

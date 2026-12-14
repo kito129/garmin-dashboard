@@ -1,7 +1,9 @@
 # Risotto Racing Coach: common commands. Run `make` to list them.
 
+# Bare `docker compose` now reads compose.yaml, the local dev stack. These targets act on the Mac prod file.
+export COMPOSE_FILE ?= compose.mac-prod.yml
 COMPOSE     := docker compose
-DEV_COMPOSE := docker compose -f docker-compose.dev.yml
+DEV_COMPOSE := docker compose -f compose.yaml
 IMAGE       := risotto-racing-coach
 SERVICE     := rrc
 STAMP       := $(shell date +%Y%m%d-%H%M%S)
@@ -80,15 +82,15 @@ copy: ## Replace data in TO with FROM's: make copy FROM=dev TO=prod WHAT=plan,he
 restore: ## Put a backup back as one database: make restore ENV=prod FILE=backups/garmin-<date>.db
 	@scripts/env-data.sh restore "$(ENV)" "$(FILE)"
 
-## Docker: development with live reload (http://localhost:3001)
-compose-dev-up: ## Start the dev container (sources mounted, ./data)
+## Docker: local dev stack, compose.yaml (web on http://localhost:3001, api on :8000)
+compose-dev-up: ## Start web (live reload, ./data), api, db and migrate; observability with COMPOSE_PROFILES
 	$(DEV_COMPOSE) up -d --build
-compose-dev-down: ## Stop the dev container
+compose-dev-down: ## Stop the dev stack
 	$(DEV_COMPOSE) down
-compose-dev-logs: ## Follow the dev logs
+compose-dev-logs: ## Follow the dev stack logs
 	$(DEV_COMPOSE) logs -f --tail=100
-compose-dev-shell: ## Shell inside the dev container
-	$(DEV_COMPOSE) exec rrc-dev sh
+compose-dev-shell: ## Shell inside the dev web container
+	$(DEV_COMPOSE) exec web sh
 
 ## AI coach (Ollama runs on the host, not in Docker)
 ai-model: ## Download the AI model into Ollama (AI_MODEL=..., default gpt-oss:20b)

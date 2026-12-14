@@ -12,6 +12,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# Bare `docker compose` reads compose.yaml, the local dev stack: production is always the Mac file.
+export COMPOSE_FILE="${COMPOSE_FILE:-compose.mac-prod.yml}"
+
 DEV_DATA="${DEV_DATA:-data}"
 BACKUP_ROOT="${BACKUP_ROOT:-backups}"
 AUTO_DIR="$BACKUP_ROOT/auto"
@@ -29,15 +32,15 @@ prod_container() {
 
 need_prod() {
   PROD="$(prod_container)"
-  [ -n "$PROD" ] || die "the production container is not running (start it with: make up)"
+  [ -n "$PROD" ] || die "the production container is not running (start it with: make compose-up)"
 }
 
 # A dev container reads ./data through Docker's shared filesystem, which does not share SQLite's
 # locks with a process on this machine: never write to the file while it is up.
 guard_dev_idle() {
   local running
-  running="$(docker compose -f docker-compose.dev.yml ps -q --status running 2>/dev/null | head -1 || true)"
-  [ -z "$running" ] || die "the dev container is running and has $DEV_DATA/garmin.db open; stop it first (make dev-down)"
+  running="$(docker compose -f compose.yaml ps -q --status running web 2>/dev/null | head -1 || true)"
+  [ -z "$running" ] || die "the dev web container is running and has $DEV_DATA/garmin.db open; stop it first (make compose-dev-down)"
 }
 
 need_dev_db() { [ -f "$DEV_DATA/garmin.db" ] || die "no dev database in $DEV_DATA (start the dev app once: npm run dev)"; }

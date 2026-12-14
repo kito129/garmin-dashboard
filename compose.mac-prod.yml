@@ -1,3 +1,8 @@
+# The Mac production stack, until the VPS takes over at M8. The default local stack is compose.yaml, so
+# every command here names this file: `make` and the scripts set COMPOSE_FILE to it.
+# The name is pinned so the data volume stays garmin-dashboard_rrc-data.
+name: garmin-dashboard
+
 services:
   rrc:
     build: .

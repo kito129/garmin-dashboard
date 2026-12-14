@@ -47,7 +47,7 @@ npm run gen:api        # regenerate src/lib/garmin/schema.d.ts from openapi/garm
 cd backend && uv run uvicorn app.main:app --reload --port 8000  # FastAPI backend (uv, ruff, pyright, pytest)
 ```
 
-- `make` lists the Docker targets: `make deploy`, `make compose-dev-up` (live reload on :3001), `make compose-backup`, `make ai-model`.
+- `make` lists the Docker targets: `make deploy`, `make compose-dev-up` (the local stack of `compose.yaml`: web with live reload on :3001, api on :8000, Postgres; `COMPOSE_PROFILES=observability` adds Grafana on :3002), `make compose-backup`, `make ai-model`.
 - Node 24+ is required. Config comes from `.env` (see `.env.example`); `GARMIN_API_KEY` is the only required variable.
 - New route handlers or pages need `next typegen` (part of `npm run typecheck`) before `tsc` knows their types.
 
@@ -178,7 +178,7 @@ After the owner merges and releases, `verify-release` checks prod.
 3. **Release.** release-please keeps one "chore(main): release x.y.z" pull request open. Merging it bumps `package.json`, writes `CHANGELOG.md` and tags `vX.Y.Z`. Never edit the version or the changelog by hand. That pull request shows no CI run, because GitHub does not start workflows for pull requests opened with the Actions token.
 4. **Deploy (Mac prod).** `make deploy VERSION=x.y.z` builds the image from the tag with `git archive` and starts it after a database snapshot. `make deploy-status` shows what runs; `make rollback VERSION=x.y.z` starts an older release and does not undo migrations.
 
-`make compose-up` builds the working tree and is not a release; `make compose-restart` keeps the running release. With the `github` plugin loaded, use its tools for pull requests and checks, and fall back to `gh`.
+A bare `docker compose` command reads `compose.yaml`, the local stack, and never reaches the Mac prod: the prod file is `compose.mac-prod.yml`, and `make` and `scripts/*.sh` set `COMPOSE_FILE` to it. `make compose-up` builds the working tree and is not a release; `make compose-restart` keeps the running release. With the `github` plugin loaded, use its tools for pull requests and checks, and fall back to `gh`.
 
 ## Engineering principles
 
