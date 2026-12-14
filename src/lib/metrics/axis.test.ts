@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fitRange, niceRange, niceStep } from "./axis";
+import { fitRange, minorSplitNumber, niceRange, niceStep } from "./axis";
 
 // The expected ranges below were captured from the chart code before it moved here, so these tests
 // pin the panels of the Data chart and Compare to what they drew.
@@ -47,5 +47,36 @@ describe("fitRange", () => {
   it("is null when there is nothing to fit", () => {
     expect(fitRange([])).toBeNull();
     expect(fitRange([null, null])).toBeNull();
+  });
+});
+
+describe("minorSplitNumber", () => {
+  const plot = 144; // a 180 px panel minus the 36 px for the title and axis
+
+  it("puts a heart rate line every 5 bpm between the major lines", () => {
+    expect(minorSplitNumber("hr", { min: 100, max: 180, interval: 20 }, plot)).toBe(4);
+    expect(minorSplitNumber("hr", { min: 100, max: 175, interval: 25 }, plot)).toBe(5);
+    expect(minorSplitNumber("hr", { min: 100, max: 130, interval: 10 }, plot)).toBe(2);
+  });
+
+  it("puts a pace line every 10 seconds between the major lines", () => {
+    expect(minorSplitNumber("pace", { min: 300, max: 420, interval: 60 }, plot)).toBe(6);
+    expect(minorSplitNumber("pace", { min: 300, max: 390, interval: 30 }, plot)).toBe(3);
+  });
+
+  it("adds nothing when the major step is not a whole number of minor steps", () => {
+    expect(minorSplitNumber("hr", { min: 100, max: 115, interval: 5 }, plot)).toBeUndefined();
+    expect(minorSplitNumber("pace", { min: 300, max: 345, interval: 15 }, plot)).toBeUndefined();
+  });
+
+  it("adds nothing when the lines would sit closer than 4 px", () => {
+    // 900 s over 144 px is 1.6 px for 10 s.
+    expect(minorSplitNumber("pace", { min: 0, max: 900, interval: 300 }, plot)).toBeUndefined();
+    // The phone floor of 135 px leaves 99 px: 120 s per major step would give 2.75 px.
+    expect(minorSplitNumber("pace", { min: 240, max: 600, interval: 120 }, 99)).toBeUndefined();
+  });
+
+  it("is for pace and heart rate only", () => {
+    expect(minorSplitNumber("power", { min: 150, max: 300, interval: 50 }, plot)).toBeUndefined();
   });
 });

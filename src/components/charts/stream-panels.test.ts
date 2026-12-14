@@ -33,6 +33,18 @@ function build(touch?: boolean) {
   };
 }
 
+const hr = metricsFor("running").find((m) => m.key === "hr")!;
+const hrValues = Array.from({ length: 41 }, (_, i) => 120 + i); // 120..160 bpm: major lines every 20
+const hrPanel: Panel = {
+  metric: hr,
+  series: [{ name: "Run", color: "#000", xs: hrValues.map((_, i) => i * 100), values: hrValues }],
+};
+
+function yAxes(panels: Panel[]) {
+  const option = stackedOption({ panels, palette, formatX: String, tooltip: () => "", panelHeight: 180 });
+  return option.yAxis as Record<string, unknown>[];
+}
+
 describe("stackedOption", () => {
   it("stacks the panels by the given height, keeping 36px of each for the title and axis", () => {
     const grid = grids(180);
@@ -50,5 +62,18 @@ describe("stackedOption", () => {
     const { tooltip, inside } = build(true);
     expect(tooltip).toMatchObject({ confine: true, alwaysShowContent: true, trigger: "axis" });
     expect(inside).toMatchObject({ type: "inside", moveOnMouseMove: false, preventDefaultMouseMove: false });
+  });
+
+  it("draws thin lines every 5 bpm on a heart rate panel", () => {
+    const [axis] = yAxes([hrPanel]);
+    expect(axis.minorTick).toMatchObject({ show: true, splitNumber: 4 });
+    expect(axis.minorSplitLine).toMatchObject({ show: true });
+  });
+
+  it("leaves a panel without thin lines when the metric has none", () => {
+    const power = metricsFor("running").find((m) => m.key === "power")!;
+    const [axis] = yAxes([{ metric: power, series: hrPanel.series }]);
+    expect(axis.minorTick).toBeUndefined();
+    expect(axis.minorSplitLine).toBeUndefined();
   });
 });

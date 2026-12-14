@@ -1,9 +1,12 @@
 import type { ChartPalette } from "@/lib/chart-theme";
+import { minorSplitNumber } from "@/lib/metrics/axis";
 import { type Metric, robustRange, type Series } from "@/lib/metrics/stream-metrics";
 import { touchOptions } from "./chart-touch";
 import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
 
 export const ZOOM_BAND = 56;
+// The part of a panel that is not plot: its title above and the axis labels below.
+const PANEL_GAP = 36;
 
 export type PanelSeries = { name: string; color: string; xs: number[]; values: Series };
 export type Panel = { metric: Metric; series: PanelSeries[] };
@@ -24,7 +27,7 @@ export function stackedOption({
   palette: ChartPalette;
   formatX: (v: number) => string;
   tooltip: (params: unknown) => string;
-  // Height of one panel; 36px of it is the title and axis gap, the rest is the plot.
+  // Height of one panel; PANEL_GAP of it is the title and axis gap, the rest is the plot.
   panelHeight: number;
   // A touch screen scrubs with one finger and keeps the tooltip after the finger lifts. Leave it off for a mouse.
   touch?: boolean;
@@ -44,7 +47,7 @@ export function stackedOption({
       formatter: tooltip,
       ...touchOpts?.tooltip,
     },
-    grid: panels.map((_, i) => ({ left: 56, right: 16, top: 24 + i * panelHeight, height: panelHeight - 36 })),
+    grid: panels.map((_, i) => ({ left: 56, right: 16, top: 24 + i * panelHeight, height: panelHeight - PANEL_GAP })),
     xAxis: panels.map((_, i) => ({
       type: "value",
       gridIndex: i,
@@ -54,26 +57,35 @@ export function stackedOption({
       splitLine: { show: false },
       axisLabel: { ...axis.axisLabel, show: i === panels.length - 1, formatter: formatX },
     })),
-    yAxis: panels.map(({ metric, series }, i) => ({
-      type: "value",
-      gridIndex: i,
-      scale: true,
-      ...(metric.area
-        ? {}
+    yAxis: panels.map(({ metric, series }, i) => {
+      const range = metric.area
+        ? undefined
         : robustRange(
             series.flatMap((s) => s.values),
             metric.key === "pace",
-          )),
-      inverse: metric.inverse,
-      name: metric.label,
-      // On an inverted axis "end" is the bottom; the label always sits above the panel.
-      nameLocation: metric.inverse ? "start" : "end",
-      nameGap: 8,
-      nameTextStyle: { color: palette.textSecondary, fontSize: 12, align: "left", padding: [0, 0, 0, -48] },
-      ...axis,
-      axisLine: { show: false },
-      axisLabel: { ...axis.axisLabel, formatter: metric.axisFormat ?? ((v: number) => String(Math.round(v))) },
-    })),
+          );
+      const minor = range && minorSplitNumber(metric.key, range, panelHeight - PANEL_GAP);
+      return {
+        type: "value",
+        gridIndex: i,
+        scale: true,
+        ...range,
+        // Thin lines between the major ones: every 5 bpm on heart rate, every 10 s on pace.
+        ...(minor && {
+          minorTick: { show: true, splitNumber: minor, length: 0 },
+          minorSplitLine: { show: true, lineStyle: { color: palette.grid, width: 1, opacity: 0.5 } },
+        }),
+        inverse: metric.inverse,
+        name: metric.label,
+        // On an inverted axis "end" is the bottom; the label always sits above the panel.
+        nameLocation: metric.inverse ? "start" : "end",
+        nameGap: 8,
+        nameTextStyle: { color: palette.textSecondary, fontSize: 12, align: "left", padding: [0, 0, 0, -48] },
+        ...axis,
+        axisLine: { show: false },
+        axisLabel: { ...axis.axisLabel, formatter: metric.axisFormat ?? ((v: number) => String(Math.round(v))) },
+      };
+    }),
     dataZoom: [
       { type: "inside", xAxisIndex: allX, filterMode: "none", ...touchOpts?.dataZoomInside },
       {

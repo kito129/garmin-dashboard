@@ -12,6 +12,7 @@ import {
 } from "react";
 import { Button } from "@/components/ui/button";
 import { MOBILE_BREAKPOINT } from "@/hooks/use-mobile";
+import { useTouch } from "@/hooks/use-touch";
 import { chartHeight, type HeightPreset } from "./chart-height";
 import { FULL_WINDOW, zoomWindow, type ZoomWindow } from "./chart-zoom";
 import { EChart, type EChartsInstance, type EChartsOption } from "./echart";
@@ -39,7 +40,8 @@ export function usePanelHeight(preset: HeightPreset = "normal"): number {
 type FrameProps = {
   option: EChartsOption;
   height: number;
-  // Zoom in, out and reset buttons. They never show on the compact preset.
+  // Zoom in, out and reset buttons. They never show on the compact preset. A touch screen has the pinch, so it keeps
+  // only the reset.
   zoom?: boolean;
   // A button that fills the viewport with the chart. Never on the compact preset either.
   fullscreen?: boolean;
@@ -63,6 +65,7 @@ function Frame({
   onEvents,
   onReady,
 }: Omit<FrameProps, "resetKey">) {
+  const touch = useTouch();
   const root = useRef<HTMLDivElement>(null);
   const instance = useRef<EChartsInstance | null>(null);
   const [full, setFull] = useState(false);
@@ -149,22 +152,26 @@ function Frame({
         <div className="absolute top-1 right-1 z-10 flex gap-1">
           {zoom && (
             <>
-              <Button
-                variant="outline"
-                size="icon-xs"
-                aria-label="Zoom in"
-                onClick={() => apply(zoomWindow(zoomed.current, "in"))}
-              >
-                <ZoomIn />
-              </Button>
-              <Button
-                variant="outline"
-                size="icon-xs"
-                aria-label="Zoom out"
-                onClick={() => apply(zoomWindow(zoomed.current, "out"))}
-              >
-                <ZoomOut />
-              </Button>
+              {!touch && (
+                <>
+                  <Button
+                    variant="outline"
+                    size="icon-xs"
+                    aria-label="Zoom in"
+                    onClick={() => apply(zoomWindow(zoomed.current, "in"))}
+                  >
+                    <ZoomIn />
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="icon-xs"
+                    aria-label="Zoom out"
+                    onClick={() => apply(zoomWindow(zoomed.current, "out"))}
+                  >
+                    <ZoomOut />
+                  </Button>
+                </>
+              )}
               <Button variant="outline" size="icon-xs" aria-label="Reset zoom" onClick={() => apply(FULL_WINDOW)}>
                 <RotateCcw />
               </Button>
