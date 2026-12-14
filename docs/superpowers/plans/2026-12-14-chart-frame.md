@@ -26,6 +26,7 @@
 - A palette change (theme switch) or panel add/remove while zoomed keeps the window; the map highlight follows because the restore fires `datazoom`.
 - A new `resetKey` (x axis mode) returns to the whole range.
 - `zoom={false}` and the `compact` preset show no buttons.
+- A new `onEvents` object only rebinds events in `echarts-for-react` 3 (it disposes the chart only when `theme` or `opts` change, read in `node_modules/echarts-for-react/lib/core.js`), so the frame needs no memoized handlers; the restore's `datazoom` re-rendering the page must not reset the zoom.
 
 ---
 
@@ -105,5 +106,5 @@
 
 - [ ] **Step 1: Start** the app with the `run-prod-copy` skill and `GARMIN_API_KEY= API_KEY=`. Open a run with GPS.
 - [ ] **Step 2: Walk** each scenario of #110 at 1280 px and at 390 px: zoom in, out, reset move the window and the map highlight; toggling the x axis resets the zoom; a theme switch keeps the zoom; panel height is at least 135 px on the phone and taller on the desktop. Check the phone value against `docs/adr/0009-chart-layer.md`.
-- [ ] **Step 3: Read** the dev server output for new errors or warnings.
+- [ ] **Step 3: Read** the dev server output for new errors or warnings. The `otel-lgtm` service is not in the compose files yet, so this is the signal source; say so in the PR body.
 - [ ] **Step 4: Walk** one neighbouring journey the change did not touch (the splits card on the same page).
