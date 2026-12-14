@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AI_LANGUAGES } from "../ai/languages";
+import { chartPrefsSchema } from "../charts/prefs";
 import { DATE_RE } from "../dates";
 
 const VDOT_MESSAGE = "Enter a VDOT between 25 and 85";
@@ -8,6 +9,8 @@ const VDOT_MESSAGE = "Enter a VDOT between 25 and 85";
 // is sanitised by the client when it is read, so any JSON is stored as is.
 export const SETTING_SCHEMAS = {
   "dashboard.layout": z.unknown(),
+  // What each sport's activity charts remember: view, visible metrics and their order, overlay, panel height.
+  "charts.prefs": chartPrefsSchema,
   "ai.model": z.string().trim().min(1).max(200),
   "ai.allowCloud": z.boolean(),
   "ai.language": z.enum(AI_LANGUAGES),
