@@ -12,7 +12,9 @@ import { formatDuration } from "./units";
 export type Series = (number | null)[];
 export type XMode = "distance" | "time";
 
-export type MetricKey = "pace" | "speed" | "hr" | "power" | "cadence" | "alt" | "vo" | "gct" | "vr" | "stride";
+// In the order the panels stack, which is also the standard order for a chart's saved preferences.
+export const METRIC_KEYS = ["pace", "speed", "hr", "power", "cadence", "alt", "vo", "gct", "vr", "stride"] as const;
+export type MetricKey = (typeof METRIC_KEYS)[number];
 
 // A metric that can be drawn in its own panel: how to pull it out of FIT streams and format it.
 export type Metric = {

@@ -43,4 +43,44 @@ describe("settings schema", () => {
       expect(form.safeParse({ value }).error?.issues[0]?.message).toBe("Enter a VDOT between 25 and 85");
     }
   });
+
+  describe("charts.prefs", () => {
+    const running = { view: "stacked", visible: ["pace", "hr"], overlay: [], height: "normal" };
+
+    it("charts.prefs rejects an overlay of four metrics", () => {
+      const four = {
+        running: {
+          view: "overlay",
+          visible: ["hr", "pace"],
+          overlay: ["hr", "pace", "power", "cadence"],
+          height: "normal",
+        },
+      };
+      expect(parseSetting("charts.prefs", four).ok).toBe(false);
+    });
+
+    it("accepts an overlay of three metrics", () => {
+      const three = {
+        running: { view: "overlay", visible: ["hr", "pace"], overlay: ["hr", "pace", "power"], height: "normal" },
+      };
+      expect(parseSetting("charts.prefs", three)).toEqual({ ok: true, value: three });
+    });
+
+    it("keeps each sport's choices apart", () => {
+      const value = { running, cycling: { ...running, view: "overlay", overlay: ["hr"], height: "tall" } };
+      expect(parseSetting("charts.prefs", value)).toEqual({ ok: true, value });
+    });
+
+    it("rejects an unknown view, height preset, metric key or sport", () => {
+      expect(parseSetting("charts.prefs", { running: { ...running, view: "grid" } }).ok).toBe(false);
+      expect(parseSetting("charts.prefs", { running: { ...running, height: "huge" } }).ok).toBe(false);
+      expect(parseSetting("charts.prefs", { running: { ...running, visible: ["pace", "vo2"] } }).ok).toBe(false);
+      expect(parseSetting("charts.prefs", { running: { ...running, overlay: ["stamina"] } }).ok).toBe(false);
+      expect(parseSetting("charts.prefs", { quidditch: running }).ok).toBe(false);
+    });
+
+    it("rejects a metric listed twice", () => {
+      expect(parseSetting("charts.prefs", { running: { ...running, visible: ["hr", "hr"] } }).ok).toBe(false);
+    });
+  });
 });
