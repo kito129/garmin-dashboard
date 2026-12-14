@@ -10,6 +10,11 @@ describe("zoomWindow", () => {
     expect(zoomWindow({ start: 20, end: 40 }, "in")).toEqual({ start: 25, end: 35 });
   });
 
+  it("never widens a window already narrower than the minimum span when zooming in", () => {
+    const win = zoomWindow({ start: 50, end: 50.5 }, "in");
+    expect(win.end - win.start).toBeLessThanOrEqual(0.5);
+  });
+
   it("keeps the full window when zooming out", () => {
     expect(zoomWindow(FULL_WINDOW, "out")).toEqual({ start: 0, end: 100 });
   });

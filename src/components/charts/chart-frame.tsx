@@ -15,11 +15,15 @@ function subscribeToResize(onChange: () => void) {
   return () => window.removeEventListener("resize", onChange);
 }
 
-/** Height of one chart panel for the current screen width. The snapshot is the number, so a resize re-renders only when it changes. */
+/**
+ * Height of one chart panel for the current screen width. The snapshot is the number, so a resize re-renders only
+ * when it changes.
+ */
 export function usePanelHeight(preset: HeightPreset = "normal"): number {
   return useSyncExternalStore(
     subscribeToResize,
     () => chartHeight("panel", window.innerWidth, preset),
+    // The server cannot know the viewport, so it renders the desktop height and a phone corrects it after hydration.
     () => chartHeight("panel", MOBILE_BREAKPOINT, preset),
   );
 }

@@ -93,7 +93,8 @@ export function StreamsChart({
   // updateAxisPointer then reports the sample like a mouse would, updating the readout too.
   useEffect(() => {
     const instance = chart.current;
-    if (!instance || cursor === undefined) return;
+    // The chart is rebuilt on an x-axis change, so the ref can hold a disposed instance until the new one is ready.
+    if (!instance || instance.isDisposed() || cursor === undefined) return;
     if (cursor === null || xs[cursor] === undefined) {
       instance.dispatchAction({ type: "hideTip" });
       instance.dispatchAction({ type: "updateAxisPointer", currTrigger: "leave" });
