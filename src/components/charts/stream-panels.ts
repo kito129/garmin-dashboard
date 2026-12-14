@@ -9,8 +9,10 @@ export const ZOOM_BAND = 56;
 export type PanelSeries = { name: string; color: string; xs: number[]; values: Series };
 export type Panel = { metric: Metric; series: PanelSeries[] };
 
-// Stacked panels, one metric each, sharing one x axis, crosshair and zoom (never two y-scales on
-// one plot). Several series in a panel are the same metric for different activities.
+// Stacked panels, one metric each, sharing one x axis, crosshair and zoom. Stacked panels are the
+// default view: each panel has a single y-scale. Putting several metrics on one plot with their
+// own y axes is a separate overlay view, only to show how metrics relate. Several series in a
+// panel are the same metric for different activities.
 export function stackedOption({
   panels,
   palette,

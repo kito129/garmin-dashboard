@@ -27,3 +27,4 @@ Decisions are made just in time: the beta plan (`../superpowers/plans/2026-12-02
 | [0006](0006-api-contract.md)             | API contract between FastAPI and Next.js    | accepted | M0        |
 | [0007](0007-observability.md)            | Observability                               | accepted | M0        |
 | [0008](0008-testing-and-verification.md) | Testing and verification                    | accepted | M0        |
+| [0009](0009-chart-layer.md)              | Chart layer and library                     | accepted | M1        |
