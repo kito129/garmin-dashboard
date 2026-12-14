@@ -19,6 +19,7 @@ dev = [
     "pytest",
     "ruff",
     "testcontainers[postgres]>=4.15.0",
+    "ty>=1.4.0",
 ]
 
 [tool.uv]
