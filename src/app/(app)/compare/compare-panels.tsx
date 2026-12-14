@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo } from "react";
+import { MIN_PANEL_HEIGHT } from "@/components/charts/chart-height";
 import { EChart, useChartPalette, type EChartsOption } from "@/components/charts/echart";
-import { PANEL_HEIGHT, type Panel, stackedOption, tooltipRow, ZOOM_BAND } from "@/components/charts/stream-panels";
+import { type Panel, stackedOption, tooltipRow, ZOOM_BAND } from "@/components/charts/stream-panels";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatXFor, metricsFor, xAxisFor, type XMode } from "@/lib/metrics/stream-metrics";
@@ -48,6 +49,7 @@ export function OverlayChart({
       panels,
       palette,
       formatX,
+      panelHeight: MIN_PANEL_HEIGHT,
       tooltip: (params) => {
         const list = params as {
           seriesIndex: number;
@@ -68,7 +70,7 @@ export function OverlayChart({
   }, [panels, palette, formatX]);
 
   if (!panels.length) return <p className="text-sm text-muted-foreground">No time series to compare.</p>;
-  return <EChart option={option} height={panels.length * PANEL_HEIGHT + ZOOM_BAND} />;
+  return <EChart option={option} height={panels.length * MIN_PANEL_HEIGHT + ZOOM_BAND} />;
 }
 
 export function ZonesCompare({ items, colors }: { items: CompareItem[]; colors: string[] }) {

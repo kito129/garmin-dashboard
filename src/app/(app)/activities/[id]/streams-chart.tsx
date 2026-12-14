@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { EChart, type EChartsInstance, useChartPalette, type EChartsOption } from "@/components/charts/echart";
-import { PANEL_HEIGHT, type Panel, stackedOption, ZOOM_BAND } from "@/components/charts/stream-panels";
+import type { HeightPreset } from "@/components/charts/chart-height";
+import { ChartFrame, usePanelHeight } from "@/components/charts/chart-frame";
+import { type EChartsInstance, useChartPalette, type EChartsOption } from "@/components/charts/echart";
+import { type Panel, stackedOption, ZOOM_BAND } from "@/components/charts/stream-panels";
 import type { Streams } from "@/lib/fit/parse";
 import { formatXFor, recordedMetrics, xAxisFor, type XMode } from "@/lib/metrics/stream-metrics";
 import { nearestIndex } from "@/lib/metrics/series";
@@ -16,6 +18,7 @@ export function StreamsChart({
   onHover,
   cursor,
   onRange,
+  preset = "normal",
 }: {
   streams: Streams;
   sport: Sport;
@@ -25,8 +28,10 @@ export function StreamsChart({
   cursor?: number | null;
   // The samples inside the zoom window, null when the whole activity is in view.
   onRange?: (range: [number, number] | null) => void;
+  preset?: HeightPreset;
 }) {
   const palette = useChartPalette();
+  const panelHeight = usePanelHeight(preset);
   // Sample under the cursor, kept here (not only forwarded to the map) so the readout works
   // for activities without GPS too.
   const [hover, setHover] = useState<{ xs: number[]; index: number } | null>(null);
@@ -49,13 +54,14 @@ export function StreamsChart({
         panels,
         palette,
         formatX,
+        panelHeight,
         // The values sit in the readout under the chart; the tooltip only says where the cursor is.
         tooltip: (params) => {
           const index = (params as { dataIndex: number }[])[0]?.dataIndex;
           return index === undefined ? "" : `<span style="color:${palette.muted}">${formatX(xs[index])}</span>`;
         },
       }),
-    [panels, palette, formatX, xs],
+    [panels, palette, formatX, xs, panelHeight],
   );
 
   const onEvents = useMemo(() => {
@@ -87,15 +93,16 @@ export function StreamsChart({
   // updateAxisPointer then reports the sample like a mouse would, updating the readout too.
   useEffect(() => {
     const instance = chart.current;
-    if (!instance || cursor === undefined) return;
+    // The chart is rebuilt on an x-axis change, so the ref can hold a disposed instance until the new one is ready.
+    if (!instance || instance.isDisposed() || cursor === undefined) return;
     if (cursor === null || xs[cursor] === undefined) {
       instance.dispatchAction({ type: "hideTip" });
       instance.dispatchAction({ type: "updateAxisPointer", currTrigger: "leave" });
       return;
     }
     const x = instance.convertToPixel({ xAxisIndex: 0 }, xs[cursor]);
-    instance.dispatchAction({ type: "showTip", x, y: 24 + PANEL_HEIGHT / 2 });
-  }, [cursor, xs]);
+    instance.dispatchAction({ type: "showTip", x, y: 24 + panelHeight / 2 });
+  }, [cursor, xs, panelHeight]);
 
   const cells = readoutAt(
     panels.map(({ metric, series: [s] }) => ({
@@ -125,9 +132,11 @@ export function StreamsChart({
           </div>
         ))}
       </dl>
-      <EChart
+      <ChartFrame
         option={option}
-        height={panels.length * PANEL_HEIGHT + ZOOM_BAND}
+        height={panels.length * panelHeight + ZOOM_BAND}
+        preset={preset}
+        resetKey={mode}
         onEvents={onEvents}
         onReady={(instance) => (chart.current = instance)}
       />
