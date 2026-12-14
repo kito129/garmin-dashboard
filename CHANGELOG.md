@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/kito129/garmin-dashboard/compare/v0.5.1...v0.6.0) (2026-12-14)
+
+
+### Features
+
+* **charts:** add the chart frame with zoom buttons and responsive panel heights ([#132](https://github.com/kito129/garmin-dashboard/issues/132)) ([75fcb52](https://github.com/kito129/garmin-dashboard/commit/75fcb5234b8fc62ba7ff49c43d8b50b496140427))
+
 ## [0.5.1](https://github.com/kito129/garmin-dashboard/compare/v0.5.0...v0.5.1) (2026-12-10)
 
 
