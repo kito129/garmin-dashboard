@@ -7,6 +7,7 @@ import { getEnv } from "./env";
 import { GarminApiError, garmin, getTokenInfo, unwrap } from "./garmin/client";
 import { healthCoverage } from "./queries/health";
 import { getSyncStatus } from "./sync/run";
+import { schedulerState } from "./sync/scheduler";
 
 function folderSize(dir: string): { files: number; bytes: number } {
   try {
@@ -54,6 +55,7 @@ export async function appStatus(db: Db = getDb()): Promise<StatusBody> {
     garmin: await garminStatus(),
     sync: getSyncStatus(db),
     syncIntervalMinutes: getEnv().syncIntervalMinutes,
+    scheduler: schedulerState(getEnv()),
     authEnabled: authEnabled(),
     health,
     storage: {
