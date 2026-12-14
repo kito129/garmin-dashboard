@@ -12,6 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { statusQuery } from "@/hooks/use-settings";
 import { syncKeys, useStartSync } from "@/hooks/use-sync";
+import { useVersion } from "@/hooks/use-version";
 import { ApiError } from "@/lib/api";
 import type { StatusBody } from "@/lib/contract/status";
 import type { SyncReport } from "@/lib/contract/sync";
@@ -53,6 +54,7 @@ function KeyHelp() {
 
 export function SettingsView() {
   const { data, isLoading } = useQuery(statusQuery());
+  const { data: api } = useVersion();
 
   // The AI and backup cards have their own queries, so they do not wait for the Garmin checks above them.
   return (
@@ -65,6 +67,7 @@ export function SettingsView() {
       </div>
       <p className="px-4 pb-4 text-xs text-muted-foreground">
         {APP_NAME} v{APP_VERSION}
+        {api && ` · api v${api.version}`}
       </p>
     </>
   );

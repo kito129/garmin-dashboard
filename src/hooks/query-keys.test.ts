@@ -8,6 +8,7 @@ import { planningQuery, planWeekQuery } from "./use-plans";
 import { planProposalsQuery, proposalQuery } from "./use-proposals";
 import { syncQuery } from "./use-sync";
 import { trendsQuery } from "./use-trends";
+import { versionQuery } from "./use-version";
 import { workoutPreviewQuery } from "./use-workouts";
 
 describe("query keys", () => {
@@ -119,5 +120,10 @@ describe("query keys", () => {
     expect(workoutPreviewQuery(null, 7).enabled).toBe(false);
     expect(query.retry).toBe(false);
     expect(query.staleTime).toBe(0);
+  });
+
+  it("versionQuery asks the api once and does not retry", () => {
+    expect(versionQuery().queryKey).toEqual(["version"]);
+    expect(versionQuery().retry).toBe(false);
   });
 });
