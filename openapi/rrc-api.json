@@ -22,6 +22,25 @@
         ],
         "title": "ApiErrorBody",
         "type": "object"
+      },
+      "VersionBody": {
+        "description": "The api's release version and the commit it was built from.",
+        "properties": {
+          "gitSha": {
+            "title": "Gitsha",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "gitSha"
+        ],
+        "title": "VersionBody",
+        "type": "object"
       }
     }
   },
@@ -31,6 +50,34 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/version": {
+      "get": {
+        "operationId": "get_version_api_version_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionBody"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get Version"
+      }
+    },
     "/healthz": {
       "get": {
         "description": "Liveness: answers without touching the database.",
