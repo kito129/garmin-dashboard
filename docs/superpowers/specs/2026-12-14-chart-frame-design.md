@@ -21,7 +21,7 @@ Every chart page needs the same frame: zoom buttons, a zoom window that survives
 ## Design
 
 - `chart-height.ts`: `MIN_PANEL_HEIGHT = 135`. Desktop heights: compact 135, normal 180, tall 240. Under 768 px (the `use-mobile` breakpoint) each preset drops one step and never goes below 135. `chartHeight(kind, width, preset)` returns the height of one panel. `zoomWindow({ start, end }, "in" | "out")` narrows or widens around the center, clamped to 0 to 100.
-- `chart-frame.tsx`: holds the window in state, updates it from `datazoom` events, and writes it into the `dataZoom` entries of the option. A `resetKey` prop resets it; the page passes the x-axis mode. Buttons dispatch a `dataZoom` action on the instance. They are hidden when `zoom` is false or the preset is `compact`.
+- `chart-frame.tsx`: keeps the zoom window in a ref, updates it from `datazoom` events, and restores it with a `dataZoom` action after each option change (the chart sets options with `notMerge`, which resets the zoom). A `resetKey` prop resets it; the page passes the x-axis mode. Buttons dispatch a `dataZoom` action on the instance. They are hidden when `zoom` is false or the preset is `compact`.
 - `echart.tsx` gives the frame access to the instance through `onReady`. `stream-panels.ts` drops `PANEL_HEIGHT`; `ZOOM_BAND` stays there as the slider band.
 - `streams-chart.tsx` renders through the frame. The ADR's `s/m/l` names are mapped to `compact/normal/tall`; the ADR wording is fixed in a later change.
 
