@@ -3,7 +3,7 @@ import { type AxisRange, niceStep } from "@/lib/metrics/axis";
 import { type MetricKey, percentileRange } from "@/lib/metrics/stream-metrics";
 import { touchOptions } from "./chart-touch";
 import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
-import { linkedAxisPointer, orderPanels, type Panel, zoomOptions } from "./stream-panels";
+import { linkedAxisPointer, orderPanels, PANEL_GAP, type Panel, zoomOptions } from "./stream-panels";
 
 // Every axis has the same number of grid intervals, so the one set of grid lines reads for all of them.
 export const OVERLAY_INTERVALS = 4;
@@ -11,8 +11,19 @@ const MAX_OVERLAY = 3;
 // Room each right-hand axis takes: its labels. The left axis has the same room.
 const AXIS_WIDTH = 56;
 const EDGE = 16;
+// Space above the plot for the axis names. The frame's toolbar buttons end near y = 28, so the names of the
+// right-hand axes sit below them, the third one a row above the second.
+export const OVERLAY_TOP = 68;
+const NAME_GAP = 8;
+const NAME_ROW = 16;
 // Smallest span a range is cut from, so a flat series still gets a step to work with.
 const TINY_SPAN = 1;
+
+// Height of the overlay plot for a stacked panel height: the chart is as tall as two stacked panels, so it reads as
+// one big panel. The extra room for the names comes out of the plot, not out of the chart.
+export function overlayPlotHeight(panelHeight: number): number {
+  return 2 * panelHeight - PANEL_GAP - (OVERLAY_TOP - 24);
+}
 
 // A range covering lo..hi in exactly `intervals` steps, on a clean step size (the pace steps for pace).
 // Axes with different data can share one grid only if each has the same number of steps.
@@ -73,7 +84,7 @@ export function overlayOption({
       formatter: tooltip,
       ...touchOpts?.tooltip,
     },
-    grid: { left: AXIS_WIDTH, right: EDGE + AXIS_WIDTH * rightAxes, top: 24, height: plotHeight },
+    grid: { left: AXIS_WIDTH, right: EDGE + AXIS_WIDTH * rightAxes, top: OVERLAY_TOP, height: plotHeight },
     xAxis: {
       type: "value",
       min: 0,
@@ -103,7 +114,8 @@ export function overlayOption({
         name: metric.label,
         // On an inverted axis "end" is the bottom; the name always sits above the plot.
         nameLocation: metric.inverse ? "start" : "end",
-        nameGap: 8,
+        // The third name goes a row above the second, so two right-hand names never share a row.
+        nameGap: i === 2 ? NAME_GAP + NAME_ROW : NAME_GAP,
         // Left name starts at the plot's left edge, right names end at the right edge of their labels.
         nameTextStyle: right
           ? { color, fontSize: 12, align: "right", padding: [0, -(AXIS_WIDTH - 8), 0, 0] }

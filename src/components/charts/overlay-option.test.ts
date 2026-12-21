@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { CHART_PALETTES } from "@/lib/chart-theme";
 import { metricsFor, type MetricKey } from "@/lib/metrics/stream-metrics";
 import { touchOptions } from "./chart-touch";
-import { alignedRange, OVERLAY_INTERVALS, overlayOption } from "./overlay-option";
-import { type Panel, stackedOption } from "./stream-panels";
+import { alignedRange, OVERLAY_INTERVALS, OVERLAY_TOP, overlayOption, overlayPlotHeight } from "./overlay-option";
+import { PANEL_GAP, type Panel, stackedOption } from "./stream-panels";
 
 const palette = CHART_PALETTES.light;
 const metrics = metricsFor("running");
@@ -39,6 +39,7 @@ function build(overlay: MetricKey[], touch?: boolean) {
 type Axis = {
   position?: string;
   offset?: number;
+  nameGap: number;
   name: string;
   min: number;
   max: number;
@@ -77,6 +78,13 @@ describe("overlayOption", () => {
     }
   });
 
+  it("puts the names of the second and third axis on different rows, below the toolbar", () => {
+    const axes = axesOf(["hr", "pace", "power"]);
+    expect(axes[2].nameGap).toBeGreaterThan(axes[1].nameGap);
+    // The toolbar buttons end near y = 28; a name is about 14 px tall and sits nameGap above the plot.
+    for (const axis of axes) expect(OVERLAY_TOP - axis.nameGap - 14).toBeGreaterThanOrEqual(28);
+  });
+
   it("only the first axis draws grid lines", () => {
     const axes = axesOf(["hr", "pace", "power"]);
     expect(axes[0].splitLine.show).toBe(true);
@@ -100,7 +108,7 @@ describe("overlayOption", () => {
     expect(series.map((s) => s.yAxisIndex)).toEqual([0, 1, 2]);
     expect(series.map((s) => s.xAxisIndex)).toEqual([0, 0, 0]);
     // 16 of margin plus 56 for each of the two right-hand axes.
-    expect(option.grid).toMatchObject({ left: 56, right: 16 + 56 * 2, height: 300 });
+    expect(option.grid).toMatchObject({ left: 56, right: 16 + 56 * 2, top: OVERLAY_TOP, height: 300 });
     expect(Array.isArray(option.grid)).toBe(false);
     expect(Array.isArray(option.xAxis)).toBe(false);
   });
@@ -146,6 +154,15 @@ describe("overlayOption", () => {
       plotHeight: 300,
     });
     expect((option.yAxis as Axis[])[0]).toMatchObject({ min: 0, max: 4, interval: 1 });
+  });
+});
+
+describe("overlayPlotHeight", () => {
+  it("keeps the overlay chart as tall as two panels", () => {
+    for (const p of [135, 180]) {
+      // The plot ends where a two-panel stacked chart ends.
+      expect(OVERLAY_TOP + overlayPlotHeight(p) + (PANEL_GAP - 24)).toBe(2 * p);
+    }
   });
 });
 

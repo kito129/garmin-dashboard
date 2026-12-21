@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ChartFrame, usePanelHeight } from "@/components/charts/chart-frame";
 import { type EChartsInstance, useChartPalette, type EChartsOption } from "@/components/charts/echart";
 import { MetricsMenu } from "@/components/charts/metrics-menu";
-import { overlayOption } from "@/components/charts/overlay-option";
-import { orderPanels, PANEL_GAP, type Panel, stackedOption, ZOOM_BAND } from "@/components/charts/stream-panels";
+import { OVERLAY_TOP, overlayOption, overlayPlotHeight } from "@/components/charts/overlay-option";
+import { orderPanels, type Panel, stackedOption, ZOOM_BAND } from "@/components/charts/stream-panels";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useChartPrefs } from "@/hooks/use-chart-prefs";
 import { useTouch } from "@/hooks/use-touch";
@@ -64,8 +64,8 @@ export function StreamsChart({
   );
   const overlayView = prefs.view === "overlay";
   const panelHeight = usePanelHeight(prefs.height);
-  // The overlay plot is as tall as two stacked panels, so it reads as one big panel rather than a small one.
-  const plotHeight = 2 * panelHeight - PANEL_GAP;
+  // The overlay chart is as tall as two stacked panels, so it reads as one big panel rather than a small one.
+  const plotHeight = overlayPlotHeight(panelHeight);
   // The placeholder while the saved choices load has the height of the default chart.
   const normalPanelHeight = usePanelHeight("normal");
 
@@ -110,7 +110,8 @@ export function StreamsChart({
   }, [onHover, onRange, xs, touch]);
 
   // The route map moves the cursor: show the tooltip at that x, in the middle of the first panel or of the overlay
-  // plot. Its updateAxisPointer then reports the sample like a mouse would, updating the readout too.
+  // plot (which starts lower, below the axis names). Its updateAxisPointer then reports the sample like a mouse
+  // would, updating the readout too.
   useEffect(() => {
     const instance = chart.current;
     // The chart is rebuilt on an x-axis change, so the ref can hold a disposed instance until the new one is ready.
@@ -121,7 +122,11 @@ export function StreamsChart({
       return;
     }
     const x = instance.convertToPixel({ xAxisIndex: 0 }, xs[cursor]);
-    instance.dispatchAction({ type: "showTip", x, y: 24 + (overlayView ? plotHeight : panelHeight) / 2 });
+    instance.dispatchAction({
+      type: "showTip",
+      x,
+      y: overlayView ? OVERLAY_TOP + plotHeight / 2 : 24 + panelHeight / 2,
+    });
   }, [cursor, xs, panelHeight, plotHeight, overlayView]);
 
   const cells = readoutAt(
