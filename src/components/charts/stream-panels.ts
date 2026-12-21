@@ -6,7 +6,7 @@ import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart
 
 export const ZOOM_BAND = 56;
 // The part of a panel that is not plot: its title above and the axis labels below.
-const PANEL_GAP = 36;
+export const PANEL_GAP = 36;
 
 export type PanelSeries = { name: string; color: string; xs: number[]; values: Series };
 export type Panel = { metric: Metric; series: PanelSeries[] };
@@ -16,6 +16,40 @@ export type Panel = { metric: Metric; series: PanelSeries[] };
 export function orderPanels(panels: Panel[], visible?: MetricKey[]): Panel[] {
   if (!visible) return panels;
   return visible.flatMap((key) => panels.find((p) => p.metric.key === key) ?? []);
+}
+
+// The crosshair is one line across every x axis, so both views move it together.
+export function linkedAxisPointer(palette: ChartPalette) {
+  return { link: [{ xAxisIndex: "all" as const }], lineStyle: { color: palette.muted, width: 1 } };
+}
+
+// Wheel and pinch zoom plus the slider under the chart, over the given x axes. Both views share it.
+export function zoomOptions({
+  xAxisIndex,
+  palette,
+  formatX,
+  touchOpts,
+}: {
+  xAxisIndex: number[];
+  palette: ChartPalette;
+  formatX: (v: number) => string;
+  touchOpts?: ReturnType<typeof touchOptions>;
+}) {
+  return [
+    { type: "inside", xAxisIndex, filterMode: "none", ...touchOpts?.dataZoomInside },
+    {
+      type: "slider",
+      xAxisIndex,
+      filterMode: "none",
+      height: 20,
+      bottom: 12,
+      borderColor: palette.grid,
+      fillerColor: "rgba(128,128,128,0.12)",
+      dataBackground: { lineStyle: { color: palette.axis }, areaStyle: { color: palette.grid } },
+      labelFormatter: (value: number) => formatX(value),
+      textStyle: { color: palette.muted },
+    },
+  ];
 }
 
 // Stacked panels, one metric each, sharing one x axis, crosshair and zoom. Stacked panels are the
@@ -50,7 +84,7 @@ export function stackedOption({
 
   return {
     ...baseOption(palette),
-    axisPointer: { link: [{ xAxisIndex: "all" }], lineStyle: { color: palette.muted, width: 1 } },
+    axisPointer: linkedAxisPointer(palette),
     tooltip: {
       ...tooltipBase(palette),
       trigger: "axis",
@@ -97,21 +131,7 @@ export function stackedOption({
         axisLabel: { ...axis.axisLabel, formatter: metric.axisFormat ?? ((v: number) => String(Math.round(v))) },
       };
     }),
-    dataZoom: [
-      { type: "inside", xAxisIndex: allX, filterMode: "none", ...touchOpts?.dataZoomInside },
-      {
-        type: "slider",
-        xAxisIndex: allX,
-        filterMode: "none",
-        height: 20,
-        bottom: 12,
-        borderColor: palette.grid,
-        fillerColor: "rgba(128,128,128,0.12)",
-        dataBackground: { lineStyle: { color: palette.axis }, areaStyle: { color: palette.grid } },
-        labelFormatter: (value: number) => formatX(value),
-        textStyle: { color: palette.muted },
-      },
-    ],
+    dataZoom: zoomOptions({ xAxisIndex: allX, palette, formatX, touchOpts }),
     series: panels.flatMap(({ metric, series }, i) =>
       series.map((s) => ({
         type: "line",
