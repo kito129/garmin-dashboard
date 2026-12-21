@@ -20,7 +20,10 @@ ENV PATH="/app/.venv/bin:$PATH"
 # The release version is passed in as a build arg; the app reads it from the environment.
 ARG VERSION=dev
 ARG GIT_SHA=unknown
-ENV VERSION=$VERSION GIT_SHA=$GIT_SHA
+LABEL org.opencontainers.image.title="Risotto Racing Coach api" \
+      org.opencontainers.image.version=$VERSION \
+      org.opencontainers.image.revision=$GIT_SHA
+ENV VERSION=$VERSION GIT_SHA=$GIT_SHA OTEL_RESOURCE_ATTRIBUTES=service.version=$GIT_SHA
 
 USER app
 EXPOSE 8000

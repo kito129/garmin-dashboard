@@ -7,7 +7,7 @@ const { version } = JSON.parse(readFileSync("./package.json", "utf8")) as { vers
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  env: { NEXT_PUBLIC_APP_VERSION: version },
+  env: { NEXT_PUBLIC_APP_VERSION: process.env.VERSION || version },
   // DATA_DIR (SQLite + FIT files) is resolved at runtime; the tracer must never copy personal data
   // or raw sources into the standalone output / Docker image.
   outputFileTracingExcludes: {
