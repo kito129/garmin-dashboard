@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.7.0](https://github.com/kito129/garmin-dashboard/compare/v0.6.0...v0.7.0) (2026-12-21)
+
+
+### Features
+
+* **api:** serve GET /api/version from FastAPI through the Next rewrite ([#138](https://github.com/kito129/garmin-dashboard/issues/138)) ([2ec33ad](https://github.com/kito129/garmin-dashboard/commit/2ec33ade3b14538fbbbb1d1ec6cc660e6cbdaa8b))
+* **charts:** scrub, pinch zoom and full screen on touch for the activity chart ([#135](https://github.com/kito129/garmin-dashboard/issues/135)) ([a704e23](https://github.com/kito129/garmin-dashboard/commit/a704e23dcf5e110e4329e008408044e2bcbb3719))
+* **charts:** show, hide and reorder the activity chart metrics, with taller panels ([#141](https://github.com/kito129/garmin-dashboard/issues/141)) ([93a7a4c](https://github.com/kito129/garmin-dashboard/commit/93a7a4cf41e3f451c6d2b25177d6fb984fc70c75))
+* **charts:** thin gridlines on pace and heart rate, fewer zoom buttons on touch ([#137](https://github.com/kito129/garmin-dashboard/issues/137)) ([b75a2f0](https://github.com/kito129/garmin-dashboard/commit/b75a2f0b871acbc15f92ddeaac5fb4759e00ac9e))
+* **settings:** say that background sync is disabled without a Garmin key ([#140](https://github.com/kito129/garmin-dashboard/issues/140)) ([70fa0fb](https://github.com/kito129/garmin-dashboard/commit/70fa0fb092493f6079faedbc430f1922a3c9b62f))
+
 ## [0.6.0](https://github.com/kito129/garmin-dashboard/compare/v0.5.1...v0.6.0) (2026-12-14)
 
 
