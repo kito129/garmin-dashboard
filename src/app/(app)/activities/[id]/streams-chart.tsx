@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { HeightPreset } from "@/components/charts/chart-height";
 import { ChartFrame, usePanelHeight } from "@/components/charts/chart-frame";
 import { type EChartsInstance, useChartPalette, type EChartsOption } from "@/components/charts/echart";
-import { type Panel, stackedOption, ZOOM_BAND } from "@/components/charts/stream-panels";
+import { MetricsMenu } from "@/components/charts/metrics-menu";
+import { orderPanels, type Panel, stackedOption, ZOOM_BAND } from "@/components/charts/stream-panels";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useChartPrefs } from "@/hooks/use-chart-prefs";
 import { useTouch } from "@/hooks/use-touch";
 import type { Streams } from "@/lib/fit/parse";
 import { formatXFor, recordedMetrics, xAxisFor, type XMode } from "@/lib/metrics/stream-metrics";
@@ -19,7 +21,6 @@ export function StreamsChart({
   onHover,
   cursor,
   onRange,
-  preset = "normal",
 }: {
   streams: Streams;
   sport: Sport;
@@ -29,10 +30,8 @@ export function StreamsChart({
   cursor?: number | null;
   // The samples inside the zoom window, null when the whole activity is in view.
   onRange?: (range: [number, number] | null) => void;
-  preset?: HeightPreset;
 }) {
   const palette = useChartPalette();
-  const panelHeight = usePanelHeight(preset);
   const touch = useTouch();
   // Sample under the cursor, kept here (not only forwarded to the map) so the readout works
   // for activities without GPS too.
@@ -50,10 +49,20 @@ export function StreamsChart({
     [streams, sport, palette, xs],
   );
 
+  const recorded = useMemo(() => panels.map((panel) => panel.metric.key), [panels]);
+  const { prefs, isPending, save } = useChartPrefs(sport, recorded);
+  // A saved list can be empty. The chart, the readout and the menu then all use every recorded metric, so none of them
+  // goes empty and the menu's toggle and move rules count the metrics on screen.
+  const visible = prefs.visible.length ? prefs.visible : recorded;
+  const panelHeight = usePanelHeight(prefs.height);
+  // The placeholder while the saved choices load has the height of the default chart.
+  const normalPanelHeight = usePanelHeight("normal");
+
   const option = useMemo<EChartsOption>(
     () =>
       stackedOption({
         panels,
+        visible,
         palette,
         formatX,
         panelHeight,
@@ -64,7 +73,7 @@ export function StreamsChart({
           return index === undefined ? "" : `<span style="color:${palette.muted}">${formatX(xs[index])}</span>`;
         },
       }),
-    [panels, palette, formatX, xs, panelHeight, touch],
+    [panels, visible, palette, formatX, xs, panelHeight, touch],
   );
 
   const onEvents = useMemo(() => {
@@ -112,7 +121,7 @@ export function StreamsChart({
   }, [cursor, xs, panelHeight]);
 
   const cells = readoutAt(
-    panels.map(({ metric, series: [s] }) => ({
+    orderPanels(panels, visible).map(({ metric, series: [s] }) => ({
       key: metric.key,
       label: metric.label,
       color: s.color,
@@ -125,6 +134,7 @@ export function StreamsChart({
 
   if (!panels.length)
     return <p className="text-sm text-muted-foreground">No time series recorded for this activity.</p>;
+  if (isPending) return <Skeleton style={{ height: panels.length * normalPanelHeight + ZOOM_BAND }} />;
 
   return (
     <>
@@ -141,8 +151,15 @@ export function StreamsChart({
       </dl>
       <ChartFrame
         option={option}
-        height={panels.length * panelHeight + ZOOM_BAND}
-        preset={preset}
+        height={visible.length * panelHeight + ZOOM_BAND}
+        preset={prefs.height}
+        menu={
+          <MetricsMenu
+            metrics={panels.map(({ metric }) => ({ key: metric.key, label: metric.label }))}
+            prefs={{ ...prefs, visible }}
+            onChange={save}
+          />
+        }
         resetKey={mode}
         onEvents={onEvents}
         onReady={(instance) => (chart.current = instance)}
