@@ -47,3 +47,31 @@ export function prefsFromSetting(value: unknown): ChartPrefs {
   const parsed = chartPrefsSchema.safeParse(value);
   return parsed.success ? parsed.data : {};
 }
+
+// A checkbox in the metrics menu: hides a visible metric, or shows a hidden one at the end. The last visible
+// metric stays, so the chart never ends up with nothing to draw.
+export function toggleMetric(visible: MetricKey[], key: MetricKey): MetricKey[] {
+  if (!visible.includes(key)) return [...visible, key];
+  if (visible.length === 1) return [...visible];
+  return visible.filter((k) => k !== key);
+}
+
+// The up and down buttons: swaps a visible metric with its neighbour. At either end, or for a metric that is not
+// visible, the order stays as it is.
+export function moveMetric(visible: MetricKey[], key: MetricKey, direction: "up" | "down"): MetricKey[] {
+  const from = visible.indexOf(key);
+  const to = direction === "up" ? from - 1 : from + 1;
+  const next = [...visible];
+  if (from < 0 || to < 0 || to >= next.length) return next;
+  [next[from], next[to]] = [next[to], next[from]];
+  return next;
+}
+
+// The rows of the menu: the visible metrics in their display order, then the recorded ones that are hidden, in
+// the standard order. A visible metric this activity did not record has no row.
+export function metricRows(visible: MetricKey[], recorded: MetricKey[]): { key: MetricKey; visible: boolean }[] {
+  const has = new Set(recorded);
+  const shown = visible.filter((key) => has.has(key));
+  const hidden = recorded.filter((key) => !visible.includes(key));
+  return [...shown.map((key) => ({ key, visible: true })), ...hidden.map((key) => ({ key, visible: false }))];
+}
