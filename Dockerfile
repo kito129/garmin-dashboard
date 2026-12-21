@@ -21,6 +21,8 @@ EXPOSE 3000
 CMD ["sh", "-c", "npm install --no-audit --no-fund && npm run dev"]
 
 FROM base AS build
+# Where /api/version goes. Next bakes the rewrites in at build time; empty means none (the Mac prod).
+ARG API_ORIGIN=
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build

@@ -9,6 +9,7 @@ from app.contract import ApiErrorBody
 from app.db import DatabaseNotConfigured, get_engine
 from app.errors import install_error_handlers
 from app.settings import get_settings
+from app.version import router as version_router
 
 logger = logging.getLogger(__name__)
 
@@ -18,6 +19,7 @@ app = FastAPI(
     responses={"default": {"model": ApiErrorBody, "description": "Error"}},
 )
 install_error_handlers(app)
+app.include_router(version_router)
 
 
 @app.get("/healthz")
