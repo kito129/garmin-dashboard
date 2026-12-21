@@ -4,10 +4,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ChartFrame, usePanelHeight } from "@/components/charts/chart-frame";
 import { type EChartsInstance, useChartPalette, type EChartsOption } from "@/components/charts/echart";
 import { MetricsMenu } from "@/components/charts/metrics-menu";
-import { orderPanels, type Panel, stackedOption, ZOOM_BAND } from "@/components/charts/stream-panels";
+import { overlayOption } from "@/components/charts/overlay-option";
+import { orderPanels, PANEL_GAP, type Panel, stackedOption, ZOOM_BAND } from "@/components/charts/stream-panels";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useChartPrefs } from "@/hooks/use-chart-prefs";
 import { useTouch } from "@/hooks/use-touch";
+import { defaultOverlay } from "@/lib/charts/prefs";
 import type { Streams } from "@/lib/fit/parse";
 import { formatXFor, recordedMetrics, xAxisFor, type XMode } from "@/lib/metrics/stream-metrics";
 import { nearestIndex } from "@/lib/metrics/series";
@@ -54,27 +56,29 @@ export function StreamsChart({
   // A saved list can be empty. The chart, the readout and the menu then all use every recorded metric, so none of them
   // goes empty and the menu's toggle and move rules count the metrics on screen.
   const visible = prefs.visible.length ? prefs.visible : recorded;
+  // The same fallback for the overlay: the first three visible metrics. The saved list stays as saved.
+  // Memoized: a fresh array on every render (each hover sets state) would rebuild the chart option every time.
+  const overlay = useMemo(
+    () => (prefs.overlay.length ? prefs.overlay : defaultOverlay(visible)),
+    [prefs.overlay, visible],
+  );
+  const overlayView = prefs.view === "overlay";
   const panelHeight = usePanelHeight(prefs.height);
+  // The overlay plot is as tall as two stacked panels, so it reads as one big panel rather than a small one.
+  const plotHeight = 2 * panelHeight - PANEL_GAP;
   // The placeholder while the saved choices load has the height of the default chart.
   const normalPanelHeight = usePanelHeight("normal");
 
-  const option = useMemo<EChartsOption>(
-    () =>
-      stackedOption({
-        panels,
-        visible,
-        palette,
-        formatX,
-        panelHeight,
-        touch,
-        // The values sit in the readout under the chart; the tooltip only says where the cursor is.
-        tooltip: (params) => {
-          const index = (params as { dataIndex: number }[])[0]?.dataIndex;
-          return index === undefined ? "" : `<span style="color:${palette.muted}">${formatX(xs[index])}</span>`;
-        },
-      }),
-    [panels, visible, palette, formatX, xs, panelHeight, touch],
-  );
+  const option = useMemo<EChartsOption>(() => {
+    // The values sit in the readout under the chart; the tooltip only says where the cursor is.
+    const tooltip = (params: unknown) => {
+      const index = (params as { dataIndex: number }[])[0]?.dataIndex;
+      return index === undefined ? "" : `<span style="color:${palette.muted}">${formatX(xs[index])}</span>`;
+    };
+    return overlayView
+      ? overlayOption({ panels, overlay, palette, formatX, tooltip, plotHeight, touch })
+      : stackedOption({ panels, visible, palette, formatX, panelHeight, touch, tooltip });
+  }, [panels, visible, overlay, overlayView, palette, formatX, xs, panelHeight, plotHeight, touch]);
 
   const onEvents = useMemo(() => {
     const report = (index: number | null) => {
@@ -105,8 +109,8 @@ export function StreamsChart({
     };
   }, [onHover, onRange, xs, touch]);
 
-  // The route map moves the cursor: show the tooltip at that x in the first panel. Its
-  // updateAxisPointer then reports the sample like a mouse would, updating the readout too.
+  // The route map moves the cursor: show the tooltip at that x, in the middle of the first panel or of the overlay
+  // plot. Its updateAxisPointer then reports the sample like a mouse would, updating the readout too.
   useEffect(() => {
     const instance = chart.current;
     // The chart is rebuilt on an x-axis change, so the ref can hold a disposed instance until the new one is ready.
@@ -117,11 +121,11 @@ export function StreamsChart({
       return;
     }
     const x = instance.convertToPixel({ xAxisIndex: 0 }, xs[cursor]);
-    instance.dispatchAction({ type: "showTip", x, y: 24 + panelHeight / 2 });
-  }, [cursor, xs, panelHeight]);
+    instance.dispatchAction({ type: "showTip", x, y: 24 + (overlayView ? plotHeight : panelHeight) / 2 });
+  }, [cursor, xs, panelHeight, plotHeight, overlayView]);
 
   const cells = readoutAt(
-    orderPanels(panels, visible).map(({ metric, series: [s] }) => ({
+    orderPanels(panels, overlayView ? overlay : visible).map(({ metric, series: [s] }) => ({
       key: metric.key,
       label: metric.label,
       color: s.color,
@@ -151,12 +155,12 @@ export function StreamsChart({
       </dl>
       <ChartFrame
         option={option}
-        height={visible.length * panelHeight + ZOOM_BAND}
+        height={(overlayView ? 2 : visible.length) * panelHeight + ZOOM_BAND}
         preset={prefs.height}
         menu={
           <MetricsMenu
             metrics={panels.map(({ metric }) => ({ key: metric.key, label: metric.label }))}
-            prefs={{ ...prefs, visible }}
+            prefs={{ ...prefs, visible, overlay }}
             onChange={save}
           />
         }
