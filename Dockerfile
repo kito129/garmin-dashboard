@@ -21,6 +21,9 @@ EXPOSE 3000
 CMD ["sh", "-c", "npm install --no-audit --no-fund && npm run dev"]
 
 FROM base AS build
+# next build inlines the version into the client bundle; empty falls back to package.json.
+ARG VERSION=
+ENV VERSION=$VERSION
 # Where /api/version goes. Next bakes the rewrites in at build time; empty means none (the Mac prod).
 ARG API_ORIGIN=
 COPY --from=deps /app/node_modules ./node_modules
@@ -28,11 +31,16 @@ COPY . .
 RUN npm run build
 
 FROM base AS run
-# Set by `make deploy` so `docker inspect` and `docker images` show which release is running.
+# Set by `make deploy` and the release workflow, so `docker inspect` shows which release is running.
 ARG VERSION=dev
+ARG GIT_SHA=unknown
 LABEL org.opencontainers.image.title="Risotto Racing Coach" \
-      org.opencontainers.image.version=$VERSION
-ENV NODE_ENV=production \
+      org.opencontainers.image.version=$VERSION \
+      org.opencontainers.image.revision=$GIT_SHA
+ENV VERSION=$VERSION \
+    GIT_SHA=$GIT_SHA \
+    OTEL_RESOURCE_ATTRIBUTES=service.version=$GIT_SHA \
+    NODE_ENV=production \
     PORT=3000 \
     HOSTNAME=0.0.0.0 \
     DATA_DIR=/data

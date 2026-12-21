@@ -8,7 +8,7 @@ const { version } = JSON.parse(readFileSync("./package.json", "utf8")) as { vers
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  env: { NEXT_PUBLIC_APP_VERSION: version },
+  env: { NEXT_PUBLIC_APP_VERSION: process.env.VERSION || version },
   // Next writes these into routes-manifest.json at build time, so a production image takes API_ORIGIN as a
   // build arg. An empty value turns the rewrites off.
   rewrites: async () => apiRewrites(process.env.API_ORIGIN ?? "http://api:8000"),
