@@ -24,6 +24,8 @@ FROM base AS build
 # next build inlines the version into the client bundle; empty falls back to package.json.
 ARG VERSION=
 ENV VERSION=$VERSION
+# Where /api/version goes. Next bakes the rewrites in at build time; empty means none (the Mac prod).
+ARG API_ORIGIN=
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build

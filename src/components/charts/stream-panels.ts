@@ -1,6 +1,6 @@
 import type { ChartPalette } from "@/lib/chart-theme";
 import { minorSplitNumber } from "@/lib/metrics/axis";
-import { type Metric, robustRange, type Series } from "@/lib/metrics/stream-metrics";
+import { type Metric, type MetricKey, robustRange, type Series } from "@/lib/metrics/stream-metrics";
 import { touchOptions } from "./chart-touch";
 import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
 
@@ -11,12 +11,20 @@ const PANEL_GAP = 36;
 export type PanelSeries = { name: string; color: string; xs: number[]; values: Series };
 export type Panel = { metric: Metric; series: PanelSeries[] };
 
+// The panels the owner chose, in the order they chose. No list means every panel as it came; a key
+// that no panel has (a metric this sport lacks) is skipped.
+export function orderPanels(panels: Panel[], visible?: MetricKey[]): Panel[] {
+  if (!visible) return panels;
+  return visible.flatMap((key) => panels.find((p) => p.metric.key === key) ?? []);
+}
+
 // Stacked panels, one metric each, sharing one x axis, crosshair and zoom. Stacked panels are the
 // default view: each panel has a single y-scale. Putting several metrics on one plot with their
 // own y axes is a separate overlay view, only to show how metrics relate. Several series in a
 // panel are the same metric for different activities.
 export function stackedOption({
-  panels,
+  panels: allPanels,
+  visible,
   palette,
   formatX,
   tooltip,
@@ -24,6 +32,8 @@ export function stackedOption({
   touch = false,
 }: {
   panels: Panel[];
+  // The metrics to draw, in order. Leave it out to draw every panel.
+  visible?: MetricKey[];
   palette: ChartPalette;
   formatX: (v: number) => string;
   tooltip: (params: unknown) => string;
@@ -32,6 +42,7 @@ export function stackedOption({
   // A touch screen scrubs with one finger and keeps the tooltip after the finger lifts. Leave it off for a mouse.
   touch?: boolean;
 }): EChartsOption {
+  const panels = orderPanels(allPanels, visible);
   const axis = axisStyle(palette);
   const touchOpts = touch ? touchOptions() : undefined;
   const xMax = Math.max(0, ...panels.flatMap((panel) => panel.series.map((s) => s.xs.at(-1) ?? 0)));

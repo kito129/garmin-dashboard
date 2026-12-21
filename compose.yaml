@@ -25,6 +25,7 @@ services:
       # runs the sync scheduler, whatever .env holds.
       GARMIN_API_KEY: ""
       API_KEY: ""
+      API_ORIGIN: http://api:8000
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:

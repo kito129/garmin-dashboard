@@ -14,6 +14,9 @@ export type HrZonesBody = {
   zone5Floor?: number;
 };
 
+// Whether background sync runs on this server, and why not.
+export type SchedulerStatus = { enabled: true } | { enabled: false; reason: "no-key" | "interval-off" };
+
 export type StatusBody = {
   garmin:
     | { configured: false }
@@ -21,6 +24,7 @@ export type StatusBody = {
     | { configured: true; ok: false; status: number | null; error: string };
   sync: SyncStatus;
   syncIntervalMinutes: number;
+  scheduler: SchedulerStatus;
   authEnabled: boolean;
   health: { kind: string; days: number; from: string | null; to: string | null }[];
   storage: { dataDir: string; dbBytes: number; fit: { files: number; bytes: number } };

@@ -27,3 +27,10 @@ class DomainError(Exception):
         super().__init__(message)
         self.status = status
         self.body = ApiErrorBody(error=message, code=code, hint=hint)
+
+
+class VersionBody(CamelModel):
+    """The api's release version and the commit it was built from."""
+
+    version: str
+    git_sha: str

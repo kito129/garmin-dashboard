@@ -62,7 +62,8 @@ build_image() {
   fi
   echo "building $IMAGE:$version from tag v$version"
   git archive --format=tar "v$version" |
-    docker build --build-arg "VERSION=$version" --build-arg "GIT_SHA=$(git rev-parse "v$version^{commit}")" -t "$IMAGE:$version" -
+    docker build --build-arg "VERSION=$version" --build-arg "GIT_SHA=$(git rev-parse "v$version^{commit}")" \
+      --build-arg API_ORIGIN= -t "$IMAGE:$version" -
 }
 
 wait_healthy() {

@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
-import { CircleAlert, CircleCheck, RefreshCw } from "lucide-react";
+import { CircleAlert, CircleCheck, Info, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { APP_NAME, APP_VERSION } from "@/components/brand";
 import { PageHeader } from "@/components/page-header";
@@ -12,6 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { statusQuery } from "@/hooks/use-settings";
 import { syncKeys, useStartSync } from "@/hooks/use-sync";
+import { useVersion } from "@/hooks/use-version";
 import { ApiError } from "@/lib/api";
 import type { StatusBody } from "@/lib/contract/status";
 import type { SyncReport } from "@/lib/contract/sync";
@@ -53,6 +54,7 @@ function KeyHelp() {
 
 export function SettingsView() {
   const { data, isLoading } = useQuery(statusQuery());
+  const { data: api } = useVersion();
 
   // The AI and backup cards have their own queries, so they do not wait for the Garmin checks above them.
   return (
@@ -65,6 +67,7 @@ export function SettingsView() {
       </div>
       <p className="px-4 pb-4 text-xs text-muted-foreground">
         {APP_NAME} v{APP_VERSION}
+        {api && ` · api v${api.version}`}
       </p>
     </>
   );
@@ -95,10 +98,11 @@ function StatusCards({ data }: { data: StatusBody }) {
         </CardHeader>
         <CardContent>
           {!garmin.configured ? (
-            <Alert variant="destructive">
-              <CircleAlert />
-              <AlertTitle>No API key configured</AlertTitle>
+            <Alert>
+              <Info />
+              <AlertTitle>Background sync is disabled on this server</AlertTitle>
               <AlertDescription>
+                <p>No Garmin API key is set, so this server makes no Garmin requests.</p>
                 <KeyHelp />
               </AlertDescription>
             </Alert>
@@ -139,9 +143,11 @@ function StatusCards({ data }: { data: StatusBody }) {
           <div>
             <CardTitle>Sync</CardTitle>
             <CardDescription>
-              {data.syncIntervalMinutes > 0
+              {data.scheduler.enabled
                 ? `Runs automatically every ${data.syncIntervalMinutes} minutes (SYNC_INTERVAL_MINUTES).`
-                : "Automatic sync is off (SYNC_INTERVAL_MINUTES=0)."}
+                : data.scheduler.reason === "no-key"
+                  ? "Background sync is disabled: no API key is set."
+                  : "Background sync is off (SYNC_INTERVAL_MINUTES=0); Sync now still works."}
             </CardDescription>
           </div>
           <div className="flex gap-2">
