@@ -195,9 +195,24 @@ describe("alignedRange", () => {
   });
 
   it("steps up when the first step leaves the top short", () => {
-    // 3 to 17 in four intervals: a step of 4 from 0 reaches only 16, so it must take a larger one.
-    const r = alignedRange(3, 17, 4);
-    expect(r.max).toBeGreaterThanOrEqual(17);
+    // 3 to 13 in four intervals: the step is 2.5, which starts at 2.5 and reaches only 12.5, so it takes a larger one.
+    const r = alignedRange(3, 13, 4);
+    expect(r).toEqual({ min: 0, max: 20, interval: 5 });
+  });
+
+  it("keeps a whole-number step of at least 1 on a nearly flat series", () => {
+    const r = alignedRange(10, 12, 4);
+    expect(r.interval).toBeGreaterThanOrEqual(1);
+    expect(Number.isInteger(r.interval)).toBe(true);
+    expect(r.min).toBeLessThanOrEqual(10);
+    expect(r.max).toBeGreaterThanOrEqual(12);
     expect(intervals(r)).toBeCloseTo(4, 6);
+  });
+
+  it("keeps a step of at least 1 on a flat series", () => {
+    const r = alignedRange(150, 150, 4);
+    expect(r.interval).toBeGreaterThanOrEqual(1);
+    expect(r.min).toBeLessThanOrEqual(150);
+    expect(r.max).toBeGreaterThanOrEqual(150);
   });
 });

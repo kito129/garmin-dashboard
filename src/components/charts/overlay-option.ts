@@ -1,4 +1,5 @@
 import type { ChartPalette } from "@/lib/chart-theme";
+import { MAX_OVERLAY_METRICS } from "@/lib/charts/prefs";
 import { type AxisRange, niceStep } from "@/lib/metrics/axis";
 import { type MetricKey, percentileRange } from "@/lib/metrics/stream-metrics";
 import { touchOptions } from "./chart-touch";
@@ -7,7 +8,6 @@ import { linkedAxisPointer, orderPanels, PANEL_GAP, type Panel, zoomOptions } fr
 
 // Every axis has the same number of grid intervals, so the one set of grid lines reads for all of them.
 export const OVERLAY_INTERVALS = 4;
-const MAX_OVERLAY = 3;
 // Room each right-hand axis takes: its labels. The left axis has the same room.
 const AXIS_WIDTH = 56;
 const EDGE = 16;
@@ -16,8 +16,6 @@ const EDGE = 16;
 export const OVERLAY_TOP = 68;
 const NAME_GAP = 8;
 const NAME_ROW = 16;
-// Smallest span a range is cut from, so a flat series still gets a step to work with.
-const TINY_SPAN = 1;
 
 // Height of the overlay plot for a stacked panel height: the chart is as tall as two stacked panels, so it reads as
 // one big panel. The extra room for the names comes out of the plot, not out of the chart.
@@ -28,17 +26,20 @@ export function overlayPlotHeight(panelHeight: number): number {
 // A range covering lo..hi in exactly `intervals` steps, on a clean step size (the pace steps for pace).
 // Axes with different data can share one grid only if each has the same number of steps.
 export function alignedRange(lo: number, hi: number, intervals: number, pace = false): AxisRange {
-  // A flat series is widened around its value so the line sits in the middle, not on an edge.
-  if (hi - lo < TINY_SPAN) {
+  // A flat or nearly flat series is widened around its middle to one unit per interval, so the line sits away
+  // from the edges and the step is at least 1 (no repeated labels like 11, 11, 12).
+  if (hi - lo < intervals) {
     const mid = (lo + hi) / 2;
-    lo = mid - TINY_SPAN / 2;
-    hi = mid + TINY_SPAN / 2;
+    lo = mid - intervals / 2;
+    hi = mid + intervals / 2;
   }
   let interval = niceStep(hi - lo, intervals, pace);
   let min = Math.floor(lo / interval) * interval;
   // Rounding the bottom down can leave the top short: take the next clean step until it fits.
   while (min + intervals * interval < hi) {
     const next = niceStep(interval * intervals * 1.001, intervals, pace);
+    // The pace steps run out at 3600; real data never gets there, as a pace slower than 1800 s/km is dropped
+    // when the stream is extracted.
     if (next <= interval) break;
     interval = next;
     min = Math.floor(lo / interval) * interval;
@@ -68,7 +69,7 @@ export function overlayOption({
   // A touch screen scrubs with one finger and keeps the tooltip after the finger lifts. Leave it off for a mouse.
   touch?: boolean;
 }): EChartsOption {
-  const panels = orderPanels(allPanels, overlay).slice(0, MAX_OVERLAY);
+  const panels = orderPanels(allPanels, overlay).slice(0, MAX_OVERLAY_METRICS);
   const axis = axisStyle(palette);
   const touchOpts = touch ? touchOptions() : undefined;
   const xMax = Math.max(0, ...panels.flatMap((panel) => panel.series.map((s) => s.xs.at(-1) ?? 0)));

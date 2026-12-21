@@ -154,6 +154,12 @@ describe("prefsToSave", () => {
     height: "tall",
   };
 
+  it("returns a copy of the saved visible list when the patch has no visible", () => {
+    const result = prefsToSave(savedOverlay, { height: "normal" }, ["hr", "power"], standard);
+    expect(result.visible).toEqual(savedOverlay.visible);
+    expect(result.visible).not.toBe(savedOverlay.visible);
+  });
+
   it("keeps a saved metric this activity did not record where it was", () => {
     const saved = prefs(["hr", "power", "pace"]);
     const result = prefsToSave(saved, { visible: ["pace", "hr"] }, ["hr", "pace"], standard);

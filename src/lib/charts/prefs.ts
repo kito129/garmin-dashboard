@@ -106,7 +106,7 @@ export function prefsToSave(
   standard: MetricKey[],
 ): SportChartPrefs {
   const base: SportChartPrefs = saved ?? { view: "stacked", visible: standard, overlay: [], height: "normal" };
-  let visible = base.visible;
+  let visible = [...base.visible];
   if (patch.visible) {
     const has = new Set(recorded);
     const queue = [...patch.visible];
