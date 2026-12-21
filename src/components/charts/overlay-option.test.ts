@@ -85,6 +85,10 @@ describe("overlayOption", () => {
     for (const axis of axes) expect(OVERLAY_TOP - axis.nameGap - 14).toBeGreaterThanOrEqual(28);
   });
 
+  it("hides x axis labels that would overlap", () => {
+    expect((build(["hr"]).xAxis as { axisLabel: { hideOverlap: boolean } }).axisLabel.hideOverlap).toBe(true);
+  });
+
   it("only the first axis draws grid lines", () => {
     const axes = axesOf(["hr", "pace", "power"]);
     expect(axes[0].splitLine.show).toBe(true);

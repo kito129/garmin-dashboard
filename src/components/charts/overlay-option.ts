@@ -91,7 +91,7 @@ export function overlayOption({
       max: xMax,
       ...axis,
       splitLine: { show: false },
-      axisLabel: { ...axis.axisLabel, formatter: formatX },
+      axisLabel: { ...axis.axisLabel, formatter: formatX, hideOverlap: true },
     },
     yAxis: panels.map(({ metric, series }, i) => {
       const color = metric.color(palette);
