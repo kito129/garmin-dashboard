@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { MetricKey } from "@/lib/metrics/stream-metrics";
-import { metricRows, moveMetric, prefsFromSetting, resolvePrefs, toggleMetric, type SportChartPrefs } from "./prefs";
+import {
+  metricRows,
+  moveMetric,
+  prefsFromSetting,
+  prefsToSave,
+  resolvePrefs,
+  toggleMetric,
+  type SportChartPrefs,
+} from "./prefs";
 
 const recorded = ["pace", "hr", "power"] as const;
 
@@ -100,5 +108,46 @@ describe("metricRows", () => {
       { key: "hr", visible: true },
       { key: "pace", visible: false },
     ]);
+  });
+});
+
+describe("prefsToSave", () => {
+  const standard: MetricKey[] = ["pace", "hr", "power", "alt"];
+  const prefs = (visible: MetricKey[], overlay: MetricKey[] = []): SportChartPrefs => ({
+    view: "stacked",
+    visible,
+    overlay,
+    height: "normal",
+  });
+
+  it("keeps a saved metric this activity did not record where it was", () => {
+    const saved = prefs(["hr", "power", "pace"]);
+    const result = prefsToSave(saved, prefs(["pace", "hr"]), ["hr", "pace"], standard);
+    expect(result.visible).toEqual(["pace", "power", "hr"]);
+  });
+
+  it("starts from the standard list when nothing is saved, so a metric this activity did not record stays visible", () => {
+    const result = prefsToSave(undefined, prefs(["hr"]), ["pace", "hr"], standard);
+    expect(result.visible).toEqual(["hr", "power", "alt"]); // pace was hidden here, power and alt were not recorded
+  });
+
+  it("passes a saved overlay and view through unchanged", () => {
+    const saved: SportChartPrefs = {
+      view: "overlay",
+      visible: ["hr", "power"],
+      overlay: ["hr", "power"],
+      height: "normal",
+    };
+    const next: SportChartPrefs = { view: "stacked", visible: ["hr"], overlay: [], height: "tall" };
+    const result = prefsToSave(saved, next, ["hr"], standard);
+    expect(result.overlay).toEqual(["hr", "power"]);
+    expect(result.view).toBe("overlay");
+    expect(result.height).toBe("tall");
+  });
+
+  it("appends a newly ticked metric that was not in the saved list", () => {
+    const saved = prefs(["hr", "power"]);
+    const result = prefsToSave(saved, prefs(["hr", "pace"]), ["pace", "hr"], standard);
+    expect(result.visible).toEqual(["hr", "power", "pace"]);
   });
 });

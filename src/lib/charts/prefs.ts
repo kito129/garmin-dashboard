@@ -75,3 +75,30 @@ export function metricRows(visible: MetricKey[], recorded: MetricKey[]): { key: 
   const hidden = recorded.filter((key) => !visible.includes(key));
   return [...shown.map((key) => ({ key, visible: true })), ...hidden.map((key) => ({ key, visible: false }))];
 }
+
+/**
+ * What to store for a sport when the athlete changes the charts of one activity. The menu works on the metrics this
+ * activity recorded, so `next.visible` lacks the others. Merge it into the saved list (the standard one when nothing
+ * is saved): a metric this activity did not record keeps its place, the recorded slots take the new order (a slot
+ * with no key left is a hidden metric), and a newly shown metric goes at the end. The overlay and the view stay as
+ * saved, since this menu does not change them.
+ */
+export function prefsToSave(
+  saved: SportChartPrefs | undefined,
+  next: SportChartPrefs,
+  recorded: MetricKey[],
+  standard: MetricKey[],
+): SportChartPrefs {
+  const has = new Set(recorded);
+  const queue = [...next.visible];
+  const visible: MetricKey[] = [];
+  for (const key of saved?.visible ?? standard) {
+    if (!has.has(key)) visible.push(key);
+    else {
+      const placed = queue.shift();
+      if (placed) visible.push(placed);
+    }
+  }
+  visible.push(...queue);
+  return { view: saved?.view ?? next.view, visible, overlay: saved?.overlay ?? next.overlay, height: next.height };
+}
