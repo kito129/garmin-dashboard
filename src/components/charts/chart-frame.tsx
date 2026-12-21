@@ -138,7 +138,8 @@ function Frame({
       pushed.current = false;
       setFull(false);
     };
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && exitFull();
+    // An open popover handles Escape first and marks the event: that press only closes the popover.
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && !event.defaultPrevented && exitFull();
     window.addEventListener("popstate", onPop);
     window.addEventListener("keydown", onKey);
     return () => {
