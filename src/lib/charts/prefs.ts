@@ -47,3 +47,58 @@ export function prefsFromSetting(value: unknown): ChartPrefs {
   const parsed = chartPrefsSchema.safeParse(value);
   return parsed.success ? parsed.data : {};
 }
+
+// A checkbox in the metrics menu: hides a visible metric, or shows a hidden one at the end. The last visible
+// metric stays, so the chart never ends up with nothing to draw.
+export function toggleMetric(visible: MetricKey[], key: MetricKey): MetricKey[] {
+  if (!visible.includes(key)) return [...visible, key];
+  if (visible.length === 1) return [...visible];
+  return visible.filter((k) => k !== key);
+}
+
+// The up and down buttons: swaps a visible metric with its neighbour. At either end, or for a metric that is not
+// visible, the order stays as it is.
+export function moveMetric(visible: MetricKey[], key: MetricKey, direction: "up" | "down"): MetricKey[] {
+  const from = visible.indexOf(key);
+  const to = direction === "up" ? from - 1 : from + 1;
+  const next = [...visible];
+  if (from < 0 || to < 0 || to >= next.length) return next;
+  [next[from], next[to]] = [next[to], next[from]];
+  return next;
+}
+
+// The rows of the menu: the visible metrics in their display order, then the recorded ones that are hidden, in
+// the standard order. A visible metric this activity did not record has no row.
+export function metricRows(visible: MetricKey[], recorded: MetricKey[]): { key: MetricKey; visible: boolean }[] {
+  const has = new Set(recorded);
+  const shown = visible.filter((key) => has.has(key));
+  const hidden = recorded.filter((key) => !visible.includes(key));
+  return [...shown.map((key) => ({ key, visible: true })), ...hidden.map((key) => ({ key, visible: false }))];
+}
+
+/**
+ * What to store for a sport when the athlete changes the charts of one activity. The menu works on the metrics this
+ * activity recorded, so `next.visible` lacks the others. Merge it into the saved list (the standard one when nothing
+ * is saved): a metric this activity did not record keeps its place, the recorded slots take the new order (a slot
+ * with no key left is a hidden metric), and a newly shown metric goes at the end. The overlay and the view stay as
+ * saved, since this menu does not change them.
+ */
+export function prefsToSave(
+  saved: SportChartPrefs | undefined,
+  next: SportChartPrefs,
+  recorded: MetricKey[],
+  standard: MetricKey[],
+): SportChartPrefs {
+  const has = new Set(recorded);
+  const queue = [...next.visible];
+  const visible: MetricKey[] = [];
+  for (const key of saved?.visible ?? standard) {
+    if (!has.has(key)) visible.push(key);
+    else {
+      const placed = queue.shift();
+      if (placed) visible.push(placed);
+    }
+  }
+  visible.push(...queue);
+  return { view: saved?.view ?? next.view, visible, overlay: saved?.overlay ?? next.overlay, height: next.height };
+}

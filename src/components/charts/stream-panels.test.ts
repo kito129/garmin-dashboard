@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CHART_PALETTES } from "@/lib/chart-theme";
 import { metricsFor } from "@/lib/metrics/stream-metrics";
-import { type Panel, stackedOption } from "./stream-panels";
+import { orderPanels, type Panel, stackedOption } from "./stream-panels";
 
 const palette = CHART_PALETTES.light;
 const metric = metricsFor("running")[0];
@@ -75,5 +75,39 @@ describe("stackedOption", () => {
     const [axis] = yAxes([{ metric: power, series: hrPanel.series }]);
     expect(axis.minorTick).toBeUndefined();
     expect(axis.minorSplitLine).toBeUndefined();
+  });
+
+  describe("visible metrics", () => {
+    const pick = (key: string): Panel => ({
+      metric: metricsFor("running").find((m) => m.key === key)!,
+      series: hrPanel.series,
+    });
+    const three = [pick("hr"), pick("pace"), pick("cadence")];
+    const build = (visible?: Parameters<typeof orderPanels>[1]) =>
+      stackedOption({ panels: three, palette, formatX: String, tooltip: () => "", panelHeight: 180, visible });
+
+    it("leaves out hidden metrics and follows the saved order", () => {
+      const option = build(["hr", "pace"]);
+      expect(option.grid).toHaveLength(2);
+      expect((option.yAxis as { name: string }[])[0].name).toBe("Heart rate");
+      expect(option.series).toHaveLength(2);
+    });
+
+    it("puts the metrics in the saved order, each panel on its own grid offset", () => {
+      const option = build(["pace", "hr"]);
+      const names = (option.yAxis as { name: string }[]).map((a) => a.name);
+      expect(names).toEqual(["Pace", "Heart rate"]);
+      const grid = option.grid as { top: number }[];
+      expect(grid.map((g) => g.top)).toEqual([24, 24 + 180]);
+    });
+
+    it("keeps every panel in its own order when there is no list", () => {
+      expect(orderPanels(three)).toEqual(three);
+      expect(build().grid).toHaveLength(3);
+    });
+
+    it("ignores a key that no panel has", () => {
+      expect(orderPanels(three, ["hr", "power", "pace"]).map((p) => p.metric.key)).toEqual(["hr", "pace"]);
+    });
   });
 });
