@@ -3,6 +3,7 @@
 import { Maximize2, Minimize2, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
 import {
   type ComponentProps,
+  type ReactNode,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -48,6 +49,8 @@ type FrameProps = {
   preset?: HeightPreset;
   // A new key drops the zoom window, e.g. when the x axis changes meaning.
   resetKey?: string | number;
+  // A control rendered first in the toolbar, e.g. the metrics menu. It also shows on the compact preset.
+  menu?: ReactNode;
   onEvents?: Events;
   onReady?: (chart: EChartsInstance) => void;
 };
@@ -62,6 +65,7 @@ function Frame({
   zoom = true,
   fullscreen = true,
   preset = "normal",
+  menu,
   onEvents,
   onReady,
 }: Omit<FrameProps, "resetKey">) {
@@ -143,14 +147,17 @@ function Frame({
     };
   }, [full]);
 
-  const toolbar = preset !== "compact";
+  // The zoom and full screen buttons are never on the compact preset; a menu is.
+  const buttons = preset !== "compact";
+  const toolbar = buttons || menu != null;
 
   return (
     // pan-y: a vertical swipe scrolls the page, a horizontal drag or a pinch goes to the chart.
     <div ref={root} className={full ? "fixed inset-0 z-50 touch-pan-y bg-background" : "relative touch-pan-y"}>
       {toolbar && (
         <div className="absolute top-1 right-1 z-10 flex gap-1">
-          {zoom && (
+          {menu}
+          {buttons && zoom && (
             <>
               {!touch && (
                 <>
@@ -177,7 +184,7 @@ function Frame({
               </Button>
             </>
           )}
-          {fullscreen && (
+          {buttons && fullscreen && (
             <Button
               variant="outline"
               size="icon-xs"
