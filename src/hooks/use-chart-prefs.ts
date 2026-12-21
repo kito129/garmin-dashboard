@@ -10,9 +10,10 @@ const KEY = "charts.prefs";
 
 /**
  * The saved chart choices for one sport, resolved against the metrics the activity recorded. With nothing saved they
- * are the defaults: stacked view, every recorded metric in the standard order, the normal height. `save` stores the
- * choices for this sport and keeps the other sports' as they are. The panels change at once: the new value goes into
- * the cache before the request, and if the request fails the server's value is read again.
+ * are the defaults: stacked view, every recorded metric in the standard order, the normal height. `save` takes
+ * only the fields that changed, stores them in this sport's choices and keeps the other sports' as they are. The
+ * panels change at once: the new value goes into the cache before the request, and if the request fails the
+ * server's value is read again.
  */
 export function useChartPrefs(sport: Sport, recorded: MetricKey[]) {
   const { data, isPending } = useQuery(settingQuery(KEY));
@@ -23,16 +24,16 @@ export function useChartPrefs(sport: Sport, recorded: MetricKey[]) {
   const recordedKey = recorded.join(",");
   const recordedList = useMemo(() => (recordedKey ? (recordedKey.split(",") as MetricKey[]) : []), [recordedKey]);
   const prefs = useMemo(() => resolvePrefs(all[sport], recordedList), [all, sport, recordedList]);
-  const save = (next: SportChartPrefs) => {
+  const save = (patch: Partial<SportChartPrefs>) => {
     const queryKey = settingKeys.detail(KEY);
     // Read the cache, not the render's `all`: two quick saves then build on each other instead of the older render.
     const cached = queryClient.getQueryData<SettingValue>(queryKey);
     // Without the saved settings, a save would overwrite the other sports' choices.
     if (!cached) return;
-    // `next` only lists what this activity recorded: merge it into the sport's saved list instead of replacing it.
+    // A `visible` patch only lists what this activity recorded: merge it into the sport's saved list, not replace it.
     const standard = metricsFor(sport).map((metric) => metric.key);
     const current = prefsFromSetting(cached.value);
-    const value = { ...current, [sport]: prefsToSave(current[sport], next, recordedList, standard) };
+    const value = { ...current, [sport]: prefsToSave(current[sport], patch, recordedList, standard) };
     // A read still in flight would otherwise land after this and bring the old value back.
     void queryClient.cancelQueries({ queryKey });
     queryClient.setQueryData<SettingValue>(queryKey, { key: KEY, value });

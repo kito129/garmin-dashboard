@@ -13,7 +13,7 @@ type Props = {
   // The metrics this activity recorded, in the standard order.
   metrics: { key: MetricKey; label: string }[];
   prefs: SportChartPrefs;
-  onChange: (next: SportChartPrefs) => void;
+  onChange: (patch: Partial<SportChartPrefs>) => void;
 };
 
 export function MetricsMenu({ metrics, prefs, onChange }: Props) {
@@ -54,7 +54,7 @@ export function MetricsMenu({ metrics, prefs, onChange }: Props) {
                   id={checkId}
                   checked={row.visible}
                   disabled={row.visible && onlyOne}
-                  onCheckedChange={() => onChange({ ...prefs, visible: toggleMetric(prefs.visible, row.key) })}
+                  onCheckedChange={() => onChange({ visible: toggleMetric(prefs.visible, row.key) })}
                 />
                 <label htmlFor={checkId} className="flex-1 cursor-pointer truncate">
                   {label}
@@ -69,7 +69,7 @@ export function MetricsMenu({ metrics, prefs, onChange }: Props) {
                       disabled={index === 0}
                       onClick={() => {
                         if (index === 1) refocus.current = `${row.key}:down`;
-                        onChange({ ...prefs, visible: moveMetric(prefs.visible, row.key, "up") });
+                        onChange({ visible: moveMetric(prefs.visible, row.key, "up") });
                       }}
                     >
                       <ArrowUp />
@@ -82,7 +82,7 @@ export function MetricsMenu({ metrics, prefs, onChange }: Props) {
                       disabled={index === lastVisible}
                       onClick={() => {
                         if (index === lastVisible - 1) refocus.current = `${row.key}:up`;
-                        onChange({ ...prefs, visible: moveMetric(prefs.visible, row.key, "down") });
+                        onChange({ visible: moveMetric(prefs.visible, row.key, "down") });
                       }}
                     >
                       <ArrowDown />
@@ -105,7 +105,7 @@ export function MetricsMenu({ metrics, prefs, onChange }: Props) {
             value={prefs.height === "compact" ? "" : prefs.height}
             // Clicking the selected item reports an empty string: keep the choice.
             onValueChange={(value) => {
-              if (value === "normal" || value === "tall") onChange({ ...prefs, height: value });
+              if (value === "normal" || value === "tall") onChange({ height: value });
             }}
           >
             <ToggleGroupItem value="normal">Normal</ToggleGroupItem>
