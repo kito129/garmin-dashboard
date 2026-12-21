@@ -6,7 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { metricRows, moveMetric, toggleMetric, type SportChartPrefs } from "@/lib/charts/prefs";
+import {
+  MAX_OVERLAY_METRICS,
+  metricRows,
+  moveMetric,
+  toggleMetric,
+  toggleOverlay,
+  type SportChartPrefs,
+} from "@/lib/charts/prefs";
 import type { MetricKey } from "@/lib/metrics/stream-metrics";
 
 type Props = {
@@ -27,13 +34,19 @@ export function MetricsMenu({ metrics, prefs, onChange }: Props) {
     refocus.current = null;
   });
   const labels = new Map(metrics.map((metric) => [metric.key, metric.label]));
+  // Both views list their metrics the same way; only the saved list the rows and buttons read and write differs.
+  const overlay = prefs.view === "overlay";
+  const list = overlay ? prefs.overlay : prefs.visible;
+  const toggle = overlay ? toggleOverlay : toggleMetric;
+  const save = (next: MetricKey[]) => onChange(overlay ? { overlay: next } : { visible: next });
   const rows = metricRows(
-    prefs.visible,
+    list,
     metrics.map((metric) => metric.key),
   );
   const shownCount = rows.filter((row) => row.visible).length;
   const onlyOne = shownCount === 1;
   const lastVisible = shownCount - 1;
+  const full = overlay && shownCount >= MAX_OVERLAY_METRICS;
 
   return (
     <Popover>
@@ -44,6 +57,22 @@ export function MetricsMenu({ metrics, prefs, onChange }: Props) {
       </PopoverTrigger>
       {/* Above the full screen overlay of the frame, which is z-50 too. */}
       <PopoverContent align="end" aria-label="Chart metrics" className="z-60 w-64">
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          size="sm"
+          spacing={0}
+          aria-label="Chart view"
+          value={prefs.view}
+          // Clicking the selected item reports an empty string: keep the choice.
+          onValueChange={(value) => {
+            if (value === "stacked" || value === "overlay") onChange({ view: value });
+          }}
+        >
+          <ToggleGroupItem value="stacked">Stack</ToggleGroupItem>
+          <ToggleGroupItem value="overlay">Overlay</ToggleGroupItem>
+        </ToggleGroup>
+        {overlay && <p className="text-xs text-muted-foreground">Up to {MAX_OVERLAY_METRICS} metrics on one plot</p>}
         <ul ref={listRef} className="flex flex-col gap-1">
           {rows.map((row, index) => {
             const label = labels.get(row.key) ?? row.key;
@@ -53,8 +82,9 @@ export function MetricsMenu({ metrics, prefs, onChange }: Props) {
                 <Checkbox
                   id={checkId}
                   checked={row.visible}
-                  disabled={row.visible && onlyOne}
-                  onCheckedChange={() => onChange({ visible: toggleMetric(prefs.visible, row.key) })}
+                  // The last metric stays, and a full overlay takes no further one.
+                  disabled={row.visible ? onlyOne : full}
+                  onCheckedChange={() => save(toggle(list, row.key))}
                 />
                 <label htmlFor={checkId} className="flex-1 cursor-pointer truncate">
                   {label}
@@ -69,7 +99,7 @@ export function MetricsMenu({ metrics, prefs, onChange }: Props) {
                       disabled={index === 0}
                       onClick={() => {
                         if (index === 1) refocus.current = `${row.key}:down`;
-                        onChange({ visible: moveMetric(prefs.visible, row.key, "up") });
+                        save(moveMetric(list, row.key, "up"));
                       }}
                     >
                       <ArrowUp />
@@ -82,7 +112,7 @@ export function MetricsMenu({ metrics, prefs, onChange }: Props) {
                       disabled={index === lastVisible}
                       onClick={() => {
                         if (index === lastVisible - 1) refocus.current = `${row.key}:up`;
-                        onChange({ visible: moveMetric(prefs.visible, row.key, "down") });
+                        save(moveMetric(list, row.key, "down"));
                       }}
                     >
                       <ArrowDown />
