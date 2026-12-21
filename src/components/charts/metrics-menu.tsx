@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowDown, ArrowUp, SlidersHorizontal } from "lucide-react";
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -18,6 +18,14 @@ type Props = {
 
 export function MetricsMenu({ metrics, prefs, onChange }: Props) {
   const id = useId();
+  const listRef = useRef<HTMLUListElement>(null);
+  // The arrow to focus after a move that took the row to an end, where the pressed arrow turns disabled.
+  const refocus = useRef<string | null>(null);
+  useEffect(() => {
+    if (!refocus.current) return;
+    listRef.current?.querySelector<HTMLElement>(`[data-move="${refocus.current}"]`)?.focus();
+    refocus.current = null;
+  });
   const labels = new Map(metrics.map((metric) => [metric.key, metric.label]));
   const rows = metricRows(
     prefs.visible,
@@ -36,7 +44,7 @@ export function MetricsMenu({ metrics, prefs, onChange }: Props) {
       </PopoverTrigger>
       {/* Above the full screen overlay of the frame, which is z-50 too. */}
       <PopoverContent align="end" aria-label="Chart metrics" className="z-60 w-64">
-        <ul className="flex flex-col gap-1">
+        <ul ref={listRef} className="flex flex-col gap-1">
           {rows.map((row, index) => {
             const label = labels.get(row.key) ?? row.key;
             const checkId = `${id}-${row.key}`;
@@ -57,8 +65,12 @@ export function MetricsMenu({ metrics, prefs, onChange }: Props) {
                       variant="outline"
                       size="icon-xs"
                       aria-label={`Move ${label} up`}
+                      data-move={`${row.key}:up`}
                       disabled={index === 0}
-                      onClick={() => onChange({ ...prefs, visible: moveMetric(prefs.visible, row.key, "up") })}
+                      onClick={() => {
+                        if (index === 1) refocus.current = `${row.key}:down`;
+                        onChange({ ...prefs, visible: moveMetric(prefs.visible, row.key, "up") });
+                      }}
                     >
                       <ArrowUp />
                     </Button>
@@ -66,8 +78,12 @@ export function MetricsMenu({ metrics, prefs, onChange }: Props) {
                       variant="outline"
                       size="icon-xs"
                       aria-label={`Move ${label} down`}
+                      data-move={`${row.key}:down`}
                       disabled={index === lastVisible}
-                      onClick={() => onChange({ ...prefs, visible: moveMetric(prefs.visible, row.key, "down") })}
+                      onClick={() => {
+                        if (index === lastVisible - 1) refocus.current = `${row.key}:up`;
+                        onChange({ ...prefs, visible: moveMetric(prefs.visible, row.key, "down") });
+                      }}
                     >
                       <ArrowDown />
                     </Button>
