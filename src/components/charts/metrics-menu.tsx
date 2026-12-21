@@ -23,8 +23,9 @@ export function MetricsMenu({ metrics, prefs, onChange }: Props) {
     prefs.visible,
     metrics.map((metric) => metric.key),
   );
-  const onlyOne = prefs.visible.length === 1;
-  const lastVisible = rows.filter((row) => row.visible).length - 1;
+  const shownCount = rows.filter((row) => row.visible).length;
+  const onlyOne = shownCount === 1;
+  const lastVisible = shownCount - 1;
 
   return (
     <Popover>
@@ -34,7 +35,7 @@ export function MetricsMenu({ metrics, prefs, onChange }: Props) {
         </Button>
       </PopoverTrigger>
       {/* Above the full screen overlay of the frame, which is z-50 too. */}
-      <PopoverContent align="end" className="z-60 w-64">
+      <PopoverContent align="end" aria-label="Chart metrics" className="z-60 w-64">
         <ul className="flex flex-col gap-1">
           {rows.map((row, index) => {
             const label = labels.get(row.key) ?? row.key;
@@ -47,7 +48,7 @@ export function MetricsMenu({ metrics, prefs, onChange }: Props) {
                   disabled={row.visible && onlyOne}
                   onCheckedChange={() => onChange({ ...prefs, visible: toggleMetric(prefs.visible, row.key) })}
                 />
-                <label htmlFor={checkId} className="flex-1 truncate">
+                <label htmlFor={checkId} className="flex-1 cursor-pointer truncate">
                   {label}
                 </label>
                 {row.visible && (
