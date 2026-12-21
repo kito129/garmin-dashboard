@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
-import { CircleAlert, CircleCheck, RefreshCw } from "lucide-react";
+import { CircleAlert, CircleCheck, Info, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { APP_NAME, APP_VERSION } from "@/components/brand";
 import { PageHeader } from "@/components/page-header";
@@ -95,10 +95,11 @@ function StatusCards({ data }: { data: StatusBody }) {
         </CardHeader>
         <CardContent>
           {!garmin.configured ? (
-            <Alert variant="destructive">
-              <CircleAlert />
-              <AlertTitle>No API key configured</AlertTitle>
+            <Alert>
+              <Info />
+              <AlertTitle>Background sync is disabled on this server</AlertTitle>
               <AlertDescription>
+                <p>No Garmin API key is set, so this server makes no Garmin requests.</p>
                 <KeyHelp />
               </AlertDescription>
             </Alert>
@@ -139,9 +140,11 @@ function StatusCards({ data }: { data: StatusBody }) {
           <div>
             <CardTitle>Sync</CardTitle>
             <CardDescription>
-              {data.syncIntervalMinutes > 0
+              {data.scheduler.enabled
                 ? `Runs automatically every ${data.syncIntervalMinutes} minutes (SYNC_INTERVAL_MINUTES).`
-                : "Automatic sync is off (SYNC_INTERVAL_MINUTES=0)."}
+                : data.scheduler.reason === "no-key"
+                  ? "Background sync is disabled: no API key is set."
+                  : "Background sync is off (SYNC_INTERVAL_MINUTES=0); Sync now still works."}
             </CardDescription>
           </div>
           <div className="flex gap-2">
