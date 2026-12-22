@@ -1,6 +1,7 @@
 import type { ChartPalette } from "@/lib/chart-theme";
 import { MAX_OVERLAY_METRICS } from "@/lib/charts/prefs";
 import { type AxisRange, niceStep } from "@/lib/metrics/axis";
+import { paceToSpeed, speedToPace } from "@/lib/metrics/pace-axis";
 import { type MetricKey, percentileRange } from "@/lib/metrics/stream-metrics";
 import { touchOptions } from "./chart-touch";
 import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
@@ -16,6 +17,11 @@ const EDGE = 16;
 export const OVERLAY_TOP = 68;
 const NAME_GAP = 8;
 const NAME_ROW = 16;
+// The narrowest speed range worth drawing: 0.1 m/s per interval, about 20 s/km at a 5:00 pace.
+const SPEED_MIN_SPAN = 0.4;
+
+// A pace as the speed it is plotted at; a gap in the stream stays a gap.
+const toSpeed = (pace: number | null) => (pace === null ? null : paceToSpeed(pace));
 
 // Height of the overlay plot for a stacked panel height: the chart is as tall as two stacked panels, so it reads as
 // one big panel. The extra room for the names comes out of the plot, not out of the chart.
@@ -24,14 +30,16 @@ export function overlayPlotHeight(panelHeight: number): number {
 }
 
 // A range covering lo..hi in exactly `intervals` steps, on a clean step size (the pace steps for pace).
-// Axes with different data can share one grid only if each has the same number of steps.
-export function alignedRange(lo: number, hi: number, intervals: number, pace = false): AxisRange {
-  // A flat or nearly flat series is widened around its middle to one unit per interval, so the line sits away
-  // from the edges and the step is at least 1 (no repeated labels like 11, 11, 12).
-  if (hi - lo < intervals) {
+// Axes with different data can share one grid only if each has the same number of steps. `minSpan` is the narrowest
+// range worth drawing, in the unit of the axis.
+export function alignedRange(lo: number, hi: number, intervals: number, pace = false, minSpan = intervals): AxisRange {
+  // A flat or nearly flat series is widened around its middle to `minSpan` (one unit per interval unless the caller
+  // knows its unit is smaller), so the line sits away from the edges and the step is at least 1 (no repeated labels
+  // like 11, 11, 12).
+  if (hi - lo < minSpan) {
     const mid = (lo + hi) / 2;
-    lo = mid - intervals / 2;
-    hi = mid + intervals / 2;
+    lo = mid - minSpan / 2;
+    hi = mid + minSpan / 2;
   }
   let interval = niceStep(hi - lo, intervals, pace);
   let min = Math.floor(lo / interval) * interval;
@@ -96,13 +104,17 @@ export function overlayOption({
     },
     yAxis: panels.map(({ metric, series }, i) => {
       const color = metric.color(palette);
+      // Pace is drawn as speed, so the faster pace is higher and equal changes take equal space; the labels turn
+      // each tick back into min/km. Its ticks are not round paces: round paces are not evenly spaced in speed, and the
+      // four equal steps are what let one set of grid lines read for every axis.
+      const isPace = metric.key === "pace";
       const span = percentileRange(
-        series.flatMap((s) => s.values),
+        series.flatMap((s) => (isPace ? s.values.map(toSpeed) : s.values)),
         0.02,
         0.98,
       );
       const range = span
-        ? alignedRange(span.min, span.max, OVERLAY_INTERVALS, metric.key === "pace")
+        ? alignedRange(span.min, span.max, OVERLAY_INTERVALS, false, isPace ? SPEED_MIN_SPAN : undefined)
         : { min: 0, max: OVERLAY_INTERVALS, interval: 1 };
       const right = i > 0;
       return {
@@ -111,10 +123,10 @@ export function overlayOption({
         // The third axis moves out past the second one's labels.
         offset: i === 2 ? AXIS_WIDTH : 0,
         ...range,
-        inverse: metric.inverse,
+        inverse: isPace ? false : metric.inverse,
         name: metric.label,
         // On an inverted axis "end" is the bottom; the name always sits above the plot.
-        nameLocation: metric.inverse ? "start" : "end",
+        nameLocation: metric.inverse && !isPace ? "start" : "end",
         // The third name goes a row above the second, so two right-hand names never share a row.
         nameGap: i === 2 ? NAME_GAP + NAME_ROW : NAME_GAP,
         // Left name starts at the plot's left edge, right names end at the right edge of their labels.
@@ -126,20 +138,23 @@ export function overlayOption({
         axisLabel: {
           ...axis.axisLabel,
           color,
-          formatter: metric.axisFormat ?? ((v: number) => String(Math.round(v))),
+          formatter: isPace
+            ? // A speed of zero or less is no pace.
+              (v: number) => (v > 0 ? (metric.axisFormat ?? String)(speedToPace(v)) : "")
+            : (metric.axisFormat ?? ((v: number) => String(Math.round(v)))),
         },
         // One set of grid lines is enough; the aligned axes make it read for all of them.
         splitLine: { ...axis.splitLine, show: i === 0 },
       };
     }),
     dataZoom: zoomOptions({ xAxisIndex: [0], palette, formatX, touchOpts }),
-    series: panels.flatMap(({ series }, i) =>
+    series: panels.flatMap(({ metric, series }, i) =>
       series.map((s) => ({
         type: "line",
         name: s.name,
         xAxisIndex: 0,
         yAxisIndex: i,
-        data: s.xs.map((x, j) => [x, s.values[j]]),
+        data: s.xs.map((x, j) => [x, metric.key === "pace" ? toSpeed(s.values[j]) : s.values[j]]),
         showSymbol: false,
         connectNulls: false,
         clip: true,

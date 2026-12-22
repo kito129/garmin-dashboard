@@ -1,5 +1,6 @@
 import type { ChartPalette } from "@/lib/chart-theme";
 import { minorSplitNumber } from "@/lib/metrics/axis";
+import { paceMinorSpeeds, paceSpeedAxis, paceToSpeed, speedToPace } from "@/lib/metrics/pace-axis";
 import { type Metric, type MetricKey, robustRange, type Series } from "@/lib/metrics/stream-metrics";
 import { touchOptions } from "./chart-touch";
 import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
@@ -64,6 +65,7 @@ export function stackedOption({
   tooltip,
   panelHeight,
   touch = false,
+  paceAsSpeed = false,
 }: {
   panels: Panel[];
   // The metrics to draw, in order. Leave it out to draw every panel.
@@ -75,8 +77,15 @@ export function stackedOption({
   panelHeight: number;
   // A touch screen scrubs with one finger and keeps the tooltip after the finger lifts. Leave it off for a mouse.
   touch?: boolean;
+  // Plot pace as speed on an axis that is not inverted, with the ticks written as round min/km. Pages that have
+  // not moved to it keep pace in seconds per kilometre.
+  paceAsSpeed?: boolean;
 }): EChartsOption {
   const panels = orderPanels(allPanels, visible);
+  // The speed axis of each pace panel, when pace is drawn as speed.
+  const speedAxes = panels.map(({ metric, series }) =>
+    paceAsSpeed && metric.key === "pace" ? paceSpeedAxis(series.flatMap((s) => s.values)) : undefined,
+  );
   const axis = axisStyle(palette);
   const touchOpts = touch ? touchOptions() : undefined;
   const xMax = Math.max(0, ...panels.flatMap((panel) => panel.series.map((s) => s.xs.at(-1) ?? 0)));
@@ -103,6 +112,28 @@ export function stackedOption({
       axisLabel: { ...axis.axisLabel, show: i === panels.length - 1, formatter: formatX },
     })),
     yAxis: panels.map(({ metric, series }, i) => {
+      const speed = speedAxes[i];
+      if (speed) {
+        return {
+          type: "value",
+          gridIndex: i,
+          min: speed.min,
+          max: speed.max,
+          name: metric.label,
+          nameLocation: "end",
+          nameGap: 8,
+          nameTextStyle: { color: palette.textSecondary, fontSize: 12, align: "left", padding: [0, 0, 0, -48] },
+          ...axis,
+          axisLine: { show: false },
+          // The round paces are not evenly spaced in speed, so the grid lines are drawn at them on the series.
+          splitLine: { show: false },
+          axisLabel: {
+            ...axis.axisLabel,
+            customValues: speed.ticks,
+            formatter: (v: number) => (metric.axisFormat ?? String)(speedToPace(v)),
+          },
+        };
+      }
       const range = metric.area
         ? undefined
         : robustRange(
@@ -133,12 +164,13 @@ export function stackedOption({
     }),
     dataZoom: zoomOptions({ xAxisIndex: allX, palette, formatX, touchOpts }),
     series: panels.flatMap(({ metric, series }, i) =>
-      series.map((s) => ({
+      series.map((s, k) => ({
         type: "line",
         name: s.name,
         xAxisIndex: i,
         yAxisIndex: i,
-        data: s.xs.map((x, j) => [x, s.values[j]]),
+        data: s.xs.map((x, j) => [x, speedAxes[i] ? toSpeed(s.values[j]) : s.values[j]]),
+        ...(k === 0 && speedAxes[i] && { markLine: paceGridLines(speedAxes[i], panelHeight - PANEL_GAP, palette) }),
         showSymbol: false,
         connectNulls: false,
         clip: true,
@@ -149,6 +181,26 @@ export function stackedOption({
         emphasis: { disabled: true },
       })),
     ),
+  };
+}
+
+// A pace as the speed it is plotted at; a gap in the stream stays a gap.
+const toSpeed = (pace: number | null) => (pace === null ? null : paceToSpeed(pace));
+
+// Grid lines of a speed axis for pace: one at each round min/km tick and thin ones every 10 s between them. They are
+// lines of the series because an axis draws its split lines at evenly spaced values only.
+function paceGridLines(axis: NonNullable<ReturnType<typeof paceSpeedAxis>>, plotHeight: number, palette: ChartPalette) {
+  const minor = paceMinorSpeeds(axis.fastest, axis.slowest, axis.interval, plotHeight);
+  const line = (yAxis: number, opacity: number) => ({
+    yAxis,
+    lineStyle: { color: palette.grid, width: 1, type: "solid" as const, opacity },
+  });
+  return {
+    silent: true,
+    symbol: "none",
+    animation: false,
+    label: { show: false },
+    data: [...axis.ticks.map((v) => line(v, 1)), ...minor.map((v) => line(v, 0.5))],
   };
 }
 

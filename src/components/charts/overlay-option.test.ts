@@ -100,8 +100,9 @@ describe("overlayOption", () => {
     const axes = axesOf(["hr", "pace"]);
     expect(axes[0].min).toBeLessThanOrEqual(120);
     expect(axes[0].max).toBeGreaterThanOrEqual(160);
-    expect(axes[1].min).toBeLessThanOrEqual(270);
-    expect(axes[1].max).toBeGreaterThanOrEqual(390);
+    // Pace is on a speed axis: the slowest pace is the lowest speed.
+    expect(axes[1].min).toBeLessThanOrEqual(1000 / 390);
+    expect(axes[1].max).toBeGreaterThanOrEqual(1000 / 270);
   });
 
   it("draws one line per metric on its own axis", () => {
@@ -214,5 +215,31 @@ describe("alignedRange", () => {
     expect(r.interval).toBeGreaterThanOrEqual(1);
     expect(r.min).toBeLessThanOrEqual(150);
     expect(r.max).toBeGreaterThanOrEqual(150);
+  });
+});
+
+describe("overlayOption pace on a speed scale", () => {
+  type PaceAxis = Axis & { inverse?: boolean; axisLabel: { color: string; formatter: (v: number) => string } };
+
+  it("plots pace as speed on a plain, not inverted axis", () => {
+    const option = build(["hr", "pace"]);
+    const axis = (option.yAxis as PaceAxis[])[1];
+    expect(axis.inverse).toBeFalsy();
+    const data = (option.series as { data: [number, number][] }[])[1].data;
+    expect(data[0][1]).toBeCloseTo(1000 / 270);
+    expect(data.at(-1)![1]).toBeCloseTo(1000 / 390);
+  });
+
+  it("keeps four equal intervals on the speed axis, so the grid is shared", () => {
+    const axis = (build(["hr", "pace"]).yAxis as PaceAxis[])[1];
+    expect((axis.max - axis.min) / axis.interval).toBeCloseTo(OVERLAY_INTERVALS);
+    expect(axis.min).toBeLessThanOrEqual(1000 / 390);
+    expect(axis.max).toBeGreaterThanOrEqual(1000 / 270);
+  });
+
+  it("writes the ticks as min/km, from the speed of each tick", () => {
+    const axis = (build(["pace"]).yAxis as PaceAxis[])[0];
+    expect(axis.axisLabel.formatter(1000 / 330)).toBe("5:30");
+    expect(axis.axisLabel.formatter(0)).toBe("");
   });
 });

@@ -77,7 +77,7 @@ export function StreamsChart({
     };
     return overlayView
       ? overlayOption({ panels, overlay, palette, formatX, tooltip, plotHeight, touch })
-      : stackedOption({ panels, visible, palette, formatX, panelHeight, touch, tooltip });
+      : stackedOption({ panels, visible, palette, formatX, panelHeight, touch, tooltip, paceAsSpeed: true });
   }, [panels, visible, overlay, overlayView, palette, formatX, xs, panelHeight, plotHeight, touch]);
 
   const onEvents = useMemo(() => {
