@@ -21,6 +21,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything except the login flow and public static assets.
-  matcher: ["/((?!login|api/login|_next/static|_next/image|icon.svg|brand/|maplibre/).*)"],
+  // Everything except the login flow, the error tunnel and public static assets.
+  matcher: ["/((?!login|api/login|api/monitoring|_next/static|_next/image|icon.svg|brand/|maplibre/).*)"],
 };
