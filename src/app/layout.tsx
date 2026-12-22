@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Suspense } from "react";
 import { APP_NAME, APP_SHORT_NAME } from "@/components/brand";
 import { ColorTokens } from "@/components/color-tokens";
 import { Providers } from "@/components/providers";
+import { SentryDsn } from "@/components/sentry-dsn";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
@@ -35,6 +37,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Providers>
           {children}
           <Toaster />
+          <Suspense>
+            <SentryDsn />
+          </Suspense>
         </Providers>
       </body>
     </html>
