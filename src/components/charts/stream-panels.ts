@@ -84,7 +84,12 @@ export function stackedOption({
   const panels = orderPanels(allPanels, visible);
   // The speed axis of each pace panel, when pace is drawn as speed.
   const speedAxes = panels.map(({ metric, series }) =>
-    paceAsSpeed && metric.key === "pace" ? paceSpeedAxis(series.flatMap((s) => s.values)) : undefined,
+    paceAsSpeed && metric.key === "pace"
+      ? paceSpeedAxis(
+          series.flatMap((s) => s.values),
+          panelHeight - PANEL_GAP,
+        )
+      : undefined,
   );
   const axis = axisStyle(palette);
   const touchOpts = touch ? touchOptions() : undefined;
@@ -190,7 +195,8 @@ const toSpeed = (pace: number | null) => (pace === null ? null : paceToSpeed(pac
 // Grid lines of a speed axis for pace: one at each round min/km tick and thin ones every 10 s between them. They are
 // lines of the series because an axis draws its split lines at evenly spaced values only.
 function paceGridLines(axis: NonNullable<ReturnType<typeof paceSpeedAxis>>, plotHeight: number, palette: ChartPalette) {
-  const minor = paceMinorSpeeds(axis.fastest, axis.slowest, axis.interval, plotHeight);
+  // Thin lines every 10 s only between evenly spaced ticks.
+  const minor = axis.interval ? paceMinorSpeeds(axis.fastest, axis.slowest, axis.interval, plotHeight) : [];
   const line = (yAxis: number, opacity: number) => ({
     yAxis,
     lineStyle: { color: palette.grid, width: 1, type: "solid" as const, opacity },

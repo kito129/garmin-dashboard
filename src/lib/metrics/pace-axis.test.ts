@@ -28,7 +28,7 @@ describe("paceSpeedAxis", () => {
   const paces = Array.from({ length: 121 }, (_, i) => 240 + i);
 
   it("covers the paces with round min/km ticks, slow end at the bottom", () => {
-    const axis = paceSpeedAxis(paces)!;
+    const axis = paceSpeedAxis(paces, 300)!;
     expect(axis.min).toBeLessThanOrEqual(paceToSpeed(360));
     expect(axis.max).toBeGreaterThanOrEqual(paceToSpeed(240));
     // Every tick is a whole number of 5 s: the distance to the nearest multiple of 5 is zero.
@@ -40,11 +40,31 @@ describe("paceSpeedAxis", () => {
 
   it("is not stretched by a stop: a few very slow samples stay outside the axis", () => {
     const withStop = [...paces, ...Array.from({ length: 2 }, () => 1700)];
-    expect(paceSpeedAxis(withStop)!.min).toBeCloseTo(paceSpeedAxis(paces)!.min, 6);
+    expect(paceSpeedAxis(withStop, 300)!.min).toBeCloseTo(paceSpeedAxis(paces, 300)!.min, 6);
+  });
+
+  it("keeps a wide range finite, with round paces thinned to what the plot can label", () => {
+    // A trail run with walked climbs: 4:30 to 25:00 /km. Even steps would start at 0 s/km, an infinite speed.
+    const trail = Array.from({ length: 101 }, (_, i) => 270 + (i * (1500 - 270)) / 100);
+    const axis = paceSpeedAxis(trail, 144)!;
+    expect(Number.isFinite(axis.min) && Number.isFinite(axis.max)).toBe(true);
+    expect(axis.min).toBeGreaterThan(0);
+    expect(axis.min).toBeLessThanOrEqual(paceToSpeed(1500));
+    expect(axis.max).toBeGreaterThanOrEqual(paceToSpeed(270));
+    expect(axis.ticks.length).toBeGreaterThanOrEqual(3);
+    expect(axis.ticks.length).toBeLessThanOrEqual(8);
+    expect(axis.ticks[0]).toBeCloseTo(axis.min);
+    expect(axis.ticks.at(-1)).toBeCloseTo(axis.max);
+    for (const tick of axis.ticks) expect(Number.isFinite(tick) && tick > 0).toBe(true);
+    // Labels never sit closer than the plot can show.
+    for (let i = 1; i < axis.ticks.length; i++)
+      expect((144 * (axis.ticks[i] - axis.ticks[i - 1])) / (axis.max - axis.min)).toBeGreaterThanOrEqual(20);
+    // Even minor lines are not drawn on an uneven set of ticks.
+    expect(axis.interval).toBeUndefined();
   });
 
   it("has nothing to draw without values", () => {
-    expect(paceSpeedAxis([null, null])).toBeUndefined();
+    expect(paceSpeedAxis([null, null], 300)).toBeUndefined();
   });
 });
 
