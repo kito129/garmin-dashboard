@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/kito129/garmin-dashboard/compare/v0.7.0...v0.8.0) (2026-12-22)
+
+
+### Features
+
+* **charts:** overlay up to three activity metrics on one plot with color-matched y axes ([#144](https://github.com/kito129/garmin-dashboard/issues/144)) ([b0aa88c](https://github.com/kito129/garmin-dashboard/commit/b0aa88cb1ba5dfeea1e2ebd95dd0420f89660de7))
+
 ## [0.7.0](https://github.com/kito129/garmin-dashboard/compare/v0.6.0...v0.7.0) (2026-12-21)
 
 
