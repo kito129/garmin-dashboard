@@ -1,6 +1,7 @@
 import { generateText } from "ai";
 import { getDb, type Db } from "../db";
 import { startAiJob } from "../jobs/ai-job";
+import { log } from "../log";
 import { listActivities } from "../queries/activities";
 import { getActivityDetail } from "../queries/activity-detail";
 import { activitiesWithoutFeedback, saveInsight } from "../queries/insights";
@@ -20,7 +21,7 @@ export async function afterSync(db: Db = getDb()) {
   const ids = activitiesWithoutFeedback(db);
   if (!ids.length) return;
   const prepared = await prepareModel({}, cfg).catch((e) => {
-    console.warn("[ai] automatic feedback skipped:", e instanceof Error ? e.message : e);
+    log.warn("automatic feedback skipped", { job: "ai", error: e });
     return null;
   });
   if (!prepared) return;

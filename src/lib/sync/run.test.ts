@@ -3,6 +3,7 @@ import { createDb } from "../db";
 import { activities } from "../db/schema";
 import { acquireLease } from "../jobs/lease";
 import type { ActivitySummary } from "../garmin/types";
+import { log } from "../log";
 
 // startSync talks to Garmin; here only the database lease matters, so the sync steps are stubbed.
 // By default the activity step never finishes, so a started sync keeps holding the lock.
@@ -44,11 +45,13 @@ describe("startSync", () => {
     vi.mocked(setState).mockImplementationOnce(() => {
       throw new Error("SQLITE_BUSY");
     });
-    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const logged = vi.spyOn(log, "error").mockImplementation(() => {});
 
     startSync();
 
-    await vi.waitFor(() => expect(logged).toHaveBeenCalledWith("[sync] background run failed:", expect.any(Error)));
+    await vi.waitFor(() =>
+      expect(logged).toHaveBeenCalledWith("background sync run failed", { job: "sync", error: expect.any(Error) }),
+    );
     expect(getSyncStatus(db).running).toBe(false);
     logged.mockRestore();
   });
