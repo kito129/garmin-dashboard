@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CHART_PALETTES } from "@/lib/chart-theme";
 import type { Zone } from "@/lib/metrics/zones";
-import { zonePieces } from "./zone-pieces";
+import { zonePieces, zoneVisualMap } from "./zone-pieces";
 
 const palette = CHART_PALETTES.light;
 const zone = (n: number, low: number | null, high: number | null): Zone => ({ zone: n, low, high, seconds: 60 });
@@ -43,5 +43,21 @@ describe("zonePieces", () => {
     expect(zonePieces(summaryOnly, palette)).toBeNull();
     expect(zonePieces(null, palette)).toBeNull();
     expect(zonePieces([], palette)).toBeNull();
+  });
+});
+
+describe("zoneVisualMap", () => {
+  it("colors the heart rate of one series by piece, with no control on screen", () => {
+    const pieces = [
+      { lt: 120, color: "#111111" },
+      { gte: 120, color: "#222222" },
+    ];
+    expect(zoneVisualMap(2, pieces)).toEqual({
+      type: "piecewise",
+      show: false,
+      seriesIndex: 2,
+      dimension: 1,
+      pieces,
+    });
   });
 });

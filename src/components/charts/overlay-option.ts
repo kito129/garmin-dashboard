@@ -6,6 +6,7 @@ import { type MetricKey, percentileRange } from "@/lib/metrics/stream-metrics";
 import { touchOptions } from "./chart-touch";
 import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
 import { linkedAxisPointer, orderPanels, PANEL_GAP, type Panel, zoomOptions } from "./stream-panels";
+import { hrVisualMap, type ZonePiece } from "./zone-pieces";
 
 // Every axis has the same number of grid intervals, so the one set of grid lines reads for all of them.
 export const OVERLAY_INTERVALS = 4;
@@ -65,6 +66,7 @@ export function overlayOption({
   tooltip,
   plotHeight,
   touch = false,
+  hrPieces,
 }: {
   panels: Panel[];
   // The metrics to draw, in order; at most three are used.
@@ -76,6 +78,8 @@ export function overlayOption({
   plotHeight: number;
   // A touch screen scrubs with one finger and keeps the tooltip after the finger lifts. Leave it off for a mouse.
   touch?: boolean;
+  // The heart rate zones as visualMap pieces: the heart rate line is colored by zone, its axis keeps the metric color.
+  hrPieces?: ZonePiece[] | null;
 }): EChartsOption {
   const panels = orderPanels(allPanels, overlay).slice(0, MAX_OVERLAY_METRICS);
   const axis = axisStyle(palette);
@@ -148,6 +152,7 @@ export function overlayOption({
       };
     }),
     dataZoom: zoomOptions({ xAxisIndex: [0], palette, formatX, touchOpts }),
+    visualMap: hrVisualMap(panels, hrPieces),
     series: panels.flatMap(({ metric, series }, i) =>
       series.map((s) => ({
         type: "line",

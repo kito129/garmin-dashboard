@@ -121,7 +121,13 @@ export function ActivityDetail({ id }: { id: number }) {
         )}
 
         {streams ? (
-          <ActivityCharts streams={streams} sport={sport} typeKey={a.typeKey} distanceM={a.distanceM} />
+          <ActivityCharts
+            streams={streams}
+            sport={sport}
+            typeKey={a.typeKey}
+            distanceM={a.distanceM}
+            hrZones={view.hrZones}
+          />
         ) : (
           <Card>
             <CardContent className="py-6 text-sm text-muted-foreground">

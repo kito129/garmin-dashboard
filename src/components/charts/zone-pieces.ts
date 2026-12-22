@@ -18,3 +18,24 @@ export function zonePieces(zones: Zone[] | null | undefined, palette: ChartPalet
     return piece;
   });
 }
+
+// A piecewise visualMap that colors one series by its heart rate (dimension 1 of [x, y]). It has no control on screen:
+// the zones are explained by the zones card, and the line only needs the colors.
+export function zoneVisualMap(seriesIndex: number, pieces: ZonePiece[]) {
+  return { type: "piecewise" as const, show: false, seriesIndex, dimension: 1, pieces };
+}
+
+// The visualMap option for the panels as they are drawn (one series after another, in panel order), or undefined when
+// there are no zones or no heart rate panel: the chart then has no visualMap and the line keeps its color.
+export function hrVisualMap(
+  panels: { metric: { key: string }; series: unknown[] }[],
+  pieces: ZonePiece[] | null | undefined,
+) {
+  if (!pieces) return undefined;
+  let seriesIndex = 0;
+  for (const panel of panels) {
+    if (panel.metric.key === "hr") return [zoneVisualMap(seriesIndex, pieces)];
+    seriesIndex += panel.series.length;
+  }
+  return undefined;
+}
