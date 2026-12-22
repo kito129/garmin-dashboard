@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { getDb, type Db } from "../db";
+import { log } from "../log";
 import { acquireLease, type Lease, readLease, releaseLease } from "./lease";
 
 // One AI job at a time in the background (plan generation, weekly reviews, automatic feedback):
@@ -50,7 +51,7 @@ export function startAiJob(
       renew();
     },
   })
-    .catch((error) => console.error(`[ai-job] ${info.label} failed:`, error))
+    .catch((error) => log.error("ai job failed", { job: info.label, error }))
     .finally(() => {
       clearInterval(timer);
       controllers.delete(info.ref);

@@ -4,6 +4,7 @@ import { addDays } from "../dates";
 import type { GenerationState } from "../contract/ai";
 import { getDb, type Db } from "../db";
 import { startAiJob } from "../jobs/ai-job";
+import { log } from "../log";
 import { SPORT_LABELS, SPORTS, type Sport } from "../metrics/sport";
 import { formatMinutes } from "../metrics/units";
 import { saveWeek, validateDrafts, type WeekContext, weekContext } from "../queries/plan-builder";
@@ -200,17 +201,24 @@ export async function generateWeek(c: WeekContext, prepared: PreparedModel, sign
     const parsed = result ? weekAnswer.safeParse(result.output) : null;
     if (!parsed?.success) {
       violations = ["The answer was not valid JSON in the requested shape."];
-      console.warn(
-        `[plan] week ${c.week.weekStart}, attempt ${attempt + 1}: unusable answer`,
-        parsed?.error?.issues.slice(0, 3) ?? "no output",
-      );
+      log.warn("plan week answer unusable", {
+        job: "plan",
+        week: c.week.weekStart,
+        attempt: attempt + 1,
+        issues: parsed?.error?.issues.slice(0, 3).map((i) => ({ path: i.path.join("."), code: i.code })) ?? "no output",
+      });
       continue;
     }
     const drafts = [...automatic, ...answerToDrafts(parsed.data, c)];
     const check = validateDrafts(drafts, c);
     if (!check.errors.length) return { drafts, gen: "ai" as const, violations: [], note: parsed.data.note ?? null };
     violations = check.errors;
-    console.warn(`[plan] week ${c.week.weekStart}, attempt ${attempt + 1}: ${check.errors.join(" | ")}`);
+    log.warn("plan week draft rejected", {
+      job: "plan",
+      week: c.week.weekStart,
+      attempt: attempt + 1,
+      violations: check.errors.length,
+    });
   }
   // The model could not satisfy the rules: keep the template draft, which does.
   return { drafts: draft, gen: "template" as const, violations: validateDrafts(draft, c).errors, note: null };
@@ -289,7 +297,9 @@ export async function generatePlan(
       progress?.(state.done, state.total);
     }
     if (!weeks)
-      await writeRationale(planId, prepared, signal, db).catch((e) => console.warn("[plan] rationale failed:", e));
+      await writeRationale(planId, prepared, signal, db).catch((e) =>
+        log.warn("plan rationale failed", { job: "plan", error: e }),
+      );
     setGeneration(planId, { status: "done", finishedAt: Date.now() }, db);
   } catch (e) {
     const cancelled = signal.aborted;

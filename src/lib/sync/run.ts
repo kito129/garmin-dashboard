@@ -3,6 +3,7 @@ import { count, desc } from "drizzle-orm";
 import { getDb, type Db } from "../db";
 import { activities } from "../db/schema";
 import { acquireLease, readLease, releaseLease } from "../jobs/lease";
+import { log } from "../log";
 import type { SyncReport, SyncStatus } from "../contract/sync";
 import { syncActivities } from "./activities";
 import { syncPendingFits } from "./fit";
@@ -54,13 +55,15 @@ export async function runLocked(db: Db, owner: string, report: SyncReport, optio
         options.onFitProgress?.(done, total, id, status);
       },
     });
-    console.log(
-      `[sync] done: ${report.activities.created} new activities, ${report.fits.done} FIT files` +
-        (report.fits.error ? `, ${report.fits.error} FIT errors` : ""),
-    );
+    log.info("sync done", {
+      job: "sync",
+      newActivities: report.activities.created,
+      fitFiles: report.fits.done,
+      fitErrors: report.fits.error,
+    });
   } catch (error) {
     report.error = error instanceof Error ? error.message : String(error);
-    console.error("[sync] failed:", error);
+    log.error("sync failed", { job: "sync", error });
   } finally {
     report.finishedAt = Date.now();
     try {
@@ -95,9 +98,9 @@ export function startSync(options: SyncOptions = {}): { started: boolean; report
       if (!report.error)
         void import("../ai/auto-feedback")
           .then((m) => m.afterSync(db))
-          .catch((e) => console.warn("[ai] automatic feedback failed:", e));
+          .catch((e) => log.warn("automatic feedback failed", { job: "ai", error: e }));
     })
-    .catch((e) => console.error("[sync] background run failed:", e));
+    .catch((e) => log.error("background sync run failed", { job: "sync", error: e }));
   return { started: true, report: claim.report };
 }
 

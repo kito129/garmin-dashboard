@@ -1,5 +1,6 @@
 import type { SchedulerStatus } from "../contract/status";
 import { getEnv } from "../env";
+import { log } from "../log";
 import { startSync } from "./run";
 
 const globalState = globalThis as typeof globalThis & { __garminScheduler?: NodeJS.Timeout };
@@ -19,17 +20,17 @@ export function startScheduler() {
   const { syncIntervalMinutes: minutes } = getEnv();
   const state = schedulerState(getEnv());
   if (!state.enabled) {
-    if (state.reason === "no-key") console.warn("[sync] GARMIN_API_KEY is not set; background sync is disabled");
+    if (state.reason === "no-key") log.warn("GARMIN_API_KEY is not set; background sync is disabled", { job: "sync" });
     return;
   }
   if (globalState.__garminScheduler) return;
 
   const tick = () => {
     const { started } = startSync();
-    if (started) console.log("[sync] background sync started");
+    if (started) log.info("background sync started", { job: "sync" });
   };
   globalState.__garminScheduler = setInterval(tick, minutes * 60_000);
   globalState.__garminScheduler.unref();
   setTimeout(tick, 10_000).unref();
-  console.log(`[sync] background sync every ${minutes} min`);
+  log.info("background sync scheduled", { job: "sync", everyMinutes: minutes });
 }

@@ -19,6 +19,8 @@ services:
     environment:
       # "Today" for health data and charts follows this zone.
       TZ: Europe/Rome
+      # The Mac prod has no collector.
+      OTEL_SDK_DISABLED: "true"
       # Ollama runs on the host (it needs the Mac's GPU). Written here, not taken from .env,
       # because .env points to localhost for `npm run dev`.
       OLLAMA_BASE_URL: http://host.docker.internal:11434

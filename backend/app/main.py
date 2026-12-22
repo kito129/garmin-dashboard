@@ -8,9 +8,11 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.contract import ApiErrorBody
 from app.db import DatabaseNotConfigured, get_engine
 from app.errors import install_error_handlers
+from app.logging import configure_logging
 from app.settings import get_settings
 from app.version import router as version_router
 
+configure_logging()
 logger = logging.getLogger(__name__)
 
 app = FastAPI(
