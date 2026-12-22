@@ -1,5 +1,7 @@
+import { SpanStatusCode, trace } from "@opentelemetry/api";
 import type { z } from "zod";
 import { AiUnavailableError, describeAiError } from "@/lib/ai/errors";
+import { log } from "@/lib/log";
 
 // The one JSON error shape every API route answers with.
 export type ApiErrorBody = { error: string; code?: string; hint?: string };
@@ -16,24 +18,44 @@ export class HttpError extends Error {
   }
 }
 
-// Wraps a route handler so a throw becomes the JSON error shape instead of an HTML 500.
+// Wraps a route handler so a throw becomes the JSON error shape instead of an HTML 500, and logs every 4xx and 5xx.
 export function route<C>(
   handler: (request: Request, ctx: C) => Promise<Response> | Response,
 ): (request: Request, ctx: C) => Promise<Response> {
   return async (request, ctx) => {
-    try {
-      return await handler(request, ctx);
-    } catch (e) {
-      if (e instanceof HttpError) {
-        return Response.json({ error: e.message, code: e.code, hint: e.hint } satisfies ApiErrorBody, {
-          status: e.status,
-        });
-      }
-      if (e instanceof AiUnavailableError) return aiErrorResponse(e);
-      console.error("[api]", request.method, new URL(request.url).pathname, e);
-      return Response.json({ error: "Internal error" } satisfies ApiErrorBody, { status: 500 });
+    let failure: unknown;
+    const response = await answer(handler, request, ctx, (e) => (failure = e));
+    if (response.status >= 400) {
+      // The path only, never the query string or the body.
+      const fields = { method: request.method, path: new URL(request.url).pathname, status: response.status };
+      if (response.status >= 500) log.error("request failed", { ...fields, error: failure });
+      else log.warn("request failed", fields);
     }
+    return response;
   };
+}
+
+async function answer<C>(
+  handler: (request: Request, ctx: C) => Promise<Response> | Response,
+  request: Request,
+  ctx: C,
+  onUnexpected: (e: unknown) => void,
+): Promise<Response> {
+  try {
+    return await handler(request, ctx);
+  } catch (e) {
+    if (e instanceof HttpError) {
+      return Response.json({ error: e.message, code: e.code, hint: e.hint } satisfies ApiErrorBody, {
+        status: e.status,
+      });
+    }
+    if (e instanceof AiUnavailableError) return aiErrorResponse(e);
+    onUnexpected(e);
+    const span = trace.getActiveSpan();
+    span?.recordException(e instanceof Error ? e : String(e));
+    span?.setStatus({ code: SpanStatusCode.ERROR });
+    return Response.json({ error: "Internal error" } satisfies ApiErrorBody, { status: 500 });
+  }
 }
 
 function issueMessage(error: z.ZodError): string {
