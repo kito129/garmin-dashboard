@@ -1,10 +1,11 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { authEnabled, isValidSession, SESSION_COOKIE } from "@/lib/auth";
+import { withTraceContext } from "@/lib/trace-headers";
 
 // Password gate in front of every page and API route when DASHBOARD_PASSWORD is set.
 export async function proxy(request: NextRequest) {
   if (!authEnabled() || (await isValidSession(request.cookies.get(SESSION_COOKIE)?.value))) {
-    return NextResponse.next();
+    return NextResponse.next({ request: { headers: withTraceContext(request.headers) } });
   }
   const { pathname, search } = request.nextUrl;
   if (pathname.startsWith("/api/")) {
