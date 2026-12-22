@@ -63,6 +63,9 @@ export type ChartPalette = {
   intensity: Record<Intensity, string>;
   // Traffic light for planned workouts and confirmations, plus the favorite star.
   status: { done: string; partial: string; missed: string; skipped: string; success: string; favorite: string };
+  // Heart rate zones 1 to 5 are ordinal: one ramp, easy -> maximal (cool to hot; the anchor flips in dark mode like
+  // the stress ramp). The time below zone 1 is drawn in `muted`.
+  zone: [string, string, string, string, string];
   // Training load calendar: low -> high, and the cell of a day without load.
   heatmap: { ramp: [string, string, string]; empty: string };
 };
@@ -137,6 +140,13 @@ function build(mode: Mode): ChartPalette {
       success: mark("green"),
       favorite: mark("amber"),
     },
+    zone: [
+      swatch.blue[dark ? 800 : 400],
+      swatch.green[600],
+      swatch.orange[dark ? 600 : 800],
+      swatch.deepOrange[dark ? 300 : 800],
+      swatch.red[dark ? 200 : 900],
+    ],
     heatmap: {
       ramp: ramp("indigo", [100, 400, 800], [700, 400, 200]) as ChartPalette["heatmap"]["ramp"],
       empty: dark ? "#232322" : "#f0efec",

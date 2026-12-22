@@ -57,12 +57,14 @@ describe.each(modes)("%s palette", (_mode, p) => {
     phase: [p.phase.taper, p.phase.base, p.phase.build, p.phase.peak],
     intensity: [p.intensity.low, p.intensity.moderate, p.intensity.high],
     heatmap: p.heatmap.ramp,
+    // Heart rate zones 1 to 5; zone 0 (below zone 1) is drawn in the muted color.
+    zone: p.zone,
   };
 
   // Everything that is not part of a ramp is a single mark on the card.
   const rampVars = new Set(
     Object.entries(vars)
-      .filter(([name]) => /^--(stress|phase|intensity|heatmap-ramp|route-ramp)-/.test(name))
+      .filter(([name]) => /^--(stress|phase|intensity|heatmap-ramp|route-ramp|zone)-/.test(name))
       .map(([name]) => name),
   );
 
