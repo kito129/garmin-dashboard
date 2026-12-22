@@ -25,17 +25,38 @@ export function zoneVisualMap(seriesIndex: number, pieces: ZonePiece[]) {
   return { type: "piecewise" as const, show: false, seriesIndex, dimension: 1, pieces };
 }
 
-// The visualMap option for the panels as they are drawn (one series after another, in panel order), or undefined when
-// there are no zones or no heart rate panel: the chart then has no visualMap and the line keeps its color.
-export function hrVisualMap(
-  panels: { metric: { key: string }; series: unknown[] }[],
-  pieces: ZonePiece[] | null | undefined,
-) {
-  if (!pieces) return undefined;
-  let seriesIndex = 0;
+type DrawnPanels = { metric: { key: string }; series: unknown[] }[];
+
+// Where the heart rate series sits in the chart's series list (one series after another, in panel order).
+function hrSeriesIndex(panels: DrawnPanels): number | undefined {
+  let index = 0;
   for (const panel of panels) {
-    if (panel.metric.key === "hr") return [zoneVisualMap(seriesIndex, pieces)];
-    seriesIndex += panel.series.length;
+    if (panel.metric.key === "hr") return index;
+    index += panel.series.length;
   }
   return undefined;
+}
+
+// The visualMap option for the panels as they are drawn, or undefined when there are no zones or no heart rate panel:
+// the chart then has no visualMap and the line keeps its color.
+export function hrVisualMap(panels: DrawnPanels, pieces: ZonePiece[] | null | undefined) {
+  const index = hrSeriesIndex(panels);
+  return pieces && index !== undefined ? [zoneVisualMap(index, pieces)] : undefined;
+}
+
+// The drawn series with the heart rate one freed of its fixed color: a color set on the series wins over the visualMap.
+export function withZoneColors<S extends { lineStyle: object; itemStyle: object }>(
+  series: S[],
+  panels: DrawnPanels,
+  pieces: ZonePiece[] | null | undefined,
+): S[] {
+  const index = hrSeriesIndex(panels);
+  if (!pieces || index === undefined) return series;
+  const without = <T extends object>(style: T) => {
+    const { color: _color, ...rest } = style as T & { color?: unknown };
+    return rest;
+  };
+  return series.map((s, i) =>
+    i === index ? { ...s, lineStyle: without(s.lineStyle), itemStyle: without(s.itemStyle) } : s,
+  );
 }

@@ -6,7 +6,7 @@ import { type MetricKey, percentileRange } from "@/lib/metrics/stream-metrics";
 import { touchOptions } from "./chart-touch";
 import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
 import { linkedAxisPointer, orderPanels, PANEL_GAP, type Panel, zoomOptions } from "./stream-panels";
-import { hrVisualMap, type ZonePiece } from "./zone-pieces";
+import { hrVisualMap, type ZonePiece, withZoneColors } from "./zone-pieces";
 
 // Every axis has the same number of grid intervals, so the one set of grid lines reads for all of them.
 export const OVERLAY_INTERVALS = 4;
@@ -153,21 +153,25 @@ export function overlayOption({
     }),
     dataZoom: zoomOptions({ xAxisIndex: [0], palette, formatX, touchOpts }),
     visualMap: hrVisualMap(panels, hrPieces),
-    series: panels.flatMap(({ metric, series }, i) =>
-      series.map((s) => ({
-        type: "line",
-        name: s.name,
-        xAxisIndex: 0,
-        yAxisIndex: i,
-        data: s.xs.map((x, j) => [x, metric.key === "pace" ? toSpeed(s.values[j]) : s.values[j]]),
-        showSymbol: false,
-        connectNulls: false,
-        clip: true,
-        sampling: "lttb",
-        lineStyle: { width: 2, color: s.color, cap: "round", join: "round" },
-        itemStyle: { color: s.color },
-        emphasis: { disabled: true },
-      })),
+    series: withZoneColors(
+      panels.flatMap(({ metric, series }, i) =>
+        series.map((s) => ({
+          type: "line",
+          name: s.name,
+          xAxisIndex: 0,
+          yAxisIndex: i,
+          data: s.xs.map((x, j) => [x, metric.key === "pace" ? toSpeed(s.values[j]) : s.values[j]]),
+          showSymbol: false,
+          connectNulls: false,
+          clip: true,
+          sampling: "lttb",
+          lineStyle: { width: 2, color: s.color, cap: "round", join: "round" },
+          itemStyle: { color: s.color },
+          emphasis: { disabled: true },
+        })),
+      ),
+      panels,
+      hrPieces,
     ),
   };
 }

@@ -258,6 +258,16 @@ describe("overlayOption heart rate by zone", () => {
     ]);
   });
 
+  it("leaves the zoned series without a fixed line color, which would win over the visualMap", () => {
+    const [pace, zoned] = withPieces(["pace", "hr"], pieces).series as {
+      lineStyle: Record<string, unknown>;
+      itemStyle: Record<string, unknown>;
+    }[];
+    expect(zoned.lineStyle).not.toHaveProperty("color");
+    expect(zoned.itemStyle).not.toHaveProperty("color");
+    expect(pace.lineStyle.color).toBe(pacePanel.metric.color(palette));
+  });
+
   it("keeps the heart rate metric color on its axis", () => {
     const axis = (withPieces(["hr", "pace"], pieces).yAxis as Axis[])[0];
     const color = hrPanel.metric.color(palette);
