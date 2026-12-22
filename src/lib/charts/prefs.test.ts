@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { MetricKey } from "@/lib/metrics/stream-metrics";
 import {
+  defaultOverlay,
   metricRows,
   moveMetric,
   prefsFromSetting,
   prefsToSave,
   resolvePrefs,
   toggleMetric,
+  toggleOverlay,
   type SportChartPrefs,
 } from "./prefs";
 
@@ -111,6 +113,32 @@ describe("metricRows", () => {
   });
 });
 
+describe("toggleOverlay", () => {
+  it("adds a metric at the end, up to three", () => {
+    expect(toggleOverlay(["hr", "pace"], "power")).toEqual(["hr", "pace", "power"]);
+    expect(toggleOverlay(["hr", "pace", "power"], "cadence")).toEqual(["hr", "pace", "power"]);
+  });
+
+  it("removes a metric, but keeps the last one", () => {
+    expect(toggleOverlay(["hr", "pace"], "hr")).toEqual(["pace"]);
+    expect(toggleOverlay(["hr"], "hr")).toEqual(["hr"]);
+  });
+
+  it("does not change the list it was given", () => {
+    const overlay: MetricKey[] = ["hr", "pace"];
+    toggleOverlay(overlay, "hr");
+    toggleOverlay(overlay, "power");
+    expect(overlay).toEqual(["hr", "pace"]);
+  });
+});
+
+describe("defaultOverlay", () => {
+  it("takes the first three visible metrics, or fewer when fewer are visible", () => {
+    expect(defaultOverlay(["pace", "hr", "power", "cadence"])).toEqual(["pace", "hr", "power"]);
+    expect(defaultOverlay(["pace", "hr"])).toEqual(["pace", "hr"]);
+  });
+});
+
 describe("prefsToSave", () => {
   const standard: MetricKey[] = ["pace", "hr", "power", "alt"];
   const prefs = (visible: MetricKey[], overlay: MetricKey[] = []): SportChartPrefs => ({
@@ -119,35 +147,68 @@ describe("prefsToSave", () => {
     overlay,
     height: "normal",
   });
+  const savedOverlay: SportChartPrefs = {
+    view: "overlay",
+    visible: ["hr", "power"],
+    overlay: ["hr", "power"],
+    height: "tall",
+  };
+
+  it("returns a copy of the saved visible list when the patch has no visible", () => {
+    const result = prefsToSave(savedOverlay, { height: "normal" }, ["hr", "power"], standard);
+    expect(result.visible).toEqual(savedOverlay.visible);
+    expect(result.visible).not.toBe(savedOverlay.visible);
+  });
 
   it("keeps a saved metric this activity did not record where it was", () => {
     const saved = prefs(["hr", "power", "pace"]);
-    const result = prefsToSave(saved, prefs(["pace", "hr"]), ["hr", "pace"], standard);
+    const result = prefsToSave(saved, { visible: ["pace", "hr"] }, ["hr", "pace"], standard);
     expect(result.visible).toEqual(["pace", "power", "hr"]);
   });
 
   it("starts from the standard list when nothing is saved, so a metric this activity did not record stays visible", () => {
-    const result = prefsToSave(undefined, prefs(["hr"]), ["pace", "hr"], standard);
+    const result = prefsToSave(undefined, { visible: ["hr"] }, ["pace", "hr"], standard);
     expect(result.visible).toEqual(["hr", "power", "alt"]); // pace was hidden here, power and alt were not recorded
-  });
-
-  it("passes a saved overlay and view through unchanged", () => {
-    const saved: SportChartPrefs = {
-      view: "overlay",
-      visible: ["hr", "power"],
-      overlay: ["hr", "power"],
-      height: "normal",
-    };
-    const next: SportChartPrefs = { view: "stacked", visible: ["hr"], overlay: [], height: "tall" };
-    const result = prefsToSave(saved, next, ["hr"], standard);
-    expect(result.overlay).toEqual(["hr", "power"]);
-    expect(result.view).toBe("overlay");
-    expect(result.height).toBe("tall");
   });
 
   it("appends a newly ticked metric that was not in the saved list", () => {
     const saved = prefs(["hr", "power"]);
-    const result = prefsToSave(saved, prefs(["hr", "pace"]), ["pace", "hr"], standard);
+    const result = prefsToSave(saved, { visible: ["hr", "pace"] }, ["pace", "hr"], standard);
     expect(result.visible).toEqual(["hr", "power", "pace"]);
+  });
+
+  it("leaves the view, overlay and height as saved when only the visible list changes", () => {
+    const result = prefsToSave(savedOverlay, { visible: ["hr"] }, ["hr"], standard);
+    expect(result).toEqual({ view: "overlay", visible: ["hr", "power"], overlay: ["hr", "power"], height: "tall" });
+    expect(prefsToSave(undefined, { visible: ["hr"] }, ["pace", "hr"], standard)).toMatchObject({
+      view: "stacked",
+      overlay: [],
+      height: "normal",
+    });
+  });
+
+  it("replaces the saved overlay and leaves the rest as saved", () => {
+    const result = prefsToSave(savedOverlay, { overlay: ["pace"] }, ["pace", "hr", "power"], standard);
+    expect(result).toEqual({ view: "overlay", visible: ["hr", "power"], overlay: ["pace"], height: "tall" });
+  });
+
+  it("starts an overlay patch from the standard list and the defaults when nothing is saved", () => {
+    expect(prefsToSave(undefined, { overlay: ["hr"] }, ["hr"], standard)).toEqual({
+      view: "stacked",
+      visible: standard,
+      overlay: ["hr"],
+      height: "normal",
+    });
+  });
+
+  it("changes only the view for a view patch, and only the height for a height patch", () => {
+    expect(prefsToSave(savedOverlay, { view: "stacked" }, ["hr"], standard)).toEqual({
+      ...savedOverlay,
+      view: "stacked",
+    });
+    expect(prefsToSave(savedOverlay, { height: "normal" }, ["hr"], standard)).toEqual({
+      ...savedOverlay,
+      height: "normal",
+    });
   });
 });
