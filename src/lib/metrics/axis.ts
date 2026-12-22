@@ -34,7 +34,7 @@ export function fitRange(values: (number | null)[], pace = false): AxisRange | n
 // How far apart the thin lines between the major lines sit, in the unit of the axis: 5 bpm and 10 s/km.
 const MINOR_STEP = { hr: 5, pace: 10 } as const;
 // Thin lines closer than this blur into a tint.
-const MIN_MINOR_GAP_PX = 4;
+export const MIN_MINOR_GAP_PX = 4;
 
 // How many parts each major step is cut into so the thin lines fall every 5 bpm (heart rate) or 10 s (pace).
 // Undefined when the metric has none, when the major step is not a whole number of minor steps, or when the

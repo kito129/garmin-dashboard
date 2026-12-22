@@ -111,3 +111,61 @@ describe("stackedOption", () => {
     });
   });
 });
+
+describe("stackedOption pace on a speed scale", () => {
+  const pace = metricsFor("running").find((m) => m.key === "pace")!;
+  const paces = Array.from({ length: 121 }, (_, i) => 240 + i); // 4:00 to 6:00 /km
+  const pacePanel: Panel = {
+    metric: pace,
+    series: [{ name: "Run", color: "#000", xs: paces.map((_, i) => i * 100), values: paces }],
+  };
+  const build = (paceAsSpeed?: boolean) =>
+    stackedOption({
+      panels: [pacePanel, hrPanel],
+      palette,
+      formatX: String,
+      tooltip: () => "",
+      panelHeight: 180,
+      paceAsSpeed,
+    });
+  const axisOf = (option: ReturnType<typeof build>, i: number) => (option.yAxis as Record<string, any>[])[i]; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+  it("plots the line as speed and does not invert the axis, so faster is higher", () => {
+    const option = build(true);
+    const data = (option.series as { data: [number, number][] }[])[0].data;
+    expect(data[0][1]).toBeCloseTo(1000 / 240);
+    expect(data[120][1]).toBeCloseTo(1000 / 360);
+    expect(axisOf(option, 0).inverse).toBeFalsy();
+  });
+
+  it("labels round min/km values at their speeds", () => {
+    const axis = axisOf(build(true), 0);
+    expect(axis.axisLabel.customValues.length).toBeGreaterThan(2);
+    expect(axis.axisLabel.formatter(1000 / 330)).toBe("5:30");
+    expect(axis.min).toBeLessThanOrEqual(1000 / 360);
+    expect(axis.max).toBeGreaterThanOrEqual(1000 / 240);
+  });
+
+  it("draws its grid lines at the round paces, since the axis ticks are not evenly spaced", () => {
+    const option = build(true);
+    const axis = axisOf(option, 0);
+    expect(axis.splitLine.show).toBe(false);
+    const lines = (option.series as { markLine?: { data: { yAxis: number }[] } }[])[0].markLine!.data;
+    for (const tick of axis.axisLabel.customValues) expect(lines.map((l) => l.yAxis)).toContain(tick);
+  });
+
+  it("leaves pace in seconds per kilometre, inverted, unless it is asked for the speed scale", () => {
+    const option = build();
+    const data = (option.series as { data: [number, number][] }[])[0].data;
+    expect(data[0][1]).toBe(240);
+    expect(axisOf(option, 0).inverse).toBe(true);
+    expect((option.series as { markLine?: unknown }[])[0].markLine).toBeUndefined();
+  });
+
+  it("leaves the other metrics as they are on the speed scale", () => {
+    const option = build(true);
+    expect(axisOf(option, 1).name).toBe("Heart rate");
+    expect((option.series as { markLine?: unknown }[])[1].markLine).toBeUndefined();
+    expect((option.series as { data: [number, number][] }[])[1].data[0][1]).toBe(120);
+  });
+});
