@@ -42,4 +42,20 @@ describe("browser error reporting", () => {
     await reportBrowserError(Object.assign(new Error("An error occurred"), { digest: "123" }));
     expect(sdk.captureException).not.toHaveBeenCalled();
   });
+
+  it("keeps an error reported before the SDK is initialized and sends it once it is", async () => {
+    const { initBrowserSentry, reportBrowserError } = await import("./sentry-browser");
+    const error = new Error("early");
+    await reportBrowserError(error);
+    expect(sdk.captureException).not.toHaveBeenCalled();
+    initBrowserSentry("http://key@glitchtip.internal:8000/3");
+    await vi.waitFor(() => expect(sdk.captureException).toHaveBeenCalledWith(error));
+  });
+
+  it("drops early errors when no DSN ever arrives", async () => {
+    const { initBrowserSentry, reportBrowserError } = await import("./sentry-browser");
+    await reportBrowserError(new Error("early"));
+    initBrowserSentry("");
+    expect(sdk.captureException).not.toHaveBeenCalled();
+  });
 });
