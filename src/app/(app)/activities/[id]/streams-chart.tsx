@@ -6,6 +6,7 @@ import { type EChartsInstance, useChartPalette, type EChartsOption } from "@/com
 import { MetricsMenu } from "@/components/charts/metrics-menu";
 import { OVERLAY_TOP, overlayOption, overlayPlotHeight } from "@/components/charts/overlay-option";
 import { orderPanels, type Panel, stackedOption, ZOOM_BAND } from "@/components/charts/stream-panels";
+import { zonePieces } from "@/components/charts/zone-pieces";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useChartPrefs } from "@/hooks/use-chart-prefs";
 import { useTouch } from "@/hooks/use-touch";
@@ -14,12 +15,14 @@ import type { Streams } from "@/lib/fit/parse";
 import { formatXFor, recordedMetrics, xAxisFor, type XMode } from "@/lib/metrics/stream-metrics";
 import { nearestIndex } from "@/lib/metrics/series";
 import type { Sport } from "@/lib/metrics/sport";
+import type { Zone } from "@/lib/metrics/zones";
 import { readoutAt } from "@/lib/metrics/stream-readout";
 
 export function StreamsChart({
   streams,
   sport,
   mode,
+  hrZones,
   onHover,
   cursor,
   onRange,
@@ -27,6 +30,8 @@ export function StreamsChart({
   streams: Streams;
   sport: Sport;
   mode: XMode;
+  // The heart rate zones of the session: the heart rate line is colored by zone. Leave them out for a single color.
+  hrZones?: Zone[] | null;
   onHover?: (index: number | null) => void;
   // A sample to put the cursor on from outside (the route map); null takes it away.
   cursor?: number | null;
@@ -41,6 +46,7 @@ export function StreamsChart({
   const xs = useMemo(() => xAxisFor(streams, sport, mode), [streams, sport, mode]);
   const formatX = useMemo(() => formatXFor(mode), [mode]);
   const chart = useRef<EChartsInstance | null>(null);
+  const hrPieces = useMemo(() => zonePieces(hrZones, palette), [hrZones, palette]);
 
   const panels = useMemo<Panel[]>(
     () =>
@@ -76,9 +82,9 @@ export function StreamsChart({
       return index === undefined ? "" : `<span style="color:${palette.muted}">${formatX(xs[index])}</span>`;
     };
     return overlayView
-      ? overlayOption({ panels, overlay, palette, formatX, tooltip, plotHeight, touch })
-      : stackedOption({ panels, visible, palette, formatX, panelHeight, touch, tooltip, paceAsSpeed: true });
-  }, [panels, visible, overlay, overlayView, palette, formatX, xs, panelHeight, plotHeight, touch]);
+      ? overlayOption({ panels, overlay, palette, formatX, tooltip, plotHeight, touch, hrPieces })
+      : stackedOption({ panels, visible, palette, formatX, panelHeight, touch, tooltip, paceAsSpeed: true, hrPieces });
+  }, [panels, visible, overlay, overlayView, palette, formatX, xs, panelHeight, plotHeight, touch, hrPieces]);
 
   const onEvents = useMemo(() => {
     const report = (index: number | null) => {

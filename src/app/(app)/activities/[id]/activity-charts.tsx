@@ -6,6 +6,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { Streams } from "@/lib/fit/parse";
 import { hasRoute, type Sport } from "@/lib/metrics/sport";
 import type { XMode } from "@/lib/metrics/stream-metrics";
+import type { Zone } from "@/lib/metrics/zones";
 import { RouteCard } from "./route-card";
 import { SplitsCard } from "./splits-card";
 import { StreamsChart } from "./streams-chart";
@@ -15,11 +16,14 @@ export function ActivityCharts({
   sport,
   typeKey,
   distanceM,
+  hrZones,
 }: {
   streams: Streams;
   sport: Sport;
   typeKey: string;
   distanceM: number | null;
+  // The heart rate zones of the session, to color the heart rate line; null when the activity has no boundaries.
+  hrZones?: Zone[] | null;
 }) {
   // Stream sample under the cursor of either view: the chart moves the dot on the map, the map
   // moves the chart's cursor (`cursor`, which the chart then reports back as `hover`).
@@ -68,6 +72,7 @@ export function ActivityCharts({
             streams={streams}
             sport={sport}
             mode={mode}
+            hrZones={hrZones}
             onHover={hasGps ? setHover : undefined}
             cursor={hasGps ? cursor : undefined}
             onRange={hasGps ? setRange : undefined}

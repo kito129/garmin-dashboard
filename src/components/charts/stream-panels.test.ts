@@ -169,3 +169,44 @@ describe("stackedOption pace on a speed scale", () => {
     expect((option.series as { data: [number, number][] }[])[1].data[0][1]).toBe(120);
   });
 });
+
+describe("stackedOption heart rate by zone", () => {
+  const pieces = [
+    { lt: 130, color: "#111111" },
+    { gte: 130, color: "#222222" },
+  ];
+  const visualMaps = (hrPieces: typeof pieces | null | undefined, panels: Panel[] = [panel, hrPanel]) =>
+    stackedOption({ panels, palette, formatX: String, tooltip: () => "", panelHeight: 180, hrPieces }).visualMap;
+
+  it("colors the heart rate series by zone, whichever panel it is in", () => {
+    expect(visualMaps(pieces)).toEqual([{ type: "piecewise", show: false, seriesIndex: 1, dimension: 1, pieces }]);
+    expect(visualMaps(pieces, [hrPanel, panel])).toEqual([
+      { type: "piecewise", show: false, seriesIndex: 0, dimension: 1, pieces },
+    ]);
+  });
+
+  it("leaves the zoned series without a fixed line color, which would win over the visualMap", () => {
+    const option = stackedOption({
+      panels: [panel, hrPanel],
+      palette,
+      formatX: String,
+      tooltip: () => "",
+      panelHeight: 180,
+      hrPieces: pieces,
+    });
+    const [other, zoned] = option.series as {
+      lineStyle: Record<string, unknown>;
+      itemStyle: Record<string, unknown>;
+    }[];
+    expect(zoned.lineStyle).not.toHaveProperty("color");
+    expect(zoned.itemStyle).not.toHaveProperty("color");
+    expect(zoned.lineStyle.width).toBe(2);
+    expect(other.lineStyle.color).toBe("#000");
+  });
+
+  it("keeps the single color without zones, or when heart rate is not a panel", () => {
+    expect(visualMaps(null)).toBeUndefined();
+    expect(visualMaps(undefined)).toBeUndefined();
+    expect(visualMaps(pieces, [panel])).toBeUndefined();
+  });
+});

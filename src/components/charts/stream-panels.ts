@@ -4,6 +4,7 @@ import { paceMinorSpeeds, paceSpeedAxis, paceToSpeed, speedToPace } from "@/lib/
 import { type Metric, type MetricKey, robustRange, type Series } from "@/lib/metrics/stream-metrics";
 import { touchOptions } from "./chart-touch";
 import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
+import { hrVisualMap, type ZonePiece, withZoneColors } from "./zone-pieces";
 
 export const ZOOM_BAND = 56;
 // The part of a panel that is not plot: its title above and the axis labels below.
@@ -66,6 +67,7 @@ export function stackedOption({
   panelHeight,
   touch = false,
   paceAsSpeed = false,
+  hrPieces,
 }: {
   panels: Panel[];
   // The metrics to draw, in order. Leave it out to draw every panel.
@@ -80,6 +82,8 @@ export function stackedOption({
   // Plot pace as speed on an axis that is not inverted, with the ticks written as round min/km. Pages that have
   // not moved to it keep pace in seconds per kilometre.
   paceAsSpeed?: boolean;
+  // The heart rate zones as visualMap pieces: the heart rate line is colored by zone. Without them it keeps its color.
+  hrPieces?: ZonePiece[] | null;
 }): EChartsOption {
   const panels = orderPanels(allPanels, visible);
   // The speed axis of each pace panel, when pace is drawn as speed.
@@ -168,23 +172,28 @@ export function stackedOption({
       };
     }),
     dataZoom: zoomOptions({ xAxisIndex: allX, palette, formatX, touchOpts }),
-    series: panels.flatMap(({ metric, series }, i) =>
-      series.map((s, k) => ({
-        type: "line",
-        name: s.name,
-        xAxisIndex: i,
-        yAxisIndex: i,
-        data: s.xs.map((x, j) => [x, speedAxes[i] ? toSpeed(s.values[j]) : s.values[j]]),
-        ...(k === 0 && speedAxes[i] && { markLine: paceGridLines(speedAxes[i], panelHeight - PANEL_GAP, palette) }),
-        showSymbol: false,
-        connectNulls: false,
-        clip: true,
-        sampling: "lttb",
-        lineStyle: { width: 2, color: s.color, cap: "round", join: "round" },
-        itemStyle: { color: s.color },
-        areaStyle: metric.area && series.length === 1 ? { color: s.color, opacity: 0.1 } : undefined,
-        emphasis: { disabled: true },
-      })),
+    visualMap: hrVisualMap(panels, hrPieces),
+    series: withZoneColors(
+      panels.flatMap(({ metric, series }, i) =>
+        series.map((s, k) => ({
+          type: "line",
+          name: s.name,
+          xAxisIndex: i,
+          yAxisIndex: i,
+          data: s.xs.map((x, j) => [x, speedAxes[i] ? toSpeed(s.values[j]) : s.values[j]]),
+          ...(k === 0 && speedAxes[i] && { markLine: paceGridLines(speedAxes[i], panelHeight - PANEL_GAP, palette) }),
+          showSymbol: false,
+          connectNulls: false,
+          clip: true,
+          sampling: "lttb",
+          lineStyle: { width: 2, color: s.color, cap: "round", join: "round" },
+          itemStyle: { color: s.color },
+          areaStyle: metric.area && series.length === 1 ? { color: s.color, opacity: 0.1 } : undefined,
+          emphasis: { disabled: true },
+        })),
+      ),
+      panels,
+      hrPieces,
     ),
   };
 }

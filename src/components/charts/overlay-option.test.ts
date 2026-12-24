@@ -243,3 +243,41 @@ describe("overlayOption pace on a speed scale", () => {
     expect(axis.axisLabel.formatter(0)).toBe("");
   });
 });
+
+describe("overlayOption heart rate by zone", () => {
+  const pieces = [
+    { lt: 130, color: "#111111" },
+    { gte: 130, color: "#222222" },
+  ];
+  const withPieces = (overlay: MetricKey[], hrPieces: typeof pieces | null | undefined) =>
+    overlayOption({ panels, overlay, palette, formatX: String, tooltip: () => "", plotHeight: 300, hrPieces });
+
+  it("colors the heart rate series by zone, at its place in the overlay", () => {
+    expect(withPieces(["pace", "hr"], pieces).visualMap).toEqual([
+      { type: "piecewise", show: false, seriesIndex: 1, dimension: 1, pieces },
+    ]);
+  });
+
+  it("leaves the zoned series without a fixed line color, which would win over the visualMap", () => {
+    const [pace, zoned] = withPieces(["pace", "hr"], pieces).series as {
+      lineStyle: Record<string, unknown>;
+      itemStyle: Record<string, unknown>;
+    }[];
+    expect(zoned.lineStyle).not.toHaveProperty("color");
+    expect(zoned.itemStyle).not.toHaveProperty("color");
+    expect(pace.lineStyle.color).toBe(pacePanel.metric.color(palette));
+  });
+
+  it("keeps the heart rate metric color on its axis", () => {
+    const axis = (withPieces(["hr", "pace"], pieces).yAxis as Axis[])[0];
+    const color = hrPanel.metric.color(palette);
+    expect(axis.axisLine.lineStyle.color).toBe(color);
+    expect(axis.nameTextStyle.color).toBe(color);
+  });
+
+  it("keeps the single color without zones, or when heart rate is not in the overlay", () => {
+    expect(withPieces(["hr", "pace"], null).visualMap).toBeUndefined();
+    expect(withPieces(["hr", "pace"], undefined).visualMap).toBeUndefined();
+    expect(withPieces(["pace", "power"], pieces).visualMap).toBeUndefined();
+  });
+});
