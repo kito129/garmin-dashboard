@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.9.0](https://github.com/kito129/garmin-dashboard/compare/v0.8.0...v0.9.0) (2026-12-24)
+
+
+### Features
+
+* **charts:** color the heart rate line by the athlete's HR zones ([#151](https://github.com/kito129/garmin-dashboard/issues/151)) ([92442f0](https://github.com/kito129/garmin-dashboard/commit/92442f0249abc6d1836739aad29fb691be0f806f))
+* **charts:** plot pace on a speed scale on the activity charts ([#148](https://github.com/kito129/garmin-dashboard/issues/148)) ([fd92939](https://github.com/kito129/garmin-dashboard/commit/fd9293926dd660685dc38fe1977dee0e054dd2e7))
+* **observability:** add error boundaries and report errors to GlitchTip ([#150](https://github.com/kito129/garmin-dashboard/issues/150)) ([2e06384](https://github.com/kito129/garmin-dashboard/commit/2e063840a674f07a426d7d690398bd708b60f6e0))
+
 ## [0.8.0](https://github.com/kito129/garmin-dashboard/compare/v0.7.0...v0.8.0) (2026-12-22)
 
 
