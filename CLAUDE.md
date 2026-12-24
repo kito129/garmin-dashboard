@@ -80,7 +80,7 @@ flowchart LR
 2. TDD: the failing test from the issue first, then the least code that passes.
 3. Run locally on the owner's data: `run-prod-copy` until M5, then docker compose restored from a backup, always with ingestion off.
 4. Accept in the browser with Claude in Chrome: every Given/When/Then, the issue's Verification, one neighbouring journey.
-5. Read the signals (dev server output before M1, then `grafana-local`), then open a draft PR with the evidence and `Closes #N`.
+5. Read the signals (dev server output before M1, then `grafana-local`), then open a draft PR with the evidence and `Closes #N`. `grafana-local` is the read-only `mcp-grafana` in `.mcp.json`, pointed at the local Grafana on :3002; approve it once and start `otel-lgtm` first. Write tools are denied in `.claude/settings.json`. In Loki the level is `| detected_level="error"`, not a JSON field.
 
 After the owner merges and releases, `verify-release` checks prod.
 
