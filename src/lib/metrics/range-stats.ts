@@ -37,11 +37,16 @@ export function rangeStats(streams: Streams, sport: Sport, start: number, end: n
   for (const { metric, values } of recordedMetrics(streams, sport)) {
     if (metric.key === "alt") continue;
     const samples = inRange(values);
-    // Pace over a stretch is its distance over its time, not the mean of the smoothed samples.
-    const mean = samples.length ? samples.reduce((sum, v) => sum + v, 0) / samples.length : null;
-    const avg = metric.key === "pace" ? (distanceM > 0 && movingS > 0 ? (movingS / distanceM) * 1000 : null) : mean;
-    const best = metric.inverse ? Math.min(...samples) : Math.max(...samples);
-    metrics[metric.key] = { avg, max: samples.length ? best : null };
+    // Pace and speed over a stretch are its distance over its moving time, not the mean of the smoothed
+    // samples, which would also count the time spent standing still.
+    let avg: number | null = null;
+    if (metric.key === "pace") avg = distanceM > 0 && movingS > 0 ? (movingS / distanceM) * 1000 : null;
+    else if (metric.key === "speed") avg = distanceM > 0 && movingS > 0 ? (distanceM / movingS) * 3.6 : null;
+    else if (samples.length) avg = samples.reduce((sum, v) => sum + v, 0) / samples.length;
+    // A loop, not Math.max(...samples): a spread of a long activity overflows the call stack.
+    let max: number | null = null;
+    for (const v of samples) if (max === null || (metric.inverse ? v < max : v > max)) max = v;
+    metrics[metric.key] = { avg, max };
   }
 
   return { distanceM, movingS, elevationGainM, metrics };

@@ -47,6 +47,23 @@ describe("rangeStats", () => {
     expect(stats?.metrics.pace?.max).toBeCloseTo(200, 6);
   });
 
+  it("uses distance over moving time for speed and the highest smoothed speed as max", () => {
+    // 30 s at 2 m/s, then 30 s at 8 m/s on a bike.
+    const speed = second(60).map((i) => (i < 30 ? 2 : 8));
+    const dist = speed.reduce<number[]>((acc, v, i) => [...acc, i === 0 ? 0 : acc[i - 1] + v], []);
+    const streams: Streams = { t: second(60), dist, speed };
+    const stats = rangeStats(streams, "cycling", 0, 59);
+    expect(stats?.distanceM).toBe(29 * 2 + 30 * 8);
+    expect(stats?.metrics.speed?.avg).toBeCloseTo(((29 * 2 + 30 * 8) / 59) * 3.6, 6);
+    expect(stats?.metrics.speed?.max).toBeCloseTo(8 * 3.6, 6);
+  });
+
+  it("handles a range of 150000 samples", () => {
+    const n = 150000;
+    const streams: Streams = { t: second(n), dist: second(n), hr: second(n).map((i) => 100 + (i % 50)) };
+    expect(rangeStats(streams, "running", 0, n - 1)).toMatchObject({ metrics: { hr: { max: 149 } } });
+  });
+
   it("leaves a metric with no samples in range as null", () => {
     const streams: Streams = { t: second(5), dist: [0, 100, 200, 300, 400], hr: [140, 150, null, null, 150] };
     expect(rangeStats(streams, "running", 2, 3)?.metrics.hr).toEqual({ avg: null, max: null });
