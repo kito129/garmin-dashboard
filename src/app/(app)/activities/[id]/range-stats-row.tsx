@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import type { RangeCell } from "@/lib/metrics/range-stats";
 
@@ -16,11 +17,13 @@ export function RangeStatsRow({
   to: string;
   onClear: () => void;
 }) {
+  const titleId = useId();
   return (
-    <section className="mb-2 border-b pb-3" aria-label="Selected range">
+    <section className="mt-3 border-t pt-3" aria-labelledby={titleId}>
       <div className="mb-2 flex items-center justify-between gap-2">
         <h3 className="text-sm font-medium">
-          Selected range <span className="font-normal text-muted-foreground tabular-nums">{`${from} – ${to}`}</span>
+          <span id={titleId}>Selected range</span>{" "}
+          <span className="font-normal text-muted-foreground tabular-nums">{`${from} – ${to}`}</span>
         </h3>
         <Button variant="ghost" size="sm" onClick={onClear}>
           Clear

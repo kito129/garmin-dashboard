@@ -70,6 +70,18 @@ describe("rangeStats", () => {
     expect(rangeStats(streams, "running", 2, 3)?.metrics.hr).toEqual({ avg: null, max: null });
   });
 
+  it("has no elevation gain without altitude samples in the range", () => {
+    const streams: Streams = {
+      t: second(5),
+      dist: [0, 100, 200, 300, 400],
+      hr: [140, 150, 160, 170, 150],
+      alt: [100, 105, null, null, null],
+    };
+    expect(rangeStats({ ...streams, alt: undefined }, "running", 0, 4)?.elevationGainM).toBeNull();
+    expect(rangeStats(streams, "running", 2, 4)?.elevationGainM).toBeNull();
+    expect(rangeStats(streams, "running", 0, 1)?.elevationGainM).toBe(5);
+  });
+
   it("does not divide by zero inside a pause", () => {
     // The gap between samples 2 and 3 is a 300 s auto-pause with no distance covered.
     const streams: Streams = {
@@ -129,8 +141,10 @@ describe("rangeCells", () => {
     expect(cells.map((c) => c.value)).toEqual(["–", "–", "–", "– / –"]);
   });
 
-  it("prints a dash for a distance of zero and no gain", () => {
-    const flat: RangeStats = { distanceM: 0, movingS: 0, elevationGainM: 0, metrics: {} };
-    expect(rangeCells(flat, []).map((c) => c.value)).toEqual(["–", "0:00", "0 m"]);
+  it("prints a dash for a distance of zero, and for a gain that is unknown", () => {
+    const noAlt: RangeStats = { distanceM: 0, movingS: 0, elevationGainM: null, metrics: {} };
+    expect(rangeCells(noAlt, []).map((c) => c.value)).toEqual(["–", "0:00", "–"]);
+    const flat: RangeStats = { ...noAlt, elevationGainM: 0 };
+    expect(rangeCells(flat, [])[2].value).toBe("0 m");
   });
 });

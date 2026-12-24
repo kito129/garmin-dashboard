@@ -185,15 +185,6 @@ export function StreamsChart({
           </div>
         ))}
       </dl>
-      {range && (
-        <RangeStatsRow
-          cells={statCells}
-          from={formatX(xs[range[0]])}
-          to={formatX(xs[range[1]])}
-          // Zooming out to the whole activity makes the datazoom handler report no range, which removes the row.
-          onClear={() => chart.current?.dispatchAction({ type: "dataZoom", start: 0, end: 100 })}
-        />
-      )}
       <ChartFrame
         option={option}
         height={(overlayView ? 2 : visible.length) * panelHeight + ZOOM_BAND}
@@ -209,6 +200,16 @@ export function StreamsChart({
         onEvents={onEvents}
         onReady={(instance) => (chart.current = instance)}
       />
+      {range && (
+        <RangeStatsRow
+          cells={statCells}
+          from={formatX(xs[range[0]])}
+          to={formatX(xs[range[1]])}
+          // Below the chart, so it appearing during a drag moves nothing under the pointer. Zooming out to the
+          // whole activity makes the datazoom handler report no range, which removes the row.
+          onClear={() => chart.current?.dispatchAction({ type: "dataZoom", start: 0, end: 100 })}
+        />
+      )}
     </>
   );
 }

@@ -7,7 +7,8 @@ import { formatDistance, formatDuration, formatNumber } from "./units";
 export type RangeStats = {
   distanceM: number;
   movingS: number;
-  elevationGainM: number;
+  // Null when the range has no altitude sample.
+  elevationGainM: number | null;
   metrics: Partial<Record<MetricKey, { avg: number | null; max: number | null }>>;
 };
 
@@ -26,8 +27,9 @@ export function rangeStats(streams: Streams, sport: Sport, start: number, end: n
   const moving = movingTime(streams);
   const movingS = moving[last] - moving[first];
 
-  let elevationGainM = 0;
   let ref: number | null = inRange(streams.alt)[0] ?? null;
+  const hasAltitude = ref !== null;
+  let elevationGainM = 0;
   for (let i = first + 1; i <= last; i++) {
     const step = elevationStep(ref, streams.alt?.[i]);
     ref = step.ref;
@@ -50,7 +52,7 @@ export function rangeStats(streams: Streams, sport: Sport, start: number, end: n
     metrics[metric.key] = { avg, max };
   }
 
-  return { distanceM, movingS, elevationGainM, metrics };
+  return { distanceM, movingS, elevationGainM: hasAltitude ? elevationGainM : null, metrics };
 }
 
 export type RangeCell = { key: string; label: string; value: string; color?: string };
