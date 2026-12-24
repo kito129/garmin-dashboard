@@ -22,6 +22,18 @@ export type Split = {
   partial: boolean;
 };
 
+// One sample of the altitude hysteresis: given the reference altitude, returns the new reference and
+// the gain and loss this sample adds. A missing altitude, or no reference yet, changes nothing.
+export function elevationStep(
+  ref: number | null,
+  alt: number | null | undefined,
+): { ref: number | null; gain: number; loss: number } {
+  if (alt === null || alt === undefined || ref === null) return { ref, gain: 0, loss: 0 };
+  if (alt - ref >= ELEVATION_HYSTERESIS_M) return { ref: alt, gain: alt - ref, loss: 0 };
+  if (ref - alt >= ELEVATION_HYSTERESIS_M) return { ref: alt, gain: 0, loss: ref - alt };
+  return { ref, gain: 0, loss: 0 };
+}
+
 const stepOf = (t: number[], i: number) => {
   const dt = t[i] - t[i - 1];
   return dt > 0 && dt <= MAX_GAP_S ? dt : 0;
@@ -92,16 +104,10 @@ export function computeSplits(streams: Streams, every: number): Split[] {
     addWeighted(acc.power, streams.power?.[i], dt);
     addWeighted(acc.cadence, streams.cadence?.[i], dt);
 
-    const a = alt?.[i];
-    if (a !== null && a !== undefined && refAlt !== null) {
-      if (a - refAlt >= ELEVATION_HYSTERESIS_M) {
-        gain += a - refAlt;
-        refAlt = a;
-      } else if (refAlt - a >= ELEVATION_HYSTERESIS_M) {
-        loss += refAlt - a;
-        refAlt = a;
-      }
-    }
+    const step = elevationStep(refAlt, alt?.[i]);
+    refAlt = step.ref;
+    gain += step.gain;
+    loss += step.loss;
     lastDist = d;
 
     if (d - startDist >= every * (current + 1)) {
