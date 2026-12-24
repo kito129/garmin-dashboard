@@ -16,6 +16,7 @@ dependencies = [
     "opentelemetry-instrumentation-sqlalchemy>=0.67b1",
     "psycopg[binary]>=3.3.10",
     "pydantic-settings",
+    "sentry-sdk>=3.1.0",
     "sqlalchemy>=2.1,<2.2",
     "uvicorn",
 ]

@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     git_sha: str = "unknown"
     # SQLAlchemy URL, e.g. postgresql+psycopg://user:password@host:5432/db. Unset means no database.
     database_url: str | None = None
+    # GlitchTip DSN. Empty or unset: errors are not reported.
+    sentry_dsn: str | None = None
 
 
 @lru_cache
