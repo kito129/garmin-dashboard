@@ -1,7 +1,8 @@
 import type { Streams } from "../fit/parse";
 import type { Sport } from "./sport";
 import { elevationStep, movingTime } from "./splits";
-import { recordedMetrics, type MetricKey } from "./stream-metrics";
+import { recordedMetrics, type Metric, type MetricKey } from "./stream-metrics";
+import { formatDistance, formatDuration, formatNumber } from "./units";
 
 export type RangeStats = {
   distanceM: number;
@@ -50,4 +51,28 @@ export function rangeStats(streams: Streams, sport: Sport, start: number, end: n
   }
 
   return { distanceM, movingS, elevationGainM, metrics };
+}
+
+export type RangeCell = { key: string; label: string; value: string; color?: string };
+
+const DASH = "–";
+
+// The cells of the stats row: distance, moving time and elevation gain, then an "avg / max" cell for each
+// metric on screen. Where the best value is the extreme one (pace, speed) the max reads "best".
+export function rangeCells(stats: RangeStats | null, metrics: { metric: Metric }[]): RangeCell[] {
+  return [
+    { key: "distance", label: "Distance", value: stats ? formatDistance(stats.distanceM) : DASH },
+    { key: "moving", label: "Moving time", value: stats ? formatDuration(stats.movingS) : DASH },
+    { key: "gain", label: "Elevation gain", value: stats ? formatNumber(stats.elevationGainM, 0, " m") : DASH },
+    ...metrics.map(({ metric }) => {
+      const found = stats?.metrics[metric.key];
+      const show = (v: number | null | undefined) => (v === null || v === undefined ? DASH : metric.format(v));
+      const best = metric.key === "pace" || metric.key === "speed";
+      return {
+        key: metric.key,
+        label: `${metric.label} avg / ${best ? "best" : "max"}`,
+        value: `${show(found?.avg)} / ${show(found?.max)}`,
+      };
+    }),
+  ];
 }

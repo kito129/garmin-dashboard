@@ -29,7 +29,7 @@ export function ActivityCharts({
   // moves the chart's cursor (`cursor`, which the chart then reports back as `hover`).
   const [hover, setHover] = useState<number | null>(null);
   const [cursor, setCursor] = useState<number | null>(null);
-  // Samples inside the chart's zoom window, highlighted on the map; null when not zoomed.
+  // Samples inside the chart's zoom window, highlighted on the map and summed up in the stats row; null when not zoomed.
   const [range, setRange] = useState<[number, number] | null>(null);
   const canUseDistance = Boolean(streams.dist) && hasRoute(sport);
   const [mode, setMode] = useState<XMode>(canUseDistance ? "distance" : "time");
@@ -75,7 +75,8 @@ export function ActivityCharts({
             hrZones={hrZones}
             onHover={hasGps ? setHover : undefined}
             cursor={hasGps ? cursor : undefined}
-            onRange={hasGps ? setRange : undefined}
+            onRange={setRange}
+            range={range}
           />
         </CardContent>
       </Card>

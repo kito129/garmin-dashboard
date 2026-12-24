@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Streams } from "../fit/parse";
-import { rangeStats } from "./range-stats";
+import { rangeCells, rangeStats, type RangeStats } from "./range-stats";
+import { metricsFor } from "./stream-metrics";
 import { computeSplits } from "./splits";
 
 const second = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -79,5 +80,57 @@ describe("rangeStats", () => {
     const stats = rangeStats(streams, "running", 2, 3);
     expect(stats).toMatchObject({ distanceM: 0, movingS: 0 });
     expect(stats?.metrics.pace?.avg).toBeNull();
+  });
+});
+
+describe("rangeCells", () => {
+  const metric = (key: string) => {
+    const found = metricsFor("running").find((m) => m.key === key);
+    if (!found) throw new Error(`no ${key} metric`);
+    return { metric: found };
+  };
+  const stats: RangeStats = {
+    distanceM: 2500,
+    movingS: 750,
+    elevationGainM: 42.4,
+    metrics: { hr: { avg: 151.4, max: 172 }, pace: { avg: 300, max: 272 } },
+  };
+
+  it("leads with distance, moving time and elevation gain", () => {
+    expect(rangeCells(stats, [])).toEqual([
+      { key: "distance", label: "Distance", value: "2.50 km" },
+      { key: "moving", label: "Moving time", value: "12:30" },
+      { key: "gain", label: "Elevation gain", value: "42 m" },
+    ]);
+  });
+
+  it("adds one avg / max cell per metric, in the given order, in the metric's format", () => {
+    const cells = rangeCells(stats, [metric("hr"), metric("pace")]);
+    expect(cells.slice(3)).toEqual([
+      { key: "hr", label: "Heart rate avg / max", value: "151 bpm / 172 bpm" },
+      { key: "pace", label: "Pace avg / best", value: "5:00 /km / 4:32 /km" },
+    ]);
+  });
+
+  it("says best for speed too", () => {
+    const bike: RangeStats = { ...stats, metrics: { speed: { avg: 25, max: 40 } } };
+    const speed = { metric: metricsFor("cycling").find((m) => m.key === "speed")! };
+    expect(rangeCells(bike, [speed])[3]).toMatchObject({ label: "Speed avg / best", value: "25.0 km/h / 40.0 km/h" });
+  });
+
+  it("prints a dash for a missing value", () => {
+    const partial: RangeStats = { ...stats, metrics: { hr: { avg: null, max: 172 }, pace: { avg: null, max: null } } };
+    const cells = rangeCells(partial, [metric("hr"), metric("pace"), metric("power")]);
+    expect(cells.slice(3).map((c) => c.value)).toEqual(["– / 172 bpm", "– / –", "– / –"]);
+  });
+
+  it("prints dashes everywhere without stats", () => {
+    const cells = rangeCells(null, [metric("hr")]);
+    expect(cells.map((c) => c.value)).toEqual(["–", "–", "–", "– / –"]);
+  });
+
+  it("prints a dash for a distance of zero and no gain", () => {
+    const flat: RangeStats = { distanceM: 0, movingS: 0, elevationGainM: 0, metrics: {} };
+    expect(rangeCells(flat, []).map((c) => c.value)).toEqual(["–", "0:00", "0 m"]);
   });
 });
