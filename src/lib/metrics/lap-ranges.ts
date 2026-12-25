@@ -33,6 +33,14 @@ export function lapWindow(range: SampleRange, xs: number[]): { start: number; en
   return { start: at(range[0]), end: at(range[1]) };
 }
 
+// Each lap's left edge and width as fractions (0 to 1) of the whole x axis, for a strip of bars over the chart.
+export function lapBars(ranges: SampleRange[], xs: number[]): { left: number; width: number }[] {
+  const xMax = xs.at(-1) ?? 0;
+  if (xMax === 0) return ranges.map(() => ({ left: 0, width: 0 }));
+  const at = (i: number) => xs[Math.min(Math.max(i, 0), xs.length - 1)];
+  return ranges.map(([start, end]) => ({ left: at(start) / xMax, width: (at(end) - at(start)) / xMax }));
+}
+
 // The lap whose start and end are both within `tolerance` samples of the zoom range, or null.
 export function currentLap(range: SampleRange | null, ranges: SampleRange[], tolerance = 3): number | null {
   if (!range) return null;

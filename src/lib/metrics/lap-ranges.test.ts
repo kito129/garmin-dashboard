@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Streams } from "../fit/parse";
-import { currentLap, lapRanges, lapWindow, type SampleRange } from "./lap-ranges";
+import { currentLap, lapBars, lapRanges, lapWindow, type SampleRange } from "./lap-ranges";
 
 const second = (n: number) => Array.from({ length: n }, (_, i) => i);
 
@@ -122,5 +122,58 @@ describe("currentLap", () => {
   it("takes a tolerance", () => {
     expect(currentLap([110, 300], ranges, 10)).toBe(1);
     expect(currentLap([101, 300], ranges, 0)).toBeNull();
+  });
+});
+
+describe("lapBars", () => {
+  it("gives each lap's left edge and width as fractions of a distance axis", () => {
+    // Distance in km, uneven steps: the last sample is 10 km.
+    const xs = [0, 1, 2.5, 5, 7.5, 10];
+    expect(
+      lapBars(
+        [
+          [0, 3],
+          [3, 5],
+        ],
+        xs,
+      ),
+    ).toEqual([
+      { left: 0, width: 0.5 },
+      { left: 0.5, width: 0.5 },
+    ]);
+  });
+
+  it("works on a time axis, where a pause stretches a lap", () => {
+    // Seconds: 0..50, a pause, then 110..160.
+    const xs = [...second(51), ...second(51).map((s) => s + 110)];
+    const [first, secondBar] = lapBars(
+      [
+        [0, 50],
+        [51, 101],
+      ],
+      xs,
+    );
+    expect(first.left).toBe(0);
+    expect(first.width).toBeCloseTo(50 / 160);
+    expect(secondBar.left).toBeCloseTo(110 / 160);
+    expect(secondBar.width).toBeCloseTo(50 / 160);
+  });
+
+  it("makes the widths of contiguous laps add up to about 1", () => {
+    const xs = second(301);
+    const bars = lapBars(
+      [
+        [0, 100],
+        [100, 200],
+        [200, 300],
+      ],
+      xs,
+    );
+    expect(bars.reduce((sum, bar) => sum + bar.width, 0)).toBeCloseTo(1);
+  });
+
+  it("gives zeros when the x axis has no extent", () => {
+    expect(lapBars([[1, 2]], [0, 0, 0])).toEqual([{ left: 0, width: 0 }]);
+    expect(lapBars([[0, 0]], [])).toEqual([{ left: 0, width: 0 }]);
   });
 });
