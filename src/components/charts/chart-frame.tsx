@@ -158,7 +158,7 @@ function Frame({
   }, [full]);
 
   // The zoom and full screen buttons are never on the compact preset; a menu is.
-  const buttons = preset !== "compact";
+  const buttons = preset !== "compact" && (zoom || fullscreen);
   const toolbar = buttons || menu != null;
 
   return (

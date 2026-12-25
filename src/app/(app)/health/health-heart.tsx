@@ -30,11 +30,11 @@ export function IntradayHeart({ date }: { date: string }) {
     [data, palette, touch],
   );
 
-  if (isLoading) return <Skeleton className="h-[240px] w-full" />;
+  if (isLoading) return <Skeleton className="w-full" style={{ height }} />;
   if (error)
     return <p className="text-sm text-destructive">Could not load this day from Garmin: {String(error.message)}</p>;
   if (!option) return <p className="text-sm text-muted-foreground">No heart rate recorded on this day.</p>;
-  return <ChartFrame option={option} height={height} zoom={false} />;
+  return <ChartFrame option={option} height={height} zoom={false} fullscreen={false} />;
 }
 
 export function Heart({ days }: { days: HealthDay[] }) {

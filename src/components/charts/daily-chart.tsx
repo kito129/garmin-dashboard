@@ -42,5 +42,5 @@ export function DailyChart({
     [palette, dates, series, band, formatValue, min, max, goal, staticLegend, touch],
   );
 
-  return <ChartFrame option={option} height={frameHeight} zoom={false} />;
+  return <ChartFrame option={option} height={frameHeight} zoom={false} fullscreen={false} />;
 }
