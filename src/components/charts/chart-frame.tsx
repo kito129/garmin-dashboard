@@ -14,7 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { MOBILE_BREAKPOINT } from "@/hooks/use-mobile";
 import { useTouch } from "@/hooks/use-touch";
-import { chartHeight, type HeightPreset } from "./chart-height";
+import { chartHeight, dailyHeight, type HeightPreset } from "./chart-height";
 import { FULL_WINDOW, zoomWindow, type ZoomWindow } from "./chart-zoom";
 import { EChart, type EChartsInstance, type EChartsOption } from "./echart";
 
@@ -35,6 +35,15 @@ export function usePanelHeight(preset: HeightPreset = "normal"): number {
     () => chartHeight("panel", window.innerWidth, preset),
     // The server cannot know the viewport, so it renders the desktop height and a phone corrects it after hydration.
     () => chartHeight("panel", MOBILE_BREAKPOINT, preset),
+  );
+}
+
+/** Height of a daily or intraday chart: `base` on a desktop, a step less on a phone. */
+export function useDailyHeight(base: number): number {
+  return useSyncExternalStore(
+    subscribeToResize,
+    () => dailyHeight(base, window.innerWidth),
+    () => dailyHeight(base, MOBILE_BREAKPOINT),
   );
 }
 
