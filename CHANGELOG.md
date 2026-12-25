@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/kito129/garmin-dashboard/compare/v0.9.0...v0.10.0) (2026-12-25)
+
+
+### Features
+
+* **charts:** show stats for a range selected on the activity chart ([#153](https://github.com/kito129/garmin-dashboard/issues/153)) ([a46cbe6](https://github.com/kito129/garmin-dashboard/commit/a46cbe6034d18fa566f32cb2c84656123d283402))
+
 ## [0.9.0](https://github.com/kito129/garmin-dashboard/compare/v0.8.0...v0.9.0) (2026-12-24)
 
 
