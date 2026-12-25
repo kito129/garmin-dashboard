@@ -39,6 +39,9 @@ const eslintConfig = defineConfig([
     "src/lib/contract/rrc-api.d.ts",
     // FastAPI backend: ruff lints it.
     "backend/**",
+    // Output of npm run e2e.
+    "playwright-report/**",
+    "test-results/**",
   ]),
 ]);
 

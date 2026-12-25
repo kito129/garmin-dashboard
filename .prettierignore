@@ -15,3 +15,5 @@ CHANGELOG.md
 .superpowers/
 # FastAPI backend: ruff formats it
 backend/
+playwright-report/
+test-results/

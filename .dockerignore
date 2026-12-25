@@ -12,3 +12,7 @@ coverage/
 backups/
 # FastAPI backend: it has its own image, built from backend/Dockerfile
 backend/
+# The smoke specs run on the host against the built stack
+e2e/
+playwright-report/
+test-results/

@@ -29,3 +29,7 @@ next-env.d.ts
 __pycache__/
 .ruff_cache/
 .pytest_cache/
+
+# Playwright output (npm run e2e)
+/playwright-report/
+/test-results/

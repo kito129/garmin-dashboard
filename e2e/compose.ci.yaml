@@ -1,0 +1,28 @@
+# Merged over compose.yaml for the smoke: the web production image, with no source mounts and no .env, the way it ships.
+#   docker compose -f compose.yaml -f e2e/compose.ci.yaml up -d --build
+#   npm run e2e
+# Its own project name and image tags keep it from touching the volumes and images of the dev stack.
+name: rrc-smoke
+
+services:
+  web:
+    build:
+      target: run
+      # Next bakes the rewrites in at build time, the same value as the release image.
+      args:
+        API_ORIGIN: http://api:8000
+    image: risotto-racing-coach:smoke
+    env_file: !reset []
+    volumes: !reset []
+    environment:
+      # A throwaway password for a stack with no data. e2e/smoke.spec.ts defaults to the same one.
+      DASHBOARD_PASSWORD: e2e-password
+      OTEL_SDK_DISABLED: "true"
+
+  api:
+    image: rrc-api:smoke
+    environment:
+      OTEL_SDK_DISABLED: "true"
+
+  migrate:
+    image: rrc-api:smoke
