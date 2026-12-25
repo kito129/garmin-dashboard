@@ -21,9 +21,11 @@ type Props = {
   metrics: { key: MetricKey; label: string }[];
   prefs: SportChartPrefs;
   onChange: (patch: Partial<SportChartPrefs>) => void;
+  // Leave out the Stack/Overlay switch for a chart that only has the stacked view.
+  views?: boolean;
 };
 
-export function MetricsMenu({ metrics, prefs, onChange }: Props) {
+export function MetricsMenu({ metrics, prefs, onChange, views = true }: Props) {
   const id = useId();
   const listRef = useRef<HTMLUListElement>(null);
   // The arrow to focus after a move that took the row to an end, where the pressed arrow turns disabled.
@@ -57,22 +59,28 @@ export function MetricsMenu({ metrics, prefs, onChange }: Props) {
       </PopoverTrigger>
       {/* Above the full screen overlay of the frame, which is z-50 too. */}
       <PopoverContent align="end" aria-label="Chart metrics" className="z-60 w-64">
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          size="sm"
-          spacing={0}
-          aria-label="Chart view"
-          value={prefs.view}
-          // Clicking the selected item reports an empty string: keep the choice.
-          onValueChange={(value) => {
-            if (value === "stacked" || value === "overlay") onChange({ view: value });
-          }}
-        >
-          <ToggleGroupItem value="stacked">Stack</ToggleGroupItem>
-          <ToggleGroupItem value="overlay">Overlay</ToggleGroupItem>
-        </ToggleGroup>
-        {overlay && <p className="text-xs text-muted-foreground">Up to {MAX_OVERLAY_METRICS} metrics on one plot</p>}
+        {views && (
+          <>
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              size="sm"
+              spacing={0}
+              aria-label="Chart view"
+              value={prefs.view}
+              // Clicking the selected item reports an empty string: keep the choice.
+              onValueChange={(value) => {
+                if (value === "stacked" || value === "overlay") onChange({ view: value });
+              }}
+            >
+              <ToggleGroupItem value="stacked">Stack</ToggleGroupItem>
+              <ToggleGroupItem value="overlay">Overlay</ToggleGroupItem>
+            </ToggleGroup>
+            {overlay && (
+              <p className="text-xs text-muted-foreground">Up to {MAX_OVERLAY_METRICS} metrics on one plot</p>
+            )}
+          </>
+        )}
         <ul ref={listRef} className="flex flex-col gap-1">
           {rows.map((row, index) => {
             const label = labels.get(row.key) ?? row.key;
