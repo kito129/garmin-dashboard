@@ -41,11 +41,27 @@ export function lapBars(ranges: SampleRange[], xs: number[]): { left: number; wi
   return ranges.map(([start, end]) => ({ left: at(start) / xMax, width: (at(end) - at(start)) / xMax }));
 }
 
-// The lap whose start and end are both within `tolerance` samples of the zoom range, or null.
-export function currentLap(range: SampleRange | null, ranges: SampleRange[], tolerance = 3): number | null {
+// The lap whose start and end both match the zoom range, or null; with several, the closest. A boundary matches
+// within `tolerance` samples or on the same x value: on the distance axis a plateau (standing still at the start,
+// a stop on a lap boundary) is a run of equal x, and the zoom reads back the last sample of that run.
+export function currentLap(
+  range: SampleRange | null,
+  ranges: SampleRange[],
+  xs: number[],
+  tolerance = 3,
+): number | null {
   if (!range) return null;
-  const found = ranges.findIndex(
-    ([start, end]) => Math.abs(start - range[0]) <= tolerance && Math.abs(end - range[1]) <= tolerance,
-  );
-  return found === -1 ? null : found;
+  const matches = (a: number, b: number) =>
+    Math.abs(a - b) <= tolerance || (a >= 0 && a < xs.length && b >= 0 && b < xs.length && xs[a] === xs[b]);
+  let found: number | null = null;
+  let best = Infinity;
+  ranges.forEach(([start, end], i) => {
+    if (!matches(range[0], start) || !matches(range[1], end)) return;
+    const distance = Math.abs(range[0] - start) + Math.abs(range[1] - end);
+    if (distance < best) {
+      best = distance;
+      found = i;
+    }
+  });
+  return found;
 }

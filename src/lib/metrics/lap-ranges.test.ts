@@ -110,18 +110,66 @@ describe("currentLap", () => {
     [100, 300],
     [300, 450],
   ];
+  // Strictly increasing x, so only the index tolerance applies.
+  const xs = second(451);
 
   it("finds the lap a zoom range matches within a few samples, else null", () => {
-    expect(currentLap([100, 300], ranges)).toBe(1);
-    expect(currentLap([102, 298], ranges)).toBe(1);
-    expect(currentLap([110, 300], ranges)).toBeNull();
-    expect(currentLap(null, ranges)).toBeNull();
-    expect(currentLap([0, 100], [])).toBeNull();
+    expect(currentLap([100, 300], ranges, xs)).toBe(1);
+    expect(currentLap([102, 298], ranges, xs)).toBe(1);
+    expect(currentLap([110, 300], ranges, xs)).toBeNull();
+    expect(currentLap(null, ranges, xs)).toBeNull();
+    expect(currentLap([0, 100], [], xs)).toBeNull();
   });
 
   it("takes a tolerance", () => {
-    expect(currentLap([110, 300], ranges, 10)).toBe(1);
-    expect(currentLap([101, 300], ranges, 0)).toBeNull();
+    expect(currentLap([110, 300], ranges, xs, 10)).toBe(1);
+    expect(currentLap([101, 300], ranges, xs, 0)).toBeNull();
+  });
+
+  it("is still null for a custom range far from every lap", () => {
+    expect(currentLap([40, 220], ranges, xs)).toBeNull();
+  });
+
+  it("matches a lap that starts on a leading plateau, where the zoom reads back the last sample of the run", () => {
+    // Distance 0 for 8 samples while the GPS settles, then 1, 2, ...
+    const plateau = [...Array(8).fill(0), ...Array.from({ length: 143 }, (_, i) => i + 1)];
+    const laps: SampleRange[] = [
+      [0, 100],
+      [100, 150],
+    ];
+    const { start, end } = lapWindow(laps[0], plateau);
+    expect(start).toBe(0);
+    expect(end).toBeCloseTo((plateau[100] / plateau[150]) * 100);
+    // The handler turns 0% back into the last index of the zero run.
+    expect(currentLap([7, 100], laps, plateau)).toBe(0);
+    expect(currentLap([100, 150], laps, plateau)).toBe(1);
+  });
+
+  it("marks both laps around a plateau on their boundary", () => {
+    // x rises to 50, stands still for 10 samples (50 to 59), then rises again.
+    const xsStop = [...second(51), ...Array(9).fill(50), ...Array.from({ length: 61 }, (_, i) => 51 + i)];
+    const laps: SampleRange[] = [
+      [0, 52],
+      [54, 120],
+    ];
+    // Lap 0 ends at x 50 and reads back as the end of the run, sample 59; lap 1 starts at x 50 and does too.
+    expect(currentLap([0, 59], laps, xsStop)).toBe(0);
+    expect(currentLap([59, 120], laps, xsStop)).toBe(1);
+    // A range that spans both laps is neither.
+    expect(currentLap([0, 120], laps, xsStop)).toBeNull();
+  });
+
+  it("returns the closest lap when two match, not the first", () => {
+    const laps: SampleRange[] = [
+      [0, 100],
+      [100, 200],
+      [200, 200],
+      [201, 201],
+      [201, 300],
+    ];
+    expect(currentLap([201, 300], laps, xs)).toBe(4);
+    // Lap 2 and lap 3 are both within 3 samples of this range; lap 3 is nearer.
+    expect(currentLap([201, 201], laps, xs)).toBe(3);
   });
 });
 

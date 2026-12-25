@@ -170,7 +170,7 @@ export function StreamsChart({
       }),
     [lapList],
   );
-  const selectedLap = currentLap(range ?? null, ranges);
+  const selectedLap = currentLap(range ?? null, ranges, xs);
   const zoomTo = (window: { start: number; end: number }) => {
     if (chart.current && !chart.current.isDisposed()) chart.current.dispatchAction({ type: "dataZoom", ...window });
   };
