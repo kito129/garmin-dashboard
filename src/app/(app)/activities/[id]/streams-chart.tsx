@@ -17,6 +17,8 @@ import { nearestIndex } from "@/lib/metrics/series";
 import type { Sport } from "@/lib/metrics/sport";
 import type { Zone } from "@/lib/metrics/zones";
 import { readoutAt } from "@/lib/metrics/stream-readout";
+import { rangeCells, rangeStats } from "@/lib/metrics/range-stats";
+import { RangeStatsRow } from "./range-stats-row";
 
 export function StreamsChart({
   streams,
@@ -26,6 +28,7 @@ export function StreamsChart({
   onHover,
   cursor,
   onRange,
+  range,
 }: {
   streams: Streams;
   sport: Sport;
@@ -37,6 +40,8 @@ export function StreamsChart({
   cursor?: number | null;
   // The samples inside the zoom window, null when the whole activity is in view.
   onRange?: (range: [number, number] | null) => void;
+  // The same window, held by the parent: the stats row under the readout shows it. Null shows no row.
+  range?: [number, number] | null;
 }) {
   const palette = useChartPalette();
   const touch = useTouch();
@@ -135,8 +140,16 @@ export function StreamsChart({
     });
   }, [cursor, xs, panelHeight, plotHeight, overlayView]);
 
+  const [rangeStart, rangeEnd] = range ?? [];
+  const stats = useMemo(
+    () =>
+      rangeStart === undefined || rangeEnd === undefined ? null : rangeStats(streams, sport, rangeStart, rangeEnd),
+    [streams, sport, rangeStart, rangeEnd],
+  );
+
+  const shown = orderPanels(panels, overlayView ? overlay : visible);
   const cells = readoutAt(
-    orderPanels(panels, overlayView ? overlay : visible).map(({ metric, series: [s] }) => ({
+    shown.map(({ metric, series: [s] }) => ({
       key: metric.key,
       label: metric.label,
       color: s.color,
@@ -150,6 +163,14 @@ export function StreamsChart({
   if (!panels.length)
     return <p className="text-sm text-muted-foreground">No time series recorded for this activity.</p>;
   if (isPending) return <Skeleton style={{ height: panels.length * normalPanelHeight + ZOOM_BAND }} />;
+
+  // The stats cells of the metrics on screen, each with the color of its line. Elevation has no stats cell.
+  const statCells = range
+    ? rangeCells(
+        stats,
+        shown.filter(({ metric }) => metric.key !== "alt"),
+      ).map((cell) => ({ ...cell, color: shown.find(({ metric }) => metric.key === cell.key)?.series[0].color }))
+    : [];
 
   return (
     <>
@@ -179,6 +200,16 @@ export function StreamsChart({
         onEvents={onEvents}
         onReady={(instance) => (chart.current = instance)}
       />
+      {range && (
+        <RangeStatsRow
+          cells={statCells}
+          from={formatX(xs[range[0]])}
+          to={formatX(xs[range[1]])}
+          // Below the chart, so it appearing during a drag moves nothing under the pointer. Zooming out to the
+          // whole activity makes the datazoom handler report no range, which removes the row.
+          onClear={() => chart.current?.dispatchAction({ type: "dataZoom", start: 0, end: 100 })}
+        />
+      )}
     </>
   );
 }
