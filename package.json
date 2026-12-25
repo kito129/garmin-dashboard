@@ -13,6 +13,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "smoke": "tsx --env-file=.env scripts/smoke.ts",
     "ai:smoke": "tsx --env-file=.env scripts/ai-smoke.ts",
+    "e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "sync": "tsx --env-file=.env scripts/sync.ts",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test",
@@ -66,6 +67,7 @@
   },
   "devDependencies": {
     "@opentelemetry/core": "^2.12.2",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^20",
