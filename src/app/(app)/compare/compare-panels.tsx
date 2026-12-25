@@ -33,7 +33,7 @@ export function OverlayChart({
 }) {
   const palette = useChartPalette();
   const touch = useTouch();
-  const formatX = formatXFor(mode);
+  const formatX = useMemo(() => formatXFor(mode), [mode]);
 
   const all = useMemo(() => comparePanels(items, colors, sport, mode), [items, colors, sport, mode]);
   const recorded = useMemo(() => all.map((panel) => panel.metric.key), [all]);
@@ -62,10 +62,13 @@ export function OverlayChart({
           color: string;
           value: [number, number | null];
         }[];
-        if (!list.length) return "";
-        const metric = panelOf[list[0].seriesIndex]?.metric;
+        const panel = list.length ? panelOf[list[0].seriesIndex] : undefined;
+        if (!panel) return "";
+        const { metric } = panel;
+        // The linked axis pointer lists the series of every panel, the hovered one first: keep this panel's.
         // Pace is plotted as speed: turn the plotted value back into what the metric formats.
         const rows = list
+          .filter((p) => panelOf[p.seriesIndex] === panel)
           .map((p) =>
             p.value[1] === null
               ? ""
