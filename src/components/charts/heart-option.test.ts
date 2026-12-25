@@ -11,7 +11,7 @@ const heartRate: [number, number][] = [
 
 type Built = {
   series: { markLine?: { data: { yAxis: number }[]; label: { formatter: string } } }[];
-  yAxis: { min?: (v: { min: number; max: number }) => number; max?: (v: { min: number; max: number }) => number };
+  yAxis: { min?: number; max?: number };
   tooltip: { formatter: (p: unknown) => string; confine?: boolean; alwaysShowContent?: boolean };
 };
 const build = (restingHr: number | null | undefined, touch = false, data = heartRate) =>
@@ -26,13 +26,20 @@ describe("heartOption", () => {
     expect(build(undefined).series[0].markLine).toBeUndefined();
   });
 
-  it("heartOption keeps the resting line inside the y axis", () => {
-    const axis = build(52).yAxis;
-    expect(axis.min!({ min: 60, max: 120 })).toBe(52);
-    expect(axis.min!({ min: 48, max: 120 })).toBe(48);
-    expect(axis.max!({ min: 60, max: 120 })).toBe(120);
-    expect(axis.max!({ min: 30, max: 40 })).toBe(52);
-    expect(build(null).yAxis.min).toBeUndefined();
+  it("heartOption keeps the resting line inside the y axis and leaves the rounding to the chart otherwise", () => {
+    // The data runs from 60 to 120.
+    const below = build(52).yAxis;
+    expect(below.min).toBe(52);
+    expect(below.max).toBeUndefined();
+    const inside = build(80).yAxis;
+    expect(inside.min).toBeUndefined();
+    expect(inside.max).toBeUndefined();
+    const above = build(130).yAxis;
+    expect(above.max).toBe(130);
+    expect(above.min).toBeUndefined();
+    const none = build(null).yAxis;
+    expect(none.min).toBeUndefined();
+    expect(none.max).toBeUndefined();
   });
 
   it("heartOption tooltip shows the time and the value", () => {

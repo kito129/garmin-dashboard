@@ -5,7 +5,7 @@ import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart
 import { tooltipRow } from "./stream-panels";
 
 // Heart rate through one day: `heartRate` is [epoch ms, bpm] pairs. The resting heart rate is a line across the
-// chart, and the y axis always reaches it, even when every reading of the day is above it.
+// chart, and the y axis always reaches it, even when every reading of the day is above or below it.
 // `touch` keeps the tooltip on screen after a finger lifts; leave it off for a mouse.
 export function heartOption({
   palette,
@@ -19,6 +19,17 @@ export function heartOption({
   touch?: boolean;
 }): EChartsOption {
   const axis = axisStyle(palette);
+  // A fixed min or max switches off the chart's own rounding for that end, so set one only when the resting line
+  // would fall outside the data. Plain loop: a day has thousands of points.
+  let dataMin = Infinity;
+  let dataMax = -Infinity;
+  for (const [, bpm] of heartRate) {
+    if (bpm < dataMin) dataMin = bpm;
+    if (bpm > dataMax) dataMax = bpm;
+  }
+  const resting = restingHr
+    ? { ...(restingHr < dataMin ? { min: restingHr } : {}), ...(restingHr > dataMax ? { max: restingHr } : {}) }
+    : {};
   return {
     ...baseOption(palette),
     grid: { left: 48, right: 16, top: 16, bottom: 28 },
@@ -42,12 +53,7 @@ export function heartOption({
     yAxis: {
       type: "value",
       scale: true,
-      ...(restingHr
-        ? {
-            min: (value: { min: number }) => Math.min(value.min, restingHr),
-            max: (value: { max: number }) => Math.max(value.max, restingHr),
-          }
-        : {}),
+      ...resting,
       ...axis,
       axisLine: { show: false },
     },
