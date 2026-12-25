@@ -78,6 +78,39 @@ Only now open `http://<tailnet-ip>:8000` from the Mac and create the admin accou
 
 If you lock yourself out, the Hetzner web console reaches the server without SSH.
 
+## 5. Create the Coolify resource, once
+
+The app stack is `compose.vps.yaml` in this folder: `web`, `api`, the one-shot `migrate` and `db`. Its image lines read `${RRC_VERSION}`, so one resource serves every release.
+
+1. In the Coolify dashboard, add a Docker Compose resource ("Docker Compose Empty") on the local server and paste the contents of `compose.vps.yaml`.
+2. Domain: point an A/AAAA record of the app subdomain at the server, then give only the `web` service that domain with `https://` (container port 3000). Traefik gets the certificate over ports 80 and 443. `api` and `db` get no domain and the file publishes no ports for them.
+3. Environment variables of the resource. Use only letters and digits in the passwords, because `POSTGRES_PASSWORD` ends up inside a database URL:
+   - `POSTGRES_PASSWORD`: `openssl rand -hex 24`
+   - `DASHBOARD_PASSWORD`: the password the beta friends sign in with
+   - `AUTH_SECRET`: `openssl rand -hex 32`
+   - `RRC_VERSION`: a released version such as `0.10.0` for the first run. `make vps-deploy` sets it after that.
+4. Do not add a Garmin key. The server makes no Garmin requests, and the Mac prod stays the only process that asks Garmin for tokens until M8.
+5. Enable the API in the Coolify settings and create a token with the abilities `write` and `deploy`. A token with only `read` and `deploy` cannot set `RRC_VERSION`.
+
+On the Mac, keep these in your shell profile or a password manager, never in the repository or in GitHub secrets:
+
+```bash
+export COOLIFY_URL=http://<tailnet-ip>:8000
+export COOLIFY_TOKEN=<the token>
+export COOLIFY_RESOURCE_UUID=<the uuid in the resource's URL>
+```
+
+## Deploy and roll back
+
+```bash
+make vps-deploy VERSION=0.10.0 DRY_RUN=1   # checks the tag, prints the two Coolify calls, sends nothing
+make vps-deploy VERSION=0.10.0
+```
+
+The release workflow must have pushed `rrc-web` and `rrc-api` for that version to `ghcr.io` first. Without `VERSION` the newest tag is used. A rollback is the same command with the previous version. Migrations only add, so the older image still runs on the newer schema, and its `migrate` service logs "Database is at revision … which this image does not know" and exits 0.
+
+`migrate` runs once per deploy and then exits, which is its job. To check the file offline, run `RRC_VERSION=0.0.0 docker compose -f deploy/compose.vps.yaml config -q`.
+
 ## Next
 
-The app stack (`deploy/compose.vps.yaml`) and `make vps-deploy` come in their own issue.
+The first live deploy, the prod smoke and the prod secrets come in the live deploy issue.
