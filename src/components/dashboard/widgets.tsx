@@ -187,6 +187,7 @@ export function HrvWidget({ chartHeight }: WidgetProps) {
     <DailyChart
       dates={data.map((d) => d.date)}
       height={chartHeight}
+      fixedHeight
       format={(v) => String(Math.round(v))}
       series={[{ name: "Last night", values: data.map((d) => d.hrvLastNight), color: palette.health.hrv }]}
       band={{
@@ -209,6 +210,7 @@ export function SleepWidget({ chartHeight }: WidgetProps) {
     <DailyChart
       dates={days.map((d) => d.date)}
       height={chartHeight}
+      fixedHeight
       min={0}
       format={(v) => `${v.toFixed(1)}h`}
       series={[
@@ -241,6 +243,7 @@ export function RestingHrWidget({ chartHeight }: WidgetProps) {
     <DailyChart
       dates={data.map((d) => d.date)}
       height={chartHeight}
+      fixedHeight
       format={(v) => String(Math.round(v))}
       series={[{ name: "Resting HR", values: data.map((d) => d.restingHr), color: palette.metric.hr }]}
     />

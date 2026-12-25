@@ -20,6 +20,7 @@ export function DailyChart({
   max,
   goal,
   staticLegend = false,
+  fixedHeight = false,
 }: {
   dates: string[];
   series: DailySeries[];
@@ -31,11 +32,14 @@ export function DailyChart({
   goal?: { value: number; label: string };
   // The legend is only a color key: clicking an entry does not hide its series.
   staticLegend?: boolean;
+  // The caller already fits the height to its container: do not shorten it on a phone.
+  fixedHeight?: boolean;
 }) {
   const palette = useChartPalette();
 
   const touch = useTouch();
-  const frameHeight = useDailyHeight(height);
+  const phoneHeight = useDailyHeight(height);
+  const frameHeight = fixedHeight ? height : phoneHeight;
 
   const option = useMemo<EChartsOption>(
     () => dailyOption({ palette, dates, series, band, format: formatValue, min, max, goal, staticLegend, touch }),
