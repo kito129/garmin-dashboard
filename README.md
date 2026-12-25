@@ -69,7 +69,7 @@ Data lives in the `rrc-data` volume. To use a folder instead, change the volume 
 
 Production runs a release: a git tag built into a Docker image.
 
-1. Open a pull request with a Conventional Commit title (`feat: …`, `fix: …`, `chore: …`). CI runs the checks, the build and the image build. The repo squash-merges, so the title becomes the commit on `main`.
+1. Open a pull request with a Conventional Commit title (`feat: …`, `fix: …`, `chore: …`). CI runs the checks, the build and the Playwright smoke on the compose stack. The repo squash-merges, so the title becomes the commit on `main`.
 2. Merge the "chore(main): release x.y.z" pull request that release-please keeps open. It creates the tag `vx.y.z`.
 3. Run `make deploy` (newest tag) or `make deploy VERSION=x.y.z`. It builds from the tag, snapshots the database, starts the container and waits until it is healthy: about 3–5 minutes.
 4. Check the version in Settings or at the bottom of the sidebar.

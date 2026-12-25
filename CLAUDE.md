@@ -41,6 +41,7 @@ npm run lint
 npm run build
 npm run smoke          # check GARMIN_API_KEY against the real API
 npm run ai:smoke       # check the Ollama setup
+npm run e2e            # Playwright smoke against a running stack (PLAYWRIGHT_BASE_URL, default http://localhost:3001)
 npm run sync -- --full # sync from the terminal (also --reparse, --fit-limit=N)
 npm run db:generate    # new migration after editing src/lib/db/schema.ts
 npm run gen:api        # regenerate src/lib/garmin/schema.d.ts from openapi/garmin-personal.json
@@ -174,7 +175,7 @@ After the owner merges and releases, `verify-release` checks prod.
 ## Pull requests, releases and deploys
 
 1. **Pull request.** The title is a Conventional Commit (`feat(plan): …`, `fix: …`, `chore: …`; `!` or a `BREAKING CHANGE:` line for a breaking change). The repo squash-merges, so the title becomes the commit on `main` and release-please reads it.
-2. **CI.** `.github/workflows/ci.yml` runs `npm run check`, `npm run build` and the production image build; `pr-title.yml` checks the title. Husky and lint-staged run ESLint and Prettier (120 columns) on staged files.
+2. **CI.** `.github/workflows/ci.yml` runs `npm run check` and `npm run build`, the backend checks, and on pull requests the Playwright `smoke` job on the compose stack with the web production image (`e2e/compose.ci.yaml`: `docker compose -f compose.yaml -f e2e/compose.ci.yaml up -d --build`, then `npm run e2e`); `pr-title.yml` checks the title. Husky and lint-staged run ESLint and Prettier (120 columns) on staged files.
 3. **Release.** release-please keeps one "chore(main): release x.y.z" pull request open. Merging it bumps `package.json`, writes `CHANGELOG.md` and tags `vX.Y.Z`. Never edit the version or the changelog by hand. That pull request shows no CI run, because GitHub does not start workflows for pull requests opened with the Actions token.
 4. **Deploy (Mac prod).** `make deploy VERSION=x.y.z` builds the image from the tag with `git archive` and starts it after a database snapshot. `make deploy-status` shows what runs; `make rollback VERSION=x.y.z` starts an older release and does not undo migrations.
 
