@@ -108,4 +108,4 @@ install_docker
 join_tailnet
 install_coolify
 login_ghcr
-echo "Done. Next: bind the Coolify dashboard to the tailnet address (deploy/README.md, step 4)."
+echo "Done. Next: bind the Coolify dashboard to the tailnet address (deploy/README.md, step 3)."
