@@ -46,7 +46,7 @@ export function OverlayChart({
   const normalPanelHeight = usePanelHeight("normal");
 
   const option = useMemo<EChartsOption>(() => {
-    // seriesIndex -> panel, so the tooltip formats each value with its metric.
+    // seriesIndex -> panel, to find the hovered panel.
     const panelOf = panels.flatMap((panel) => panel.series.map(() => panel));
     return stackedOption({
       panels,
@@ -60,8 +60,8 @@ export function OverlayChart({
         const panel = list.length ? panelOf[list[0].seriesIndex] : undefined;
         if (!panel) return "";
         const x = list[0].value[0];
-        // Every compared activity's value at this x, read from the data: the tooltip's own list does not hold
-        // every series of the hovered panel.
+        // With the linked axis pointer ECharts lists the series of the hovered panel first, so list[0] tells which
+        // panel the cursor is on. The rows come from the data: the list does not hold every series of that panel.
         const rows = panelReadout(panel, x)
           .map((r) => (r.value === null ? "" : tooltipRow(r.color, r.name, panel.metric.format(r.value), palette)))
           .join("");

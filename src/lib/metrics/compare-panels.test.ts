@@ -71,7 +71,7 @@ describe("panelReadout", () => {
     series,
   });
 
-  it("gives each series' value at the sample nearest x, in series order with its name and color", () => {
+  it("gives each series' value at the last sample at or before x, in series order with its name and color", () => {
     const panel = hr([
       { name: "A", color: "color-a", xs: [0, 10, 20], values: [100, 110, 120] },
       { name: "B", color: "color-b", xs: [0, 5, 10, 15], values: [90, 95, 130, 135] },
@@ -88,6 +88,14 @@ describe("panelReadout", () => {
       { name: "B", color: "color-b", xs: [0, 5], values: [90, 95] },
     ]);
     expect(panelReadout(panel, 12).map((r) => r.value)).toEqual([110, null]);
+  });
+
+  it("gives null for a series that starts after x", () => {
+    const panel = hr([
+      { name: "A", color: "color-a", xs: [0, 10, 20], values: [100, 110, 120] },
+      { name: "B", color: "color-b", xs: [5, 15], values: [90, 95] },
+    ]);
+    expect(panelReadout(panel, 2).map((r) => r.value)).toEqual([100, null]);
   });
 
   it("gives null for a null sample and for a series without samples", () => {
