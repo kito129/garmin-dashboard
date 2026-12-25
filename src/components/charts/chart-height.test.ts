@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MOBILE_BREAKPOINT } from "@/hooks/use-mobile";
-import { chartHeight, MIN_PANEL_HEIGHT, type HeightPreset } from "./chart-height";
+import { chartHeight, dailyHeight, MIN_DAILY_HEIGHT, MIN_PANEL_HEIGHT, type HeightPreset } from "./chart-height";
 
 const PRESETS: HeightPreset[] = ["compact", "normal", "tall"];
 
@@ -25,5 +25,16 @@ describe("chartHeight", () => {
         expect(chartHeight("panel", width, preset)).toBeGreaterThanOrEqual(MIN_PANEL_HEIGHT);
       }
     }
+  });
+});
+
+describe("dailyHeight", () => {
+  it("dailyHeight keeps the base on a desktop and takes 40 px off on a phone, never below the minimum", () => {
+    expect(MIN_DAILY_HEIGHT).toBe(160);
+    for (const base of [220, 280, 170]) expect(dailyHeight(base, MOBILE_BREAKPOINT)).toBe(base);
+    expect(dailyHeight(220, 767)).toBe(180);
+    expect(dailyHeight(280, 767)).toBe(240);
+    expect(dailyHeight(170, 767)).toBe(160);
+    expect(dailyHeight(170, 768)).toBe(170);
   });
 });
