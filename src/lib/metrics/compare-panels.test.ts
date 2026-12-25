@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { CompareItem } from "@/lib/contract/activities";
 import type { Streams } from "@/lib/fit/parse";
-import { comparePanels, plottedValue } from "./compare-panels";
-import { paceToSpeed } from "./pace-axis";
+import type { Panel } from "@/components/charts/stream-panels";
+import { comparePanels, panelReadout } from "./compare-panels";
 import { metricsFor } from "./stream-metrics";
 
 const COUNT = 20;
@@ -65,10 +65,41 @@ describe("comparePanels", () => {
   });
 });
 
-describe("plottedValue", () => {
-  it("turns the speed pace is plotted at back into a pace", () => {
-    const [pace, hr] = ["pace", "hr"].map((key) => metricsFor("running").find((m) => m.key === key)!);
-    expect(plottedValue(pace, paceToSpeed(300))).toBeCloseTo(300);
-    expect(plottedValue(hr, 150)).toBe(150);
+describe("panelReadout", () => {
+  const hr = (series: { name: string; color: string; xs: number[]; values: (number | null)[] }[]): Panel => ({
+    metric: metricsFor("running").find((m) => m.key === "hr")!,
+    series,
+  });
+
+  it("gives each series' value at the sample nearest x, in series order with its name and color", () => {
+    const panel = hr([
+      { name: "A", color: "color-a", xs: [0, 10, 20], values: [100, 110, 120] },
+      { name: "B", color: "color-b", xs: [0, 5, 10, 15], values: [90, 95, 130, 135] },
+    ]);
+    expect(panelReadout(panel, 12)).toEqual([
+      { name: "A", color: "color-a", value: 110 },
+      { name: "B", color: "color-b", value: 130 },
+    ]);
+  });
+
+  it("gives null for a series that ends before x", () => {
+    const panel = hr([
+      { name: "A", color: "color-a", xs: [0, 10, 20], values: [100, 110, 120] },
+      { name: "B", color: "color-b", xs: [0, 5], values: [90, 95] },
+    ]);
+    expect(panelReadout(panel, 12).map((r) => r.value)).toEqual([110, null]);
+  });
+
+  it("gives null for a null sample and for a series without samples", () => {
+    const panel = hr([
+      { name: "A", color: "color-a", xs: [0, 10], values: [100, null] },
+      { name: "B", color: "color-b", xs: [], values: [] },
+    ]);
+    expect(panelReadout(panel, 10).map((r) => r.value)).toEqual([null, null]);
+  });
+
+  it("keeps pace as a pace, not as the speed it is plotted at", () => {
+    const pace = comparePanels([item(1)], colors, "running", "distance").find((p) => p.metric.key === "pace")!;
+    expect(panelReadout(pace, 0.04)[0].value).toBeCloseTo(1000 / 3.3);
   });
 });

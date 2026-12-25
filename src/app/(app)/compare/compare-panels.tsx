@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useChartPrefs } from "@/hooks/use-chart-prefs";
 import { useTouch } from "@/hooks/use-touch";
-import { comparePanels, plottedValue } from "@/lib/metrics/compare-panels";
+import { comparePanels, panelReadout } from "@/lib/metrics/compare-panels";
 import { formatXFor, type XMode } from "@/lib/metrics/stream-metrics";
 import type { Sport } from "@/lib/metrics/sport";
 import { formatDate, formatDistance, formatNumber, formatSportSpeed, paceSeconds } from "@/lib/metrics/units";
@@ -56,26 +56,16 @@ export function OverlayChart({
       touch,
       paceAsSpeed: true,
       tooltip: (params) => {
-        const list = params as {
-          seriesIndex: number;
-          seriesName: string;
-          color: string;
-          value: [number, number | null];
-        }[];
+        const list = params as { seriesIndex: number; value: [number, number | null] }[];
         const panel = list.length ? panelOf[list[0].seriesIndex] : undefined;
         if (!panel) return "";
-        const { metric } = panel;
-        // The linked axis pointer lists the series of every panel, the hovered one first: keep this panel's.
-        // Pace is plotted as speed: turn the plotted value back into what the metric formats.
-        const rows = list
-          .filter((p) => panelOf[p.seriesIndex] === panel)
-          .map((p) =>
-            p.value[1] === null
-              ? ""
-              : tooltipRow(p.color, p.seriesName, metric.format(plottedValue(metric, p.value[1])), palette),
-          )
+        const x = list[0].value[0];
+        // Every compared activity's value at this x, read from the data: the tooltip's own list does not hold
+        // every series of the hovered panel.
+        const rows = panelReadout(panel, x)
+          .map((r) => (r.value === null ? "" : tooltipRow(r.color, r.name, panel.metric.format(r.value), palette)))
           .join("");
-        return `<div style="min-width:200px"><div style="color:${palette.muted};margin-bottom:4px">${metric.label} at ${formatX(list[0].value[0])}</div>${rows}</div>`;
+        return `<div style="min-width:200px"><div style="color:${palette.muted};margin-bottom:4px">${panel.metric.label} at ${formatX(x)}</div>${rows}</div>`;
       },
     });
   }, [panels, palette, formatX, panelHeight, touch]);

@@ -1,6 +1,6 @@
 import { type Panel, orderPanels } from "@/components/charts/stream-panels";
 import type { CompareItem } from "@/lib/contract/activities";
-import { speedToPace } from "./pace-axis";
+import { nearestIndex } from "./series";
 import type { Sport } from "./sport";
 import { type Metric, type MetricKey, type XMode, metricsFor, xAxisFor } from "./stream-metrics";
 
@@ -27,8 +27,13 @@ export function comparePanels(
   return orderPanels(panels, visible);
 }
 
-// The value a metric's `format` expects, from the value the chart holds for a point: pace is
-// plotted as speed on the speed scale, every other metric is plotted as it is.
-export function plottedValue(metric: Metric, plotted: number): number {
-  return metric.key === "pace" ? speedToPace(plotted) : plotted;
+// What the tooltip lists for one panel at x: one entry per series, its value at the sample nearest x in the
+// units it is stored in (pace in seconds per km, not the speed it is plotted at). A series that ends before x, or
+// has no value there, gives null.
+export function panelReadout(panel: Panel, x: number): { name: string; color: string; value: number | null }[] {
+  return panel.series.map(({ name, color, xs, values }) => ({
+    name,
+    color,
+    value: xs.length && x <= xs[xs.length - 1] ? (values[nearestIndex(xs, x)] ?? null) : null,
+  }));
 }
