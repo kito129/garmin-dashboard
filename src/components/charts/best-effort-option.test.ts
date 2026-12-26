@@ -5,7 +5,7 @@ import { bestEffortOption } from "./best-effort-option";
 
 const palette = CHART_PALETTES.light;
 const effort = EFFORTS[1];
-const window: EffortWindow = { from: "2026-01-01", to: "2026-12-31" };
+const range: EffortWindow = { from: "2026-01-01", to: "2026-12-31" };
 const series: EffortSeries = {
   dots: [
     { id: 1, startLocal: "2026-03-03 07:00:00", seconds: 1500 },
@@ -25,7 +25,8 @@ type Built = {
   series: { type: string; data: unknown[] }[];
   tooltip: { formatter: (p: unknown) => string; confine?: boolean; alwaysShowContent?: boolean };
 };
-const build = (touch?: boolean) => bestEffortOption({ effort, series, window, palette, touch }) as unknown as Built;
+const build = (touch?: boolean) =>
+  bestEffortOption({ effort, series, window: range, palette, touch }) as unknown as Built;
 
 describe("bestEffortOption", () => {
   it("bestEffortOption draws one scatter and one line series per distance", () => {
@@ -41,6 +42,7 @@ describe("bestEffortOption", () => {
     expect(text).toContain("3 Mar 2026");
     expect(text).toContain(effort.label);
     expect(text).toContain("25:00");
+    expect(text).toContain("5:00 /km");
     expect(formatter({ dataIndex: 0, seriesIndex: 1 })).toBe("");
   });
 

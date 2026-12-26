@@ -28,7 +28,7 @@ describe("calendarOption", () => {
     expect(option.calendar).toBeDefined();
     expect(option.series[0].type).toBe("heatmap");
     expect(option.series[0].coordinateSystem).toBe("calendar");
-    expect(option.series[0].data).toHaveLength(3);
+    expect(option.series[0].data).toEqual(calendar.days);
   });
 
   it("calendarOption colors the cells with the heatmap ramp up to the busiest day", () => {
@@ -38,13 +38,16 @@ describe("calendarOption", () => {
   });
 
   it("calendarOption keeps the tooltip pinned inside the chart on a touch screen only", () => {
-    expect(build().tooltip.alwaysShowContent).toBeUndefined();
+    const mouse = build().tooltip;
+    expect(mouse.confine).toBeUndefined();
+    expect(mouse.alwaysShowContent).toBeUndefined();
     expect(build(true).tooltip).toMatchObject({ alwaysShowContent: true, confine: true });
   });
 
   it("calendarOption formats the tooltip with the day and its load", () => {
     const text = build().tooltip.formatter({ value: ["2026-05-03", 90] });
     expect(text).toContain("Sun 3 May 2026");
-    expect(text).toContain("90");
+    expect(text).toContain("Training load");
+    expect(text).toContain("<b>90</b>");
   });
 });
