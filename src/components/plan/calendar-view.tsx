@@ -9,7 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePlanWeeks } from "@/hooks/use-plans";
 import type { PlanWeek } from "@/lib/contract/plans";
+import type { WorkoutState } from "@/lib/training/compliance";
 import { addDays, todayLocal } from "@/lib/dates";
+import { activityLabel } from "@/lib/metrics/sport";
 import { formatMinutes } from "@/lib/metrics/units";
 import { calendarWeeks, dayLoads, shiftAnchor, type CalendarView, type DayLoad } from "@/lib/training/calendar";
 import { PHASE_LABEL, type PlanSkeleton } from "@/lib/training/skeleton";
@@ -22,12 +24,22 @@ const INTENSITY_DOT = {
   high: "bg-intensity-high",
 } as const;
 // Phone dots: the state colors of the chart palette (lib/chart-theme.ts), as Tailwind utilities.
-const STATE_DOT: Record<string, string> = {
+const STATE_DOT: Partial<Record<WorkoutState, string>> = {
   done: "bg-status-done",
   longer: "bg-status-done",
   partial: "bg-status-partial",
   missed: "bg-status-missed",
   skipped: "bg-status-skipped",
+};
+
+// The same wording as the Week view's badges.
+const STATE_LABEL: Partial<Record<WorkoutState, string>> = {
+  done: "Done",
+  partial: "Partly done",
+  longer: "Done, longer",
+  missed: "Missed",
+  skipped: "Skipped",
+  today: "Today",
 };
 
 const at = (date: string) => new Date(`${date}T12:00:00`);
@@ -60,22 +72,29 @@ export function ViewSwitch({ value, onChange }: { value: CalendarView; onChange:
 // Training load done against the load the plan asked for, as plain divs.
 export function LoadBar({ done, planned, size }: { done: number; planned: number; size: "day" | "week" }) {
   if (planned === 0 && done === 0) return null;
+  const text = planned > 0 ? `${done}/${planned}` : `${done}`;
   return (
     <div
       className={cn("flex flex-col gap-0.5", size === "day" ? "text-[10px]" : "text-xs")}
-      title={size === "week" ? "Training load done / planned" : undefined}
+      title="Training load done / planned"
     >
       {planned > 0 && (
         <div className={cn("w-full overflow-hidden rounded-full bg-muted", size === "day" ? "h-1" : "h-1.5")}>
           <div className="h-full bg-status-done" style={{ width: `${Math.min(done / planned, 1) * 100}%` }} />
         </div>
       )}
-      <span className="text-muted-foreground tabular-nums">{planned > 0 ? `${done}/${planned}` : done}</span>
+      <span className="truncate text-muted-foreground tabular-nums" title={`Training load done / planned: ${text}`}>
+        {text}
+      </span>
     </div>
   );
 }
 
 type Day = PlanWeek["days"][number];
+type Unplanned = Day["unplanned"][number];
+
+const unplannedTitle = (a: Unplanned) =>
+  a.countsToward ? `Counts for the week of ${shortDay(a.countsToward)}` : "Unplanned activity";
 
 function DayCell({ day, load, label, dim }: { day: Day; load: DayLoad | undefined; label: string; dim?: boolean }) {
   const today = day.date === todayLocal();
@@ -103,15 +122,18 @@ function DayCell({ day, load, label, dim }: { day: Day; load: DayLoad | undefine
               <SportIcon sport={l.w.sport} className="size-3" />
               <span className={cn("size-2 shrink-0 rounded-full", INTENSITY_DOT[l.w.intensity])} aria-hidden />
               <span className="tabular-nums">{l.w.durationS ? formatMinutes(l.w.durationS) : "–"}</span>
-              {(l.w.state === "done" || l.w.state === "longer" || l.w.state === "partial") && (
+              {(l.w.state === "done" || l.w.state === "longer") && (
                 <Check className="ml-auto size-3 text-status-done" aria-label="Done" />
+              )}
+              {l.w.state === "partial" && (
+                <Check className="ml-auto size-3 text-status-partial" aria-label="Partly done" />
               )}
               {l.w.state === "missed" && <X className="ml-auto size-3 text-status-missed" aria-label="Missed" />}
             </span>
           ) : (
             <span
               key={`a${l.a.id}`}
-              title="Unplanned activity"
+              title={unplannedTitle(l.a)}
               className="flex items-center gap-1 rounded border border-dashed px-0.5 text-xs text-muted-foreground"
             >
               <SportIcon sport={l.a.sport} className="size-3" />
@@ -128,14 +150,18 @@ function DayCell({ day, load, label, dim }: { day: Day; load: DayLoad | undefine
           l.kind === "workout" ? (
             <span
               key={`w${l.w.id}`}
+              role="img"
+              aria-label={`${l.w.title}, ${STATE_LABEL[l.w.state] ?? "Planned"}`}
               className={cn("size-2 rounded-full", STATE_DOT[l.w.state] ?? "bg-muted-foreground")}
               title={l.w.title}
             />
           ) : (
             <span
               key={`a${l.a.id}`}
+              role="img"
+              aria-label={`${activityLabel(l.a)}, unplanned`}
               className="size-2 rounded-full border border-dashed border-muted-foreground"
-              title="Unplanned activity"
+              title={unplannedTitle(l.a)}
             />
           ),
         )}
@@ -220,7 +246,7 @@ export function PlanCalendar({
           <ChevronRight />
         </Button>
         <span className="text-sm font-medium">{label}</span>
-        <div className="ml-auto">{viewSwitch}</div>
+        {viewSwitch}
       </div>
 
       {view === "month" && (
@@ -287,7 +313,7 @@ export function PlanCalendar({
                   Week {sw.index} · {PHASE_LABEL[sw.phase]}
                 </Badge>
               )}
-              <span className="text-xs text-muted-foreground">
+              <span className="text-xs text-muted-foreground" title="Time done / planned">
                 {formatMinutes(s.doneS)} / {formatMinutes(s.plannedS)}
               </span>
               <div className="ml-auto w-32">

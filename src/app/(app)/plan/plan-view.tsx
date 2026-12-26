@@ -172,7 +172,8 @@ export function PlanView({ selectedId }: { selectedId: number | null }) {
   const goal = plan.goalId ? data.goals.find((g) => g.id === plan.goalId) : null;
   // A plan that has not started yet opens on its first week.
   const week = weekChoice ?? defaultAnchor(todayLocal(), plan.startDate);
-  const viewSwitch = <ViewSwitch value={calendarView} onChange={setCalendarView} />;
+  const view: CalendarView = calendarView === "4w" || calendarView === "month" ? calendarView : "week";
+  const viewSwitch = <ViewSwitch value={view} onChange={setCalendarView} />;
 
   return (
     <>
@@ -254,7 +255,7 @@ export function PlanView({ selectedId }: { selectedId: number | null }) {
             <TabsTrigger value="goals">Goals</TabsTrigger>
           </TabsList>
           <TabsContent value="week" className="mt-4">
-            {calendarView === "week" ? (
+            {view === "week" ? (
               <WeekView
                 planId={plan.id}
                 weekStart={periodStart(week, "week")}
@@ -265,7 +266,7 @@ export function PlanView({ selectedId }: { selectedId: number | null }) {
             ) : (
               <PlanCalendar
                 planId={plan.id}
-                view={calendarView}
+                view={view}
                 anchor={week}
                 onAnchorChange={setWeek}
                 onOpenWeek={(w) => {
