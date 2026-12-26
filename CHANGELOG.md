@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.12.0](https://github.com/kito129/garmin-dashboard/compare/v0.11.0...v0.12.0) (2026-12-26)
+
+
+### Features
+
+* **charts:** draw the activity profile and split charts in the chart frame ([#163](https://github.com/kito129/garmin-dashboard/issues/163)) ([78b3747](https://github.com/kito129/garmin-dashboard/commit/78b3747dfda591f3251b66c1de37201ef2ce08bd))
+* **charts:** draw the analysis charts in the chart frame ([#161](https://github.com/kito129/garmin-dashboard/issues/161)) ([d6fb0f9](https://github.com/kito129/garmin-dashboard/commit/d6fb0f997880a20ca6b63d5e0d6206d7c2576828))
+
 ## [0.11.0](https://github.com/kito129/garmin-dashboard/compare/v0.10.0...v0.11.0) (2026-12-26)
 
 
