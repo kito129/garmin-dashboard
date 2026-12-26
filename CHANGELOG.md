@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.11.0](https://github.com/kito129/garmin-dashboard/compare/v0.10.0...v0.11.0) (2026-12-26)
+
+
+### Features
+
+* **charts:** draw the health and daily charts in the chart frame ([#160](https://github.com/kito129/garmin-dashboard/issues/160)) ([0a3a6bb](https://github.com/kito129/garmin-dashboard/commit/0a3a6bb65c4c43b738207404ce893d6e32684c61))
+* **charts:** move the compare chart into the chart frame ([#159](https://github.com/kito129/garmin-dashboard/issues/159)) ([35cdf17](https://github.com/kito129/garmin-dashboard/commit/35cdf1773e8f5255da972d95a414ea8d0796a4ca))
+* **charts:** select a lap on the activity chart with a lap selector and lap bars ([#157](https://github.com/kito129/garmin-dashboard/issues/157)) ([4e4acfe](https://github.com/kito129/garmin-dashboard/commit/4e4acfea580905101e7d96b03253b2c3114ccf88))
+
 ## [0.10.0](https://github.com/kito129/garmin-dashboard/compare/v0.9.0...v0.10.0) (2026-12-25)
 
 
