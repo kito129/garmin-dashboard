@@ -176,7 +176,7 @@ export function CalendarWidget({ chartHeight }: WidgetProps) {
   const from = addDays(today, -182);
   const { data } = useQuery(trendsQuery({ from, to: today, sport: "all", period: "week", metric: "time" }));
   if (!data) return <Loading />;
-  return <TrainingCalendar calendar={data.calendar} from={from} to={today} height={chartHeight} />;
+  return <TrainingCalendar calendar={data.calendar} from={from} to={today} height={chartHeight} fixedHeight />;
 }
 
 export function HrvWidget({ chartHeight }: WidgetProps) {

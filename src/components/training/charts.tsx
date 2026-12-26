@@ -1,10 +1,11 @@
 "use client";
 
-import { format } from "date-fns";
 import { useMemo } from "react";
 import { DailyChart } from "@/components/charts/daily-chart";
-import { EChart, baseOption, tooltipBase, useChartPalette, type EChartsOption } from "@/components/charts/echart";
-import { tooltipRow } from "@/components/charts/stream-panels";
+import { calendarOption } from "@/components/charts/calendar-option";
+import { ChartFrame, useDailyHeight } from "@/components/charts/chart-frame";
+import { useChartPalette, type EChartsOption } from "@/components/charts/echart";
+import { useTouch } from "@/hooks/use-touch";
 import type { LoadDay, VolumeMetric } from "@/lib/metrics/load";
 import { SPORT_LABELS, SPORTS } from "@/lib/metrics/sport";
 import type { CalendarData, VolumeData } from "@/lib/contract/training";
@@ -107,45 +108,23 @@ export function TrainingCalendar({
   from,
   to,
   height = 180,
+  fixedHeight = false,
 }: {
   calendar: CalendarData;
   from: string;
   to: string;
   height?: number;
+  // The caller already fits the height to its container: do not shorten it on a phone.
+  fixedHeight?: boolean;
 }) {
   const palette = useChartPalette();
-  const option = useMemo<EChartsOption>(() => {
-    const { days: data, max } = calendar;
-    return {
-      ...baseOption(palette),
-      tooltip: {
-        ...tooltipBase(palette),
-        formatter: (params: unknown) => {
-          const [date, load] = (params as { value: [string, number] }).value;
-          return `${format(new Date(`${date}T12:00:00`), "EEE d MMM yyyy")}${tooltipRow(palette.heatmap.ramp[1], "Training load", String(Math.round(load)), palette)}`;
-        },
-      },
-      visualMap: {
-        show: false,
-        min: 0,
-        max,
-        inRange: { color: palette.heatmap.ramp },
-      },
-      calendar: {
-        range: [from, to],
-        top: 24,
-        left: 36,
-        right: 8,
-        cellSize: ["auto", 14],
-        splitLine: { show: false },
-        itemStyle: { color: palette.heatmap.empty, borderColor: palette.surface, borderWidth: 2 },
-        dayLabel: { firstDay: 1, nameMap: ["S", "M", "T", "W", "T", "F", "S"], color: palette.muted, fontSize: 10 },
-        monthLabel: { color: palette.muted, fontSize: 11 },
-        yearLabel: { show: false },
-      },
-      series: [{ type: "heatmap", coordinateSystem: "calendar", data }],
-    };
-  }, [calendar, from, to, palette]);
+  const touch = useTouch();
+  const phoneHeight = useDailyHeight(height);
+  const frameHeight = fixedHeight ? height : phoneHeight;
+  const option = useMemo<EChartsOption>(
+    () => calendarOption({ calendar, from, to, palette, touch }),
+    [calendar, from, to, palette, touch],
+  );
 
-  return <EChart option={option} height={height} />;
+  return <ChartFrame option={option} height={frameHeight} zoom={false} fullscreen={false} />;
 }
