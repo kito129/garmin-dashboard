@@ -5,6 +5,9 @@
 # Only web gets a public domain (in Coolify); api and db publish no ports. Grafana is bound to the tailnet address
 # only, and Loki, Tempo and Prometheus publish nothing. web and api send each signal straight to its backend.
 # No collector: each signal goes to its own backend, as a full URL because the per-signal endpoint is used as given.
+# GlitchTip runs next to them on its own database in the same Postgres, reached over Tailscale on TAILNET_IP:3003
+# (Coolify's dashboard already holds 8000 on the host). web and api send errors to the DSN set in Coolify, which
+# uses the internal host http://<key>@glitchtip:8000/<project id>.
 # No resource attributes are set here: the release image sets service.version, and a value here would replace it.
 x-otlp: &otlp
   OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
@@ -21,6 +24,7 @@ services:
       TZ: Europe/Rome
       DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD}
       AUTH_SECRET: ${AUTH_SECRET}
+      SENTRY_DSN: ${SENTRY_DSN_WEB}
       OTEL_SERVICE_NAME: rrc-web
       <<: *otlp
     volumes:
@@ -35,6 +39,7 @@ services:
     restart: unless-stopped
     environment:
       DATABASE_URL: &database-url postgresql+psycopg://rrc:${POSTGRES_PASSWORD}@db:5432/rrc
+      SENTRY_DSN: ${SENTRY_DSN_API}
       OTEL_SERVICE_NAME: rrc-api
       # The agent sends http.status_code unless told to use the stable http.response.status_code.
       OTEL_SEMCONV_STABILITY_OPT_IN: http
@@ -71,13 +76,39 @@ services:
       POSTGRES_USER: rrc
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: rrc
+      GLITCHTIP_DB_PASSWORD: ${GLITCHTIP_DB_PASSWORD}
+    # GlitchTip partitions its event tables and needs more locks than the default.
+    command: ["postgres", "-c", "max_locks_per_transaction=512"]
     volumes:
       - rrc-pgdata:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U rrc -d rrc"]
       interval: 5s
       timeout: 5s
       retries: 10
+
+  # Error tracking: web and worker in one process, Postgres for the queue, cache and sessions (no Valkey).
+  glitchtip:
+    image: glitchtip/glitchtip:6
+    restart: unless-stopped
+    ports:
+      - "${TAILNET_IP:?set TAILNET_IP in Coolify to the server's tailnet address}:3003:8000"
+    environment:
+      DATABASE_URL: postgres://glitchtip:${GLITCHTIP_DB_PASSWORD}@db:5432/glitchtip
+      VALKEY_URL: ""
+      SERVER_ROLE: all_in_one
+      SECRET_KEY: ${SECRET_KEY}
+      GLITCHTIP_DOMAIN: ${GLITCHTIP_DOMAIN:-http://${TAILNET_IP}:3003}
+      EMAIL_URL: ${GLITCHTIP_EMAIL_URL:-consolemail://}
+      DEFAULT_FROM_EMAIL: ${GLITCHTIP_FROM_EMAIL:-glitchtip@localhost}
+      ENABLE_USER_REGISTRATION: "False"
+      GLITCHTIP_ENABLE_MCP: "True"
+    volumes:
+      - glitchtip-uploads:/code/uploads
+    depends_on:
+      db:
+        condition: service_healthy
 
   # Telemetry, 14 days of logs and traces. Reached only over Tailscale: Grafana through TAILNET_IP, the rest not at all.
   grafana:
@@ -127,6 +158,7 @@ services:
 volumes:
   rrc-data:
   rrc-pgdata:
+  glitchtip-uploads:
   grafana-data:
   loki-data:
   tempo-data:
