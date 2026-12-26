@@ -1,6 +1,7 @@
 import type { ChartPalette } from "@/lib/chart-theme";
 import { DAY_MS } from "@/lib/dates";
 import { RUN_FIELD_META, type RunFieldKey, type ScatterData } from "@/lib/contract/analysis";
+import { touchOptions } from "./chart-touch";
 import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
 import { tooltipRow } from "./stream-panels";
 
@@ -28,11 +29,14 @@ export function scatterOption({
   colors,
   palette,
   format,
+  touch = false,
 }: {
   data: ScatterData;
   colors: string[];
   palette: ChartPalette;
   format: (field: RunFieldKey, v: number) => string;
+  // A touch screen keeps the tooltip after the finger lifts. Leave it off for a mouse.
+  touch?: boolean;
 }): EChartsOption {
   const axis = axisStyle(palette);
   const isTime = data.x === "day";
@@ -49,7 +53,8 @@ export function scatterOption({
   // chart a gap between the plot and the right axis labels.
   const r2Room = data.series.some((s) => s.fit) ? 44 : 0;
 
-  const yAxis = (field: RunFieldKey, grid: boolean) => ({
+  // With two axes each is named by its field and colored like its series; one axis stays neutral.
+  const yAxis = (field: RunFieldKey, grid: boolean, color?: string) => ({
     type: "value" as const,
     scale: true,
     splitNumber: 4,
@@ -57,6 +62,16 @@ export function scatterOption({
     splitLine: { ...axis.splitLine, show: grid },
     axisLine: { show: false },
     axisLabel: { ...axis.axisLabel, formatter: (v: number) => format(field, v) },
+    ...(color && {
+      name: RUN_FIELD_META[field].label,
+      // The name sits above the plot, on the side of its axis: the left one starts at the axis, the right one ends there.
+      nameLocation: "end" as const,
+      nameGap: 8,
+      nameTextStyle: { color, fontSize: 12, align: grid ? ("left" as const) : ("right" as const) },
+      axisLine: { show: true, lineStyle: { color } },
+      axisTick: { show: true, lineStyle: { color } },
+      axisLabel: { ...axis.axisLabel, color, formatter: (v: number) => format(field, v) },
+    }),
   });
 
   // A series on the right axis and one with a fit say so in their name, which the legend shows.
@@ -110,7 +125,8 @@ export function scatterOption({
   return {
     ...baseOption(palette),
     useUTC: true,
-    grid: { left: 8, right: second ? 8 : Math.max(r2Room, 8), top: 36, bottom: 28, containLabel: true },
+    // A two-axis chart has the axis names in a row under the legend.
+    grid: { left: 8, right: second ? 8 : Math.max(r2Room, 8), top: second ? 56 : 36, bottom: 28, containLabel: true },
     // Only the points are listed, not the fit and trend lines. A color key: an entry does not hide its series.
     legend: {
       top: 0,
@@ -124,6 +140,7 @@ export function scatterOption({
     tooltip: {
       ...tooltipBase(palette),
       trigger: "item",
+      ...(touch ? touchOptions().tooltip : {}),
       formatter: (params: unknown) => {
         const p = params as { seriesIndex: number; value: [number, number, number] };
         const i = p.seriesIndex;
@@ -147,7 +164,10 @@ export function scatterOption({
       },
     },
     yAxis: second
-      ? [yAxis(fields[0], true), { ...yAxis(fields[axisOf.indexOf(1)], false), offset: r2Room }]
+      ? [
+          yAxis(fields[0], true, colors[0]),
+          { ...yAxis(fields[axisOf.indexOf(1)], false, colors[axisOf.indexOf(1)]), offset: r2Room },
+        ]
       : [yAxis(fields[0], true)],
     series: [...points, ...overlays],
   };

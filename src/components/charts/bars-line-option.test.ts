@@ -74,4 +74,68 @@ describe("barsLineOption", () => {
     expect(tip(barsLineOption(base))).toContain("Nov");
     expect(tip(barsLineOption(base))).not.toContain("November");
   });
+
+  type Axis = {
+    name?: string;
+    nameTextStyle?: { color: string };
+    axisLine: { show: boolean; lineStyle?: { color: string } };
+    axisTick: { show: boolean; lineStyle?: { color: string } };
+    axisLabel: { color: string };
+  };
+  const axes = (o: ReturnType<typeof barsLineOption>) => o.yAxis as unknown as Axis[];
+
+  it("barsLineOption colors each y axis like its series", () => {
+    const barColor = palette.series[0];
+    const lineColor = palette.series[1];
+    const option = barsLineOption({
+      ...base,
+      bars: { ...base.bars, color: barColor },
+      lines: [{ name: "Total", values: [100, 180, 220], color: lineColor, axis: 1 }],
+    });
+    const [left, right] = axes(option);
+    for (const [axis, color, name] of [
+      [left, barColor, "Km"],
+      [right, lineColor, "Total"],
+    ] as const) {
+      expect(axis.name).toBe(name);
+      expect(axis.axisLabel.color).toBe(color);
+      expect(axis.axisLine.show).toBe(true);
+      expect(axis.axisLine.lineStyle?.color).toBe(color);
+      expect(axis.axisTick.show).toBe(true);
+      expect(axis.axisTick.lineStyle?.color).toBe(color);
+      expect(axis.nameTextStyle?.color).toBe(color);
+    }
+  });
+
+  it("barsLineOption leaves a single y axis neutral", () => {
+    const option = barsLineOption({
+      ...base,
+      lines: [{ name: "Trend", values: [null, 90, 85], color: palette.training.fitness }],
+    });
+    const [axis] = axes(option);
+    expect(axes(option)).toHaveLength(1);
+    expect(axis.name).toBeUndefined();
+    expect(axis.nameTextStyle).toBeUndefined();
+    expect(axis.axisLabel.color).toBe(palette.muted);
+    expect(axis.axisLine.show).toBe(false);
+  });
+
+  it("barsLineOption keeps room above the plot for the axis names only when there are two", () => {
+    const top = (o: ReturnType<typeof barsLineOption>) => (o.grid as { top: number }).top;
+    const two = barsLineOption({
+      ...base,
+      lines: [{ name: "Total", values: [1, 2, 3], color: palette.series[1], axis: 1 }],
+    });
+    expect(top(barsLineOption(base))).toBe(16);
+    expect(top(two)).toBeGreaterThan(top(barsLineOption(base)));
+  });
+
+  it("barsLineOption confines the tooltip on touch only", () => {
+    const tip = (touch: boolean) =>
+      barsLineOption({ ...base, touch }).tooltip as unknown as { confine?: boolean; alwaysShowContent?: boolean };
+    expect(tip(true).confine).toBe(true);
+    expect(tip(true).alwaysShowContent).toBe(true);
+    expect(tip(false).confine).toBeUndefined();
+    expect(tip(false).alwaysShowContent).toBeUndefined();
+  });
 });

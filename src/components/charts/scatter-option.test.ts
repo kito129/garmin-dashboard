@@ -27,8 +27,9 @@ function data(x: RunFieldKey, fields: RunFieldKey[], withFit = true): ScatterDat
   };
 }
 
-const build = (d: ScatterData) =>
+const build = (d: ScatterData, touch = false) =>
   scatterOption({
+    touch,
     data: d,
     colors: scatterColors(
       d.series.map((s) => s.field),
@@ -151,5 +152,50 @@ describe("scatterColors", () => {
     // pace and series[0] share a hue, so a pace second field falls back too
     expect(scatterColors(["distanceM", "paceS"], palette)).toEqual([palette.series[0], palette.series[1]]);
     expect(scatterColors(["distanceM", "steps"], palette)).toEqual([palette.series[0], palette.series[1]]);
+  });
+});
+
+describe("scatter axes and touch", () => {
+  type Axis = {
+    name?: string;
+    nameTextStyle?: { color: string };
+    axisLine: { show: boolean; lineStyle?: { color: string } };
+    axisTick: { show: boolean; lineStyle?: { color: string } };
+    axisLabel: { color: string };
+  };
+  const axes = (d: ScatterData) => build(d).yAxis as unknown as Axis[];
+
+  it("scatterOption colors both y axes like their series when a second field is on the right axis", () => {
+    const colors = scatterColors(["paceS", "distanceM"], palette);
+    const [left, right] = axes(data("day", ["paceS", "distanceM"]));
+    for (const [axis, color, name] of [
+      [left, colors[0], "Avg pace"],
+      [right, colors[1], "Distance"],
+    ] as const) {
+      expect(axis.name).toBe(name);
+      expect(axis.axisLabel.color).toBe(color);
+      expect(axis.axisLine.show).toBe(true);
+      expect(axis.axisLine.lineStyle?.color).toBe(color);
+      expect(axis.axisTick.show).toBe(true);
+      expect(axis.axisTick.lineStyle?.color).toBe(color);
+      expect(axis.nameTextStyle?.color).toBe(color);
+    }
+  });
+
+  it("scatterOption keeps one y axis neutral", () => {
+    const [axis] = axes(data("day", ["avgHr", "maxHr"]));
+    expect(axis.name).toBeUndefined();
+    expect(axis.nameTextStyle).toBeUndefined();
+    expect(axis.axisLabel.color).toBe(palette.muted);
+    expect(axis.axisLine.show).toBe(false);
+  });
+
+  it("scatterOption confines the tooltip on touch only", () => {
+    const tip = (touch: boolean) =>
+      build(data("day", ["avgHr"]), touch).tooltip as unknown as { confine?: boolean; alwaysShowContent?: boolean };
+    expect(tip(true).confine).toBe(true);
+    expect(tip(true).alwaysShowContent).toBe(true);
+    expect(tip(false).confine).toBeUndefined();
+    expect(tip(false).alwaysShowContent).toBeUndefined();
   });
 });
