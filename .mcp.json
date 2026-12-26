@@ -15,6 +15,13 @@
         "GRAFANA_URL": "${GRAFANA_PROD_URL:-http://rrc-vps:3002}",
         "GRAFANA_SERVICE_ACCOUNT_TOKEN": "${GRAFANA_PROD_TOKEN:-}"
       }
+    },
+    "glitchtip": {
+      "type": "http",
+      "url": "${GLITCHTIP_URL:-http://rrc-vps:3003}/mcp",
+      "headers": {
+        "Authorization": "Bearer ${GLITCHTIP_TOKEN:-}"
+      }
     }
   }
 }
