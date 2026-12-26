@@ -7,10 +7,12 @@ import { INTENSITIES, INTENSITY_LABEL } from "@/lib/training/estimate";
 import { splitTotal } from "@/lib/training/intensity";
 import { type PlanSummary, type PlanWeekRow, phaseBands, weekIndexAt } from "@/lib/training/plan-summary";
 import { PHASE_LABEL, type Phase } from "@/lib/training/skeleton";
+import { touchOptions } from "./chart-touch";
 import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
 import { tooltipRow } from "./stream-panels";
 
-type Input = { summary: PlanSummary; palette: ChartPalette; today: string; raceName?: string };
+// `touch` keeps the tooltip on screen after a finger lifts; leave it off for a mouse.
+type Input = { summary: PlanSummary; palette: ChartPalette; today: string; raceName?: string; touch?: boolean };
 
 const hours = (seconds: number) => seconds / 3600;
 const day = (date: string) => format(new Date(`${date}T12:00:00`), "d MMM");
@@ -66,12 +68,13 @@ function annotations({ summary, palette, today, raceName }: Input) {
 
 // Everything the two views share: grid, axes and an axis tooltip that titles the hovered week and
 // adds the rows each view builds for it.
-function chrome({ summary, palette }: Input, rows: (week: PlanWeekRow) => string) {
+function chrome({ summary, palette, touch = false }: Input, rows: (week: PlanWeekRow) => string) {
   const axis = axisStyle(palette);
   return {
     ...baseOption(palette),
     tooltip: {
       ...tooltipBase(palette),
+      ...(touch ? touchOptions().tooltip : {}),
       trigger: "axis",
       axisPointer: { type: "shadow" },
       formatter: (params: unknown) => {

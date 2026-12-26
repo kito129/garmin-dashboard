@@ -2,10 +2,12 @@
 
 import { useMemo } from "react";
 import { planIntensityOption, planVolumeOption, phaseColor } from "@/components/charts/plan-weeks-option";
-import { EChart, useChartPalette } from "@/components/charts/echart";
+import { ChartFrame, useDailyHeight } from "@/components/charts/chart-frame";
+import { useChartPalette } from "@/components/charts/echart";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useLocalStorage } from "@/hooks/use-local-storage";
+import { useTouch } from "@/hooks/use-touch";
 import { todayLocal } from "@/lib/dates";
 import { INTENSITIES, INTENSITY_LABEL } from "@/lib/training/estimate";
 import type { PlanSummary } from "@/lib/training/plan-summary";
@@ -61,12 +63,14 @@ function LegendItem({ swatch, children }: { swatch: React.ReactNode; children: R
 // The plan week by week: how big each week is and what phase it belongs to, or how hard it is.
 export function PlanWeeksCard({ summary, raceName }: { summary: PlanSummary; raceName?: string }) {
   const palette = useChartPalette();
+  const touch = useTouch();
+  const frameHeight = useDailyHeight(320);
   const [stored, setView] = useLocalStorage<string>("plan.overviewView", "volume");
   const view: View = stored === "intensity" ? "intensity" : "volume";
   const today = todayLocal();
   const option = useMemo(
-    () => VIEWS[view].option({ summary, palette, today, raceName }),
-    [view, summary, palette, today, raceName],
+    () => VIEWS[view].option({ summary, palette, today, raceName, touch }),
+    [view, summary, palette, today, raceName, touch],
   );
 
   const { weeks } = summary;
@@ -101,7 +105,7 @@ export function PlanWeeksCard({ summary, raceName }: { summary: PlanSummary; rac
           <p className="text-sm text-muted-foreground">No sessions are planned yet. Add workouts in the Week tab.</p>
         ) : (
           <>
-            <EChart option={option} height={320} />
+            <ChartFrame option={option} height={frameHeight} zoom={false} fullscreen={false} />
             <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
               {view === "volume" ? (
                 <>

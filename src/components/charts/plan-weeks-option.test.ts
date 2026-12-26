@@ -34,6 +34,7 @@ const summary = {
 const input = { summary, palette: CHART_PALETTES.light, today: "2026-11-04" };
 
 type Series = { name: string; stack?: string; data: unknown[]; yAxisIndex?: number };
+type Tip = { tooltip: { confine?: boolean; alwaysShowContent?: boolean } };
 
 describe("planIntensityOption", () => {
   it("stacks planned and done separately, done only up to this week", () => {
@@ -42,6 +43,15 @@ describe("planIntensityOption", () => {
     const done = series.filter((s) => s.stack === "done");
     expect(done).toHaveLength(3);
     expect(done[2].data).toEqual([2, 2, null]); // high: 2 h in each past week, nothing ahead
+  });
+
+  it("planIntensityOption keeps the tooltip pinned inside the chart on a touch screen only", () => {
+    const mouse = planIntensityOption(input) as unknown as Tip;
+    expect(mouse.tooltip.alwaysShowContent).toBeUndefined();
+    expect(mouse.tooltip.confine).toBeUndefined();
+    const touch = planIntensityOption({ ...input, touch: true }) as unknown as Tip;
+    expect(touch.tooltip.alwaysShowContent).toBe(true);
+    expect(touch.tooltip.confine).toBe(true);
   });
 });
 
@@ -52,6 +62,15 @@ describe("planVolumeOption", () => {
     expect(line.yAxisIndex).toBe(1);
     expect(line.data).toEqual([70, 70, null]);
     expect((option.yAxis as unknown[]).length).toBe(2);
+  });
+
+  it("planVolumeOption keeps the tooltip pinned inside the chart on a touch screen only", () => {
+    const mouse = planVolumeOption(input) as unknown as Tip;
+    expect(mouse.tooltip.alwaysShowContent).toBeUndefined();
+    expect(mouse.tooltip.confine).toBeUndefined();
+    const touch = planVolumeOption({ ...input, touch: true }) as unknown as Tip;
+    expect(touch.tooltip.alwaysShowContent).toBe(true);
+    expect(touch.tooltip.confine).toBe(true);
   });
 });
 
