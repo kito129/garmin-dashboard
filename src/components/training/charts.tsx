@@ -24,12 +24,15 @@ export function VolumeChart({
   metric,
   height = 280,
   staticLegend = false,
+  fixedHeight = false,
 }: {
   volume: VolumeData;
   metric: VolumeMetric;
   height?: number;
   // The legend only names the colors; a page with its own sport filter wants that.
   staticLegend?: boolean;
+  // The caller already fits the height to its container: do not shorten it on a phone.
+  fixedHeight?: boolean;
 }) {
   const palette = useChartPalette();
   const { periods, bySport } = volume;
@@ -55,6 +58,7 @@ export function VolumeChart({
       min={0}
       height={height}
       staticLegend={staticLegend}
+      fixedHeight={fixedHeight}
     />
   );
 }
@@ -63,12 +67,15 @@ export function FitnessCharts({
   days,
   compact = false,
   height,
+  fixedHeight = false,
 }: {
   // Fitness, fatigue and form per day, already cut to the range shown.
   days: LoadDay[];
   // Compact draws fitness and fatigue only (no form chart).
   compact?: boolean;
   height?: number;
+  // The caller already fits the height to its container: do not shorten it on a phone.
+  fixedHeight?: boolean;
 }) {
   const palette = useChartPalette();
   if (!days.length) return <p className="text-sm text-muted-foreground">No training load recorded yet.</p>;
@@ -79,6 +86,7 @@ export function FitnessCharts({
       <DailyChart
         dates={dates}
         height={height ?? (compact ? 180 : 240)}
+        fixedHeight={fixedHeight}
         min={0}
         format={(v) => String(Math.round(v))}
         series={[
@@ -92,6 +100,7 @@ export function FitnessCharts({
           <DailyChart
             dates={dates}
             height={160}
+            fixedHeight={fixedHeight}
             format={(v) => String(Math.round(v))}
             series={[{ name: "Form", values: days.map((d) => d.tsb), color: palette.training.form }]}
             goal={{ value: 0, label: "" }}

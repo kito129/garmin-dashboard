@@ -159,7 +159,7 @@ export function VolumeWidget({ chartHeight }: WidgetProps) {
   const from = periodStart(addDays(today, -7 * 11), "week");
   const { data } = useQuery(trendsQuery({ from, to: today, sport: "all", period: "week", metric: "time" }));
   if (!data) return <Loading />;
-  return <VolumeChart volume={data.volume} metric="time" height={chartHeight} />;
+  return <VolumeChart volume={data.volume} metric="time" height={chartHeight} fixedHeight />;
 }
 
 export function FitnessWidget({ chartHeight }: WidgetProps) {
@@ -168,7 +168,7 @@ export function FitnessWidget({ chartHeight }: WidgetProps) {
     trendsQuery({ from: addDays(today, -90), to: today, sport: "all", period: "week", metric: "time" }),
   );
   if (!data) return <Loading />;
-  return <FitnessCharts days={data.load} compact height={chartHeight} />;
+  return <FitnessCharts days={data.load} compact height={chartHeight} fixedHeight />;
 }
 
 export function CalendarWidget({ chartHeight }: WidgetProps) {
