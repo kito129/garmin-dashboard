@@ -78,27 +78,43 @@ Only now open `http://<tailnet-ip>:8000` from the Mac and create the admin accou
 
 If you lock yourself out, the Hetzner web console reaches the server without SSH.
 
-## 5. Create the Coolify resource, once
+## 5. Create the Coolify application, once
 
-The app stack is `compose.vps.yaml` in this folder: `web`, `api`, the one-shot `migrate` and `db`. Its image lines read `${RRC_VERSION}`, so one resource serves every release.
+`compose.vps.yaml` runs `web`, `api`, the one-shot `migrate` and `db`, and the telemetry stack: Grafana, Loki, Tempo and Prometheus. The telemetry services mount their configuration from `deploy/telemetry/` with relative paths, so Coolify has to read the repository: pasting the file into a "Docker Compose Empty" service would leave those mounts empty. Its image lines read `${RRC_VERSION}`, so one application serves every release.
 
-1. In the Coolify dashboard, add a Docker Compose resource ("Docker Compose Empty") on the local server and paste the contents of `compose.vps.yaml`.
-2. Domain: point an A/AAAA record of the app subdomain at the server, then give only the `web` service that domain with `https://` (container port 3000). Traefik gets the certificate over ports 80 and 443. `api` and `db` get no domain and the file publishes no ports for them.
-3. Environment variables of the resource. Use only letters and digits in the passwords, because `POSTGRES_PASSWORD` ends up inside a database URL:
+1. Give Coolify read access to the repository: in the Coolify dashboard create a private key (Keys & Tokens) and add its public half to the repository as a read-only deploy key (GitHub, Settings, Deploy keys).
+2. Add a resource on the local server: "Private Repository (with Deploy Key)", this repository, branch `main`, build pack "Docker Compose", base directory `/deploy`, compose file `/compose.vps.yaml`. The compose file is read from `main` at each deploy, and the images come from the version you deploy.
+3. Domain: point an A/AAAA record of the app subdomain at the server, then give only the `web` service that domain with `https://` (container port 3000). Traefik gets the certificate over ports 80 and 443. The other services get no domain and the file publishes no ports for them, except Grafana (see Telemetry).
+4. Environment variables of the application. Use only letters and digits in the passwords, because `POSTGRES_PASSWORD` ends up inside a database URL:
    - `POSTGRES_PASSWORD`: `openssl rand -hex 24`
    - `DASHBOARD_PASSWORD`: the password the beta friends sign in with
    - `AUTH_SECRET`: `openssl rand -hex 32`
+   - `GRAFANA_ADMIN_PASSWORD`: `openssl rand -hex 24`
+   - `TAILNET_IP`: the output of `tailscale ip -4` on the server
    - `RRC_VERSION`: a released version such as `0.10.0` for the first run. `make vps-deploy` sets it after that.
-4. Do not add a Garmin key. The server makes no Garmin requests, and the Mac prod stays the only process that asks Garmin for tokens until M8.
-5. Enable the API in the Coolify settings and create a token with the abilities `write` and `deploy`. A token with only `read` and `deploy` cannot set `RRC_VERSION`.
+5. Do not add a Garmin key. The server makes no Garmin requests, and the Mac prod stays the only process that asks Garmin for tokens until M8.
+6. Enable the API in the Coolify settings and create a token with the abilities `write` and `deploy`. A token with only `read` and `deploy` cannot set `RRC_VERSION`.
 
 On the Mac, keep these in your shell profile or a password manager, never in the repository or in GitHub secrets:
 
 ```bash
 export COOLIFY_URL=http://<tailnet-ip>:8000
 export COOLIFY_TOKEN=<the token>
-export COOLIFY_RESOURCE_UUID=<the uuid in the resource's URL>
+export COOLIFY_RESOURCE_UUID=<the uuid of the application, in its URL>
 ```
+
+## Telemetry
+
+Web and api send traces, logs and metrics straight to Tempo, Loki and Prometheus over the compose network, with the per-signal variables in `compose.vps.yaml`. Logs and traces are kept for 14 days. Only Grafana is reachable, at `http://<tailnet-ip>:3002` from a machine on the tailnet, as `admin` with `GRAFANA_ADMIN_PASSWORD`. Loki, Tempo and Prometheus publish no port, and none has a Coolify domain.
+
+The `grafana-prod` MCP server in `.mcp.json` reads it with a Viewer token, and every write tool is denied for it in `.claude/settings.json`. After the first deploy, create the token in Grafana (Administration, Users and access, Service accounts, role Viewer) and keep it on the Mac:
+
+```bash
+export GRAFANA_PROD_TOKEN=<the Viewer token>
+export GRAFANA_PROD_URL=http://<tailnet-name-of-the-server>:3002   # default: http://rrc-vps:3002
+```
+
+Request counts for the 5xx alert come from Tempo, which derives `traces_spanmetrics_calls_total` from the spans and writes it to Prometheus. Filter on `span_kind="SPAN_KIND_SERVER"`. The status code is the label `http_response_status_code` for `rrc-api` and `http_status_code` for `rrc-web`, because the web still sends the old attribute name.
 
 ## Deploy and roll back
 
