@@ -47,3 +47,17 @@ describe("monthCurvesOption", () => {
     expect(avg.lineStyle.width).toBeGreaterThan(series[2].lineStyle.width);
   });
 });
+
+describe("monthCurvesOption touch", () => {
+  it("monthCurvesOption confines the tooltip on touch only", () => {
+    const tip = (touch: boolean) =>
+      monthCurvesOption({ curves, average, palette, touch }).tooltip as unknown as {
+        confine?: boolean;
+        alwaysShowContent?: boolean;
+      };
+    expect(tip(true).confine).toBe(true);
+    expect(tip(true).alwaysShowContent).toBe(true);
+    expect(tip(false).confine).toBeUndefined();
+    expect(tip(false).alwaysShowContent).toBeUndefined();
+  });
+});
