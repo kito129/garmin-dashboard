@@ -2,6 +2,7 @@ import type { ChartPalette } from "@/lib/chart-theme";
 import type { Sport } from "@/lib/metrics/sport";
 import { averageSpeedMps, type Split } from "@/lib/metrics/splits";
 import { formatDistance, formatSportSpeed, paceSeconds } from "@/lib/metrics/units";
+import { touchOptions } from "./chart-touch";
 import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
 import { formatXFor, metricsFor } from "@/lib/metrics/stream-metrics";
 import { tooltipRow } from "./stream-panels";
@@ -141,11 +142,14 @@ export function splitBarsOption({
   sport,
   metric,
   palette,
+  touch = false,
 }: {
   splits: Split[];
   sport: Sport;
   metric: SplitBarMetric;
   palette: ChartPalette;
+  // A touch screen taps a bar and keeps the tooltip until a tap outside. Leave it off for a mouse.
+  touch?: boolean;
 }): EChartsOption {
   const spec = splitBarSpec(metric, sport);
   if (!spec) return baseOption(palette);
@@ -161,6 +165,7 @@ export function splitBarsOption({
     tooltip: {
       ...tooltipBase(palette),
       trigger: "item",
+      ...(touch && touchOptions().tooltip),
       formatter: (params: unknown) => {
         const split = splits[(params as { dataIndex: number }).dataIndex];
         return split ? splitTooltip(split, splits, sport, palette) : "";

@@ -1,7 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
-import { EChart, useChartPalette } from "@/components/charts/echart";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { linkZoom } from "@/components/charts/chart-link";
+import { ChartFrame, useResponsiveHeight } from "@/components/charts/chart-frame";
+import { type EChartsInstance, useChartPalette } from "@/components/charts/echart";
 import { splitBarSpec, type SplitBarMetric } from "@/components/charts/splits-bars";
 import {
   hasProfile,
@@ -15,9 +17,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useLocalStorage } from "@/hooks/use-local-storage";
+import { useTouch } from "@/hooks/use-touch";
 import type { Streams } from "@/lib/fit/parse";
+import { lapWindow } from "@/lib/metrics/lap-ranges";
 import type { Sport } from "@/lib/metrics/sport";
 import { computeSplits, type Split } from "@/lib/metrics/splits";
+import { xAxisFor } from "@/lib/metrics/stream-metrics";
 import { SplitsTable } from "./sections";
 import { SplitsBarChart } from "./splits-bar-chart";
 
@@ -32,18 +37,36 @@ function SplitsPanel({
   splits,
   sport,
   tab,
+  linked,
+  range,
 }: {
   streams: Streams;
   splits: Split[];
   sport: Sport;
   tab: SplitsTab;
+  // The data chart is on the distance axis, so the profile follows its zoom and the other way round.
+  linked: boolean;
+  // The samples inside the data chart's zoom window, to open the profile at the same window.
+  range: [number, number] | null;
 }) {
   const palette = useChartPalette();
+  const touch = useTouch();
   const { profile, bars } = tab;
-  const profileOption = useMemo(
-    () => (profile ? splitsOption({ streams, splits, palette, sport, metric: profile }) : null),
-    [streams, splits, palette, sport, profile],
+  const height = useResponsiveHeight(splitsChartHeight);
+  const chart = useRef<EChartsInstance | null>(null);
+  // Read once, when the panel mounts: a tab opened while the data chart is zoomed starts at the same window. After
+  // that the connected charts keep each other in step.
+  const [initialZoom] = useState(() =>
+    linked && range ? lapWindow(range, xAxisFor(streams, sport, "distance")) : undefined,
   );
+  const profileOption = useMemo(
+    () =>
+      profile ? splitsOption({ streams, splits, palette, sport, metric: profile, height, touch, zoom: linked }) : null,
+    [streams, splits, palette, sport, profile, height, touch, linked],
+  );
+  useEffect(() => {
+    if (chart.current) linkZoom(chart.current, linked);
+  }, [linked]);
   const spec = splitBarSpec(bars, sport);
   const withProfile = profile !== null && hasProfile(profile, streams, sport);
 
@@ -54,7 +77,18 @@ function SplitsPanel({
       {withProfile && profileOption && (
         <>
           <p className="mb-1 text-xs font-medium text-muted-foreground">{profileTitle(profile, sport)}</p>
-          <EChart option={profileOption} height={splitsChartHeight()} />
+          <ChartFrame
+            option={profileOption}
+            height={height}
+            zoom={linked}
+            fullscreen={false}
+            preset="compact"
+            initialZoom={initialZoom}
+            onReady={(instance) => {
+              chart.current = instance;
+              linkZoom(instance, linked);
+            }}
+          />
         </>
       )}
       <p className={`mb-1 text-xs font-medium text-muted-foreground ${withProfile ? "mt-3" : ""}`}>{spec.caption}</p>
@@ -79,10 +113,15 @@ export function SplitsCard({
   streams,
   sport,
   distanceM,
+  linked,
+  range,
 }: {
   streams: Streams;
   sport: Sport;
   distanceM: number | null;
+  // The data chart is on the distance axis: the profile chart follows its zoom.
+  linked: boolean;
+  range: [number, number] | null;
 }) {
   const fallback: SplitDistance = sport === "cycling" ? 5000 : 1000;
   const [stored, setStored] = useLocalStorage<SplitDistance>(`splits.${sport}`, fallback);
@@ -138,7 +177,16 @@ export function SplitsCard({
           </TabsList>
           {tabs.map((tab) => (
             <TabsContent key={tab.key} value={tab.key}>
-              <SplitsPanel streams={streams} splits={splits} sport={sport} tab={tab} />
+              {/* A new axis resets the data chart, so the panel remounts at the full window too. */}
+              <SplitsPanel
+                key={String(linked)}
+                streams={streams}
+                splits={splits}
+                sport={sport}
+                tab={tab}
+                linked={linked}
+                range={range}
+              />
             </TabsContent>
           ))}
         </Tabs>

@@ -3,16 +3,18 @@ import { valueDomain } from "@/lib/color";
 import type { Streams } from "@/lib/fit/parse";
 import type { Sport } from "@/lib/metrics/sport";
 import type { Split } from "@/lib/metrics/splits";
+import { MOBILE_BREAKPOINT } from "@/hooks/use-mobile";
+import { touchOptions } from "./chart-touch";
 import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
 import { formatXFor, metricsFor, xAxisFor } from "@/lib/metrics/stream-metrics";
-import { tooltipRow } from "./stream-panels";
+import { ACTIVITY_ZOOM_ID, tooltipRow } from "./stream-panels";
 
 const TOP = 12;
-const PROFILE_H = 96;
 const AXIS_H = 28;
 const GRID = { left: 56, right: 12 };
 
-export const splitsChartHeight = () => TOP + PROFILE_H + AXIS_H;
+// Height of the profile chart: a step taller on a desktop, where the splits table beside it is tall too.
+export const splitsChartHeight = (width: number) => (width < MOBILE_BREAKPOINT ? 136 : 160);
 
 // The profile line of one metric over the distance; the bars of the splits are drawn below it.
 export type SplitsMetric = "alt" | "power" | "cadence";
@@ -41,12 +43,22 @@ export function splitsOption({
   palette,
   sport,
   metric,
+  height = splitsChartHeight(MOBILE_BREAKPOINT),
+  touch = false,
+  zoom = true,
 }: {
   streams: Streams;
   splits: Split[];
   palette: ChartPalette;
   sport: Sport;
   metric: SplitsMetric;
+  // Height of the whole chart, the plot and the axis labels together.
+  height?: number;
+  // A touch screen scrubs with one finger and keeps the tooltip after the finger lifts. Leave it off for a mouse.
+  touch?: boolean;
+  // Wheel and pinch zoom, sharing its id with the data chart so the two follow each other. Off when the data chart is
+  // on the time axis: the profile is on distance and has nothing to follow.
+  zoom?: boolean;
 }): EChartsOption {
   const profile = profileMetric(metric, sport);
   const values = profileSeries(metric, streams, sport);
@@ -58,6 +70,7 @@ export function splitsOption({
   const xs = xAxisFor(streams, sport, "distance");
   const color = profile.color(palette);
   const extentKm = Math.max(xs.at(-1) ?? 0, (splits.at(-1)?.endM ?? 0) / 1000);
+  const touchOpts = touch ? touchOptions() : undefined;
 
   return {
     ...baseOption(palette),
@@ -66,6 +79,7 @@ export function splitsOption({
       ...tooltipBase(palette),
       trigger: "axis",
       axisPointer: { type: "line", animation: false },
+      ...touchOpts?.tooltip,
       formatter: (params: unknown) => {
         const [hit] = params as { value: [number, number | null] }[];
         if (!hit || hit.value[1] === null) return "";
@@ -77,7 +91,7 @@ export function splitsOption({
         )}`;
       },
     },
-    grid: { ...GRID, top: TOP, height: PROFILE_H },
+    grid: { ...GRID, top: TOP, height: height - TOP - AXIS_H },
     xAxis: {
       type: "value",
       min: 0,
@@ -95,6 +109,17 @@ export function splitsOption({
       axisLine: { show: false },
       axisLabel: { ...axis.axisLabel, formatter: (v: number) => profile.format(v) },
     },
+    dataZoom: zoom
+      ? [
+          {
+            type: "inside",
+            id: ACTIVITY_ZOOM_ID,
+            xAxisIndex: [0],
+            filterMode: "none",
+            ...touchOpts?.dataZoomInside,
+          },
+        ]
+      : undefined,
     series: [
       {
         type: "line",

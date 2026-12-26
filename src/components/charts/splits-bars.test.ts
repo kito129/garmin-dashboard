@@ -147,3 +147,16 @@ describe("splitBarsOption", () => {
     expect(bars(option).map((d) => d.value)).toEqual([3, (100 / 130) * 3.6]);
   });
 });
+
+describe("splitBarsOption touch", () => {
+  const splits = [split(1), split(2), split(3)];
+  const tooltip = (touch?: boolean) =>
+    splitBarsOption({ splits, sport: "running", metric: "pace", palette: CHART_PALETTES.light, touch })
+      .tooltip as Record<string, unknown>;
+
+  it("pins the tooltip inside the chart on a touch screen only", () => {
+    expect(tooltip().alwaysShowContent).toBeUndefined();
+    expect(tooltip(true).alwaysShowContent).toBe(true);
+    expect(tooltip(true).confine).toBe(true);
+  });
+});
