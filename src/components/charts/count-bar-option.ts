@@ -1,5 +1,6 @@
 import type { ChartPalette } from "@/lib/chart-theme";
 import type { CountBar } from "@/lib/metrics/frequency";
+import { touchOptions } from "./chart-touch";
 import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
 import { tooltipRow } from "./stream-panels";
 
@@ -7,7 +8,16 @@ import { tooltipRow } from "./stream-panels";
 const MAX_LABELLED = 18;
 
 // A small column chart of counts: values on top of the bars (when there are few enough), no y axis.
-export function countBarOption({ bars, palette }: { bars: CountBar[]; palette: ChartPalette }): EChartsOption {
+// `touch` keeps the tooltip on screen after a finger lifts; leave it off for a mouse.
+export function countBarOption({
+  bars,
+  palette,
+  touch = false,
+}: {
+  bars: CountBar[];
+  palette: ChartPalette;
+  touch?: boolean;
+}): EChartsOption {
   const axis = axisStyle(palette);
   const color = palette.series[0];
   const max = Math.max(1, ...bars.map((b) => b.value));
@@ -19,6 +29,7 @@ export function countBarOption({ bars, palette }: { bars: CountBar[]; palette: C
       ...tooltipBase(palette),
       trigger: "axis",
       axisPointer: { type: "shadow" },
+      ...(touch ? touchOptions().tooltip : {}),
       formatter: (params: unknown) => {
         const bar = bars[(params as { dataIndex: number }[])[0]?.dataIndex];
         if (!bar) return "";

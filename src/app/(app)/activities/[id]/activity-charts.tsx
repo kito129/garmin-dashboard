@@ -84,7 +84,9 @@ export function ActivityCharts({
           />
         </CardContent>
       </Card>
-      {hasRoute(sport) && <SplitsCard streams={streams} sport={sport} distanceM={distanceM} />}
+      {hasRoute(sport) && (
+        <SplitsCard streams={streams} sport={sport} distanceM={distanceM} linked={mode === "distance"} range={range} />
+      )}
     </>
   );
 }

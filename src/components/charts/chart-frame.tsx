@@ -47,6 +47,15 @@ export function useDailyHeight(base: number): number {
   );
 }
 
+/** Height that depends on the screen width alone, like the profile chart of an activity. */
+export function useResponsiveHeight(heightFor: (width: number) => number): number {
+  return useSyncExternalStore(
+    subscribeToResize,
+    () => heightFor(window.innerWidth),
+    () => heightFor(MOBILE_BREAKPOINT),
+  );
+}
+
 type FrameProps = {
   option: EChartsOption;
   height: number;
@@ -58,6 +67,8 @@ type FrameProps = {
   preset?: HeightPreset;
   // A new key drops the zoom window, e.g. when the x axis changes meaning.
   resetKey?: string | number;
+  // The window to open at, for a chart that mounts while a connected chart is already zoomed.
+  initialZoom?: ZoomWindow;
   // A control rendered first in the toolbar, e.g. the metrics menu. It also shows on the compact preset.
   menu?: ReactNode;
   onEvents?: Events;
@@ -75,6 +86,7 @@ function Frame({
   fullscreen = true,
   preset = "normal",
   menu,
+  initialZoom,
   onEvents,
   onReady,
 }: Omit<FrameProps, "resetKey">) {
@@ -84,7 +96,7 @@ function Frame({
   const [full, setFull] = useState(false);
   const pushed = useRef(false);
   // In a ref, not state: a wheel zoom changes it often and nothing needs to re-render for it.
-  const zoomed = useRef<ZoomWindow>(FULL_WINDOW);
+  const zoomed = useRef<ZoomWindow>(initialZoom ?? FULL_WINDOW);
 
   const events = useMemo<Events>(
     () => ({
@@ -109,6 +121,19 @@ function Frame({
       instance.current?.dispatchAction({ type: "dataZoom", start, end });
     }
   }, [option]);
+
+  // A chart that mounts beside an already zoomed one opens at its window. The first option is applied lazily, on the
+  // next frame, so a dispatch in the same tick would be overwritten: wait one frame.
+  useEffect(() => {
+    if (!initialZoom) return;
+    const frame = requestAnimationFrame(() => {
+      const chart = instance.current;
+      if (chart && !chart.isDisposed()) chart.dispatchAction({ type: "dataZoom", ...initialZoom });
+    });
+    return () => cancelAnimationFrame(frame);
+    // Only at mount: after that the connected charts keep each other in step.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // A tap outside the frame takes the tooltip away, like a mouse-out does. On touch the tooltip is pinned until then.
   // The leave also tells the page's updateAxisPointer listener, which clears its readout.

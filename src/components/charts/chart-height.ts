@@ -24,9 +24,10 @@ export function chartHeight(kind: "panel", width: number, preset: HeightPreset):
 export const MIN_DAILY_HEIGHT = 160;
 
 /**
- * Height in pixels of a daily health chart. `base` is the desktop height; a phone takes 40px off, never below the
- * minimum.
+ * Height in pixels of a daily chart. `base` is the desktop height; a phone takes 40px off, never below the minimum.
+ * A base at or under the minimum is already small and stays as it is.
  */
 export function dailyHeight(base: number, width: number): number {
-  return width < MOBILE_BREAKPOINT ? Math.max(MIN_DAILY_HEIGHT, base - 40) : base;
+  if (width >= MOBILE_BREAKPOINT || base <= MIN_DAILY_HEIGHT) return base;
+  return Math.max(MIN_DAILY_HEIGHT, base - 40);
 }

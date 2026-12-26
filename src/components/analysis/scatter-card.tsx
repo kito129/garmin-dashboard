@@ -2,11 +2,13 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { EChart, useChartPalette } from "@/components/charts/echart";
+import { ChartFrame, useDailyHeight } from "@/components/charts/chart-frame";
+import { useChartPalette } from "@/components/charts/echart";
 import { scatterColors, scatterOption } from "@/components/charts/scatter-option";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { scatterQuery } from "@/hooks/use-analysis";
+import { useTouch } from "@/hooks/use-touch";
 import { errorToast } from "@/lib/api";
 import type { RangeParams, RunFieldKey } from "@/lib/contract/analysis";
 import { formatField } from "./format-field";
@@ -31,6 +33,8 @@ export function ScatterCard({
   easyOnly?: boolean;
 }) {
   const palette = useChartPalette();
+  const touch = useTouch();
+  const frameHeight = useDailyHeight(height);
   const { data, error, isPlaceholderData } = useQuery(scatterQuery({ ...params, x, ys, easyOnly }));
   const option = useMemo(
     () =>
@@ -43,9 +47,10 @@ export function ScatterCard({
             ),
             palette,
             format: formatField,
+            touch,
           })
         : null,
-    [data, palette],
+    [data, palette, touch],
   );
   const empty = data !== undefined && data.series.every((s) => s.points.length === 0);
 
@@ -61,7 +66,7 @@ export function ScatterCard({
         </CardContent>
       ) : !option ? (
         <CardContent>
-          <Skeleton style={{ height }} className="w-full" />
+          <Skeleton style={{ height: frameHeight }} className="w-full" />
         </CardContent>
       ) : empty ? (
         <CardContent className="py-12 text-center text-sm text-muted-foreground">
@@ -69,7 +74,7 @@ export function ScatterCard({
         </CardContent>
       ) : (
         <CardContent className={isPlaceholderData ? "opacity-60 transition-opacity" : "transition-opacity"}>
-          <EChart option={option} height={height} />
+          <ChartFrame option={option} height={frameHeight} zoom={false} fullscreen={false} />
         </CardContent>
       )}
     </Card>

@@ -2,6 +2,7 @@ import { format } from "date-fns";
 import type { ChartPalette } from "@/lib/chart-theme";
 import type { MonthCurve } from "@/lib/contract/analysis";
 import { formatNumber } from "@/lib/metrics/units";
+import { touchOptions } from "./chart-touch";
 import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
 import { tooltipRow } from "./stream-panels";
 
@@ -29,10 +30,13 @@ export function monthCurvesOption({
   curves,
   average,
   palette,
+  touch = false,
 }: {
   curves: MonthCurve[];
   average: (number | null)[];
   palette: ChartPalette;
+  // A touch screen keeps the tooltip after the finger lifts. Leave it off for a mouse.
+  touch?: boolean;
 }): EChartsOption {
   const axis = axisStyle(palette);
   const current = curves.length - 1;
@@ -47,6 +51,7 @@ export function monthCurvesOption({
     tooltip: {
       ...tooltipBase(palette),
       trigger: "axis",
+      ...(touch ? touchOptions().tooltip : {}),
       formatter: (params: unknown) => {
         const day = (params as { dataIndex: number }[])[0]?.dataIndex;
         if (day === undefined) return "";
