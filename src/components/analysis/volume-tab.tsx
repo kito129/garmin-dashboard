@@ -3,10 +3,12 @@
 import { useMemo } from "react";
 import { BarsLineChart } from "@/components/charts/bars-line-chart";
 import { CountBarChart } from "@/components/charts/count-bar-chart";
-import { EChart, useChartPalette } from "@/components/charts/echart";
+import { ChartFrame, useDailyHeight } from "@/components/charts/chart-frame";
+import { useChartPalette } from "@/components/charts/echart";
 import { monthCurvesOption } from "@/components/charts/month-curves-option";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { RunAnalysis, RunVolume } from "@/lib/contract/analysis";
+import { useTouch } from "@/hooks/use-touch";
 import { formatDay } from "@/lib/dates";
 import type { CountBar } from "@/lib/metrics/frequency";
 import { WEEKDAY_NAMES } from "@/lib/metrics/load";
@@ -31,8 +33,9 @@ const km1 = (v: number) => formatNumber(v, 1, " km");
 
 function MonthCurves({ curves }: { curves: RunVolume["curves"] }) {
   const palette = useChartPalette();
-  const option = useMemo(() => monthCurvesOption({ ...curves, palette }), [curves, palette]);
-  return <EChart option={option} height={240} />;
+  const touch = useTouch();
+  const option = useMemo(() => monthCurvesOption({ ...curves, palette, touch }), [curves, palette, touch]);
+  return <ChartFrame option={option} height={useDailyHeight(240)} zoom={false} fullscreen={false} />;
 }
 
 export function VolumeTab({ data }: { data: RunAnalysis }) {

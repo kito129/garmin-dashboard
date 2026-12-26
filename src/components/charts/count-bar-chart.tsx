@@ -2,11 +2,14 @@
 
 import { useMemo } from "react";
 import type { CountBar } from "@/lib/metrics/frequency";
+import { useTouch } from "@/hooks/use-touch";
+import { ChartFrame, useDailyHeight } from "./chart-frame";
 import { countBarOption } from "./count-bar-option";
-import { EChart, useChartPalette } from "./echart";
+import { useChartPalette } from "./echart";
 
 export function CountBarChart({ bars }: { bars: CountBar[] }) {
   const palette = useChartPalette();
-  const option = useMemo(() => countBarOption({ bars, palette }), [bars, palette]);
-  return <EChart option={option} height={132} />;
+  const touch = useTouch();
+  const option = useMemo(() => countBarOption({ bars, palette, touch }), [bars, palette, touch]);
+  return <ChartFrame option={option} height={useDailyHeight(132)} zoom={false} fullscreen={false} />;
 }
