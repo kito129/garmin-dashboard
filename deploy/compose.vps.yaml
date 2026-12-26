@@ -1,0 +1,69 @@
+# The app stack that Coolify runs on the VPS, as one Docker Compose resource (deploy/README.md).
+# `make vps-deploy VERSION=x.y.z` sets RRC_VERSION in Coolify and starts the deploy; a rollback is the same
+# command with the previous version. POSTGRES_PASSWORD, DASHBOARD_PASSWORD and AUTH_SECRET are set in Coolify,
+# never in this file. The server has no Garmin connection, so the sync scheduler of the web stays off.
+# Only web gets a public domain (in Coolify); api and db publish no ports. Telemetry is off until its own stack exists.
+services:
+  web:
+    image: ghcr.io/kito129/rrc-web:${RRC_VERSION}
+    restart: unless-stopped
+    environment:
+      # "Today" for health data and charts follows this zone.
+      TZ: Europe/Rome
+      DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD}
+      AUTH_SECRET: ${AUTH_SECRET}
+      OTEL_SDK_DISABLED: "true"
+    volumes:
+      # SQLite database and the archive of FIT files.
+      - rrc-data:/data
+    depends_on:
+      api:
+        condition: service_healthy
+
+  api:
+    image: ghcr.io/kito129/rrc-api:${RRC_VERSION}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: &database-url postgresql+psycopg://rrc:${POSTGRES_PASSWORD}@db:5432/rrc
+      OTEL_SDK_DISABLED: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # The only service that runs `alembic upgrade head`. After a rollback to an older image it finds a database
+  # revision it does not know, logs a warning and exits 0, so the api still starts.
+  migrate:
+    image: ghcr.io/kito129/rrc-api:${RRC_VERSION}
+    command: ["python", "-m", "app.migrate"]
+    restart: "no"
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: rrc
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: rrc
+    volumes:
+      - rrc-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rrc -d rrc"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  rrc-data:
+  rrc-pgdata:

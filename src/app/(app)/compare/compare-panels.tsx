@@ -1,12 +1,17 @@
 "use client";
 
 import { useMemo } from "react";
-import { MIN_PANEL_HEIGHT } from "@/components/charts/chart-height";
-import { EChart, useChartPalette, type EChartsOption } from "@/components/charts/echart";
-import { type Panel, stackedOption, tooltipRow, ZOOM_BAND } from "@/components/charts/stream-panels";
+import { ChartFrame, usePanelHeight } from "@/components/charts/chart-frame";
+import { useChartPalette, type EChartsOption } from "@/components/charts/echart";
+import { MetricsMenu } from "@/components/charts/metrics-menu";
+import { orderPanels, stackedOption, tooltipRow, ZOOM_BAND } from "@/components/charts/stream-panels";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatXFor, metricsFor, xAxisFor, type XMode } from "@/lib/metrics/stream-metrics";
+import { useChartPrefs } from "@/hooks/use-chart-prefs";
+import { useTouch } from "@/hooks/use-touch";
+import { comparePanels, panelReadout } from "@/lib/metrics/compare-panels";
+import { formatXFor, type XMode } from "@/lib/metrics/stream-metrics";
 import type { Sport } from "@/lib/metrics/sport";
 import { formatDate, formatDistance, formatNumber, formatSportSpeed, paceSeconds } from "@/lib/metrics/units";
 import type { CompareItem } from "@/lib/contract/activities";
@@ -27,50 +32,63 @@ export function OverlayChart({
   mode: XMode;
 }) {
   const palette = useChartPalette();
-  const formatX = formatXFor(mode);
+  const touch = useTouch();
+  const formatX = useMemo(() => formatXFor(mode), [mode]);
 
-  const panels = useMemo<Panel[]>(() => {
-    const withStreams = items.map((item, i) => ({ item, color: colors[i] })).filter((x) => x.item.streams);
-    return metricsFor(sport).flatMap((metric) => {
-      const series = withStreams.flatMap(({ item, color }) => {
-        const values = metric.extract(item.streams!);
-        return values?.some((v) => v !== null)
-          ? [{ name: item.name, color, xs: xAxisFor(item.streams!, sport, mode), values }]
-          : [];
-      });
-      return series.length ? [{ metric, series }] : [];
-    });
-  }, [items, colors, sport, mode]);
+  const all = useMemo(() => comparePanels(items, colors, sport, mode), [items, colors, sport, mode]);
+  const recorded = useMemo(() => all.map((panel) => panel.metric.key), [all]);
+  const { prefs, isPending, save } = useChartPrefs(sport, recorded);
+  // A saved list can be empty: the chart and the menu then both use every recorded metric.
+  const visible = prefs.visible.length ? prefs.visible : recorded;
+  const panels = useMemo(() => orderPanels(all, visible), [all, visible]);
+  const panelHeight = usePanelHeight(prefs.height);
+  // The placeholder while the saved choices load has the height of the default chart.
+  const normalPanelHeight = usePanelHeight("normal");
 
   const option = useMemo<EChartsOption>(() => {
-    // seriesIndex -> panel, so the tooltip formats each value with its metric.
+    // seriesIndex -> panel, to find the hovered panel.
     const panelOf = panels.flatMap((panel) => panel.series.map(() => panel));
     return stackedOption({
       panels,
       palette,
       formatX,
-      panelHeight: MIN_PANEL_HEIGHT,
+      panelHeight,
+      touch,
+      paceAsSpeed: true,
       tooltip: (params) => {
-        const list = params as {
-          seriesIndex: number;
-          seriesName: string;
-          color: string;
-          value: [number, number | null];
-        }[];
-        if (!list.length) return "";
-        const metric = panelOf[list[0].seriesIndex]?.metric;
-        const rows = list
-          .map((p) =>
-            p.value[1] === null ? "" : tooltipRow(p.color, p.seriesName, metric.format(p.value[1]), palette),
-          )
+        const list = params as { seriesIndex: number; value: [number, number | null] }[];
+        const panel = list.length ? panelOf[list[0].seriesIndex] : undefined;
+        if (!panel) return "";
+        const x = list[0].value[0];
+        // With the linked axis pointer ECharts lists the series of the hovered panel first, so list[0] tells which
+        // panel the cursor is on. The rows come from the data: the list does not hold every series of that panel.
+        const rows = panelReadout(panel, x)
+          .map((r) => (r.value === null ? "" : tooltipRow(r.color, r.name, panel.metric.format(r.value), palette)))
           .join("");
-        return `<div style="min-width:200px"><div style="color:${palette.muted};margin-bottom:4px">${metric.label} at ${formatX(list[0].value[0])}</div>${rows}</div>`;
+        return `<div style="min-width:200px"><div style="color:${palette.muted};margin-bottom:4px">${panel.metric.label} at ${formatX(x)}</div>${rows}</div>`;
       },
     });
-  }, [panels, palette, formatX]);
+  }, [panels, palette, formatX, panelHeight, touch]);
 
-  if (!panels.length) return <p className="text-sm text-muted-foreground">No time series to compare.</p>;
-  return <EChart option={option} height={panels.length * MIN_PANEL_HEIGHT + ZOOM_BAND} />;
+  if (!all.length) return <p className="text-sm text-muted-foreground">No time series to compare.</p>;
+  if (isPending) return <Skeleton style={{ height: all.length * normalPanelHeight + ZOOM_BAND }} />;
+  return (
+    <ChartFrame
+      option={option}
+      height={panels.length * panelHeight + ZOOM_BAND}
+      preset={prefs.height}
+      resetKey={mode}
+      menu={
+        <MetricsMenu
+          views={false}
+          metrics={all.map(({ metric }) => ({ key: metric.key, label: metric.label }))}
+          // A view saved for the sport on the activity page does not apply here: /compare is stacked only.
+          prefs={{ ...prefs, view: "stacked", visible }}
+          onChange={save}
+        />
+      }
+    />
+  );
 }
 
 export function ZonesCompare({ items, colors }: { items: CompareItem[]; colors: string[] }) {
