@@ -50,6 +50,7 @@ export function ProjectionChart({ planId, raceName }: { planId: number; raceName
     () => (data ? projectionOption({ projection: data, today, raceName, palette, touch }) : null),
     [data, today, raceName, palette, touch],
   );
+  // `!data` and `!option` narrow the types below; `isLoading` alone would not.
   if (isLoading || !data || !option) return <Skeleton className="w-full" style={{ height: frameHeight }} />;
   if (!data.days.length) return <p className="text-sm text-muted-foreground">No training load yet.</p>;
 

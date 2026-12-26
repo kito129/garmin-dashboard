@@ -36,6 +36,7 @@ describe("projectionOption", () => {
     const marks = build().series[0].markLine!.data;
     expect(marks.map((d) => d.name)).toEqual(["Today", "Race"]);
     expect(marks.map((d) => d.label.formatter)).toEqual(["today", "Marathon"]);
+    expect(marks.map((d) => d.xAxis)).toEqual(["2026-05-03", "2026-05-04"]);
   });
 
   it("projectionOption draws a solid and a dashed line per metric that join at the last real day", () => {
@@ -52,6 +53,8 @@ describe("projectionOption", () => {
     expect(series[1].data).toEqual([null, null, 42, 43]);
     expect(series[2].data).toEqual([50, 51, 52, null]);
     expect(series[3].data).toEqual([null, null, 52, 53]);
+    expect(series[4].data).toEqual([20, 21, 22, null]);
+    expect(series[5].data).toEqual([null, null, 22, 23]);
   });
 
   it("projectionOption draws no race line without a race day", () => {
