@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/kito129/garmin-dashboard/compare/v0.13.0...v0.14.0) (2026-12-26)
+
+
+### Features
+
+* **charts:** draw the plan charts in the chart frame and guard against a bare EChart ([#170](https://github.com/kito129/garmin-dashboard/issues/170)) ([1219792](https://github.com/kito129/garmin-dashboard/commit/1219792b93f02f6115f2489b7227b31a12e1469f))
+
 ## [0.13.0](https://github.com/kito129/garmin-dashboard/compare/v0.12.0...v0.13.0) (2026-12-26)
 
 
