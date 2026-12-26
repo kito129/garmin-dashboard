@@ -14,7 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { MOBILE_BREAKPOINT } from "@/hooks/use-mobile";
 import { useTouch } from "@/hooks/use-touch";
-import { chartHeight, type HeightPreset } from "./chart-height";
+import { chartHeight, dailyHeight, type HeightPreset } from "./chart-height";
 import { FULL_WINDOW, zoomWindow, type ZoomWindow } from "./chart-zoom";
 import { EChart, type EChartsInstance, type EChartsOption } from "./echart";
 
@@ -35,6 +35,15 @@ export function usePanelHeight(preset: HeightPreset = "normal"): number {
     () => chartHeight("panel", window.innerWidth, preset),
     // The server cannot know the viewport, so it renders the desktop height and a phone corrects it after hydration.
     () => chartHeight("panel", MOBILE_BREAKPOINT, preset),
+  );
+}
+
+/** Height of a daily or intraday chart: `base` on a desktop, a step less on a phone. */
+export function useDailyHeight(base: number): number {
+  return useSyncExternalStore(
+    subscribeToResize,
+    () => dailyHeight(base, window.innerWidth),
+    () => dailyHeight(base, MOBILE_BREAKPOINT),
   );
 }
 
@@ -104,6 +113,7 @@ function Frame({
   // A tap outside the frame takes the tooltip away, like a mouse-out does. On touch the tooltip is pinned until then.
   // The leave also tells the page's updateAxisPointer listener, which clears its readout.
   useEffect(() => {
+    if (!touch) return;
     const dismiss = (event: PointerEvent) => {
       const chart = instance.current;
       if (!chart || chart.isDisposed() || root.current?.contains(event.target as Node)) return;
@@ -117,7 +127,7 @@ function Frame({
     };
     document.addEventListener("pointerdown", dismiss);
     return () => document.removeEventListener("pointerdown", dismiss);
-  }, []);
+  }, [touch]);
 
   // Full screen is a CSS state on the same elements, not the Fullscreen API (an iPhone has none for a chart) and not a
   // portal (that would mount a new chart and lose the zoom). Entering adds a history entry so Back leaves it.
@@ -149,12 +159,14 @@ function Frame({
   }, [full]);
 
   // The zoom and full screen buttons are never on the compact preset; a menu is.
-  const buttons = preset !== "compact";
+  const buttons = preset !== "compact" && (zoom || fullscreen);
   const toolbar = buttons || menu != null;
+  const pan = zoom ? "touch-pan-y" : "";
 
   return (
-    // pan-y: a vertical swipe scrolls the page, a horizontal drag or a pinch goes to the chart.
-    <div ref={root} className={full ? "fixed inset-0 z-50 touch-pan-y bg-background" : "relative touch-pan-y"}>
+    // pan-y: a vertical swipe scrolls the page, a horizontal drag or a pinch goes to the chart. Without a dataZoom
+    // there is nothing to pinch, so the page keeps its own pinch and pan.
+    <div ref={root} className={full ? `fixed inset-0 z-50 bg-background ${pan}` : `relative ${pan}`}>
       {toolbar && (
         <div className="absolute top-1 right-1 z-10 flex gap-1">
           {menu}
