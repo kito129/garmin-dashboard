@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/page-header";
+import { PlanCalendar, ViewSwitch } from "@/components/plan/calendar-view";
 import { GenerationBanner } from "@/components/plan/generation-banner";
 import { GoalDialog } from "@/components/plan/goal-dialog";
 import { GoalsList } from "@/components/plan/goals-list";
@@ -31,6 +32,7 @@ import { type PlanAction, useChangePlanStatus, usePlanning } from "@/hooks/use-p
 import { todayLocal } from "@/lib/dates";
 import { periodStart } from "@/lib/metrics/load";
 import { formatDate } from "@/lib/metrics/units";
+import type { CalendarView } from "@/lib/training/calendar";
 import type { PlanningOverview } from "@/lib/contract/plans";
 import type { Plan } from "@/lib/contract/plans";
 import type { PlanSkeleton } from "@/lib/training/skeleton";
@@ -151,6 +153,7 @@ export function PlanView({ selectedId }: { selectedId: number | null }) {
   const { data, isLoading } = usePlanning();
   const [tab, setTab] = useLocalStorage<string>("plan.tab", "week");
   const [weekChoice, setWeek] = useState<string | null>(null);
+  const [calendarView, setCalendarView] = useLocalStorage<CalendarView>("plan.calendarView", "week");
   const action = usePlanAction();
 
   if (isLoading || !data) {
@@ -170,6 +173,7 @@ export function PlanView({ selectedId }: { selectedId: number | null }) {
   // A plan that has not started yet opens on its first week.
   const thisWeek = periodStart(todayLocal(), "week");
   const week = weekChoice ?? (plan.startDate > thisWeek ? periodStart(plan.startDate, "week") : thisWeek);
+  const viewSwitch = <ViewSwitch value={calendarView} onChange={setCalendarView} />;
 
   return (
     <>
@@ -251,12 +255,28 @@ export function PlanView({ selectedId }: { selectedId: number | null }) {
             <TabsTrigger value="goals">Goals</TabsTrigger>
           </TabsList>
           <TabsContent value="week" className="mt-4">
-            <WeekView
-              planId={plan.id}
-              weekStart={week}
-              onWeekChange={setWeek}
-              skeleton={plan.skeleton as PlanSkeleton | null}
-            />
+            {calendarView === "week" ? (
+              <WeekView
+                planId={plan.id}
+                weekStart={periodStart(week, "week")}
+                onWeekChange={setWeek}
+                skeleton={plan.skeleton as PlanSkeleton | null}
+                viewSwitch={viewSwitch}
+              />
+            ) : (
+              <PlanCalendar
+                planId={plan.id}
+                view={calendarView}
+                anchor={week}
+                onAnchorChange={setWeek}
+                onOpenWeek={(w) => {
+                  setWeek(w);
+                  setCalendarView("week");
+                }}
+                skeleton={plan.skeleton as PlanSkeleton | null}
+                viewSwitch={viewSwitch}
+              />
+            )}
           </TabsContent>
           <TabsContent value="overview" className="mt-4">
             <PlanOverview plan={plan} goal={goal ?? null} goals={data.goals} />
