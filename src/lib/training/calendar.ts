@@ -1,3 +1,4 @@
+import type { PlanWeek, WeekActivity } from "@/lib/contract/plans";
 import { addDays, addMonths } from "@/lib/dates";
 import { periodStart } from "@/lib/metrics/load";
 
@@ -24,4 +25,30 @@ export function calendarWeeks(anchor: string, view: CalendarView): string[] {
 export function shiftAnchor(anchor: string, view: CalendarView, step: 1 | -1): string {
   if (view === "month") return addMonths(periodStart(anchor, "month"), step);
   return addDays(periodStart(anchor, "week"), step * (view === "4w" ? 28 : 7));
+}
+
+export type DayLoad = { planned: number; done: number };
+
+// Planned load is the load of the workouts set for the day. Done load is grouped by the activity's own
+// date, not by the workout it is matched to, because a matched activity can be listed under another day's workout.
+export function dayLoads(week: PlanWeek): Record<string, DayLoad> {
+  const loads: Record<string, DayLoad> = {};
+  const activities = new Map<number, WeekActivity>();
+  for (const day of week.days) {
+    loads[day.date] = { planned: 0, done: 0 };
+    for (const workout of day.workouts) {
+      if (workout.state !== "skipped") loads[day.date].planned += workout.estLoad ?? 0;
+      if (workout.match) activities.set(workout.match.activity.id, workout.match.activity);
+    }
+    for (const activity of day.unplanned) activities.set(activity.id, activity);
+  }
+  for (const activity of activities.values()) {
+    const load = loads[activity.date];
+    if (load) load.done += activity.trainingLoad ?? 0;
+  }
+  for (const load of Object.values(loads)) {
+    load.planned = Math.round(load.planned);
+    load.done = Math.round(load.done);
+  }
+  return loads;
 }
