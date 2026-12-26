@@ -66,7 +66,7 @@ export function ScatterCard({
         </CardContent>
       ) : !option ? (
         <CardContent>
-          <Skeleton style={{ height }} className="w-full" />
+          <Skeleton style={{ height: frameHeight }} className="w-full" />
         </CardContent>
       ) : empty ? (
         <CardContent className="py-12 text-center text-sm text-muted-foreground">

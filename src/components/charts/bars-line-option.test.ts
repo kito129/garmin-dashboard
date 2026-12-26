@@ -107,6 +107,21 @@ describe("barsLineOption", () => {
     }
   });
 
+  it("barsLineOption colors the right axis like the first line on axis 1", () => {
+    const [first, second] = [palette.series[1], palette.series[2]];
+    const option = barsLineOption({
+      ...base,
+      lines: [
+        { name: "Total", values: [100, 180, 220], color: first, axis: 1 },
+        { name: "Other", values: [1, 2, 3], color: second, axis: 1 },
+      ],
+    });
+    const right = axes(option)[1];
+    expect(right.name).toBe("Total");
+    expect(right.axisLabel.color).toBe(first);
+    expect(right.axisLine.lineStyle?.color).toBe(first);
+  });
+
   it("barsLineOption leaves a single y axis neutral", () => {
     const option = barsLineOption({
       ...base,

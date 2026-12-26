@@ -182,6 +182,12 @@ describe("scatter axes and touch", () => {
     }
   });
 
+  it("scatterOption makes room for the axis names only with a second field", () => {
+    const top = (d: ScatterData) => (build(d).grid as { top: number }).top;
+    expect(top(data("day", ["paceS", "distanceM"]))).toBe(56);
+    expect(top(data("day", ["avgHr", "maxHr"]))).toBe(36);
+  });
+
   it("scatterOption keeps one y axis neutral", () => {
     const [axis] = axes(data("day", ["avgHr", "maxHr"]));
     expect(axis.name).toBeUndefined();

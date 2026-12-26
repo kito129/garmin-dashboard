@@ -7,8 +7,8 @@ import { ChartFrame, useDailyHeight } from "@/components/charts/chart-frame";
 import { useChartPalette } from "@/components/charts/echart";
 import { monthCurvesOption } from "@/components/charts/month-curves-option";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import type { RunAnalysis, RunVolume } from "@/lib/contract/analysis";
 import { useTouch } from "@/hooks/use-touch";
+import type { RunAnalysis, RunVolume } from "@/lib/contract/analysis";
 import { formatDay } from "@/lib/dates";
 import type { CountBar } from "@/lib/metrics/frequency";
 import { WEEKDAY_NAMES } from "@/lib/metrics/load";
@@ -34,8 +34,9 @@ const km1 = (v: number) => formatNumber(v, 1, " km");
 function MonthCurves({ curves }: { curves: RunVolume["curves"] }) {
   const palette = useChartPalette();
   const touch = useTouch();
+  const frameHeight = useDailyHeight(240);
   const option = useMemo(() => monthCurvesOption({ ...curves, palette, touch }), [curves, palette, touch]);
-  return <ChartFrame option={option} height={useDailyHeight(240)} zoom={false} fullscreen={false} />;
+  return <ChartFrame option={option} height={frameHeight} zoom={false} fullscreen={false} />;
 }
 
 export function VolumeTab({ data }: { data: RunAnalysis }) {

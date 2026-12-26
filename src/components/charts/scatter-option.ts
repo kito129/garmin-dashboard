@@ -5,6 +5,12 @@ import { touchOptions } from "./chart-touch";
 import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
 import { tooltipRow } from "./stream-panels";
 
+// Space above the plot of a two-axis chart for the axis names under the legend: the gap to the axis, and the grid top.
+// 56 assumes a legend of at most two rows.
+const NAME_GAP = 8;
+const NAMED_TOP = 56;
+const PLAIN_TOP = 36;
+
 const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 // Heart rate is red and pace blue wherever they appear; any other field takes the series colors.
@@ -66,7 +72,7 @@ export function scatterOption({
       name: RUN_FIELD_META[field].label,
       // The name sits above the plot, on the side of its axis: the left one starts at the axis, the right one ends there.
       nameLocation: "end" as const,
-      nameGap: 8,
+      nameGap: NAME_GAP,
       nameTextStyle: { color, fontSize: 12, align: grid ? ("left" as const) : ("right" as const) },
       axisLine: { show: true, lineStyle: { color } },
       axisTick: { show: true, lineStyle: { color } },
@@ -126,7 +132,13 @@ export function scatterOption({
     ...baseOption(palette),
     useUTC: true,
     // A two-axis chart has the axis names in a row under the legend.
-    grid: { left: 8, right: second ? 8 : Math.max(r2Room, 8), top: second ? 56 : 36, bottom: 28, containLabel: true },
+    grid: {
+      left: 8,
+      right: second ? 8 : Math.max(r2Room, 8),
+      top: second ? NAMED_TOP : PLAIN_TOP,
+      bottom: 28,
+      containLabel: true,
+    },
     // Only the points are listed, not the fit and trend lines. A color key: an entry does not hide its series.
     legend: {
       top: 0,
