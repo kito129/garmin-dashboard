@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PlanWeek, WeekActivity, WeekWorkout } from "@/lib/contract/plans";
-import { calendarWeeks, dayLoads, shiftAnchor } from "@/lib/training/calendar";
+import { calendarWeeks, dayLoads, defaultAnchor, shiftAnchor } from "@/lib/training/calendar";
 
 describe("calendarWeeks", () => {
   it("for a month returns every Monday that touches it", () => {
@@ -27,6 +27,19 @@ describe("calendarWeeks", () => {
   });
 });
 
+describe("defaultAnchor", () => {
+  it("is today, so a month view opens on today's month and not on the week's Monday", () => {
+    const anchor = defaultAnchor("2027-01-01", "2026-10-26");
+    expect(anchor).toBe("2027-01-01");
+    const weeks = calendarWeeks(anchor, "month");
+    expect(weeks[0]).toBe("2026-12-28");
+    expect(weeks[weeks.length - 1]).toBe("2027-01-25");
+  });
+  it("is the plan's start for a plan that has not started", () => {
+    expect(defaultAnchor("2026-12-26", "2027-04-01")).toBe("2027-04-01");
+  });
+});
+
 describe("shiftAnchor", () => {
   it("moves by a month from the 31st and across the year", () => {
     expect(shiftAnchor("2027-01-31", "month", 1)).toBe("2027-02-01");
@@ -36,6 +49,7 @@ describe("shiftAnchor", () => {
   it("moves by four weeks or by one", () => {
     expect(shiftAnchor("2026-12-15", "4w", 1)).toBe("2027-01-11");
     expect(shiftAnchor("2026-12-15", "week", -1)).toBe("2026-12-07");
+    expect(shiftAnchor("2026-12-15", "4w", -1)).toBe("2026-11-16");
   });
 });
 
@@ -72,5 +86,16 @@ describe("dayLoads", () => {
   it("treats a null estLoad or trainingLoad as 0", () => {
     const loads = dayLoads(week({ "2026-12-14": { workouts: [workout(null, activity(4, "2026-12-14", null))] } }));
     expect(loads["2026-12-14"]).toEqual({ planned: 0, done: 0 });
+  });
+  it("rounds only the final value", () => {
+    const loads = dayLoads(
+      week({ "2026-12-16": { unplanned: [activity(5, "2026-12-16", 62.4), activity(6, "2026-12-16", 0.3)] } }),
+    );
+    expect(loads["2026-12-16"].done).toBe(63);
+  });
+  it("ignores an activity dated outside the week", () => {
+    const loads = dayLoads(week({ "2026-12-16": { unplanned: [activity(7, "2026-12-21", 50)] } }));
+    expect(Object.keys(loads)).toEqual(dates);
+    expect(loads["2026-12-16"].done).toBe(0);
   });
 });

@@ -273,7 +273,11 @@ export function PlanCalendar({
         }
         const sw = skeleton?.weeks.find((w) => w.weekStart === weekStart);
         return (
-          <div key={weekStart} className="flex flex-col gap-1 rounded-lg border bg-muted/20 p-2">
+          <div
+            key={weekStart}
+            className="flex cursor-pointer flex-col gap-1 rounded-lg border bg-muted/20 p-2 hover:bg-muted/40"
+            onClick={() => onOpenWeek(weekStart)}
+          >
             <div className="flex flex-wrap items-center gap-2">
               <OpenWeek weekStart={weekStart} onOpenWeek={onOpenWeek}>
                 {shortDay(weekStart)} – {shortDay(addDays(weekStart, 6))}

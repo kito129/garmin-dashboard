@@ -21,6 +21,12 @@ export function calendarWeeks(anchor: string, view: CalendarView): string[] {
   return weeks;
 }
 
+// The date a calendar opens on: today, or the plan's first day when the plan has not started. Kept as a raw
+// date, because rounding to a Monday would put a month view on the previous month in the first days of a month.
+export function defaultAnchor(today: string, planStart: string): string {
+  return planStart > today ? planStart : today;
+}
+
 // One step back or forward. A month view lands on the 1st, so the 31st never skips a short month.
 export function shiftAnchor(anchor: string, view: CalendarView, step: 1 | -1): string {
   if (view === "month") return addMonths(periodStart(anchor, "month"), step);

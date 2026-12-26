@@ -32,7 +32,7 @@ import { type PlanAction, useChangePlanStatus, usePlanning } from "@/hooks/use-p
 import { todayLocal } from "@/lib/dates";
 import { periodStart } from "@/lib/metrics/load";
 import { formatDate } from "@/lib/metrics/units";
-import type { CalendarView } from "@/lib/training/calendar";
+import { defaultAnchor, type CalendarView } from "@/lib/training/calendar";
 import type { PlanningOverview } from "@/lib/contract/plans";
 import type { Plan } from "@/lib/contract/plans";
 import type { PlanSkeleton } from "@/lib/training/skeleton";
@@ -171,8 +171,7 @@ export function PlanView({ selectedId }: { selectedId: number | null }) {
   if (!plan) return <NoPlan data={data} />;
   const goal = plan.goalId ? data.goals.find((g) => g.id === plan.goalId) : null;
   // A plan that has not started yet opens on its first week.
-  const thisWeek = periodStart(todayLocal(), "week");
-  const week = weekChoice ?? (plan.startDate > thisWeek ? periodStart(plan.startDate, "week") : thisWeek);
+  const week = weekChoice ?? defaultAnchor(todayLocal(), plan.startDate);
   const viewSwitch = <ViewSwitch value={calendarView} onChange={setCalendarView} />;
 
   return (
