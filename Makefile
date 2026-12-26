@@ -11,7 +11,7 @@ AI_MODEL    ?= gpt-oss:20b
 
 .DEFAULT_GOAL := help
 .PHONY: help install dev check test lint typecheck build start sync sync-full smoke gen-api db-generate \
-        image deploy deploy-status rollback compose-up compose-down compose-restart compose-logs compose-ps compose-shell compose-backup \
+        image deploy deploy-status rollback vps-deploy compose-up compose-down compose-restart compose-logs compose-ps compose-shell compose-backup \
         copy restore snapshot-prod compose-dev-up compose-dev-down compose-dev-logs compose-dev-shell \
         ai-model ai-smoke clean
 
@@ -55,6 +55,8 @@ deploy-status: ## Which release runs in prod, its health and the last deploys
 	@scripts/deploy.sh status
 rollback: ## Run an older release again: make rollback VERSION=0.1.0 (mind the migrations)
 	@scripts/deploy.sh rollback "$(VERSION)"
+vps-deploy: ## Release to the VPS through Coolify: make vps-deploy VERSION=0.6.0 (default: the newest tag; DRY_RUN=1 prints the calls)
+	@DRY_RUN="$(DRY_RUN)" scripts/vps-deploy.sh "$(VERSION)"
 compose-up: snapshot-prod ## Build the working tree (not a release) and start it; snapshots the data first
 	$(COMPOSE) up -d --build
 compose-down: ## Stop and remove the container (data volume is kept)
