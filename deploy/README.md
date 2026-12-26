@@ -138,7 +138,7 @@ First use, once the stack is up:
 1. Open `http://<tailnet-ip>:3003` and register. Registration closes after the first user.
 2. Create an organization and two projects, one for `rrc-web` (platform Next.js) and one for `rrc-api` (platform Python). Open each project's settings for its DSN.
 3. In Coolify set `SENTRY_DSN_WEB` and `SENTRY_DSN_API` to those DSNs with the host replaced by the internal one: `http://<key>@glitchtip:8000/<project id>`. Web and api read them at runtime, so a redeploy is enough. The browser reaches GlitchTip through the app's own `/api/monitoring` route.
-4. The `glitchtip` MCP server in `.mcp.json` reads errors with an API token sent as `Authorization: Bearer <token>`. Create the token in GlitchTip, in your profile under Auth Tokens, and keep it on the Mac:
+4. The `glitchtip` MCP server in `.mcp.json` reads errors with an API token sent as `Authorization: Bearer <token>`. Create the token in GlitchTip, in your profile under Auth Tokens, with the read scopes only (`project:read`, `team:read`, `event:read`, `org:read`, `member:read`): such a token is refused by `update_issue` even if the deny line were removed. Keep it on the Mac:
 
 ```bash
 export GLITCHTIP_TOKEN=<the token>
