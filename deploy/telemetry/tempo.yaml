@@ -1,0 +1,47 @@
+# Single-process Tempo that takes traces from web and api over OTLP/HTTP, keeps them 14 days and turns them
+# into request metrics for Prometheus.
+server:
+  http_listen_port: 3200
+
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        http:
+          # Recent Tempo versions listen on localhost only by default.
+          endpoint: 0.0.0.0:4318
+
+storage:
+  trace:
+    backend: local
+    wal:
+      path: /var/tempo/wal
+    local:
+      path: /var/tempo/blocks
+
+# Both keys are 336h (14 days) by default. They are written out so the retention is visible here.
+backend_scheduler:
+  provider:
+    compaction:
+      compaction:
+        block_retention: 336h
+backend_worker:
+  compaction:
+    block_retention: 336h
+
+metrics_generator:
+  processor:
+    span_metrics:
+      # The stable name is what the api sends (see OTEL_SEMCONV_STABILITY_OPT_IN in compose.vps.yaml); the web still sends the old one.
+      dimensions:
+        - http.response.status_code
+        - http.status_code
+  storage:
+    path: /var/tempo/generator/wal
+    remote_write:
+      - url: http://prometheus:9090/api/v1/write
+
+overrides:
+  defaults:
+    metrics_generator:
+      processors: [span-metrics]

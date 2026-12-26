@@ -2,7 +2,16 @@
 # `make vps-deploy VERSION=x.y.z` sets RRC_VERSION in Coolify and starts the deploy; a rollback is the same
 # command with the previous version. POSTGRES_PASSWORD, DASHBOARD_PASSWORD and AUTH_SECRET are set in Coolify,
 # never in this file. The server has no Garmin connection, so the sync scheduler of the web stays off.
-# Only web gets a public domain (in Coolify); api and db publish no ports. Telemetry is off until its own stack exists.
+# Only web gets a public domain (in Coolify); api and db publish no ports. Grafana is bound to the tailnet address
+# only, and Loki, Tempo and Prometheus publish nothing. web and api send each signal straight to its backend.
+# No collector: each signal goes to its own backend, as a full URL because the per-signal endpoint is used as given.
+# No resource attributes are set here: the release image sets service.version, and a value here would replace it.
+x-otlp: &otlp
+  OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+  OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://tempo:4318/v1/traces
+  OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: http://loki:3100/otlp/v1/logs
+  OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: http://prometheus:9090/api/v1/otlp/v1/metrics
+
 services:
   web:
     image: ghcr.io/kito129/rrc-web:${RRC_VERSION}
@@ -12,7 +21,8 @@ services:
       TZ: Europe/Rome
       DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD}
       AUTH_SECRET: ${AUTH_SECRET}
-      OTEL_SDK_DISABLED: "true"
+      OTEL_SERVICE_NAME: rrc-web
+      <<: *otlp
     volumes:
       # SQLite database and the archive of FIT files.
       - rrc-data:/data
@@ -25,7 +35,12 @@ services:
     restart: unless-stopped
     environment:
       DATABASE_URL: &database-url postgresql+psycopg://rrc:${POSTGRES_PASSWORD}@db:5432/rrc
-      OTEL_SDK_DISABLED: "true"
+      OTEL_SERVICE_NAME: rrc-api
+      # The agent sends http.status_code unless told to use the stable http.response.status_code.
+      OTEL_SEMCONV_STABILITY_OPT_IN: http
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_LOGS_EXPORTER: otlp
+      <<: *otlp
     depends_on:
       db:
         condition: service_healthy
@@ -64,6 +79,55 @@ services:
       timeout: 5s
       retries: 10
 
+  # Telemetry, 14 days of logs and traces. Reached only over Tailscale: Grafana through TAILNET_IP, the rest not at all.
+  grafana:
+    image: grafana/grafana:13.3.2
+    restart: unless-stopped
+    ports:
+      - "${TAILNET_IP:?set TAILNET_IP in Coolify to the server's tailnet address}:3002:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./telemetry/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+    depends_on:
+      - loki
+      - tempo
+      - prometheus
+
+  loki:
+    image: grafana/loki:3.7.11
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    volumes:
+      - loki-data:/loki
+      - ./telemetry/loki.yaml:/etc/loki/loki.yaml:ro
+
+  tempo:
+    image: grafana/tempo:3.1.1
+    restart: unless-stopped
+    command: ["-config.file=/etc/tempo/tempo.yaml"]
+    volumes:
+      - tempo-data:/var/tempo
+      - ./telemetry/tempo.yaml:/etc/tempo/tempo.yaml:ro
+
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-otlp-receiver
+      - --web.enable-remote-write-receiver
+    volumes:
+      - prometheus-data:/prometheus
+      - ./telemetry/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
 volumes:
   rrc-data:
   rrc-pgdata:
+  grafana-data:
+  loki-data:
+  tempo-data:
+  prometheus-data:

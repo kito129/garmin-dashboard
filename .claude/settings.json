@@ -40,7 +40,27 @@
       "mcp__grafana-local__update_annotation",
       "mcp__grafana-local__update_dashboard",
       "mcp__grafana-local__update_datasource",
-      "mcp__grafana-local__update_incident"
+      "mcp__grafana-local__update_incident",
+      "mcp__grafana-prod__add_activity_to_incident",
+      "mcp__grafana-prod__alerting_routing_write",
+      "mcp__grafana-prod__alerting_rules_write",
+      "mcp__grafana-prod__alerting_silences_write",
+      "mcp__grafana-prod__ask_assistant",
+      "mcp__grafana-prod__create_annotation",
+      "mcp__grafana-prod__create_datasource",
+      "mcp__grafana-prod__create_folder",
+      "mcp__grafana-prod__create_incident",
+      "mcp__grafana-prod__create_snapshot",
+      "mcp__grafana-prod__delete_annotation",
+      "mcp__grafana-prod__delete_snapshot",
+      "mcp__grafana-prod__install_plugin",
+      "mcp__grafana-prod__query_influxdb",
+      "mcp__grafana-prod__query_sql",
+      "mcp__grafana-prod__update_alert_group",
+      "mcp__grafana-prod__update_annotation",
+      "mcp__grafana-prod__update_dashboard",
+      "mcp__grafana-prod__update_datasource",
+      "mcp__grafana-prod__update_incident"
     ]
   },
   "attribution": {

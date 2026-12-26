@@ -1,9 +1,10 @@
 import type { Instrumentation } from "next";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
+import { otelEnabled } from "./lib/otel-env";
 
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs" || process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD) return;
-  if (process.env.OTEL_EXPORTER_OTLP_ENDPOINT && process.env.OTEL_SDK_DISABLED !== "true") {
+  if (otelEnabled(process.env)) {
     const { registerOTel } = await import("@vercel/otel");
     const { BatchLogRecordProcessor } = await import("@opentelemetry/sdk-logs");
     const { OTLPLogExporter } = await import("@opentelemetry/exporter-logs-otlp-http");
