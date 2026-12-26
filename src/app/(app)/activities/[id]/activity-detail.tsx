@@ -127,6 +127,7 @@ export function ActivityDetail({ id }: { id: number }) {
             typeKey={a.typeKey}
             distanceM={a.distanceM}
             hrZones={view.hrZones}
+            laps={laps}
           />
         ) : (
           <Card>

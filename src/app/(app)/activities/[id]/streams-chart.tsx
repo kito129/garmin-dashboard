@@ -3,21 +3,25 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChartFrame, usePanelHeight } from "@/components/charts/chart-frame";
 import { type EChartsInstance, useChartPalette, type EChartsOption } from "@/components/charts/echart";
+import { LapStrip } from "@/components/charts/lap-strip";
 import { MetricsMenu } from "@/components/charts/metrics-menu";
 import { OVERLAY_TOP, overlayOption, overlayPlotHeight } from "@/components/charts/overlay-option";
 import { orderPanels, type Panel, stackedOption, ZOOM_BAND } from "@/components/charts/stream-panels";
 import { zonePieces } from "@/components/charts/zone-pieces";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useChartPrefs } from "@/hooks/use-chart-prefs";
 import { useTouch } from "@/hooks/use-touch";
 import { defaultOverlay } from "@/lib/charts/prefs";
 import type { Streams } from "@/lib/fit/parse";
 import { formatXFor, recordedMetrics, xAxisFor, type XMode } from "@/lib/metrics/stream-metrics";
+import { currentLap, lapBars, lapRanges, lapWindow } from "@/lib/metrics/lap-ranges";
 import { nearestIndex } from "@/lib/metrics/series";
 import type { Sport } from "@/lib/metrics/sport";
 import type { Zone } from "@/lib/metrics/zones";
 import { readoutAt } from "@/lib/metrics/stream-readout";
 import { rangeCells, rangeStats } from "@/lib/metrics/range-stats";
+import { formatDistance } from "@/lib/metrics/units";
 import { RangeStatsRow } from "./range-stats-row";
 
 export function StreamsChart({
@@ -29,6 +33,7 @@ export function StreamsChart({
   cursor,
   onRange,
   range,
+  laps,
 }: {
   streams: Streams;
   sport: Sport;
@@ -42,6 +47,8 @@ export function StreamsChart({
   onRange?: (range: [number, number] | null) => void;
   // The same window, held by the parent: the stats row under the readout shows it. Null shows no row.
   range?: [number, number] | null;
+  // The FIT laps: with two or more, a lap selector and a strip of lap bars sit above the chart.
+  laps?: Record<string, unknown>[];
 }) {
   const palette = useChartPalette();
   const touch = useTouch();
@@ -147,6 +154,28 @@ export function StreamsChart({
     [streams, sport, rangeStart, rangeEnd],
   );
 
+  // Pool swims show their laps as bars in the laps table, and have no route stream to select a stretch of.
+  const lapList = useMemo(
+    () => (sport === "swimming" ? [] : (laps ?? []).filter((lap) => Number.isFinite(lap.startTime))),
+    [laps, sport],
+  );
+  // `lapRanges` keeps the laps that have a start time, so `lapList` lines up with `ranges` one to one.
+  const ranges = useMemo(() => lapRanges(lapList, streams), [lapList, streams]);
+  const bars = useMemo(() => lapBars(ranges, xs), [ranges, xs]);
+  const labels = useMemo(
+    () =>
+      lapList.map((lap, i) => {
+        const dist = typeof lap.totalDistance === "number" && lap.totalDistance > 0 ? lap.totalDistance : null;
+        return dist === null ? `Lap ${i + 1}` : `Lap ${i + 1}, ${formatDistance(dist)}`;
+      }),
+    [lapList],
+  );
+  const selectedLap = currentLap(range ?? null, ranges, xs);
+  const zoomTo = (window: { start: number; end: number }) => {
+    if (chart.current && !chart.current.isDisposed()) chart.current.dispatchAction({ type: "dataZoom", ...window });
+  };
+  const selectLap = (i: number) => zoomTo(lapWindow(ranges[i], xs));
+
   const shown = orderPanels(panels, overlayView ? overlay : visible);
   const cells = readoutAt(
     shown.map(({ metric, series: [s] }) => ({
@@ -174,6 +203,37 @@ export function StreamsChart({
 
   return (
     <>
+      {ranges.length > 1 && (
+        <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+          <Select
+            value={!range ? "whole" : selectedLap === null ? "custom" : String(selectedLap)}
+            onValueChange={(value) => {
+              if (value === "whole") zoomTo({ start: 0, end: 100 });
+              else if (value !== "custom") selectLap(Number(value));
+            }}
+          >
+            <SelectTrigger className="w-full sm:w-48" aria-label="Lap">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="whole">Whole workout</SelectItem>
+              {ranges.map((_, i) => (
+                <SelectItem key={i} value={String(i)}>
+                  {labels[i].replace(", ", " · ")}
+                </SelectItem>
+              ))}
+              {range && selectedLap === null && (
+                <SelectItem value="custom" disabled>
+                  Custom range
+                </SelectItem>
+              )}
+            </SelectContent>
+          </Select>
+          <div className="min-w-0 flex-1">
+            <LapStrip bars={bars} labels={labels} selected={selectedLap} onSelect={selectLap} />
+          </div>
+        </div>
+      )}
       <dl className="mb-2 grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-x-4 gap-y-2 border-b pb-3">
         {cells.map((cell) => (
           <div key={cell.key}>

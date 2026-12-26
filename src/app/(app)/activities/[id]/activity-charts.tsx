@@ -17,6 +17,7 @@ export function ActivityCharts({
   typeKey,
   distanceM,
   hrZones,
+  laps,
 }: {
   streams: Streams;
   sport: Sport;
@@ -24,6 +25,8 @@ export function ActivityCharts({
   distanceM: number | null;
   // The heart rate zones of the session, to color the heart rate line; null when the activity has no boundaries.
   hrZones?: Zone[] | null;
+  // The FIT laps, for the lap selector above the chart.
+  laps?: Record<string, unknown>[];
 }) {
   // Stream sample under the cursor of either view: the chart moves the dot on the map, the map
   // moves the chart's cursor (`cursor`, which the chart then reports back as `hover`).
@@ -77,6 +80,7 @@ export function ActivityCharts({
             cursor={hasGps ? cursor : undefined}
             onRange={setRange}
             range={range}
+            laps={laps}
           />
         </CardContent>
       </Card>
