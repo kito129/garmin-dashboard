@@ -1,4 +1,11 @@
-import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 import type { z } from "zod";
 import { aiKeys } from "@/hooks/use-ai";
 import { fetchJson } from "@/lib/api";
@@ -45,6 +52,11 @@ export const planWeekQuery = (planId: number | null, weekStart: string) =>
 
 export function usePlanWeek(planId: number | null, weekStart: string) {
   return useQuery(planWeekQuery(planId, weekStart));
+}
+
+// Several weeks at once, one request each, so the month and 4-week views share the Week view's cache.
+export function usePlanWeeks(planId: number, weekStarts: string[]) {
+  return useQueries({ queries: weekStarts.map((w) => planWeekQuery(planId, w)) });
 }
 
 // The whole plan, week by week. "Today" is in the key so it refetches when the day changes.
