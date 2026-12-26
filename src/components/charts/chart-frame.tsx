@@ -122,6 +122,19 @@ function Frame({
     }
   }, [option]);
 
+  // A chart that mounts beside an already zoomed one opens at its window. The first option is applied lazily, on the
+  // next frame, so a dispatch in the same tick would be overwritten: wait one frame.
+  useEffect(() => {
+    if (!initialZoom) return;
+    const frame = requestAnimationFrame(() => {
+      const chart = instance.current;
+      if (chart && !chart.isDisposed()) chart.dispatchAction({ type: "dataZoom", ...initialZoom });
+    });
+    return () => cancelAnimationFrame(frame);
+    // Only at mount: after that the connected charts keep each other in step.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // A tap outside the frame takes the tooltip away, like a mouse-out does. On touch the tooltip is pinned until then.
   // The leave also tells the page's updateAxisPointer listener, which clears its readout.
   useEffect(() => {
