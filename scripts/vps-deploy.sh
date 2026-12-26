@@ -6,7 +6,8 @@
 # VERSION defaults to the newest tag. The images for it must exist on ghcr.io (the release workflow pushes them).
 # A rollback is the same command with the previous version: migrations only go forward, and the migrate service
 # of an older image leaves a newer database alone.
-# Needs COOLIFY_URL, COOLIFY_TOKEN (abilities write and deploy) and COOLIFY_RESOURCE_UUID in the environment.
+# Needs COOLIFY_URL, COOLIFY_TOKEN (abilities write and deploy) and COOLIFY_RESOURCE_UUID (the uuid of the Coolify
+# application that runs deploy/compose.vps.yaml from the repository) in the environment.
 # DRY_RUN=1 prints both calls with the token masked and sends nothing.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -41,7 +42,7 @@ fi
 git rev-parse -q --verify "refs/tags/v$version" >/dev/null || die "tag v$version does not exist"
 
 api="${COOLIFY_URL%/}/api/v1"
-envs_url="$api/services/$COOLIFY_RESOURCE_UUID/envs"
+envs_url="$api/applications/$COOLIFY_RESOURCE_UUID/envs"
 deploy_url="$api/deploy?uuid=$COOLIFY_RESOURCE_UUID"
 body="{\"key\":\"RRC_VERSION\",\"value\":\"$version\"}"
 

@@ -1,0 +1,5 @@
+# Nothing is scraped: web and api push OTLP metrics, and Tempo remote-writes the request metrics it derives from traces.
+otlp:
+  promote_resource_attributes:
+    - service.name
+    - service.version

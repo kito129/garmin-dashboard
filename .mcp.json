@@ -7,6 +7,14 @@
         "GRAFANA_URL": "http://localhost:3002",
         "GRAFANA_SERVICE_ACCOUNT_TOKEN": "${GRAFANA_LOCAL_TOKEN:-}"
       }
+    },
+    "grafana-prod": {
+      "command": "uvx",
+      "args": ["mcp-grafana==2.2.0", "--disable-write", "--usage-stats", "disabled"],
+      "env": {
+        "GRAFANA_URL": "${GRAFANA_PROD_URL:-http://rrc-vps:3002}",
+        "GRAFANA_SERVICE_ACCOUNT_TOKEN": "${GRAFANA_PROD_TOKEN:-}"
+      }
     }
   }
 }
