@@ -7,6 +7,9 @@ import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart
 import { hrVisualMap, type ZonePiece, withZoneColors } from "./zone-pieces";
 
 export const ZOOM_BAND = 56;
+// The id of the wheel and pinch zoom on the activity page. The profile chart above the splits uses the same one, so
+// the two charts follow each other's zoom once they are connected.
+export const ACTIVITY_ZOOM_ID = "activity-zoom";
 // The part of a panel that is not plot: its title above and the axis labels below.
 export const PANEL_GAP = 36;
 
@@ -38,7 +41,7 @@ export function zoomOptions({
   touchOpts?: ReturnType<typeof touchOptions>;
 }) {
   return [
-    { type: "inside", xAxisIndex, filterMode: "none", ...touchOpts?.dataZoomInside },
+    { type: "inside", id: ACTIVITY_ZOOM_ID, xAxisIndex, filterMode: "none", ...touchOpts?.dataZoomInside },
     {
       type: "slider",
       xAxisIndex,

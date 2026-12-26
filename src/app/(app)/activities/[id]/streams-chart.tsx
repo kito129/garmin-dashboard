@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChartFrame, usePanelHeight } from "@/components/charts/chart-frame";
+import { linkZoom } from "@/components/charts/chart-link";
 import { type EChartsInstance, useChartPalette, type EChartsOption } from "@/components/charts/echart";
 import { LapStrip } from "@/components/charts/lap-strip";
 import { MetricsMenu } from "@/components/charts/metrics-menu";
@@ -258,7 +259,11 @@ export function StreamsChart({
         }
         resetKey={mode}
         onEvents={onEvents}
-        onReady={(instance) => (chart.current = instance)}
+        onReady={(instance) => {
+          chart.current = instance;
+          // On the distance axis the profile chart under the data follows this zoom; on time it has nothing to follow.
+          linkZoom(instance, mode === "distance");
+        }}
       />
       {range && (
         <RangeStatsRow
