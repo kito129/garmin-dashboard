@@ -179,3 +179,7 @@ If something breaks:
 - `make deploy-status` shows the running version and the last deploys.
 - `make rollback VERSION=x.y.z` starts an older release.
 - Migrations only go forward. After a release that changed the schema, also run `make restore` with the snapshot saved before that deploy.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
