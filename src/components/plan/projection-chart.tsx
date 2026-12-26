@@ -1,19 +1,15 @@
 "use client";
 
-import { axisStyle, baseOption, tooltipBase, EChart, useChartPalette } from "@/components/charts/echart";
+import { useMemo } from "react";
+import { ChartFrame, useDailyHeight } from "@/components/charts/chart-frame";
+import { useChartPalette } from "@/components/charts/echart";
+import { projectionOption } from "@/components/charts/projection-option";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePlanProjection } from "@/hooks/use-plans";
-import type { ChartPalette } from "@/lib/chart-theme";
+import { useTouch } from "@/hooks/use-touch";
 import { daysBetween, todayLocal } from "@/lib/dates";
 import { formatDate } from "@/lib/metrics/units";
 import type { PlanProjection } from "@/lib/contract/plans";
-
-// The same colors as the training load charts on the Trends page.
-const SERIES = [
-  { key: "ctl", name: "Fitness (CTL)", color: (p: ChartPalette) => p.training.fitness },
-  { key: "atl", name: "Fatigue (ATL)", color: (p: ChartPalette) => p.training.fatigue },
-  { key: "tsb", name: "Form (TSB)", color: (p: ChartPalette) => p.training.form },
-] as const;
 
 function RaceDayNote({ projection }: { projection: PlanProjection }) {
   const race = projection.raceDay!;
@@ -46,69 +42,20 @@ function RaceDayNote({ projection }: { projection: PlanProjection }) {
 // Fitness, fatigue and form so far (solid) and as the plan would take them (dashed).
 export function ProjectionChart({ planId, raceName }: { planId: number; raceName?: string }) {
   const palette = useChartPalette();
+  const touch = useTouch();
   const today = todayLocal();
+  const frameHeight = useDailyHeight(280);
   const { data, isLoading } = usePlanProjection(planId);
-  if (isLoading || !data) return <Skeleton className="h-72 w-full" />;
+  const option = useMemo(
+    () => (data ? projectionOption({ projection: data, today, raceName, palette, touch }) : null),
+    [data, today, raceName, palette, touch],
+  );
+  if (isLoading || !data || !option) return <Skeleton className="w-full" style={{ height: frameHeight }} />;
   if (!data.days.length) return <p className="text-sm text-muted-foreground">No training load yet.</p>;
-
-  const dates = data.days.map((d) => d.date);
-  const lastReal = data.days.findLastIndex((d) => !d.projected);
-  const series = SERIES.flatMap((s) => {
-    const color = s.color(palette);
-    const values = data.days.map((d) => Math.round(d[s.key]));
-    return [
-      {
-        name: s.name,
-        type: "line",
-        showSymbol: false,
-        lineStyle: { color, width: 2 },
-        itemStyle: { color },
-        data: values.map((v, j) => (j <= lastReal ? v : null)),
-      },
-      // The projection starts at the last real day so the two lines join.
-      {
-        name: s.name,
-        type: "line",
-        showSymbol: false,
-        lineStyle: { color, width: 2, type: "dashed" },
-        itemStyle: { color },
-        data: values.map((v, j) => (j >= lastReal ? v : null)),
-      },
-    ];
-  });
-  const marks = [
-    { xAxis: today, label: { formatter: "today", color: palette.muted }, lineStyle: { color: palette.axis } },
-    ...(data.raceDay
-      ? [
-          {
-            xAxis: data.raceDay.date,
-            label: { formatter: raceName ?? "race", color: palette.text },
-            lineStyle: { color: palette.text },
-          },
-        ]
-      : []),
-  ];
-  (series[0] as Record<string, unknown>).markLine = { symbol: "none", silent: true, data: marks };
 
   return (
     <div className="flex flex-col gap-2">
-      <EChart
-        height={280}
-        option={{
-          ...baseOption(palette),
-          grid: { left: 40, right: 16, top: 32, bottom: 28 },
-          legend: { top: 0, data: SERIES.map((s) => s.name), textStyle: { color: palette.textSecondary } },
-          tooltip: { ...tooltipBase(palette), trigger: "axis" },
-          xAxis: {
-            type: "category",
-            data: dates,
-            ...axisStyle(palette),
-            axisLabel: { ...axisStyle(palette).axisLabel, formatter: (d: string) => d.slice(5) },
-          },
-          yAxis: { type: "value", ...axisStyle(palette) },
-          series,
-        }}
-      />
+      <ChartFrame option={option} height={frameHeight} zoom={false} fullscreen={false} />
       {data.raceDay && <RaceDayNote projection={data} />}
       {!data.lastPlanned && (
         <p className="text-sm text-muted-foreground">
