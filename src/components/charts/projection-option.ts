@@ -2,6 +2,7 @@ import type { ChartPalette } from "@/lib/chart-theme";
 import type { PlanProjection } from "@/lib/contract/plans";
 import { touchOptions } from "./chart-touch";
 import { axisStyle, baseOption, tooltipBase, type EChartsOption } from "./echart";
+import { tooltipRow } from "./stream-panels";
 
 // The same colors as the training load charts on the Trends page.
 const SERIES = [
@@ -74,7 +75,19 @@ export function projectionOption({
     ...baseOption(palette),
     grid: { left: 40, right: 16, top: 32, bottom: 28 },
     legend: { top: 0, data: SERIES.map((s) => s.name), textStyle: { color: palette.textSecondary } },
-    tooltip: { ...tooltipBase(palette), ...(touch ? touchOptions().tooltip : {}), trigger: "axis" },
+    tooltip: {
+      ...tooltipBase(palette),
+      ...(touch ? touchOptions().tooltip : {}),
+      trigger: "axis",
+      // Each metric is two series (solid and dashed): read the day itself so it shows once.
+      formatter: (params: unknown) => {
+        const i = (params as { dataIndex: number }[])[0]?.dataIndex;
+        const d = i === undefined ? undefined : projection.days[i];
+        if (!d) return "";
+        const rows = SERIES.map((s) => tooltipRow(s.color(palette), s.name, String(Math.round(d[s.key])), palette));
+        return `<div style="min-width:150px"><div style="color:${palette.muted};margin-bottom:2px">${d.date}</div>${rows.join("")}</div>`;
+      },
+    },
     xAxis: {
       type: "category",
       data: dates,
