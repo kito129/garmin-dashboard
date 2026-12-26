@@ -3,7 +3,10 @@
 # app's database refuses every other role, so GlitchTip cannot read or change it.
 set -eu
 
-: "${GLITCHTIP_DB_PASSWORD:?set GLITCHTIP_DB_PASSWORD in Coolify}"
+if [ -z "${GLITCHTIP_DB_PASSWORD-}" ]; then
+  echo "10-glitchtip.sh: GLITCHTIP_DB_PASSWORD is empty, set it in Coolify" >&2
+  exit 1
+fi
 
 psql -v ON_ERROR_STOP=1 -v pw="$GLITCHTIP_DB_PASSWORD" --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<'SQL'
 CREATE ROLE glitchtip LOGIN PASSWORD :'pw';
