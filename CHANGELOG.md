@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/kito129/garmin-dashboard/compare/v0.12.0...v0.13.0) (2026-12-26)
+
+
+### Features
+
+* **charts:** draw the trends calendar and best-effort charts in the chart frame ([#165](https://github.com/kito129/garmin-dashboard/issues/165)) ([e53d4ec](https://github.com/kito129/garmin-dashboard/commit/e53d4ec5eef654942e7b65cff83338f214a5e9f3))
+
 ## [0.12.0](https://github.com/kito129/garmin-dashboard/compare/v0.11.0...v0.12.0) (2026-12-26)
 
 
