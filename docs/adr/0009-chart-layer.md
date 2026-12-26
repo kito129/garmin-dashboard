@@ -44,7 +44,7 @@ Stay on ECharts 6. A change of library is out of scope for this epic. The licens
 - Each y axis is colored like its series.
 - Grid lines are aligned across axes (same `splitNumber`).
 
-**Saved preferences** (settings table, one key per sport): `{ view: "stacked" | "overlay", metrics: MetricKey[], overlay: MetricKey[], height: "s" | "m" | "l" }`. `metrics` lists the visible metrics in display order, `overlay` holds up to three. Heights are 135, 180 and 240 px per panel. The settings table is already the key/value store behind `queries/settings.ts`, so this needs no migration.
+**Saved preferences** (settings table, one key per sport): `{ view: "stacked" | "overlay", metrics: MetricKey[], overlay: MetricKey[], height: "compact" | "normal" | "tall" }`. `metrics` lists the visible metrics in display order, `overlay` holds up to three. Heights are 135, 180 and 240 px per panel. The settings table is already the key/value store behind `queries/settings.ts`, so this needs no migration.
 
 **Phone floor.** No panel is shorter than 135 px (99 px of plot) at 390 px wide. The previous 76 px plot was judged too flat to read pace and heart rate, and `stream-panels.ts` fixed 99 px as the accepted size. Presets never go below it.
 
