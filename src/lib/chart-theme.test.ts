@@ -46,7 +46,7 @@ const hueGap = (a: string, b: string) => {
   return Math.min(d, 360 - d);
 };
 
-describe.each(modes)("%s palette", (_mode, p) => {
+describe.each(modes)("%s palette", (mode, p) => {
   const vars = paletteColors(p);
 
   it("is made of hex colors", () => {
@@ -132,10 +132,16 @@ describe.each(modes)("%s palette", (_mode, p) => {
     expect(zoneColor(p, 6)).toBe(p.zone[4]);
   });
 
-  it("derives the intensity and stress levels from the zone colors", () => {
-    // Low is zones 1 to 2, moderate is zone 3, high is zones 4 to 5.
-    expect(p.intensity).toEqual({ low: p.zone[1], moderate: p.zone[2], high: p.zone[4] });
+  it("derives the stress levels from the zone colors", () => {
     expect(p.stress).toEqual({ rest: p.zone[0], low: p.zone[1], medium: p.zone[2], high: p.zone[4] });
+  });
+
+  it("draws the intensity levels in Google's blue, green and red", () => {
+    const google =
+      mode === "dark"
+        ? { low: "#8AB4F8", moderate: "#81C995", high: "#F28B82" }
+        : { low: "#4285F4", moderate: "#34A853", high: "#EA4335" };
+    expect(p.intensity).toEqual(google);
   });
 
   it("keeps the calendar ramp from green at the low end to red at the high end", () => {

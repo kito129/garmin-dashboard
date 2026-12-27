@@ -58,13 +58,13 @@ export type ChartPalette = {
   sleep: { deep: string; light: string; rem: string; awake: string };
   // The days between two runs (1, 2-3, 4-7, over 7) are ordinal: one orange ramp, short -> long.
   restBand: [string, string, string, string];
-  // Stress levels are the zone colors: grey at rest, then blue, green and red, as for intensity.
+  // Stress levels are the zone colors: grey at rest, then blue, green and red.
   stress: { rest: string; low: string; medium: string; high: string };
   // Plan phases are ordinal too (taper < base < build < peak in load): one purple ramp. The phase is
   // also printed.
   phase: Record<Phase, string>;
-  // Session intensity is the zone colors too: low is zones 1 to 2 (blue), moderate zone 3 (green) and high
-  // zones 4 to 5 (red). Moderate shares its green with `status.done`; both always carry a label.
+  // Session intensity is Google's blue, green and red (its darker-theme tones in dark mode): low is zones 1 to 2,
+  // moderate zone 3, high zones 4 to 5. Moderate shares its green with `status.done`; both always carry a label.
   intensity: Record<Intensity, string>;
   // Traffic light for planned workouts and confirmations, plus the favorite star.
   status: { done: string; partial: string; missed: string; skipped: string; success: string; favorite: string };
@@ -144,7 +144,9 @@ function build(mode: Mode): ChartPalette {
     restBand: ramp("orange", [200, 400, 700, 900], [900, 700, 400, 200]) as ChartPalette["restBand"],
     stress: { rest: zone[0], low: zone[1], medium: zone[2], high: zone[4] },
     phase: { taper, base, build: buildUp, peak },
-    intensity: { low: zone[1], moderate: zone[2], high: zone[4] },
+    intensity: dark
+      ? { low: "#8AB4F8", moderate: "#81C995", high: "#F28B82" }
+      : { low: "#4285F4", moderate: "#34A853", high: "#EA4335" },
     status: {
       done: mark("green"),
       partial: mark("amber"),
