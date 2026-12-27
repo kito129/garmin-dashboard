@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CHART_PALETTES } from "@/lib/chart-theme";
 import { metricsFor } from "@/lib/metrics/stream-metrics";
-import { orderPanels, type Panel, stackedOption } from "./stream-panels";
+import { orderPanels, type Panel, stackedOption, zoomOptions } from "./stream-panels";
 
 const palette = CHART_PALETTES.light;
 const metric = metricsFor("running")[0];
@@ -208,5 +208,15 @@ describe("stackedOption heart rate by zone", () => {
     expect(visualMaps(null)).toBeUndefined();
     expect(visualMaps(undefined)).toBeUndefined();
     expect(visualMaps(pieces, [panel])).toBeUndefined();
+  });
+});
+
+describe("zoomOptions", () => {
+  it("shades the slider's selection with the muted color of the palette, translucent", () => {
+    const slider = zoomOptions({ xAxisIndex: [0], palette, formatX: String }).find((z) => z.type === "slider") as {
+      fillerColor: string;
+    };
+    // An 8-digit hex: the palette color with an alpha byte.
+    expect(slider.fillerColor).toMatch(new RegExp(`^${palette.muted}[0-9a-f]{2}$`, "i"));
   });
 });
