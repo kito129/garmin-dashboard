@@ -3,6 +3,7 @@
 import { format } from "date-fns";
 import { ChevronLeft, ChevronRight, Lock, Plus, RefreshCw, Sparkles } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { SportIcon } from "@/components/sport";
 import { Badge } from "@/components/ui/badge";
@@ -202,11 +203,13 @@ export function WeekView({
   weekStart,
   onWeekChange,
   skeleton,
+  viewSwitch,
 }: {
   planId: number;
   weekStart: string;
   onWeekChange: (week: string) => void;
   skeleton?: PlanSkeleton | null;
+  viewSwitch?: ReactNode;
 }) {
   const { data: week, isLoading } = usePlanWeek(planId, weekStart);
   const skeletonWeek = skeleton?.weeks.find((w) => w.weekStart === weekStart) ?? null;
@@ -243,6 +246,7 @@ export function WeekView({
         </Button>
         <span className="text-sm font-medium">{rangeLabel(weekStart, addDays(weekStart, 6))}</span>
         <ExportDialog planId={planId} weekStart={weekStart} weekLabel={rangeLabel(weekStart, addDays(weekStart, 6))} />
+        {viewSwitch}
         {s && d && (
           <span className="ml-auto flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
             <span>

@@ -17,3 +17,4 @@ CHANGELOG.md
 backend/
 playwright-report/
 test-results/
+.claude/settings.local.json
