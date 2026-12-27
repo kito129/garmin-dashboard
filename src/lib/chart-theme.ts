@@ -37,6 +37,8 @@ export type ChartPalette = {
   // (the basemap is light or dark, not the card), with a casing under the line that sets apart the
   // stops the basemap would swallow.
   route: { ramp: [string, string, string, string, string]; casing: string };
+  // The sky and fog of the 3D route map, which sit behind the basemap and not on the card: chrome, not data.
+  basemap: { sky: string; horizon: string; fog: string };
   // Metrics of the Health page (heart rate is `metric.hr` there too).
   health: {
     hrv: string;
@@ -123,6 +125,9 @@ function build(mode: Mode): ChartPalette {
       ramp: [swatch.deepPurple[800], swatch.purple[600], swatch.deepOrange[600], swatch.orange[400], swatch.amber[400]],
       casing: dark ? "#f0efec" : "#2c2c2a",
     },
+    basemap: dark
+      ? { sky: "#0f1b26", horizon: "#22303b", fog: "#171717" }
+      : { sky: "#a9cbe8", horizon: "#e6edf2", fog: "#f3f3f1" },
     health: {
       hrv: mark("indigo"),
       hrvAvg: mark("blueGrey"),

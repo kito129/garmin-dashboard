@@ -68,10 +68,11 @@ describe.each(modes)("%s palette", (_mode, p) => {
     intensity: Object.values(p.intensity),
   };
 
-  // Everything that is not part of a ramp is a single mark on the card.
+  // Everything that is not part of a ramp, or drawn behind the map instead of on the card, is a single mark
+  // on the card.
   const rampVars = new Set(
     Object.entries(vars)
-      .filter(([name]) => /^--(rest-band|phase|heatmap-ramp|route-ramp)-/.test(name))
+      .filter(([name]) => /^--(rest-band|phase|heatmap-ramp|route-ramp|basemap)-/.test(name))
       .map(([name]) => name),
   );
 
