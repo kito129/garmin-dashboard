@@ -46,6 +46,7 @@ export type ChartPalette = {
     battery: string;
     steps: string;
     weight: string;
+    stressAvg: string;
   };
   // Fitness, fatigue and form of the training load model, and how well plan sessions were executed.
   training: { fitness: string; fatigue: string; form: string; execution: string };
@@ -53,20 +54,25 @@ export type ChartPalette = {
   series: [string, string, string];
   // Sleep stages are nominal: four hues that stay apart as stacked neighbours.
   sleep: { deep: string; light: string; rem: string; awake: string };
-  // Stress levels are ordinal: one ramp, rest -> high (anchor flips in dark mode).
-  stress: [string, string, string, string];
+  // The days between two runs (1, 2-3, 4-7, over 7) are ordinal: one orange ramp, short -> long.
+  restBand: [string, string, string, string];
+  // Stress levels are the zone colors: grey at rest, then blue, green and red, as for intensity.
+  stress: { rest: string; low: string; medium: string; high: string };
   // Plan phases are ordinal too (taper < base < build < peak in load): one purple ramp. The phase is
   // also printed.
   phase: Record<Phase, string>;
-  // Session intensity is ordinal as well (low < moderate < high): one teal ramp, apart from the traffic
-  // light of `status` and from the purple phases drawn on the same tab.
+  // Session intensity is the zone colors too: low is zones 1 to 2 (blue), moderate zone 3 (green) and high
+  // zones 4 to 5 (red). Moderate shares its green with `status.done`; both always carry a label.
   intensity: Record<Intensity, string>;
   // Traffic light for planned workouts and confirmations, plus the favorite star.
   status: { done: string; partial: string; missed: string; skipped: string; success: string; favorite: string };
-  // Heart rate zones 1 to 5 are ordinal: one ramp, easy -> maximal (cool to hot; the anchor flips in dark mode like
-  // the stress ramp). The time below zone 1 is drawn in `muted`.
+  // Heart rate zones 1 to 5 in Garmin's colors: grey, blue, green, orange, red. They are fixed hues people
+  // already know, not a ramp, so they do not climb in luminance. The time below zone 1 is `zoneBelow`, a
+  // neutral that stays apart from the zone 1 grey; zoneColor() picks either by zone number.
   zone: [string, string, string, string, string];
-  // Training load calendar: low -> high, and the cell of a day without load.
+  zoneBelow: string;
+  // Training load calendar: green (low) through orange to red (high), climbing in luminance like the other
+  // ordinal scales so it still reads without the hue, and the cell of a day without load.
   heatmap: { ramp: [string, string, string]; empty: string };
 };
 
@@ -81,7 +87,7 @@ function build(mode: Mode): ChartPalette {
   // Ordinal ramps run pale -> dark on the white card and dim -> bright on the dark one.
   const ramp = (hue: Hue, light: number[], dim: number[]) => (dark ? dim : light).map((tone) => swatch[hue][tone]);
   const [taper, base, buildUp, peak] = ramp("deepPurple", [200, 400, 600, 800], [600, 400, 300, 200]);
-  const [low, moderate, high] = ramp("teal", [300, 600, 800], [700, 400, 200]);
+  const zone: ChartPalette["zone"] = [mark("grey"), mark("blue"), mark("green"), mark("orange"), mark("red")];
 
   return {
     surface: dark ? "#171717" : "#ffffff",
@@ -125,13 +131,15 @@ function build(mode: Mode): ChartPalette {
       battery: mark("lightBlue"),
       steps: mark("green"),
       weight: mark("blueGrey"),
+      stressAvg: mark("orange"),
     },
     training: { fitness: mark("indigo"), fatigue: mark("orange"), form: mark("teal"), execution: mark("pink") },
     series: [mark("blue"), mark("deepOrange"), mark("green")],
     sleep: { deep: mark("indigo"), light: mark("lightBlue"), rem: mark("purple"), awake: mark("amber") },
-    stress: ramp("orange", [200, 400, 700, 900], [900, 700, 400, 200]) as ChartPalette["stress"],
+    restBand: ramp("orange", [200, 400, 700, 900], [900, 700, 400, 200]) as ChartPalette["restBand"],
+    stress: { rest: zone[0], low: zone[1], medium: zone[2], high: zone[4] },
     phase: { taper, base, build: buildUp, peak },
-    intensity: { low, moderate, high },
+    intensity: { low: zone[1], moderate: zone[2], high: zone[4] },
     status: {
       done: mark("green"),
       partial: mark("amber"),
@@ -140,18 +148,21 @@ function build(mode: Mode): ChartPalette {
       success: mark("green"),
       favorite: mark("amber"),
     },
-    zone: [
-      swatch.blue[dark ? 800 : 400],
-      swatch.green[600],
-      swatch.orange[dark ? 600 : 800],
-      swatch.deepOrange[dark ? 300 : 800],
-      swatch.red[dark ? 200 : 900],
-    ],
+    zone,
+    zoneBelow: swatch.grey[dark ? 700 : 500],
     heatmap: {
-      ramp: ramp("indigo", [100, 400, 800], [700, 400, 200]) as ChartPalette["heatmap"]["ramp"],
+      ramp: dark
+        ? [swatch.green[600], swatch.orange[600], swatch.red[200]]
+        : [swatch.green[400], swatch.orange[800], swatch.red[900]],
       empty: dark ? "#232322" : "#f0efec",
     },
   };
 }
 
 export const CHART_PALETTES: Record<Mode, ChartPalette> = { light: build("light"), dark: build("dark") };
+
+// The color of heart rate zone 0 to 5: 0 is the time below zone 1, and a zone above 5 stays in zone 5.
+export function zoneColor(palette: ChartPalette, zone: number): string {
+  if (zone <= 0) return palette.zoneBelow;
+  return palette.zone[Math.min(zone, palette.zone.length) - 1];
+}

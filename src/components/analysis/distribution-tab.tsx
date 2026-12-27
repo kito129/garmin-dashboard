@@ -104,7 +104,7 @@ export function DistributionTab({
         name: "Days since previous run",
         values: rest.days,
         color: palette.sport.running,
-        colors: rest.days.map((d) => palette.stress[restBand(d)]),
+        colors: rest.days.map((d) => palette.restBand[restBand(d)]),
       },
       lines: [
         { name: "Mean so far", values: rest.mean, color: palette.training.fitness },
@@ -207,7 +207,7 @@ export function DistributionTab({
             <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
               {REST_BANDS.map((band, i) => (
                 <li key={band.label} className="flex items-center gap-1.5">
-                  <span className="size-2.5 rounded-sm" style={{ backgroundColor: palette.stress[i] }} />
+                  <span className="size-2.5 rounded-sm" style={{ backgroundColor: palette.restBand[i] }} />
                   {band.label}
                 </li>
               ))}
