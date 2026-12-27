@@ -1,0 +1,58 @@
+# Share of server spans that ended in a 5xx, per service, from the span metrics Tempo writes to Prometheus.
+# Only server spans count: the web's client span to the api would otherwise count each api 5xx a second time.
+# The api sends the status as http_response_status_code and the web still as http_status_code.
+# Playwright smoke requests carry X-Synthetic, which is not a span attribute here, so they are counted.
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: errors
+    folder: Alerts
+    interval: 1m
+    rules:
+      - uid: http-5xx-rate
+        title: HTTP 5xx rate above 2%
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: page
+        annotations:
+          summary: "{{ $labels.service }}: {{ humanizePercentage $values.B.Value }} of requests ended in 5xx"
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: |
+                (
+                  sum by (service) (rate(traces_spanmetrics_calls_total{span_kind="SPAN_KIND_SERVER", service=~"rrc-web|rrc-api", http_response_status_code=~"5.."}[5m]))
+                  or
+                  sum by (service) (rate(traces_spanmetrics_calls_total{span_kind="SPAN_KIND_SERVER", service=~"rrc-web|rrc-api", http_status_code=~"5.."}[5m]))
+                )
+                /
+                sum by (service) (rate(traces_spanmetrics_calls_total{span_kind="SPAN_KIND_SERVER", service=~"rrc-web|rrc-api"}[5m]))
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              settings:
+                mode: dropNN
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [0.02]
