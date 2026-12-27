@@ -26,8 +26,11 @@ type Built = {
     data: (number | null)[];
     markLine?: { data: { name: string; xAxis: string; label: { formatter: string } }[] };
   }[];
-  tooltip: { confine?: boolean; alwaysShowContent?: boolean };
+  tooltip: { confine?: boolean; alwaysShowContent?: boolean; formatter: (params: unknown) => string };
 };
+// What ECharts hands an axis tooltip: one entry per series, so two per metric.
+const axisParams = (dataIndex: number) => Array.from({ length: 6 }, () => ({ dataIndex }));
+const count = (text: string, part: string) => text.split(part).length - 1;
 const build = (p: PlanProjection = projection, touch?: boolean) =>
   projectionOption({ projection: p, today: "2026-05-03", raceName: "Marathon", palette, touch }) as unknown as Built;
 
@@ -55,6 +58,21 @@ describe("projectionOption", () => {
     expect(series[3].data).toEqual([null, null, 52, 53]);
     expect(series[4].data).toEqual([20, 21, 22, null]);
     expect(series[5].data).toEqual([null, null, 22, 23]);
+  });
+
+  it("projection tooltip lists each metric once", () => {
+    const { formatter } = build().tooltip;
+    // A real day, the last real day (where both lines hold a value) and a projected day.
+    for (const i of [0, 2, 3]) {
+      const text = formatter(axisParams(i));
+      expect(text).toContain(days[i].date);
+      for (const name of ["Fitness (CTL)", "Fatigue (ATL)", "Form (TSB)"]) expect(count(text, name)).toBe(1);
+    }
+    const last = formatter(axisParams(2));
+    expect(last).toContain(">42<");
+    expect(last).toContain(">52<");
+    expect(last).toContain(">22<");
+    expect(formatter([])).toBe("");
   });
 
   it("projectionOption draws no race line without a race day", () => {

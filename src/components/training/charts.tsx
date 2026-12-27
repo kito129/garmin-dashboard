@@ -36,13 +36,18 @@ export function VolumeChart({
 }) {
   const palette = useChartPalette();
   const { periods, bySport } = volume;
-  const series = SPORTS.filter((sport) => bySport[sport]?.some((v) => v > 0)).map((sport) => ({
-    name: SPORT_LABELS[sport],
-    values: bySport[sport]!.map((v) => (v > 0 ? v : null)),
-    color: palette.sport[sport],
-    type: "bar" as const,
-    stack: "volume",
-  }));
+  // Memoized so a re-render with the same data does not rebuild the chart option.
+  const series = useMemo(
+    () =>
+      SPORTS.filter((sport) => bySport[sport]?.some((v) => v > 0)).map((sport) => ({
+        name: SPORT_LABELS[sport],
+        values: bySport[sport]!.map((v) => (v > 0 ? v : null)),
+        color: palette.sport[sport],
+        type: "bar" as const,
+        stack: "volume",
+      })),
+    [bySport, palette],
+  );
   if (!series.length) {
     // Activities with none of this measure (distance of a yoga class) are not the same as none at all.
     const none = volume.count
@@ -63,6 +68,9 @@ export function VolumeChart({
   );
 }
 
+const round = (v: number) => String(Math.round(v));
+const FORM_GOAL = { value: 0, label: "" };
+
 export function FitnessCharts({
   days,
   compact = false,
@@ -78,8 +86,19 @@ export function FitnessCharts({
   fixedHeight?: boolean;
 }) {
   const palette = useChartPalette();
+  // Memoized so a re-render with the same data does not rebuild the chart options.
+  const { dates, load, form } = useMemo(
+    () => ({
+      dates: days.map((d) => d.date),
+      load: [
+        { name: "Fitness (CTL)", values: days.map((d) => d.ctl), color: palette.training.fitness },
+        { name: "Fatigue (ATL)", values: days.map((d) => d.atl), color: palette.training.fatigue },
+      ],
+      form: [{ name: "Form", values: days.map((d) => d.tsb), color: palette.training.form }],
+    }),
+    [days, palette],
+  );
   if (!days.length) return <p className="text-sm text-muted-foreground">No training load recorded yet.</p>;
-  const dates = days.map((d) => d.date);
 
   return (
     <div className="flex flex-col gap-2">
@@ -88,11 +107,8 @@ export function FitnessCharts({
         height={height ?? (compact ? 180 : 240)}
         fixedHeight={fixedHeight}
         min={0}
-        format={(v) => String(Math.round(v))}
-        series={[
-          { name: "Fitness (CTL)", values: days.map((d) => d.ctl), color: palette.training.fitness },
-          { name: "Fatigue (ATL)", values: days.map((d) => d.atl), color: palette.training.fatigue },
-        ]}
+        format={round}
+        series={load}
       />
       {!compact && (
         <>
@@ -101,9 +117,9 @@ export function FitnessCharts({
             dates={dates}
             height={160}
             fixedHeight={fixedHeight}
-            format={(v) => String(Math.round(v))}
-            series={[{ name: "Form", values: days.map((d) => d.tsb), color: palette.training.form }]}
-            goal={{ value: 0, label: "" }}
+            format={round}
+            series={form}
+            goal={FORM_GOAL}
           />
         </>
       )}
