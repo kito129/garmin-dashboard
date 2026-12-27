@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.15.0](https://github.com/kito129/garmin-dashboard/compare/v0.14.0...v0.15.0) (2026-12-27)
+
+
+### Features
+
+* **charts:** use Garmin's zone colors for zones, intensity, stress and the load calendar ([#179](https://github.com/kito129/garmin-dashboard/issues/179)) ([837585a](https://github.com/kito129/garmin-dashboard/commit/837585adbcf0c4dbc20f719da965920182471446))
+* **plan:** show the plan as a month calendar and a 4-week view, with load against the plan ([#175](https://github.com/kito129/garmin-dashboard/issues/175)) ([6ff0d6e](https://github.com/kito129/garmin-dashboard/commit/6ff0d6e9ef5d519d939be1d44ce554ec7b6b6689))
+
+
+### Bug Fixes
+
+* **charts:** show each projection metric once in the tooltip and keep the volume and fitness chart options stable ([#176](https://github.com/kito129/garmin-dashboard/issues/176)) ([2cbce7c](https://github.com/kito129/garmin-dashboard/commit/2cbce7c9c0bddee04c06152991d8b289f6cbd0ea))
+
 ## [0.14.0](https://github.com/kito129/garmin-dashboard/compare/v0.13.0...v0.14.0) (2026-12-26)
 
 
