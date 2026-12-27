@@ -10,7 +10,7 @@ describe("zonePieces", () => {
   it("turns zone boundaries into open-ended visualMap pieces", () => {
     const zones = [zone(0, null, 100), zone(1, 100, 120), zone(2, 120, null)];
     expect(zonePieces(zones, palette)).toEqual([
-      { lt: 100, color: palette.muted },
+      { lt: 100, color: palette.zoneBelow },
       { gte: 100, lt: 120, color: palette.zone[0] },
       { gte: 120, color: palette.zone[1] },
     ]);

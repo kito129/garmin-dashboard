@@ -18,6 +18,7 @@ import Map, {
   NavigationControl,
   Source,
 } from "react-map-gl/maplibre";
+import { CHART_PALETTES, type ChartPalette } from "@/lib/chart-theme";
 import { routePoints } from "@/lib/metrics/route-gradient";
 
 // Served from /public by scripts/copy-maplibre-worker.mjs; the version busts stale caches.
@@ -43,25 +44,16 @@ const TERRAIN: TerrainSpecification = { source: "dem", exaggeration: 1.3 };
 const NO_TERRAIN = null as unknown as TerrainSpecification;
 const PITCH_3D = 60;
 
-// Basemap chrome, like the basemap styles themselves: not data colors.
-const SKY: Record<"light" | "dark", SkySpecification> = {
-  light: {
-    "sky-color": "#a9cbe8",
-    "horizon-color": "#e6edf2",
-    "fog-color": "#f3f3f1",
-    "sky-horizon-blend": 0.6,
-    "horizon-fog-blend": 0.6,
-    "fog-ground-blend": 0.8,
-  },
-  dark: {
-    "sky-color": "#0f1b26",
-    "horizon-color": "#22303b",
-    "fog-color": "#171717",
-    "sky-horizon-blend": 0.6,
-    "horizon-fog-blend": 0.6,
-    "fog-ground-blend": 0.8,
-  },
-};
+// The sky and fog colors come from the palette (they sit behind the basemap); the blends are map settings.
+const sky = ({ sky, horizon, fog }: ChartPalette["basemap"]): SkySpecification => ({
+  "sky-color": sky,
+  "horizon-color": horizon,
+  "fog-color": fog,
+  "sky-horizon-blend": 0.6,
+  "horizon-fog-blend": 0.6,
+  "fog-ground-blend": 0.8,
+});
+const SKY = { light: sky(CHART_PALETTES.light.basemap), dark: sky(CHART_PALETTES.dark.basemap) };
 
 export type Track = { color: string; lat: (number | null)[]; lon: (number | null)[] };
 // A track colored by a metric: the `line-gradient` over line-progress, and the casing under it.

@@ -49,7 +49,8 @@ export function zoomOptions({
       height: 20,
       bottom: 12,
       borderColor: palette.grid,
-      fillerColor: "rgba(128,128,128,0.12)",
+      // 0x1f is an alpha of 12%.
+      fillerColor: `${palette.muted}1f`,
       dataBackground: { lineStyle: { color: palette.axis }, areaStyle: { color: palette.grid } },
       labelFormatter: (value: number) => formatX(value),
       textStyle: { color: palette.muted },

@@ -90,7 +90,7 @@ export function Overview({ days }: { days: HealthDay[] }) {
         <ChartCard title="Average stress">
           <DailyChart
             dates={dates}
-            series={[{ name: "Stress", values: values(days, "stressAvg"), color: palette.stress[2] }]}
+            series={[{ name: "Stress", values: values(days, "stressAvg"), color: palette.health.stressAvg }]}
             format={int}
             min={0}
           />

@@ -9,7 +9,7 @@ export function StressBattery({ days }: { days: HealthDay[] }) {
   const palette = useChartPalette();
   const dates = days.map((d) => d.date);
   const h = (key: Key) => days.map((d) => (d[key] === null ? null : d[key]! / 60));
-  const [rest, low, medium, high] = palette.stress;
+  const { rest, low, medium, high } = palette.stress;
 
   return (
     <div className="flex flex-col gap-4">

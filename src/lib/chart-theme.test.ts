@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CHART_PALETTES, type ChartPalette } from "./chart-theme";
+import { CHART_PALETTES, type ChartPalette, zoneColor } from "./chart-theme";
+import { MATERIAL } from "./material";
 import { paletteColors } from "./palette-css";
 
 const modes = Object.entries(CHART_PALETTES) as [string, ChartPalette][];
@@ -52,19 +53,26 @@ describe.each(modes)("%s palette", (_mode, p) => {
     for (const value of Object.values(vars)) expect(value).toMatch(/^#[0-9a-f]{6}$/i);
   });
 
+  // Ordinal scales: the stops climb in luminance with the value they stand for.
   const ramps: Record<string, string[]> = {
-    stress: p.stress,
+    restBand: p.restBand,
     phase: [p.phase.taper, p.phase.base, p.phase.build, p.phase.peak],
-    intensity: [p.intensity.low, p.intensity.moderate, p.intensity.high],
     heatmap: p.heatmap.ramp,
-    // Heart rate zones 1 to 5; zone 0 (below zone 1) is drawn in the muted color.
-    zone: p.zone,
   };
 
-  // Everything that is not part of a ramp is a single mark on the card.
+  // Heart rate zones and the levels derived from them are fixed colors (Garmin's), not a ramp: the
+  // hues are what people already know, so they do not climb in luminance.
+  const levels: Record<string, string[]> = {
+    zone: [p.zoneBelow, ...p.zone],
+    stress: Object.values(p.stress),
+    intensity: Object.values(p.intensity),
+  };
+
+  // Everything that is not part of a ramp, or drawn behind the map instead of on the card, is a single mark
+  // on the card.
   const rampVars = new Set(
     Object.entries(vars)
-      .filter(([name]) => /^--(stress|phase|intensity|heatmap-ramp|route-ramp|zone)-/.test(name))
+      .filter(([name]) => /^--(rest-band|phase|heatmap-ramp|route-ramp|basemap)-/.test(name))
       .map(([name]) => name),
   );
 
@@ -85,7 +93,7 @@ describe.each(modes)("%s palette", (_mode, p) => {
     },
   );
 
-  it.each(Object.entries(ramps).filter(([name]) => name !== "heatmap"))(
+  it.each([...Object.entries(ramps).filter(([name]) => name !== "heatmap"), ...Object.entries(levels)])(
     "keeps every %s stop visible against the card",
     (_name, ramp) => {
       for (const stop of ramp) expect(Math.abs(luminance(stop) - luminance(p.surface))).toBeGreaterThan(0.12);
@@ -107,6 +115,36 @@ describe.each(modes)("%s palette", (_mode, p) => {
     expect(contrast(p.route.casing, swallowed)).toBeGreaterThanOrEqual(3);
   });
 
+  it("uses the Garmin hues for heart rate zones", () => {
+    const hues = [MATERIAL.grey, MATERIAL.blue, MATERIAL.green, MATERIAL.orange, MATERIAL.red];
+    hues.forEach((hue, i) => expect(Object.values(hue), `zone ${i + 1}`).toContain(p.zone[i]));
+  });
+
+  it("draws the time below zone 1 in a neutral that is not the zone 1 grey", () => {
+    expect(Object.values(MATERIAL.grey)).toContain(p.zoneBelow);
+    // Two greys on one line: told apart by their value.
+    expect(Math.abs(luminance(p.zoneBelow) - luminance(p.zone[0]))).toBeGreaterThan(0.1);
+    expect(zoneColor(p, 0)).toBe(p.zoneBelow);
+  });
+
+  it("looks a zone up by number, and keeps a zone above 5 in zone 5", () => {
+    expect([1, 2, 3, 4, 5].map((z) => zoneColor(p, z))).toEqual(p.zone);
+    expect(zoneColor(p, 6)).toBe(p.zone[4]);
+  });
+
+  it("derives the intensity and stress levels from the zone colors", () => {
+    // Low is zones 1 to 2, moderate is zone 3, high is zones 4 to 5.
+    expect(p.intensity).toEqual({ low: p.zone[1], moderate: p.zone[2], high: p.zone[4] });
+    expect(p.stress).toEqual({ rest: p.zone[0], low: p.zone[1], medium: p.zone[2], high: p.zone[4] });
+  });
+
+  it("keeps the calendar ramp from green at the low end to red at the high end", () => {
+    const [low, , high] = p.heatmap.ramp;
+    expect(hslOf(low).h).toBeGreaterThan(90);
+    expect(hslOf(low).h).toBeLessThan(160);
+    expect(Math.min(hslOf(high).h, 360 - hslOf(high).h)).toBeLessThan(15);
+  });
+
   it("keeps the whole calendar ramp apart from an empty day", () => {
     for (const stop of p.heatmap.ramp)
       expect(Math.abs(luminance(stop) - luminance(p.heatmap.empty))).toBeGreaterThan(0.04);
@@ -125,13 +163,18 @@ describe.each(modes)("%s palette", (_mode, p) => {
       p.health.respiration,
       p.health.battery,
       p.health.steps,
-      p.stress[2],
+      p.health.stressAvg,
     ],
+    "stress levels": Object.values(p.stress),
+    "heart rate zones": [p.zoneBelow, ...p.zone],
     "training load": Object.values(p.training),
     "compare slots": p.series,
     "sleep stages": Object.values(p.sleep),
     "workout status": [p.status.done, p.status.partial, p.status.missed, p.status.skipped],
-    "plan tab": [p.intensity.moderate, p.phase.build, p.status.done, p.status.partial, p.status.missed],
+    // Moderate intensity is green like a done session, as the traffic light and the levels both
+    // keep a label next to the color; the phase stays apart from both.
+    "plan tab": [p.phase.build, p.status.done, p.status.partial, p.status.missed],
+    "intensity levels and phase": [p.intensity.low, p.intensity.moderate, p.intensity.high, p.phase.build],
   };
 
   it.each(Object.entries(groups))("keeps %s apart", (_name, colors) => {

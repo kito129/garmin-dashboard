@@ -16,7 +16,7 @@ export const MATERIAL = {
   deepOrange: { 300: "#FF8A65", 400: "#FF7043", 600: "#F4511E", 800: "#D84315" },
   brown: { 400: "#8D6E63", 600: "#6D4C41" },
   blueGrey: { 400: "#78909C", 600: "#546E7A" },
-  grey: { 500: "#9E9E9E", 600: "#757575" },
+  grey: { 500: "#9E9E9E", 600: "#757575", 700: "#616161" },
 } as const;
 
 export type Hue = keyof typeof MATERIAL;
