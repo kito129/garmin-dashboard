@@ -14,7 +14,7 @@ flowchart LR
 - Friends report through the in-app Feedback button. The backend opens an issue labelled `status:needs-triage` and `source:beta`. Friends write in Italian; triage rewrites in English.
 - The owner files issues with the Task or Bug form.
 - Branch names follow the issue type: feature → `feat/<N>-<slug>`, bug → `fix/<N>-<slug>`, anything else → `chore/<N>-<slug>`. Branches are cut from `main`.
-- Agents never merge. The owner merges after green CI. The repo is private on GitHub Free, so no ruleset enforces this; the skills and `CLAUDE.md` do.
+- Agents never merge. The owner merges after green CI. No ruleset on GitHub enforces this; the skills and `CLAUDE.md` do.
 
 ## Definition of Ready
 
