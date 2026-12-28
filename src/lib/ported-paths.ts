@@ -1,5 +1,5 @@
-// The api paths that FastAPI serves. The same list forwards them and lets members call them, so a path cannot be
-// open to members while a Next handler, which knows nothing about users, still answers it.
+// The api paths that FastAPI serves. The same list forwards them and says which ones members may call. Before adding a
+// path that still has a Next handler, make sure the rewrite wins over it: that handler knows nothing about users.
 export const PORTED_PATHS: readonly string[] = ["/api/version"];
 
 // Whether a signed-in member must not reach this path. Pages are never denied here. A path counts as an api path
