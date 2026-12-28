@@ -44,9 +44,9 @@ Only the next milestone and Beta 1.x get agent-ready issues. Later milestones ke
 
 ## Now, next, later
 
-- **Now:** M0 Process (this roadmap, the ADRs, GitHub setup, the agent skills, a pilot issue).
-- **Next:** M1 Walking skeleton, then M2 Identity & tenancy.
-- **Later:** M3 to M8, Beta 1.x, Backlog. The January 2027 spike on Garmin's Developer Program may change how Garmin data comes in (ADR-0003).
+- **Now:** M2 Identity & tenancy (ADR-0010 to 0012). M1 stays open until the owner does the first live deploy on the VPS.
+- **Next:** M3 Ingestion.
+- **Later:** M4 to M8, Beta 1.x, Backlog. The January 2027 spike on Garmin's Developer Program may change how Garmin data comes in (ADR-0003).
 
 ## Open decisions
 

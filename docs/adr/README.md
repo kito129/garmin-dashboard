@@ -28,3 +28,6 @@ Decisions are made just in time: the beta plan (`../superpowers/plans/2026-12-02
 | [0007](0007-observability.md)            | Observability                               | accepted | M0        |
 | [0008](0008-testing-and-verification.md) | Testing and verification                    | accepted | M0        |
 | [0009](0009-chart-layer.md)              | Chart layer and library                     | accepted | M1        |
+| [0010](0010-identity-auth.md)            | Identity and login                          | accepted | M2        |
+| [0011](0011-tenancy.md)                  | Tenancy                                     | accepted | M2        |
+| [0012](0012-encryption-secrets.md)       | Encryption and secrets                      | accepted | M2        |

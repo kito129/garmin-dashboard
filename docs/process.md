@@ -45,7 +45,7 @@ Size is `s` (about 150 changed lines) or `m` (about 400). Generated files don't 
    - A bug is reproduced first, and its regression test is the first failing test.
 2. **Dev with TDD.** The failing test from the issue comes first, then the least code that passes it, then a refactor. One commit per step.
 3. **Run locally** on the owner's data. This is `run-prod-copy` until M5, then docker compose restored from the latest backup with ingestion off, and with the observability stack.
-4. **Acceptance in the browser.** Claude in Chrome walks every Given/When/Then and the issue's Verification. It also walks one neighbouring journey, to catch a regression. Before clicking a delete, it replaces `window.confirm` with `() => true`.
+4. **Acceptance in the browser.** Claude in Chrome walks every Given/When/Then and the issue's Verification. It also walks one neighbouring journey, to catch a regression. Before clicking a delete, it replaces `window.confirm` with `() => true`. An issue that changes only the api, with no page to walk, is accepted with pytest and a curl walk against docker compose.
 5. **Read the signals** for new errors, warnings, slow spans or failed jobs during the acceptance. Before M1 that means the dev server output. From M1 the app (including `run-prod-copy` until M5) sends telemetry to the local `otel-lgtm`, and the signals are read through the `grafana-local` MCP server, errors included as Tempo exceptions; GlitchTip runs only in prod (ADR-0007). `docker compose logs` is the fallback. Anything new is a bug: back to step 2.
 6. **Pull request.** CI must be green; from M1 that includes the Playwright smoke. The body lists the acceptance steps walked, the signal query and its result, and screenshots where the UI changed.
 7. **Merge**, by the owner, closes the issue.
@@ -94,7 +94,7 @@ From M1 to M8 there are two prods:
 
 How releases and checks split between them:
 
-- Every release deploys to the VPS. The Mac prod stays on the last release before the first port (ADR-0004). A later Mac build sets no rewrites (`API_ORIGIN` empty).
+- Every release deploys to the VPS. The Mac prod keeps getting every release until M8, built with an empty `API_ORIGIN`, so it runs the Next handlers and the single password (ADR-0010).
 - `verify-release` checks only the VPS, and only the groups already ported, because `tester` gets 404 elsewhere.
 - The Mac prod keeps today's check: `run-prod-copy` plus a click-through by Claude in Chrome or the owner.
 - At M8 the Mac prod is retired and this section goes away.
