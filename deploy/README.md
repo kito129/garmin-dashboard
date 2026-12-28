@@ -1,6 +1,6 @@
 # Provision the VPS
 
-How to take a fresh Hetzner server (Ubuntu 24.04) to the point where Coolify can run a compose resource. The owner runs these steps, because each needs a secret or root on the server. The script is `provision.sh` in this folder. Running it twice is safe: a step that is already done is skipped.
+How to take a fresh Contabo server (Ubuntu 24.04) to the point where Coolify can run a compose resource. The owner runs these steps, because each needs a secret or root on the server. The script is `provision.sh` in this folder. Running it twice is safe: a step that is already done is skipped.
 
 ```mermaid
 flowchart LR
@@ -9,7 +9,7 @@ flowchart LR
 
 ## What you need
 
-1. A Hetzner Cloud Firewall on the server that allows inbound 22, 80 and 443 and nothing else. The Coolify dashboard (8000) and its ports 6001 and 6002 stay closed to the internet from the first minute. Port 22 is closed again in step 4.
+1. A Contabo Firewall (Customer Control Panel) attached to the server that allows inbound TCP 22, 80 and 443 and nothing else. It drops all other inbound traffic by default. The Coolify dashboard (8000) and its ports 6001 and 6002 stay closed to the internet from the first minute. Port 22 is closed again in step 4.
 2. A Tailscale auth key: Tailscale admin console, Settings, Keys, "Generate auth key". Make it one-off and give it a short expiry. Do not make it reusable.
 3. A GitHub personal access token (classic) with only the `read:packages` scope, for pulling the release images from `ghcr.io`.
 4. The Mac signed in to the same tailnet.
@@ -73,10 +73,10 @@ Only now open `http://<tailnet-ip>:8000` from the Mac and create the admin accou
 ## 4. Close port 22
 
 1. From the Mac, `ssh root@<tailnet-ip>` works. Keep that session open.
-2. Hetzner Console, Firewalls, remove the inbound rule for port 22.
+2. Contabo Customer Control Panel, Firewall, remove the inbound rule for port 22.
 3. Check that `nc -vz -G 5 <server-ip> 22` times out and that a new `ssh root@<tailnet-ip>` still works.
 
-If you lock yourself out, the Hetzner web console reaches the server without SSH.
+If you lock yourself out, add the port 22 rule again in the Control Panel. If SSH itself is broken, the VNC console there reaches the server without it.
 
 ## 5. Create the Coolify application, once
 

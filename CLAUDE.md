@@ -25,7 +25,7 @@ flowchart LR
 
 - Today there is no separate backend. Server components and route handlers under `src/app/api` do everything, and the API key never reaches the browser.
 - An optional AI coach runs on a local Ollama server. Its name is **The Chef**.
-- A multi-user beta for about 50 friends is being built: a FastAPI + Pydantic backend next to Next.js, on a Hetzner VPS. See **Beta roadmap** below.
+- A multi-user beta for about 50 friends is being built: a FastAPI + Pydantic backend next to Next.js, on a Contabo VPS. See **Beta roadmap** below.
 
 ## Commands
 

@@ -31,3 +31,4 @@ Decisions are made just in time: the beta plan (`../superpowers/plans/2026-12-02
 | [0010](0010-identity-auth.md)            | Identity and login                          | accepted | M2        |
 | [0011](0011-tenancy.md)                  | Tenancy                                     | accepted | M2        |
 | [0012](0012-encryption-secrets.md)       | Encryption and secrets                      | accepted | M2        |
+| [0013](0013-server-provider.md)          | Server provider                             | accepted | M1        |
