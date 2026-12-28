@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.1](https://github.com/kito129/garmin-dashboard/compare/v0.15.0...v0.15.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **plan:** take the progress window length in the intro from the server ([#182](https://github.com/kito129/garmin-dashboard/issues/182)) ([3d4d2a2](https://github.com/kito129/garmin-dashboard/commit/3d4d2a231685d0ecac4eff79ffd5b6c885831c63))
+
 ## [0.15.0](https://github.com/kito129/garmin-dashboard/compare/v0.14.0...v0.15.0) (2026-12-27)
 
 
