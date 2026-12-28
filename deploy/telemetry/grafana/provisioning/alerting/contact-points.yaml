@@ -1,0 +1,16 @@
+# The bot token and chat id come from the Grafana container's environment, which Coolify sets (deploy/README.md).
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: telegram
+    receivers:
+      - uid: telegram
+        type: telegram
+        settings:
+          bottoken: $__env{TELEGRAM_BOT_TOKEN}
+          chatid: $__env{TELEGRAM_CHAT_ID}
+          message: |
+            {{ range .Alerts.Firing }}FIRING: {{ .Annotations.summary }}
+            {{ end }}{{ range .Alerts.Resolved }}RESOLVED: {{ .Annotations.summary }}
+            {{ end }}

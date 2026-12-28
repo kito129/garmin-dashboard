@@ -90,6 +90,7 @@ If you lock yourself out, the Hetzner web console reaches the server without SSH
    - `DASHBOARD_PASSWORD`: the password the beta friends sign in with
    - `AUTH_SECRET`: `openssl rand -hex 32`
    - `GRAFANA_ADMIN_PASSWORD`: `openssl rand -hex 24`
+   - `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`: for the 5xx alert (see Alerts). Create the bot with BotFather, send it a message, and read the chat id from `https://api.telegram.org/bot<token>/getUpdates`.
    - `TAILNET_IP`: the output of `tailscale ip -4` on the server
    - `SECRET_KEY`: `openssl rand -hex 32` (GlitchTip)
    - `GLITCHTIP_DB_PASSWORD`: `openssl rand -hex 24`. The `db` service needs it on a fresh volume, to create the GlitchTip role.
@@ -116,6 +117,18 @@ The `grafana-prod` MCP server in `.mcp.json` reads it with a Viewer token, and e
 export GRAFANA_PROD_TOKEN=<the Viewer token>
 export GRAFANA_PROD_URL=http://<tailnet-name-of-the-server>:3002   # default: http://rrc-vps:3002
 ```
+
+### Alerts
+
+Grafana loads one alert rule, one contact point and the notification policy from `deploy/telemetry/grafana/provisioning/alerting/`, so they survive a redeploy. The rule "HTTP 5xx rate above 2%" runs every minute. It fires when the share of `rrc-web` or `rrc-api` server spans with a status from 500 to 599 stays above 2% for 5 minutes. Telegram then gets one message naming the service and the share, and a resolved message when it drops. The threshold is a starting value, tuned in M5. With no traffic there is no data and the rule stays quiet. Smoke requests carry `X-Synthetic: 1`, but that header is not a span attribute here, so they are counted.
+
+The bot token and the chat id are read from `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in the Grafana container, never from a file in the repository. If they are empty or wrong, the rule still fires and the Grafana log shows `Notify for alerts failed`.
+
+Grafana cannot tell you that the whole server is down, so create a monitor from outside (UptimeRobot or Better Stack, both have a free plan):
+
+- type: HTTP(s), URL `https://<subdomain>/login`, expect status 200
+- check every 5 minutes, alert after two failed checks in a row
+- send the alert to your own email or Telegram
 
 Request counts for the 5xx alert come from Tempo, which derives `traces_spanmetrics_calls_total` from the spans and writes it to Prometheus. Filter on `span_kind="SPAN_KIND_SERVER"`. The status code is the label `http_response_status_code` for `rrc-api` and `http_status_code` for `rrc-web`, because the web still sends the old attribute name.
 
