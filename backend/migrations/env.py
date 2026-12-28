@@ -1,12 +1,12 @@
 from alembic import context
 from sqlalchemy import Connection, create_engine
 
+from app.models import Base
 from app.settings import get_settings
 
 config = context.config
 
-# No models yet, so there is nothing to autogenerate against.
-target_metadata = None
+target_metadata = Base.metadata
 
 
 def _run(connection: Connection) -> None:
