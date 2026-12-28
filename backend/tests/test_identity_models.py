@@ -1,6 +1,7 @@
 """The rules the database itself enforces, which the comparison of models and migration does not look at."""
 
 from datetime import UTC, datetime
+from traceback import format_exception
 
 import pytest
 from sqlalchemy import delete, func, select
@@ -38,6 +39,41 @@ def test_users_takes_one_owner_one_tester_and_many_members(db_session: Session) 
     db_session.add_all(users)
 
     db_session.commit()
+
+
+def test_an_error_names_the_constraint_but_not_the_row(db_session: Session) -> None:
+    """Postgres adds the row to some errors, and the error text ends up in logs, spans and GlitchTip."""
+    db_session.add(_user("Friend@x.test"))
+    with pytest.raises(IntegrityError, match="users_email_lowercase") as check:
+        db_session.commit()
+    db_session.rollback()
+
+    db_session.add_all([_user("friend@x.test"), _user("friend@x.test")])
+    with pytest.raises(IntegrityError, match="users_email_key") as duplicate:
+        db_session.commit()
+
+    for error in (check.value, duplicate.value):
+        printed = "".join(format_exception(error))
+        assert "riend@x.test" not in printed
+        assert "DETAIL" not in printed
+
+
+def test_updated_at_moves_when_a_row_changes(db_session: Session) -> None:
+    user = _user("a@x.test")
+    db_session.add(user)
+    db_session.flush()
+    setting = UserSetting(user_id=user.id, key="charts.prefs", value={"a": 1})
+    connection = ProviderConnection(user_id=user.id, provider="garmin", secret="one")
+    db_session.add_all([setting, connection])
+    db_session.commit()
+    before = (setting.updated_at, connection.updated_at)
+
+    setting.value = {"a": 2}
+    connection.secret = "two"
+    db_session.commit()
+
+    assert setting.updated_at > before[0]
+    assert connection.updated_at > before[1]
 
 
 def test_auth_links_refuses_an_unknown_kind(db_session: Session) -> None:

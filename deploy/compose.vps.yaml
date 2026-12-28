@@ -77,8 +77,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: rrc
       GLITCHTIP_DB_PASSWORD: ${GLITCHTIP_DB_PASSWORD}
-    # GlitchTip partitions its event tables and needs more locks than the default.
-    command: ["postgres", "-c", "max_locks_per_transaction=512"]
+    # GlitchTip partitions its event tables and needs more locks than the default. Terse errors leave out the DETAIL
+    # line, which quotes the row that failed.
+    command: ["postgres", "-c", "max_locks_per_transaction=512", "-c", "log_error_verbosity=terse"]
     volumes:
       - rrc-pgdata:/var/lib/postgresql/data
       - ./postgres-init:/docker-entrypoint-initdb.d:ro

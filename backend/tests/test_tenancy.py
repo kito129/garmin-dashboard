@@ -7,6 +7,7 @@ EXPECTED = {"users", "sessions", "auth_links", "user_settings", "provider_connec
 
 
 def test_every_table_has_a_user_id_or_is_allowlisted() -> None:
+    """The user_id also has to cascade, or the table would block deleting a user."""
     tables = Base.metadata.tables
 
     assert EXPECTED <= set(tables)
@@ -18,7 +19,7 @@ def test_every_table_has_a_user_id_or_is_allowlisted() -> None:
         if (
             column is None
             or column.nullable
-            or not any(key.target_fullname == "users.id" for key in column.foreign_keys)
+            or not any(key.target_fullname == "users.id" and key.ondelete == "CASCADE" for key in column.foreign_keys)
         ):
             unguarded.append(name)
 
