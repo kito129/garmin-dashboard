@@ -82,13 +82,12 @@ If you lock yourself out, the Hetzner web console reaches the server without SSH
 
 `compose.vps.yaml` runs `web`, `api`, the one-shot `migrate` and `db`, the telemetry stack (Grafana, Loki, Tempo and Prometheus) and GlitchTip. The telemetry services mount their configuration from `deploy/telemetry/` with relative paths, so Coolify has to read the repository: pasting the file into a "Docker Compose Empty" service would leave those mounts empty. Its image lines read `${RRC_VERSION}`, so one application serves every release.
 
-1. Give Coolify read access to the repository: in the Coolify dashboard create a private key (Keys & Tokens) and add its public half to the repository as a read-only deploy key (GitHub, Settings, Deploy keys).
-2. Add a resource on the local server: "Private Repository (with Deploy Key)", this repository, branch `main`, build pack "Docker Compose", base directory `/deploy`, compose file `/compose.vps.yaml`. The compose file is read from `main` at each deploy, and the images come from the version you deploy.
-3. Domain: point an A/AAAA record of the app subdomain at the server, then give only the `web` service that domain with `https://` (container port 3000). Traefik gets the certificate over ports 80 and 443. The other services get no domain and the file publishes no ports for them, except Grafana (see Telemetry).
-4. Environment variables of the application. Use only letters and digits in the passwords, because `POSTGRES_PASSWORD` ends up inside a database URL:
+1. Add a resource on the local server: "Public Repository", the `https://github.com/…` URL of this repository, branch `main`, build pack "Docker Compose", base directory `/deploy`, compose file `/compose.vps.yaml`. The compose file is read from `main` at each deploy, and the images come from the version you deploy. The images on GHCR are still private, which is why the script logs in with the `read:packages` token.
+2. Domain: point an A/AAAA record of the app subdomain at the server, then give only the `web` service that domain with `https://` (container port 3000). Traefik gets the certificate over ports 80 and 443. The other services get no domain and the file publishes no ports for them, except Grafana (see Telemetry).
+3. Environment variables of the application. Use only letters and digits in the passwords, because `POSTGRES_PASSWORD` ends up inside a database URL:
    - `POSTGRES_PASSWORD`: `openssl rand -hex 24`
-   - `DASHBOARD_PASSWORD`: the password the beta friends sign in with
-   - `AUTH_SECRET`: `openssl rand -hex 32`
+   - `DASHBOARD_PASSWORD`: `openssl rand -hex 24`. Keep it to yourself: friends will get their own accounts.
+   - `AUTH_SECRET`: `openssl rand -hex 32`. Leave this and `DASHBOARD_PASSWORD` set for good, even after user accounts ship. A rollback to an image from before the accounts would let everyone in without them.
    - `GRAFANA_ADMIN_PASSWORD`: `openssl rand -hex 24`
    - `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`: for the 5xx alert (see Alerts). Create the bot with BotFather, send it a message, and read the chat id from `https://api.telegram.org/bot<token>/getUpdates`.
    - `TAILNET_IP`: the output of `tailscale ip -4` on the server
@@ -96,8 +95,8 @@ If you lock yourself out, the Hetzner web console reaches the server without SSH
    - `GLITCHTIP_DB_PASSWORD`: `openssl rand -hex 24`. The `db` service needs it on a fresh volume, to create the GlitchTip role.
    - `SENTRY_DSN_WEB` and `SENTRY_DSN_API`: leave them unset until the GlitchTip projects exist (see GlitchTip). Errors are not sent while they are empty.
    - `RRC_VERSION`: a released version such as `0.10.0` for the first run. `make vps-deploy` sets it after that.
-5. Do not add a Garmin key. The server makes no Garmin requests, and the Mac prod stays the only process that asks Garmin for tokens until M8.
-6. Enable the API in the Coolify settings and create a token with the abilities `write` and `deploy`. A token with only `read` and `deploy` cannot set `RRC_VERSION`.
+4. Do not add a Garmin key. The server makes no Garmin requests, and the Mac prod stays the only process that asks Garmin for tokens until M8.
+5. Enable the API in the Coolify settings and create a token with the abilities `write` and `deploy`. A token with only `read` and `deploy` cannot set `RRC_VERSION`.
 
 On the Mac, keep these in your shell profile or a password manager, never in the repository or in GitHub secrets:
 
