@@ -1,6 +1,6 @@
-// Paths the FastAPI backend serves instead of a Next route handler. An empty origin means no rewrites.
-const API_PATHS = ["/api/version"];
+import { PORTED_PATHS } from "./ported-paths";
 
+// Paths the FastAPI backend serves instead of a Next route handler. An empty origin means no rewrites.
 export function apiRewrites(origin: string) {
-  return origin ? API_PATHS.map((path) => ({ source: path, destination: `${origin}${path}` })) : [];
+  return origin ? PORTED_PATHS.map((path) => ({ source: path, destination: `${origin}${path}` })) : [];
 }
