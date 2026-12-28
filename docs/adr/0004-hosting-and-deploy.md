@@ -1,5 +1,5 @@
 ---
-status: accepted (the Mac prod paragraph is superseded by 0010)
+status: accepted (the Mac prod paragraph is superseded by 0010, the server choice by 0013)
 date: 2026-12-07
 decision-makers: owner
 ---

@@ -1,6 +1,6 @@
 # Roadmap
 
-Risotto Racing Coach goes from a single-user app on the owner's Mac to a multi-user beta for about 50 friends: a FastAPI backend next to Next.js, Postgres, one Hetzner VPS, and agents that turn each GitHub issue into a pull request. The plan behind this page is `docs/superpowers/plans/2026-12-02-beta-roadmap-process.md`; the decisions are in `docs/adr/`.
+Risotto Racing Coach goes from a single-user app on the owner's Mac to a multi-user beta for about 50 friends: a FastAPI backend next to Next.js, Postgres, one Contabo VPS, and agents that turn each GitHub issue into a pull request. The plan behind this page is `docs/superpowers/plans/2026-12-02-beta-roadmap-process.md`; the decisions are in `docs/adr/`.
 
 ## What the beta is
 
