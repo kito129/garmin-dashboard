@@ -80,7 +80,7 @@ If you lock yourself out, the Hetzner web console reaches the server without SSH
 
 ## 5. Create the Coolify application, once
 
-`compose.vps.yaml` runs `web`, `api`, the one-shot `migrate` and `db`, and the telemetry stack: Grafana, Loki, Tempo and Prometheus. The telemetry services mount their configuration from `deploy/telemetry/` with relative paths, so Coolify has to read the repository: pasting the file into a "Docker Compose Empty" service would leave those mounts empty. Its image lines read `${RRC_VERSION}`, so one application serves every release.
+`compose.vps.yaml` runs `web`, `api`, the one-shot `migrate` and `db`, the telemetry stack (Grafana, Loki, Tempo and Prometheus) and GlitchTip. The telemetry services mount their configuration from `deploy/telemetry/` with relative paths, so Coolify has to read the repository: pasting the file into a "Docker Compose Empty" service would leave those mounts empty. Its image lines read `${RRC_VERSION}`, so one application serves every release.
 
 1. Give Coolify read access to the repository: in the Coolify dashboard create a private key (Keys & Tokens) and add its public half to the repository as a read-only deploy key (GitHub, Settings, Deploy keys).
 2. Add a resource on the local server: "Private Repository (with Deploy Key)", this repository, branch `main`, build pack "Docker Compose", base directory `/deploy`, compose file `/compose.vps.yaml`. The compose file is read from `main` at each deploy, and the images come from the version you deploy.
@@ -91,6 +91,9 @@ If you lock yourself out, the Hetzner web console reaches the server without SSH
    - `AUTH_SECRET`: `openssl rand -hex 32`
    - `GRAFANA_ADMIN_PASSWORD`: `openssl rand -hex 24`
    - `TAILNET_IP`: the output of `tailscale ip -4` on the server
+   - `SECRET_KEY`: `openssl rand -hex 32` (GlitchTip)
+   - `GLITCHTIP_DB_PASSWORD`: `openssl rand -hex 24`. The `db` service needs it on a fresh volume, to create the GlitchTip role.
+   - `SENTRY_DSN_WEB` and `SENTRY_DSN_API`: leave them unset until the GlitchTip projects exist (see GlitchTip). Errors are not sent while they are empty.
    - `RRC_VERSION`: a released version such as `0.10.0` for the first run. `make vps-deploy` sets it after that.
 5. Do not add a Garmin key. The server makes no Garmin requests, and the Mac prod stays the only process that asks Garmin for tokens until M8.
 6. Enable the API in the Coolify settings and create a token with the abilities `write` and `deploy`. A token with only `read` and `deploy` cannot set `RRC_VERSION`.
@@ -115,6 +118,34 @@ export GRAFANA_PROD_URL=http://<tailnet-name-of-the-server>:3002   # default: ht
 ```
 
 Request counts for the 5xx alert come from Tempo, which derives `traces_spanmetrics_calls_total` from the spans and writes it to Prometheus. Filter on `span_kind="SPAN_KIND_SERVER"`. The status code is the label `http_response_status_code` for `rrc-api` and `http_status_code` for `rrc-web`, because the web still sends the old attribute name.
+
+## GlitchTip
+
+GlitchTip (error tracking) runs as one container, web and worker together, on its own `glitchtip` database in the same Postgres as the app. The init script `postgres-init/10-glitchtip.sh` creates its role and database when the data volume is first created, and removes the right to connect to the app's database `rrc` from every other role. It uses Postgres for its queue, cache and sessions, so there is no Valkey. It is reachable only at `http://<tailnet-ip>:3003` (Coolify's dashboard holds port 8000 on the host), and has no Coolify domain.
+
+Optional variables: `GLITCHTIP_DOMAIN` (default `http://<TAILNET_IP>:3003`; the DSN hosts and invitation links start with it), `GLITCHTIP_EMAIL_URL` (default `consolemail://`: emails are printed in the container log) and `GLITCHTIP_FROM_EMAIL`.
+
+On a data volume that already exists the init script does not run. After the deploy recreates `db`, create the role and database once from the server:
+
+```bash
+docker exec $(docker ps -qf name=db-) sh /docker-entrypoint-initdb.d/10-glitchtip.sh
+```
+
+Then restart the `glitchtip` service. The `db` service now starts with `max_locks_per_transaction=512`, which GlitchTip's partitioned tables need, so that first deploy restarts the database too.
+
+First use, once the stack is up:
+
+1. Open `http://<tailnet-ip>:3003` and register. Registration closes after the first user.
+2. Create an organization and two projects, one for `rrc-web` (platform Next.js) and one for `rrc-api` (platform Python). Open each project's settings for its DSN.
+3. In Coolify set `SENTRY_DSN_WEB` and `SENTRY_DSN_API` to those DSNs with the host replaced by the internal one: `http://<key>@glitchtip:8000/<project id>`. Web and api read them at runtime, so a redeploy is enough. The browser reaches GlitchTip through the app's own `/api/monitoring` route.
+4. The `glitchtip` MCP server in `.mcp.json` reads errors with an API token sent as `Authorization: Bearer <token>`. Create the token in GlitchTip, in your profile under Auth Tokens, with the read scopes only (`project:read`, `team:read`, `event:read`, `org:read`, `member:read`): such a token is refused by `update_issue` even if the deny line were removed. Keep it on the Mac:
+
+```bash
+export GLITCHTIP_TOKEN=<the token>
+export GLITCHTIP_URL=http://<tailnet-name-of-the-server>:3003   # default: http://rrc-vps:3003
+```
+
+The server offers 17 tools. Only `update_issue` changes anything, and `.claude/settings.json` denies it. Check that list again when you upgrade GlitchTip.
 
 ## Deploy and roll back
 
