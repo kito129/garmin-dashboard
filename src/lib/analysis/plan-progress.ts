@@ -63,7 +63,7 @@ function windowValues(
 export function planProgressData(
   input: { rows: RunRow[]; activities: TrainingActivity[]; startDate: string; endDate: string },
   today: string,
-): Pick<PlanProgress, "kpis" | "startWindow" | "nowWindow"> {
+): Pick<PlanProgress, "windowDays" | "kpis" | "startWindow" | "nowWindow"> {
   const { rows, activities, startDate, endDate } = input;
   const dayBefore = addDays(startDate, -1);
   const start = windowValues(rows, activities, addDays(startDate, -WINDOW_DAYS), today < dayBefore ? today : dayBefore);
@@ -71,6 +71,7 @@ export function planProgressData(
   const nowFrom = addDays(nowEnd, 1 - WINDOW_DAYS);
   const now = windowValues(rows, activities, nowFrom > startDate ? nowFrom : startDate, nowEnd);
   return {
+    windowDays: WINDOW_DAYS,
     kpis: ORDER.map(({ key, better }) => ({ key, start: start.values[key], now: now.values[key], better })),
     startWindow: start.window,
     nowWindow: now.window,

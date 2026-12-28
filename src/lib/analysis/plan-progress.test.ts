@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RunRow } from "../contract/analysis";
-import { planProgressData } from "./plan-progress";
+import { planProgressData, WINDOW_DAYS } from "./plan-progress";
 
 let nextId = 1;
 function run(date: string, km: number, extra: Partial<RunRow> = {}): RunRow {
@@ -11,6 +11,10 @@ const kpi = (kpis: ReturnType<typeof planProgressData>["kpis"], key: string) => 
 const plan = { startDate: "2026-03-01", endDate: "2026-06-01", activities: [] };
 
 describe("planProgressData", () => {
+  it("says how long its windows are", () => {
+    expect(planProgressData({ ...plan, rows: [] }, "2026-03-28").windowDays).toBe(WINDOW_DAYS);
+  });
+
   it("gives every now null while the plan has not started", () => {
     const rows = [run("2026-02-10", 10)];
     const { kpis } = planProgressData({ ...plan, rows }, "2026-02-20");

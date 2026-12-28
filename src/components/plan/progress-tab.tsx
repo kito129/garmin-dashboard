@@ -13,6 +13,7 @@ import { useLocalStorage } from "@/hooks/use-local-storage";
 import { planProgressQuery } from "@/hooks/use-plans";
 import { errorToast } from "@/lib/api";
 import { type ProgressKpi, type ProgressKpiKey, type RangeParams, SHORT_RUN_M } from "@/lib/contract/analysis";
+import { windowLabel } from "@/lib/format-window";
 
 // Heart rate, pace and efficiency are read from the easy runs only.
 const EASY_KPIS: ProgressKpiKey[] = ["ef", "pace", "avgHr"];
@@ -88,7 +89,7 @@ function ProgressCharts({ params }: { params: RangeParams }) {
   );
 }
 
-// The 4 weeks before the plan against its latest days, then the analysis charts over the plan's dates.
+// The window before the plan against its latest days, then the analysis charts over the plan's dates.
 export function ProgressTab({ planId, onShowGoals }: { planId: number; onShowGoals: () => void }) {
   // The Analysis page's switch for the short runs.
   const [storedShort] = useLocalStorage<boolean>("analysis.excludeShort", true);
@@ -109,7 +110,7 @@ export function ProgressTab({ planId, onShowGoals }: { planId: number; onShowGoa
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1 text-sm text-muted-foreground">
         <p>
-          The 4 weeks before the plan against{" "}
+          The {windowLabel(data.windowDays)} before the plan against{" "}
           {nowWindow.days > 0 ? `its latest ${plural(nowWindow.days, "day")}` : "its first days"}. Runs under{" "}
           {SHORT_RUN_M / 1000} km are {excludeShort ? "hidden" : "included"}, as on the Analysis page.
         </p>

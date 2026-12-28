@@ -281,12 +281,13 @@ export type ProgressKpi = { key: ProgressKpiKey; start: number | null; now: numb
 // for a window that does not exist, such as the plan's latest days before it starts.
 export type ProgressWindow = { from: string; to: string; days: number; runs: number; easyRuns: number };
 
-// `from` and `to` are the span the two windows cover: 28 days before the plan to the end of the now window.
+// `from` and `to` are the span the two windows cover: `windowDays` before the plan to the end of the now window.
 // `started` is false while today is before the plan's first day.
 export type PlanProgress = {
   from: string;
   to: string;
   started: boolean;
+  windowDays: number;
   startWindow: ProgressWindow;
   nowWindow: ProgressWindow;
   kpis: ProgressKpi[];
