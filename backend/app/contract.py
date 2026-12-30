@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
 from pydantic.json_schema import SkipJsonSchema
@@ -34,3 +36,11 @@ class VersionBody(CamelModel):
 
     version: str
     git_sha: str
+
+
+class MeBody(CamelModel):
+    """The signed-in user."""
+
+    id: int
+    email: str
+    role: Literal["owner", "member"]

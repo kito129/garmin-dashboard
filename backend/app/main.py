@@ -8,6 +8,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.contract import ApiErrorBody
 from app.db import DatabaseNotConfigured, get_engine
 from app.errors import install_error_handlers
+from app.identity.origin import SameOriginWrites
+from app.identity.routes import router as identity_router
 from app.logging import configure_logging
 from app.sentry import init_sentry
 from app.settings import get_settings
@@ -23,7 +25,9 @@ app = FastAPI(
     responses={"default": {"model": ApiErrorBody, "description": "Error"}},
 )
 install_error_handlers(app)
+app.add_middleware(SameOriginWrites)
 app.include_router(version_router)
+app.include_router(identity_router)
 
 
 @app.get("/healthz")

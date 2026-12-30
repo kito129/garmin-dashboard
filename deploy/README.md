@@ -190,6 +190,24 @@ The release workflow must have pushed `rrc-web` and `rrc-api` for that version t
 
 `migrate` runs once per deploy and then exits, which is its job. To check the file offline, run `RRC_VERSION=0.0.0 docker compose -f deploy/compose.vps.yaml config -q`.
 
+## Create the owner user
+
+Do this once, after the first deploy of a release that has user accounts. From the Mac, over the tailnet:
+
+```bash
+ssh -t root@<tailnet-ip> 'docker exec -it $(docker ps -qf name=api-) python -m app.identity.cli create-user --email <email> --role owner'
+```
+
+It asks for the password (12 to 128 characters) without showing it. There is no command that changes a password yet, so save it in your password manager before you type it.
+
+The tester account, which `verify-release` signs in as, is a member with the tester mark:
+
+```bash
+ssh -t root@<tailnet-ip> 'docker exec -it $(docker ps -qf name=api-) python -m app.identity.cli create-user --email <email> --role member --tester'
+```
+
+For a script, `--password-stdin` reads the password as one line of input (use `docker exec -i`), and `--if-missing` exits 0 without changes when the user is already there. The password is never an argument.
+
 ## Next
 
 The first live deploy, the prod smoke and the prod secrets come in the live deploy issue.
