@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
@@ -44,3 +44,10 @@ class MeBody(CamelModel):
     id: int
     email: str
     role: Literal["owner", "member"]
+
+
+class SettingBody(CamelModel):
+    """One of the signed-in user's settings. The value is null when nothing is saved."""
+
+    key: str
+    value: Any

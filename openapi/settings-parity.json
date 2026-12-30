@@ -1,0 +1,944 @@
+{
+  "keys": [
+    "dashboard.layout",
+    "charts.prefs"
+  ],
+  "chartPrefs": {
+    "sports": [
+      "running",
+      "cycling",
+      "hiking",
+      "racket",
+      "swimming",
+      "strength",
+      "mindbody",
+      "other"
+    ],
+    "metrics": [
+      "pace",
+      "speed",
+      "hr",
+      "power",
+      "cadence",
+      "alt",
+      "vo",
+      "gct",
+      "vr",
+      "stride"
+    ],
+    "views": [
+      "stacked",
+      "overlay"
+    ],
+    "heights": [
+      "compact",
+      "normal",
+      "tall"
+    ],
+    "fields": [
+      "view",
+      "visible",
+      "overlay",
+      "height"
+    ],
+    "maxOverlay": 3
+  },
+  "maxBytes": 65536,
+  "cases": [
+    {
+      "name": "nothing saved",
+      "steps": [
+        {
+          "method": "GET",
+          "key": "dashboard.layout",
+          "status": 200,
+          "json": {
+            "key": "dashboard.layout",
+            "value": null
+          }
+        },
+        {
+          "method": "GET",
+          "key": "charts.prefs",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "layout: save, replace, delete",
+      "steps": [
+        {
+          "method": "PUT",
+          "key": "dashboard.layout",
+          "send": "{\"value\":[{\"i\":\"hrv\",\"x\":0,\"y\":1.5,\"label\":\"Sonno è ok\",\"hidden\":false,\"extra\":null}]}",
+          "status": 200,
+          "json": {
+            "key": "dashboard.layout",
+            "value": [
+              {
+                "i": "hrv",
+                "x": 0,
+                "y": 1.5,
+                "label": "Sonno è ok",
+                "hidden": false,
+                "extra": null
+              }
+            ]
+          }
+        },
+        {
+          "method": "GET",
+          "key": "dashboard.layout",
+          "status": 200,
+          "json": {
+            "key": "dashboard.layout",
+            "value": [
+              {
+                "i": "hrv",
+                "x": 0,
+                "y": 1.5,
+                "label": "Sonno è ok",
+                "hidden": false,
+                "extra": null
+              }
+            ]
+          }
+        },
+        {
+          "method": "PUT",
+          "key": "dashboard.layout",
+          "send": "{\"value\":[]}",
+          "status": 200,
+          "json": {
+            "key": "dashboard.layout",
+            "value": []
+          }
+        },
+        {
+          "method": "GET",
+          "key": "dashboard.layout",
+          "status": 200,
+          "json": {
+            "key": "dashboard.layout",
+            "value": []
+          }
+        },
+        {
+          "method": "DELETE",
+          "key": "dashboard.layout",
+          "status": 204
+        },
+        {
+          "method": "GET",
+          "key": "dashboard.layout",
+          "status": 200,
+          "json": {
+            "key": "dashboard.layout",
+            "value": null
+          }
+        },
+        {
+          "method": "DELETE",
+          "key": "dashboard.layout",
+          "status": 204
+        }
+      ]
+    },
+    {
+      "name": "layout takes any JSON",
+      "steps": [
+        {
+          "method": "PUT",
+          "key": "dashboard.layout",
+          "send": "{\"value\":\"text\"}",
+          "status": 200,
+          "json": {
+            "key": "dashboard.layout",
+            "value": "text"
+          }
+        },
+        {
+          "method": "GET",
+          "key": "dashboard.layout",
+          "status": 200,
+          "json": {
+            "key": "dashboard.layout",
+            "value": "text"
+          }
+        },
+        {
+          "method": "PUT",
+          "key": "dashboard.layout",
+          "send": "{\"value\":0}",
+          "status": 200,
+          "json": {
+            "key": "dashboard.layout",
+            "value": 0
+          }
+        },
+        {
+          "method": "GET",
+          "key": "dashboard.layout",
+          "status": 200,
+          "json": {
+            "key": "dashboard.layout",
+            "value": 0
+          }
+        },
+        {
+          "method": "PUT",
+          "key": "dashboard.layout",
+          "send": "{\"value\":false}",
+          "status": 200,
+          "json": {
+            "key": "dashboard.layout",
+            "value": false
+          }
+        },
+        {
+          "method": "GET",
+          "key": "dashboard.layout",
+          "status": 200,
+          "json": {
+            "key": "dashboard.layout",
+            "value": false
+          }
+        },
+        {
+          "method": "PUT",
+          "key": "dashboard.layout",
+          "send": "{\"value\":{}}",
+          "status": 200,
+          "json": {
+            "key": "dashboard.layout",
+            "value": {}
+          }
+        },
+        {
+          "method": "GET",
+          "key": "dashboard.layout",
+          "status": 200,
+          "json": {
+            "key": "dashboard.layout",
+            "value": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "layout: a null value",
+      "steps": [
+        {
+          "method": "PUT",
+          "key": "dashboard.layout",
+          "send": "{\"value\":[1]}",
+          "status": 200,
+          "json": {
+            "key": "dashboard.layout",
+            "value": [
+              1
+            ]
+          }
+        },
+        {
+          "method": "PUT",
+          "key": "dashboard.layout",
+          "send": "{\"value\":null}",
+          "status": 200,
+          "json": {
+            "key": "dashboard.layout",
+            "value": null
+          }
+        },
+        {
+          "method": "GET",
+          "key": "dashboard.layout",
+          "status": 200,
+          "json": {
+            "key": "dashboard.layout",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "layout: a body without value",
+      "steps": [
+        {
+          "method": "PUT",
+          "key": "dashboard.layout",
+          "send": "{\"value\":[1]}",
+          "status": 200,
+          "json": {
+            "key": "dashboard.layout",
+            "value": [
+              1
+            ]
+          }
+        },
+        {
+          "method": "PUT",
+          "key": "dashboard.layout",
+          "send": "{}",
+          "status": 200,
+          "json": {
+            "key": "dashboard.layout",
+            "value": null
+          }
+        },
+        {
+          "method": "GET",
+          "key": "dashboard.layout",
+          "status": 200,
+          "json": {
+            "key": "dashboard.layout",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "prefs: save, replace, delete",
+      "steps": [
+        {
+          "method": "PUT",
+          "key": "charts.prefs",
+          "send": "{\"value\":{\"running\":{\"view\":\"stacked\",\"visible\":[\"hr\",\"pace\"],\"overlay\":[],\"height\":\"normal\"}}}",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": {
+              "running": {
+                "view": "stacked",
+                "visible": [
+                  "hr",
+                  "pace"
+                ],
+                "overlay": [],
+                "height": "normal"
+              }
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "key": "charts.prefs",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": {
+              "running": {
+                "view": "stacked",
+                "visible": [
+                  "hr",
+                  "pace"
+                ],
+                "overlay": [],
+                "height": "normal"
+              }
+            }
+          }
+        },
+        {
+          "method": "PUT",
+          "key": "charts.prefs",
+          "send": "{\"value\":{\"cycling\":{\"view\":\"overlay\",\"visible\":[\"power\"],\"overlay\":[\"power\",\"hr\",\"speed\"],\"height\":\"tall\"}}}",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": {
+              "cycling": {
+                "view": "overlay",
+                "visible": [
+                  "power"
+                ],
+                "overlay": [
+                  "power",
+                  "hr",
+                  "speed"
+                ],
+                "height": "tall"
+              }
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "key": "charts.prefs",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": {
+              "cycling": {
+                "view": "overlay",
+                "visible": [
+                  "power"
+                ],
+                "overlay": [
+                  "power",
+                  "hr",
+                  "speed"
+                ],
+                "height": "tall"
+              }
+            }
+          }
+        },
+        {
+          "method": "DELETE",
+          "key": "charts.prefs",
+          "status": 204
+        },
+        {
+          "method": "GET",
+          "key": "charts.prefs",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "prefs: no sport at all",
+      "steps": [
+        {
+          "method": "PUT",
+          "key": "charts.prefs",
+          "send": "{\"value\":{}}",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": {}
+          }
+        },
+        {
+          "method": "GET",
+          "key": "charts.prefs",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "prefs: every metric",
+      "steps": [
+        {
+          "method": "PUT",
+          "key": "charts.prefs",
+          "send": "{\"value\":{\"running\":{\"view\":\"stacked\",\"visible\":[\"pace\",\"speed\",\"hr\",\"power\",\"cadence\",\"alt\",\"vo\",\"gct\",\"vr\",\"stride\"],\"overlay\":[],\"height\":\"normal\"}}}",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": {
+              "running": {
+                "view": "stacked",
+                "visible": [
+                  "pace",
+                  "speed",
+                  "hr",
+                  "power",
+                  "cadence",
+                  "alt",
+                  "vo",
+                  "gct",
+                  "vr",
+                  "stride"
+                ],
+                "overlay": [],
+                "height": "normal"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "prefs: unknown fields are dropped",
+      "steps": [
+        {
+          "method": "PUT",
+          "key": "charts.prefs",
+          "send": "{\"value\":{\"running\":{\"view\":\"stacked\",\"visible\":[\"hr\",\"pace\"],\"overlay\":[],\"height\":\"normal\",\"color\":\"x\"}}}",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": {
+              "running": {
+                "view": "stacked",
+                "visible": [
+                  "hr",
+                  "pace"
+                ],
+                "overlay": [],
+                "height": "normal"
+              }
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "key": "charts.prefs",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": {
+              "running": {
+                "view": "stacked",
+                "visible": [
+                  "hr",
+                  "pace"
+                ],
+                "overlay": [],
+                "height": "normal"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "unknown key",
+      "steps": [
+        {
+          "method": "GET",
+          "key": "nope",
+          "status": 404,
+          "json": {
+            "error": "Unknown setting"
+          }
+        },
+        {
+          "method": "PUT",
+          "key": "nope",
+          "send": "{\"value\":1}",
+          "status": 404,
+          "json": {
+            "error": "Unknown setting"
+          }
+        },
+        {
+          "method": "DELETE",
+          "key": "nope",
+          "status": 404,
+          "json": {
+            "error": "Unknown setting"
+          }
+        }
+      ]
+    },
+    {
+      "name": "unknown key is told before a bad body",
+      "steps": [
+        {
+          "method": "PUT",
+          "key": "nope",
+          "send": "{",
+          "status": 404,
+          "json": {
+            "error": "Unknown setting"
+          }
+        }
+      ]
+    },
+    {
+      "name": "not JSON",
+      "steps": [
+        {
+          "method": "PUT",
+          "key": "dashboard.layout",
+          "send": "{",
+          "status": 400,
+          "json": {
+            "error": "Invalid JSON"
+          }
+        },
+        {
+          "method": "PUT",
+          "key": "dashboard.layout",
+          "send": "",
+          "status": 400,
+          "json": {
+            "error": "Invalid JSON"
+          }
+        },
+        {
+          "method": "PUT",
+          "key": "dashboard.layout",
+          "send": "{\"value\": NaN}",
+          "status": 400,
+          "json": {
+            "error": "Invalid JSON"
+          }
+        },
+        {
+          "method": "PUT",
+          "key": "dashboard.layout",
+          "send": "{\"value\": Infinity}",
+          "status": 400,
+          "json": {
+            "error": "Invalid JSON"
+          }
+        },
+        {
+          "method": "GET",
+          "key": "dashboard.layout",
+          "status": 200,
+          "json": {
+            "key": "dashboard.layout",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "not an object",
+      "steps": [
+        {
+          "method": "PUT",
+          "key": "dashboard.layout",
+          "send": "null",
+          "status": 400,
+          "json": {
+            "error": "Expected {\"value\": …}"
+          }
+        },
+        {
+          "method": "PUT",
+          "key": "dashboard.layout",
+          "send": "1",
+          "status": 400,
+          "json": {
+            "error": "Expected {\"value\": …}"
+          }
+        },
+        {
+          "method": "PUT",
+          "key": "dashboard.layout",
+          "send": "\"x\"",
+          "status": 400,
+          "json": {
+            "error": "Expected {\"value\": …}"
+          }
+        },
+        {
+          "method": "PUT",
+          "key": "dashboard.layout",
+          "send": "true",
+          "status": 400,
+          "json": {
+            "error": "Expected {\"value\": …}"
+          }
+        },
+        {
+          "method": "PUT",
+          "key": "dashboard.layout",
+          "send": "[]",
+          "status": 400,
+          "json": {
+            "error": "Expected {\"value\": …}"
+          }
+        },
+        {
+          "method": "PUT",
+          "key": "dashboard.layout",
+          "send": "[{\"value\":1}]",
+          "status": 400,
+          "json": {
+            "error": "Expected {\"value\": …}"
+          }
+        },
+        {
+          "method": "GET",
+          "key": "dashboard.layout",
+          "status": 200,
+          "json": {
+            "key": "dashboard.layout",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "prefs: not an object",
+      "steps": [
+        {
+          "method": "PUT",
+          "key": "charts.prefs",
+          "send": "{\"value\":[]}",
+          "status": 400,
+          "errorPrefix": "Invalid value for charts.prefs: "
+        },
+        {
+          "method": "GET",
+          "key": "charts.prefs",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "prefs: null",
+      "steps": [
+        {
+          "method": "PUT",
+          "key": "charts.prefs",
+          "send": "{\"value\":null}",
+          "status": 400,
+          "errorPrefix": "Invalid value for charts.prefs: "
+        },
+        {
+          "method": "GET",
+          "key": "charts.prefs",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "prefs: a body without value",
+      "steps": [
+        {
+          "method": "PUT",
+          "key": "charts.prefs",
+          "send": "{}",
+          "status": 400,
+          "errorPrefix": "Invalid value for charts.prefs: "
+        },
+        {
+          "method": "GET",
+          "key": "charts.prefs",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "prefs: unknown sport",
+      "steps": [
+        {
+          "method": "PUT",
+          "key": "charts.prefs",
+          "send": "{\"value\":{\"curling\":{\"view\":\"stacked\",\"visible\":[\"hr\",\"pace\"],\"overlay\":[],\"height\":\"normal\"}}}",
+          "status": 400,
+          "errorPrefix": "Invalid value for charts.prefs: "
+        },
+        {
+          "method": "GET",
+          "key": "charts.prefs",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "prefs: a sport set to null",
+      "steps": [
+        {
+          "method": "PUT",
+          "key": "charts.prefs",
+          "send": "{\"value\":{\"running\":null}}",
+          "status": 400,
+          "errorPrefix": "Invalid value for charts.prefs: "
+        },
+        {
+          "method": "GET",
+          "key": "charts.prefs",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "prefs: a missing field",
+      "steps": [
+        {
+          "method": "PUT",
+          "key": "charts.prefs",
+          "send": "{\"value\":{\"running\":{\"view\":\"stacked\",\"visible\":[\"hr\",\"pace\"],\"overlay\":[]}}}",
+          "status": 400,
+          "errorPrefix": "Invalid value for charts.prefs: "
+        },
+        {
+          "method": "GET",
+          "key": "charts.prefs",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "prefs: unknown view",
+      "steps": [
+        {
+          "method": "PUT",
+          "key": "charts.prefs",
+          "send": "{\"value\":{\"running\":{\"view\":\"grid\",\"visible\":[\"hr\",\"pace\"],\"overlay\":[],\"height\":\"normal\"}}}",
+          "status": 400,
+          "errorPrefix": "Invalid value for charts.prefs: "
+        },
+        {
+          "method": "GET",
+          "key": "charts.prefs",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "prefs: unknown height",
+      "steps": [
+        {
+          "method": "PUT",
+          "key": "charts.prefs",
+          "send": "{\"value\":{\"running\":{\"view\":\"stacked\",\"visible\":[\"hr\",\"pace\"],\"overlay\":[],\"height\":\"huge\"}}}",
+          "status": 400,
+          "errorPrefix": "Invalid value for charts.prefs: "
+        },
+        {
+          "method": "GET",
+          "key": "charts.prefs",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "prefs: unknown metric",
+      "steps": [
+        {
+          "method": "PUT",
+          "key": "charts.prefs",
+          "send": "{\"value\":{\"running\":{\"view\":\"stacked\",\"visible\":[\"vo2\"],\"overlay\":[],\"height\":\"normal\"}}}",
+          "status": 400,
+          "errorPrefix": "Invalid value for charts.prefs: "
+        },
+        {
+          "method": "GET",
+          "key": "charts.prefs",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "prefs: metrics not in a list",
+      "steps": [
+        {
+          "method": "PUT",
+          "key": "charts.prefs",
+          "send": "{\"value\":{\"running\":{\"view\":\"stacked\",\"visible\":\"hr\",\"overlay\":[],\"height\":\"normal\"}}}",
+          "status": 400,
+          "errorPrefix": "Invalid value for charts.prefs: "
+        },
+        {
+          "method": "GET",
+          "key": "charts.prefs",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "prefs: a visible metric twice",
+      "steps": [
+        {
+          "method": "PUT",
+          "key": "charts.prefs",
+          "send": "{\"value\":{\"running\":{\"view\":\"stacked\",\"visible\":[\"hr\",\"hr\"],\"overlay\":[],\"height\":\"normal\"}}}",
+          "status": 400,
+          "errorPrefix": "Invalid value for charts.prefs: "
+        },
+        {
+          "method": "GET",
+          "key": "charts.prefs",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "prefs: an overlay metric twice",
+      "steps": [
+        {
+          "method": "PUT",
+          "key": "charts.prefs",
+          "send": "{\"value\":{\"running\":{\"view\":\"stacked\",\"visible\":[\"hr\",\"pace\"],\"overlay\":[\"hr\",\"hr\"],\"height\":\"normal\"}}}",
+          "status": 400,
+          "errorPrefix": "Invalid value for charts.prefs: "
+        },
+        {
+          "method": "GET",
+          "key": "charts.prefs",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "prefs: four overlay metrics",
+      "steps": [
+        {
+          "method": "PUT",
+          "key": "charts.prefs",
+          "send": "{\"value\":{\"running\":{\"view\":\"stacked\",\"visible\":[\"hr\",\"pace\"],\"overlay\":[\"pace\",\"speed\",\"hr\",\"power\"],\"height\":\"normal\"}}}",
+          "status": 400,
+          "errorPrefix": "Invalid value for charts.prefs: "
+        },
+        {
+          "method": "GET",
+          "key": "charts.prefs",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": null
+          }
+        }
+      ]
+    }
+  ]
+}
