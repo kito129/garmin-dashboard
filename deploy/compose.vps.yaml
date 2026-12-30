@@ -40,6 +40,8 @@ services:
     environment:
       DATABASE_URL: &database-url postgresql+psycopg://rrc:${POSTGRES_PASSWORD}@db:5432/rrc
       SENTRY_DSN: ${SENTRY_DSN_API}
+      # Empty: the api runs, and only saving or reading a provider key fails.
+      ENCRYPTION_KEYS: ${ENCRYPTION_KEYS:-}
       OTEL_SERVICE_NAME: rrc-api
       # The agent sends http.status_code unless told to use the stable http.response.status_code.
       OTEL_SEMCONV_STABILITY_OPT_IN: http

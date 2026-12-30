@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,6 +15,8 @@ class Settings(BaseSettings):
     database_url: str | None = None
     # GlitchTip DSN. Empty or unset: errors are not reported.
     sentry_dsn: str | None = None
+    # Fernet keys, comma-separated: the first encrypts, all of them decrypt. Checked on use, not at startup.
+    encryption_keys: SecretStr | None = None
 
 
 @lru_cache

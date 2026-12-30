@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0](https://github.com/kito129/garmin-dashboard/compare/v0.16.0...v0.17.0) (2026-12-30)
+
+
+### Features
+
+* **identity:** encrypt stored provider keys and rotate them ([#202](https://github.com/kito129/garmin-dashboard/issues/202)) ([a9d7565](https://github.com/kito129/garmin-dashboard/commit/a9d7565d5948f73fbd634b2b6f9a498029f629fc))
+
 ## [0.16.0](https://github.com/kito129/garmin-dashboard/compare/v0.15.1...v0.16.0) (2026-12-28)
 
 

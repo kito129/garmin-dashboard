@@ -48,6 +48,7 @@ services:
       - "8000:8000"
     environment:
       DATABASE_URL: &database-url postgresql+psycopg://rrc:rrc@db:5432/rrc
+      ENCRYPTION_KEYS: ${ENCRYPTION_KEYS:-}
       OTEL_SDK_DISABLED: ${OTEL_SDK_DISABLED:-}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
       OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
