@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.20.0](https://github.com/kito129/garmin-dashboard/compare/v0.19.0...v0.20.0) (2026-12-30)
+
+
+### Features
+
+* **identity:** use the api session in Next and log the smoke in as tester ([#210](https://github.com/kito129/garmin-dashboard/issues/210)) ([d5564d1](https://github.com/kito129/garmin-dashboard/commit/d5564d1c6fe0656debcc32acb7e96cb8b1224b94))
+
+
+### Bug Fixes
+
+* **platform:** send the project key from the error tunnel so browser errors arrive ([#209](https://github.com/kito129/garmin-dashboard/issues/209)) ([c17dd89](https://github.com/kito129/garmin-dashboard/commit/c17dd899f37d9aff372318eddfba87afab974d00))
+
 ## [0.19.0](https://github.com/kito129/garmin-dashboard/compare/v0.18.0...v0.19.0) (2026-12-30)
 
 
