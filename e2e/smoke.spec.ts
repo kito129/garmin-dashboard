@@ -32,3 +32,19 @@ test("every request carries X-Synthetic", async ({ page }) => {
   await page.goto("/login");
   expect((await (await request).allHeaders())["x-synthetic"]).toBe("1");
 });
+
+test("a member sees no owner cards and asks for no sync or status", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (/^\/api\/(sync|status)(\/|$)/.test(pathname)) asked.push(pathname);
+  });
+  await signIn(page);
+  for (const path of ["/", "/settings"]) {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+  }
+  await expect(page.getByText(/Risotto Racing Coach v/)).toBeVisible();
+  await expect(page.locator('[data-slot="card-title"]')).toHaveCount(0);
+  expect(asked).toEqual([]);
+});
