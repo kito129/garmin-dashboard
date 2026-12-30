@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.18.0](https://github.com/kito129/garmin-dashboard/compare/v0.17.0...v0.18.0) (2026-12-30)
+
+
+### Features
+
+* **identity:** add login, logout, /api/me and create-user to the api ([#204](https://github.com/kito129/garmin-dashboard/issues/204)) ([601ed42](https://github.com/kito129/garmin-dashboard/commit/601ed42c22e3964f9e7d33d30cf4b1e32727c051))
+
+
+### Bug Fixes
+
+* **platform:** make the first VPS deploy reachable and stop the two crash loops ([#206](https://github.com/kito129/garmin-dashboard/issues/206)) ([989b76a](https://github.com/kito129/garmin-dashboard/commit/989b76a5f297ebb8ce5f9dffc638f8400312e9c5))
+
 ## [0.17.0](https://github.com/kito129/garmin-dashboard/compare/v0.16.0...v0.17.0) (2026-12-30)
 
 
