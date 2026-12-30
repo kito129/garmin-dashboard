@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/kito129/garmin-dashboard/compare/v0.18.0...v0.19.0) (2026-12-30)
+
+
+### Features
+
+* **identity:** import the owner's settings and refresh the tester account ([#207](https://github.com/kito129/garmin-dashboard/issues/207)) ([427e344](https://github.com/kito129/garmin-dashboard/commit/427e34472be42a2c195fa4c3942b59f7f998730c))
+
 ## [0.18.0](https://github.com/kito129/garmin-dashboard/compare/v0.17.0...v0.18.0) (2026-12-30)
 
 
