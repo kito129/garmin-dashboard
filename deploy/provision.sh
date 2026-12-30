@@ -10,6 +10,7 @@ set -euo pipefail
 GHCR_USER="${GHCR_USER:-kito129}"
 SWAP_SIZE="${SWAP_SIZE:-2G}"
 SWAPFILE=/swapfile
+BIND_CONF=/etc/sysctl.d/99-rrc-nonlocal-bind.conf
 DRY_RUN="${DRY_RUN:-}"
 
 # Checked first, so a missing secret stops the run before anything changes.
@@ -93,6 +94,16 @@ install_coolify() {
   run "install Coolify" bash -c 'curl -fsSL https://cdn.coollabs.io/coolify/install.sh | bash'
 }
 
+# Containers publish ports on the tailnet address, which may not exist yet when Docker starts them after a reboot.
+allow_tailnet_bind() {
+  if [ -f "$BIND_CONF" ]; then
+    skip "$BIND_CONF exists"
+    return
+  fi
+  run "let services bind to the tailnet address before it is up" \
+    bash -c "echo 'net.ipv4.ip_nonlocal_bind = 1' > $BIND_CONF && sysctl -q -p $BIND_CONF"
+}
+
 # Logging in again is harmless and refreshes the token, so this step has no skip.
 login_ghcr() {
   if [ -n "$DRY_RUN" ]; then
@@ -106,6 +117,7 @@ login_ghcr() {
 setup_swap
 install_docker
 join_tailnet
+allow_tailnet_bind
 install_coolify
 login_ghcr
 echo "Done. Next: bind the Coolify dashboard to the tailnet address (deploy/README.md, step 3)."

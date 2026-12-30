@@ -2,8 +2,8 @@
 # `make vps-deploy VERSION=x.y.z` sets RRC_VERSION in Coolify and starts the deploy; a rollback is the same
 # command with the previous version. POSTGRES_PASSWORD, DASHBOARD_PASSWORD and AUTH_SECRET are set in Coolify,
 # never in this file. The server has no Garmin connection, so the sync scheduler of the web stays off.
-# Only web gets a public domain (in Coolify); api and db publish no ports. Grafana is bound to the tailnet address
-# only, and Loki, Tempo and Prometheus publish nothing. web and api send each signal straight to its backend.
+# Only web gets a public domain (in Coolify), and until it has one web also answers on TAILNET_IP:3000. api and db
+# publish no ports. Grafana is bound to the tailnet address only, and Loki, Tempo and Prometheus publish nothing. web and api send each signal straight to its backend.
 # No collector: each signal goes to its own backend, as a full URL because the per-signal endpoint is used as given.
 # GlitchTip runs next to them on its own database in the same Postgres, reached over Tailscale on TAILNET_IP:3003
 # (Coolify's dashboard already holds 8000 on the host). web and api send errors to the DSN set in Coolify, which
@@ -19,6 +19,9 @@ services:
   web:
     image: ghcr.io/kito129/rrc-web:${RRC_VERSION}
     restart: unless-stopped
+    ports:
+      # Reachable over Tailscale without a domain. Never bind it to every address: the firewall lets 80 and 443 in only.
+      - "${TAILNET_IP:?set TAILNET_IP in Coolify to the server's tailnet address}:3000:3000"
     environment:
       # "Today" for health data and charts follows this zone.
       TZ: Europe/Rome
@@ -106,7 +109,8 @@ services:
       EMAIL_URL: ${GLITCHTIP_EMAIL_URL:-consolemail://}
       DEFAULT_FROM_EMAIL: ${GLITCHTIP_FROM_EMAIL:-glitchtip@localhost}
       ENABLE_USER_REGISTRATION: "False"
-      GLITCHTIP_ENABLE_MCP: "True"
+      # The MCP server refuses to start over http. Set True once GLITCHTIP_DOMAIN is an https address.
+      GLITCHTIP_ENABLE_MCP: ${GLITCHTIP_ENABLE_MCP:-False}
     volumes:
       - glitchtip-uploads:/code/uploads
     depends_on:
@@ -122,8 +126,9 @@ services:
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
       GF_USERS_ALLOW_SIGN_UP: "false"
-      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
-      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID}
+      # Grafana does not start with an empty value. With the placeholder it starts and the alert is not delivered.
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-unset}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-unset}
     volumes:
       - grafana-data:/var/lib/grafana
       - ./telemetry/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
