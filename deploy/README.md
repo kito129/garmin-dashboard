@@ -208,6 +208,46 @@ ssh -t root@<tailnet-ip> 'docker exec -it $(docker ps -qf name=api-) python -m a
 
 For a script, `--password-stdin` reads the password as one line of input (use `docker exec -i`), and `--if-missing` exits 0 without changes when the user is already there. The password is never an argument.
 
+## Import the owner's data
+
+This copies the owner's `dashboard.layout` and `charts.prefs` settings from the Mac prod into the server's database, then gives the tester the same copy. It needs both accounts from the section above. Both commands can be run again at any time.
+
+```mermaid
+flowchart LR
+  A["Back up on the Mac"] --> B["Copy into the api container"] --> C["Import, then refresh the tester"] --> D["Delete the copies"]
+```
+
+The backup holds all your health data, so finish step 4 even if an earlier step fails.
+
+1. On the Mac, open Settings and click "Back up now". The card shows the file name, and the file is in `backups/` in the project folder. Do not copy the live database file: it can miss recent changes.
+2. Copy the backup to the server over Tailscale, then into the api container:
+
+   ```bash
+   scp backups/garmin-<date>-<time>.db root@<tailnet-ip>:/root/garmin-import.db
+   ssh root@<tailnet-ip>
+   API=$(docker ps -qf name=api-)
+   docker cp /root/garmin-import.db $API:/tmp/garmin-import.db
+   docker exec -u 0 $API chown app /tmp/garmin-import.db
+   ```
+
+   `docker cp` keeps the owner of the file, and the api runs as the user `app`, so without the `chown` it may not be able to read it.
+
+3. In the same shell, run the importer and then the refresh:
+
+   ```bash
+   docker exec $API python -m app.identity.import_owner /tmp/garmin-import.db
+   docker exec $API python -m app.identity.refresh_tester
+   ```
+
+   The first prints how many settings it imported, and the second prints `Tester refreshed.` The refresh replaces the tester's settings and deletes any provider connection the tester has. The tester's email, password and sessions stay.
+
+4. Delete the file from the container and from the server, and from any temporary folder you put it in on the way:
+
+   ```bash
+   docker exec -u 0 $API rm /tmp/garmin-import.db
+   rm /root/garmin-import.db
+   ```
+
 ## Next
 
 The first live deploy, the prod smoke and the prod secrets come in the live deploy issue.
