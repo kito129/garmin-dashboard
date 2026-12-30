@@ -30,3 +30,6 @@ def require_owner(user: CurrentUser) -> User:
     if user.role != "owner":
         raise DomainError(404, "Not found")
     return user
+
+
+Owner = Annotated[User, Depends(require_owner)]
