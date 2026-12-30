@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.16.0](https://github.com/kito129/garmin-dashboard/compare/v0.15.1...v0.16.0) (2026-12-28)
+
+
+### Features
+
+* **identity:** add the identity tables and a tenancy guard ([#196](https://github.com/kito129/garmin-dashboard/issues/196)) ([8b46284](https://github.com/kito129/garmin-dashboard/commit/8b46284a7c3ee8606361f330317b9fa41106a440))
+* **identity:** list the ported api paths and the member deny rule ([#197](https://github.com/kito129/garmin-dashboard/issues/197)) ([c79e9d0](https://github.com/kito129/garmin-dashboard/commit/c79e9d09b6d5140561cdd8ca44050ea3920b69d3))
+
 ## [0.15.1](https://github.com/kito129/garmin-dashboard/compare/v0.15.0...v0.15.1) (2026-12-28)
 
 
