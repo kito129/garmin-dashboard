@@ -1,21 +1,25 @@
 import hashlib
 import logging
-from collections.abc import Iterator
+import threading
+from collections.abc import Callable, Coroutine, Iterator
 from datetime import UTC, datetime, timedelta
 from traceback import format_exception
-from typing import Annotated
+from typing import Annotated, Any
 
+import anyio
 import pytest
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
-from httpx2 import Response
+from httpx2 import ASGITransport, AsyncClient, Response
 from sqlalchemy import func, select, text, update
 from sqlalchemy.orm import Session
+from starlette.formparsers import MultiPartParser
 
 from app.errors import install_error_handlers
 from app.identity import passwords
 from app.identity.deps import require_owner
 from app.identity.models import User, UserSession
+from app.identity.passwords import MAX_VERIFICATIONS
 from app.identity.throttle import MAX_FAILURES, WINDOW_S, LoginThrottle, login_throttle
 from app.identity.users import create_user
 from app.logging import JsonFormatter
@@ -296,6 +300,135 @@ def test_owner_endpoints_look_absent_to_a_member(signed_in_client: SignedInClien
     assert get(owner_cookies).json() == {"role": "owner"}
     assert (get(member_cookies).status_code, get(member_cookies).json()) == (404, {"error": "Not found"})
     assert get({}).status_code == 401
+
+
+def _at_once(count: int, send: Callable[[AsyncClient], Coroutine[Any, Any, None]]) -> None:
+    """Runs send count times at the same moment, on one event loop with its real pool of worker threads."""
+
+    async def run() -> None:
+        transport = ASGITransport(app, raise_app_exceptions=False)
+        async with AsyncClient(transport=transport, base_url="http://testserver", headers=ORIGIN) as client:
+            async with anyio.create_task_group() as tasks:
+                for _ in range(count):
+                    tasks.start_soon(send, client)
+
+    anyio.run(run)
+
+
+def test_many_signed_in_requests_at_once_do_not_stall(signed_in_client: SignedInClient) -> None:
+    """More requests than the database pool and the worker threads can hold."""
+    cookie = signed_in_client("a@x.test").cookies["rrc_sid"]
+    statuses: list[int] = []
+
+    async def me(client: AsyncClient) -> None:
+        response = await client.get("/api/me", headers={"Cookie": f"rrc_sid={cookie}"})
+        statuses.append(response.status_code)
+
+    _at_once(60, me)
+
+    assert statuses == [200] * 60
+
+
+def test_only_a_few_passwords_are_verified_at_once(owner: User, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Each verification takes 64 MiB, and a flood of different emails passes the per-email count."""
+    lock = threading.Lock()
+    finish = threading.Event()
+    running, peak = [0], [0]
+    verify = passwords._hasher.verify  # pyright: ignore[reportPrivateUsage]
+
+    def slow(secret: str, password_hash: str) -> bool:
+        with lock:
+            running[0] += 1
+            peak[0] = max(peak[0], running[0])
+        finish.wait(timeout=3)
+        with lock:
+            running[0] -= 1
+        return verify(secret, password_hash)
+
+    monkeypatch.setattr(passwords._hasher, "verify", slow)  # pyright: ignore[reportPrivateUsage]
+    responses: list[Response] = []
+    refused: list[Response] = []
+    numbers = iter(range(20))
+
+    async def login(client: AsyncClient) -> None:
+        data = {"email": f"{next(numbers)}@x.test", "password": "wrong-password-1"}
+        responses.append(await client.post("/api/login", data=data))
+        if len(responses) == 20 - MAX_VERIFICATIONS:
+            # Every slot is taken. Turned away this often, the owner's email must still not count as failing.
+            for _ in range(MAX_FAILURES + 1):
+                refused.append(await client.post("/api/login", data={"email": EMAIL, "password": PASSWORD}))
+            # The slot holders may still be on their way to argon2.
+            with anyio.move_on_after(2):
+                while running[0] < MAX_VERIFICATIONS:
+                    await anyio.sleep(0.01)
+            finish.set()
+
+    _at_once(20, login)
+
+    assert peak[0] == MAX_VERIFICATIONS
+    assert sorted(r.status_code for r in responses) == [303] * MAX_VERIFICATIONS + [429] * (20 - MAX_VERIFICATIONS)
+    busy = [r for r in responses if r.status_code == 429] + refused
+    assert {(r.status_code, r.headers["retry-after"], r.text) for r in busy} == {
+        (429, "1", '{"error":"Too many logins at once. Try again in a moment."}')
+    }
+    assert "rrc_sid" in _login(TestClient(app, headers=ORIGIN)).cookies
+
+
+@pytest.mark.parametrize(
+    "content_type",
+    ["multipart/form-data; boundary=x", "Multipart/Form-Data; boundary=x", "application/json", "text/plain", None],
+)
+def test_login_refuses_other_content_types_before_reading_the_body(
+    owner: User, browser: TestClient, monkeypatch: pytest.MonkeyPatch, content_type: str | None
+) -> None:
+    """A multipart parser writes large files to disk, and this route is open to anyone."""
+    parsed: list[bool] = []
+    parse = MultiPartParser.parse
+
+    async def spying(self: MultiPartParser) -> object:
+        parsed.append(True)
+        return await parse(self)
+
+    monkeypatch.setattr(MultiPartParser, "parse", spying)
+    body = b'--x\r\nContent-Disposition: form-data; name="f"; filename="f"\r\n\r\ndata\r\n--x--\r\n'
+
+    response = browser.post(
+        "/api/login", content=body, headers={"Content-Type": content_type} if content_type else None
+    )
+
+    assert response.status_code == 415
+    assert response.json() == {"error": "Send the form as application/x-www-form-urlencoded"}
+    assert parsed == []
+
+
+def test_login_takes_a_urlencoded_form_with_a_charset(owner: User, browser: TestClient) -> None:
+    response = browser.post(
+        "/api/login",
+        content=f"email={EMAIL}&password={PASSWORD}",
+        headers={"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"},
+    )
+
+    assert "rrc_sid" in response.cookies
+
+
+def test_login_deletes_the_users_expired_sessions(owner: User, browser: TestClient, db_session: Session) -> None:
+    other = create_user(db_session, "a@x.test", PASSWORD, "member")
+    past = datetime.now(UTC) - timedelta(seconds=1)
+    later = datetime.now(UTC) + timedelta(days=1)
+    db_session.add_all(
+        [
+            UserSession(token_hash="mine-expired", user_id=owner.id, expires_at=past),
+            UserSession(token_hash="mine-live", user_id=owner.id, expires_at=later),
+            UserSession(token_hash="theirs-expired", user_id=other.id, expires_at=past),
+        ]
+    )
+    db_session.commit()
+
+    token = _login(browser).cookies["rrc_sid"]
+
+    db_session.rollback()
+    left = set(db_session.scalars(select(UserSession.token_hash)))
+    assert left == {"mine-live", "theirs-expired", hashlib.sha256(token.encode()).hexdigest()}
 
 
 @pytest.fixture

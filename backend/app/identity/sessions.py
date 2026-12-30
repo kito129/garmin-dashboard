@@ -19,6 +19,12 @@ def create_session(db: Session, user_id: int) -> str:
     return token
 
 
+def delete_expired_sessions(db: Session, user_id: int) -> None:
+    """The caller commits."""
+    expired = UserSession.expires_at <= datetime.now(UTC)
+    db.execute(delete(UserSession).where(UserSession.user_id == user_id, expired))
+
+
 def session_user(db: Session, token: str) -> User | None:
     """The user of an unexpired session."""
     return db.scalar(

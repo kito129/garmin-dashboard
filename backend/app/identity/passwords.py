@@ -1,9 +1,14 @@
 import secrets
+import threading
+from collections.abc import Generator
+from contextlib import contextmanager
 
 from pwdlib import PasswordHash
 
 MIN_LENGTH = 12
 MAX_LENGTH = 128
+# A verification takes 64 MiB, so this many at once is the most that logins can take.
+MAX_VERIFICATIONS = 4
 
 _hasher = PasswordHash.recommended()
 
@@ -17,6 +22,24 @@ class PasswordLength(ValueError):
 
     def __init__(self) -> None:
         super().__init__(f"The password must have {MIN_LENGTH} to {MAX_LENGTH} characters")
+
+
+_slots = threading.BoundedSemaphore(MAX_VERIFICATIONS)
+
+
+class VerificationsBusy(Exception):
+    """As many passwords as allowed are being verified."""
+
+
+@contextmanager
+def verification_slot() -> Generator[None]:
+    """Held around a verification. It refuses instead of waiting, so a flood does not hold the worker threads."""
+    if not _slots.acquire(blocking=False):
+        raise VerificationsBusy
+    try:
+        yield
+    finally:
+        _slots.release()
 
 
 def hash_password(password: str) -> str:
