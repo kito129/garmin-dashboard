@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.0](https://github.com/kito129/garmin-dashboard/compare/v0.20.0...v0.21.0) (2026-12-30)
+
+
+### Features
+
+* **identity:** add invite, signup and password reset links to the api ([#212](https://github.com/kito129/garmin-dashboard/issues/212)) ([9c4f799](https://github.com/kito129/garmin-dashboard/commit/9c4f799d8dda81ac0f74a9ab87b3cf0b1db5d2e2))
+
 ## [0.20.0](https://github.com/kito129/garmin-dashboard/compare/v0.19.0...v0.20.0) (2026-12-30)
 
 
