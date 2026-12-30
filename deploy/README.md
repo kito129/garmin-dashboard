@@ -82,14 +82,14 @@ If you lock yourself out, add the port 22 rule again in the Control Panel. If SS
 
 `compose.vps.yaml` runs `web`, `api`, the one-shot `migrate` and `db`, the telemetry stack (Grafana, Loki, Tempo and Prometheus) and GlitchTip. The telemetry services mount their configuration from `deploy/telemetry/` with relative paths, so Coolify has to read the repository: pasting the file into a "Docker Compose Empty" service would leave those mounts empty. Its image lines read `${RRC_VERSION}`, so one application serves every release.
 
-1. Add a resource on the local server: "Public Repository", the `https://github.com/…` URL of this repository, branch `main`, build pack "Docker Compose", base directory `/deploy`, compose file `/compose.vps.yaml`. The compose file is read from `main` at each deploy, and the images come from the version you deploy. The images on GHCR are still private, which is why the script logs in with the `read:packages` token.
-2. Domain: point an A/AAAA record of the app subdomain at the server, then give only the `web` service that domain with `https://` (container port 3000). Traefik gets the certificate over ports 80 and 443. The other services get no domain and the file publishes no ports for them, except Grafana (see Telemetry).
+1. Add a resource on the local server: "Public Repository", the `https://github.com/…` URL of this repository, branch `main`, build pack "Docker Compose", base directory `/deploy`, compose file `/compose.vps.yaml`. Turn on "Preserve repository during deployment", or the files that the compose file mounts from `deploy/` are not there. The compose file is read from `main` at each deploy, and the images come from the version you deploy. The images on GHCR are still private, which is why the script logs in with the `read:packages` token.
+2. Without a domain, the site answers only on the tailnet, at `http://<tailnet-ip>:3000`. Domain: point an A/AAAA record of the app subdomain at the server, then give only the `web` service that domain with `https://` (container port 3000). Traefik gets the certificate over ports 80 and 443. The other services get no domain and the file publishes no ports for them, except Grafana (see Telemetry).
 3. Environment variables of the application. Use only letters and digits in the passwords, because `POSTGRES_PASSWORD` ends up inside a database URL:
    - `POSTGRES_PASSWORD`: `openssl rand -hex 24`
    - `DASHBOARD_PASSWORD`: `openssl rand -hex 24`. Keep it to yourself: friends will get their own accounts.
    - `AUTH_SECRET`: `openssl rand -hex 32`. Leave this and `DASHBOARD_PASSWORD` set for good, even after user accounts ship. A rollback to an image from before the accounts would let everyone in without them.
    - `GRAFANA_ADMIN_PASSWORD`: `openssl rand -hex 24`
-   - `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`: for the 5xx alert (see Alerts). Create the bot with BotFather, send it a message, and read the chat id from `https://api.telegram.org/bot<token>/getUpdates`.
+   - `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`: optional, for the 5xx alert (see Alerts). Create the bot with BotFather, send it a message, and read the chat id from `https://api.telegram.org/bot<token>/getUpdates`.
    - `TAILNET_IP`: the output of `tailscale ip -4` on the server
    - `ENCRYPTION_KEYS`: one key, made as in Encryption keys below
    - `SECRET_KEY`: `openssl rand -hex 32` (GlitchTip)
@@ -141,7 +141,7 @@ export GRAFANA_PROD_URL=http://<tailnet-name-of-the-server>:3002   # default: ht
 
 Grafana loads one alert rule, one contact point and the notification policy from `deploy/telemetry/grafana/provisioning/alerting/`, so they survive a redeploy. The rule "HTTP 5xx rate above 2%" runs every minute. It fires when the share of `rrc-web` or `rrc-api` server spans with a status from 500 to 599 stays above 2% for 5 minutes. Telegram then gets one message naming the service and the share, and a resolved message when it drops. The threshold is a starting value, tuned in M5. With no traffic there is no data and the rule stays quiet. Smoke requests carry `X-Synthetic: 1`, but that header is not a span attribute here, so they are counted.
 
-The bot token and the chat id are read from `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in the Grafana container, never from a file in the repository. If they are empty or wrong, the rule still fires and the Grafana log shows `Notify for alerts failed`.
+The bot token and the chat id are read from `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in the Grafana container, never from a file in the repository. If they are unset or wrong, Grafana still starts, the rule still fires and the Grafana log shows `Notify for alerts failed`.
 
 Grafana cannot tell you that the whole server is down, so create a monitor from outside (UptimeRobot or Better Stack, both have a free plan):
 
@@ -170,7 +170,7 @@ First use, once the stack is up:
 1. Open `http://<tailnet-ip>:3003` and register. Registration closes after the first user.
 2. Create an organization and two projects, one for `rrc-web` (platform Next.js) and one for `rrc-api` (platform Python). Open each project's settings for its DSN.
 3. In Coolify set `SENTRY_DSN_WEB` and `SENTRY_DSN_API` to those DSNs with the host replaced by the internal one: `http://<key>@glitchtip:8000/<project id>`. Web and api read them at runtime, so a redeploy is enough. The browser reaches GlitchTip through the app's own `/api/monitoring` route.
-4. The `glitchtip` MCP server in `.mcp.json` reads errors with an API token sent as `Authorization: Bearer <token>`. Create the token in GlitchTip, in your profile under Auth Tokens, with the read scopes only (`project:read`, `team:read`, `event:read`, `org:read`, `member:read`): such a token is refused by `update_issue` even if the deny line were removed. Keep it on the Mac:
+4. The `glitchtip` MCP server needs HTTPS: it is off until `GLITCHTIP_DOMAIN` is an `https` address and `GLITCHTIP_ENABLE_MCP` is `True`. The `glitchtip` entry in `.mcp.json` then reads errors with an API token sent as `Authorization: Bearer <token>`. Create the token in GlitchTip, in your profile under Auth Tokens, with the read scopes only (`project:read`, `team:read`, `event:read`, `org:read`, `member:read`): such a token is refused by `update_issue` even if the deny line were removed. Keep it on the Mac:
 
 ```bash
 export GLITCHTIP_TOKEN=<the token>
