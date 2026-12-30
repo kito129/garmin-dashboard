@@ -210,42 +210,51 @@ For a script, `--password-stdin` reads the password as one line of input (use `d
 
 ## Import the owner's data
 
-This copies the owner's `dashboard.layout` and `charts.prefs` settings from the Mac prod into the server's database, then gives the tester the same copy. It needs both accounts from the section above. Both commands can be run again at any time.
+This copies the owner's `dashboard.layout` and `charts.prefs` settings from the Mac prod into the server's database, then gives the tester the same copy. It needs both accounts from the section above. You can run both commands again. A new import replaces the server's values with the ones in your file, and the refresh then copies them to the tester.
 
 ```mermaid
 flowchart LR
-  A["Back up on the Mac"] --> B["Copy into the api container"] --> C["Import, then refresh the tester"] --> D["Delete the copies"]
+  A["Back up on the Mac"] --> B["Keep only the two settings"] --> C["Copy into the api container"] --> D["Import, refresh, delete"]
 ```
 
-The backup holds all your health data, so finish step 4 even if an earlier step fails.
+A backup holds all your health data and the cached Garmin token, so it stays on the Mac. Only a small file with the two settings goes to the server.
 
 1. On the Mac, open Settings and click "Back up now". The card shows the file name, and the file is in `backups/` in the project folder. Do not copy the live database file: it can miss recent changes.
-2. Copy the backup to the server over Tailscale, then into the api container:
+2. In the project folder, copy the two settings into a new file:
 
    ```bash
-   scp backups/garmin-<date>-<time>.db root@<tailnet-ip>:/root/garmin-import.db
+   rm -f backups/owner-settings.db
+   sqlite3 backups/owner-settings.db "ATTACH 'backups/garmin-<date>-<time>.db' AS backup;
+     CREATE TABLE main.settings AS SELECT key, value FROM backup.settings WHERE key IN ('dashboard.layout', 'charts.prefs');"
+   ```
+
+3. Copy that file to the server over Tailscale, then into the api container:
+
+   ```bash
+   scp backups/owner-settings.db root@<tailnet-ip>:/root/owner-settings.db
    ssh root@<tailnet-ip>
    API=$(docker ps -qf name=api-)
-   docker cp /root/garmin-import.db $API:/tmp/garmin-import.db
-   docker exec -u 0 $API chown app /tmp/garmin-import.db
+   docker cp /root/owner-settings.db $API:/tmp/owner-settings.db
+   docker exec -u 0 $API chown app /tmp/owner-settings.db
    ```
 
    `docker cp` keeps the owner of the file, and the api runs as the user `app`, so without the `chown` it may not be able to read it.
 
-3. In the same shell, run the importer and then the refresh:
+4. In the same shell, run the importer and then the refresh:
 
    ```bash
-   docker exec $API python -m app.identity.import_owner /tmp/garmin-import.db
+   docker exec $API python -m app.identity.import_owner /tmp/owner-settings.db
    docker exec $API python -m app.identity.refresh_tester
    ```
 
    The first prints how many settings it imported, and the second prints `Tester refreshed.` The refresh replaces the tester's settings and deletes any provider connection the tester has. The tester's email, password and sessions stay.
 
-4. Delete the file from the container and from the server, and from any temporary folder you put it in on the way:
+5. Delete the file from the container and from the server, and from any temporary folder you put it in on the way. The first line finds the container again, in case the SSH session dropped:
 
    ```bash
-   docker exec -u 0 $API rm /tmp/garmin-import.db
-   rm /root/garmin-import.db
+   API=$(docker ps -qf name=api-)
+   docker exec -u 0 $API rm /tmp/owner-settings.db
+   rm /root/owner-settings.db
    ```
 
 ## Next
