@@ -1,6 +1,6 @@
 """Encryption of provider credentials in the database."""
 
-from cryptography.fernet import Fernet, MultiFernet
+from cryptography.fernet import Fernet, InvalidToken, MultiFernet
 from sqlalchemy import Connection, Dialect, Text, TypeDecorator, column, select, table, update
 
 from app.settings import get_settings
@@ -44,7 +44,10 @@ class EncryptedText(TypeDecorator[str]):
     def process_result_value(self, value: str | None, dialect: Dialect) -> str | None:
         if value is None:
             return None
-        return get_fernet().decrypt(value.encode()).decode()
+        try:
+            return get_fernet().decrypt(value.encode()).decode()
+        except InvalidToken:
+            raise EncryptionNotConfigured("No key in ENCRYPTION_KEYS decrypts a stored value") from None
 
 
 def rotate_column(connection: Connection, table_name: str, id_column: str, column_name: str) -> int:

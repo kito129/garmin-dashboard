@@ -121,9 +121,10 @@ Keep it in your password manager and in the environment variables of the Coolify
 
 To rotate the key:
 
-1. Generate a new key. In Coolify set `ENCRYPTION_KEYS` to `<new>,<old>`, with the new key first, and deploy.
+1. Generate a new key. In Coolify set `ENCRYPTION_KEYS` to `<new>,<old>`, with the new key first, deploy, and wait until the deploy finishes.
 2. On the server, run `docker exec $(docker ps -qf name=api-) python -m app.rotate_keys`. It prints how many rows it re-encrypted.
-3. If the command exited 0, remove the old key in Coolify and deploy again. Keep the old key in the password manager as long as you have database backups from before the rotation.
+3. If it exited 0, remove the old key in Coolify, deploy again, and run the same command once more. It now has only the new key, so exit 0 proves that no row still needs the old one. If it fails, set `<new>,<old>` again and go back to step 2.
+4. Only then delete the old key from your password manager, and only when no database backup from before the rotation is left.
 
 ## Telemetry
 

@@ -2,6 +2,8 @@ import logging
 import os
 import subprocess
 import sys
+import threading
+import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -75,6 +77,19 @@ def _stored_secrets(url: str) -> list[str]:
     return stored
 
 
+def _wait_for_a_blocked_query(url: str) -> None:
+    engine = create_engine(url, isolation_level="AUTOCOMMIT")
+    waiting = text(
+        "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'"
+    )
+    deadline = time.monotonic() + 10
+    with engine.connect() as connection:
+        while not connection.execute(waiting).scalar_one():
+            assert time.monotonic() < deadline, "no query waited for the row lock"
+            time.sleep(0.05)
+    engine.dispose()
+
+
 def test_value_is_unreadable_in_the_database(
     postgres_url: str, secrets_table: Table, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -100,6 +115,48 @@ def test_null_stays_null_without_a_key(postgres_url: str, secrets_table: Table) 
     engine.dispose()
 
     assert read is None
+
+
+def test_reading_with_the_wrong_key_names_the_variable(
+    postgres_url: str, secrets_table: Table, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    saved_with, other = _key(), _key()
+    engine = create_engine(postgres_url)
+    _use_keys(monkeypatch, saved_with)
+    with engine.begin() as connection:
+        connection.execute(insert(secrets_table).values(id=1, secret="plain-test-value"))
+    _use_keys(monkeypatch, other)
+
+    with engine.connect() as connection, pytest.raises(EncryptionNotConfigured, match="ENCRYPTION_KEYS") as raised:
+        connection.execute(select(secrets_table.c.secret)).scalar_one()
+    engine.dispose()
+
+    assert other not in str(raised.value)
+
+
+def test_rotation_keeps_a_value_that_is_saved_while_it_runs(
+    migrated_database_url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    old, new = _key(), _key()
+    _save_secrets(migrated_database_url, (old, "before"))
+    _use_keys(monkeypatch, new, old)
+    engine = create_engine(migrated_database_url)
+    results: list[int] = []
+    rotation = threading.Thread(target=lambda: results.append(rotate_keys()), daemon=True)
+
+    with engine.connect() as api:
+        api.execute(
+            text("UPDATE provider_connections SET secret = :secret"),
+            {"secret": Fernet(old).encrypt(b"during").decode()},
+        )
+        rotation.start()
+        _wait_for_a_blocked_query(migrated_database_url)
+        api.commit()
+    rotation.join(timeout=10)
+    engine.dispose()
+
+    assert results == [0]
+    assert Fernet(new).decrypt(_stored_secrets(migrated_database_url)[0].encode()) == b"during"
 
 
 def test_rotation_leaves_every_value_readable_with_the_new_key_alone(
