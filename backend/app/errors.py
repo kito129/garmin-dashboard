@@ -26,7 +26,9 @@ def _validation_message(exc: RequestValidationError) -> str:
     if loc and loc[0] in ("body", "query"):
         loc = loc[1:]
     where = f"{'.'.join(loc)}: " if loc else ""
-    return f"{where}{first['msg']}"
+    # Pydantic's message for a pattern quotes the regular expression.
+    message = "Invalid format" if first["type"] == "string_pattern_mismatch" else first["msg"]
+    return f"{where}{message}"
 
 
 async def _on_validation(_: Request, exc: Exception) -> JSONResponse:

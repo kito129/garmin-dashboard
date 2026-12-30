@@ -6,6 +6,7 @@ from fastapi import APIRouter, Form, Request, Response
 from fastapi.responses import RedirectResponse
 from fastapi.routing import APIRoute
 from python_multipart.multipart import parse_options_header
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException
 
@@ -67,6 +68,16 @@ def _checked_user(db: Session, email: str, password: str) -> User | None:
         raise _too_many("Too many logins at once. Try again in a moment.", 1) from None
 
 
+def _password_unchanged(db: Session, user: User) -> bool:
+    """Whether the password that was verified is still the user's: a reset can commit while argon2 runs.
+
+    The row lock waits for a reset that is under way, and makes a later one wait until this login's session is
+    committed, so that the reset deletes it.
+    """
+    current = select(User.password_hash).where(User.id == user.id).with_for_update(read=True)
+    return db.scalar(current) == user.password_hash
+
+
 def _too_many(message: str, retry_after_s: int) -> HTTPException:
     return HTTPException(429, message, headers={"Retry-After": str(retry_after_s)})
 
@@ -83,7 +94,7 @@ def login(
     target = safe_next(next)
     email = normalize_email(email)
     user = _checked_user(db, email, password)
-    if user is None:
+    if user is None or not _password_unchanged(db, user):
         return RedirectResponse(f"/login?error=1&next={quote(target, safe="!'()*")}", status_code=303)
 
     delete_expired_sessions(db, user.id)

@@ -8,6 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.contract import ApiErrorBody
 from app.db import DatabaseNotConfigured, get_engine
 from app.errors import install_error_handlers
+from app.identity.link_routes import router as link_router
 from app.identity.origin import SameOriginWrites
 from app.identity.routes import router as identity_router
 from app.identity.settings_routes import router as settings_router
@@ -29,6 +30,7 @@ install_error_handlers(app)
 app.add_middleware(SameOriginWrites)
 app.include_router(version_router)
 app.include_router(identity_router)
+app.include_router(link_router)
 app.include_router(settings_router)
 
 

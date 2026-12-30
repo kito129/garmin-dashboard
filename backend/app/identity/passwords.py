@@ -33,7 +33,7 @@ class VerificationsBusy(Exception):
 
 @contextmanager
 def verification_slot() -> Generator[None]:
-    """Held around a verification. It refuses instead of waiting, so a flood does not hold the worker threads."""
+    """Held around a request's argon2 run. It refuses rather than waits, so a flood does not hold the worker threads."""
     if not _slots.acquire(blocking=False):
         raise VerificationsBusy
     try:
