@@ -1,6 +1,6 @@
 import os
 import uuid
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 import pytest
 from fastapi.testclient import TestClient
@@ -9,6 +9,8 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from app.db import get_engine, get_session
+from app.identity.throttle import login_throttle
+from app.identity.users import create_user
 from app.main import app
 from app.migrate import main as migrate
 from app.settings import get_settings
@@ -26,6 +28,13 @@ def clear_caches() -> Iterator[None]:
     _clear_caches()
     yield
     _clear_caches()
+
+
+@pytest.fixture(autouse=True)
+def clear_login_throttle() -> Iterator[None]:
+    login_throttle.clear()
+    yield
+    login_throttle.clear()
 
 
 @pytest.fixture(scope="session")
@@ -74,3 +83,27 @@ def db_session(migrated_database_url: str) -> Iterator[Session]:
 @pytest.fixture
 def client() -> TestClient:
     return TestClient(app)
+
+
+# The password of every user that signed_in_client makes.
+PASSWORD = "correct-horse-battery"
+# What a browser on the TestClient's own host sends with a write.
+ORIGIN = {"Origin": "http://testserver"}
+
+
+SignedInClient = Callable[..., TestClient]
+
+
+@pytest.fixture
+def signed_in_client(db_session: Session) -> SignedInClient:
+    """Makes a user and returns a client that is signed in as them."""
+
+    def make(email: str, role: str = "member", is_tester: bool = False) -> TestClient:
+        create_user(db_session, email, PASSWORD, role, is_tester=is_tester)
+        db_session.commit()
+        client = TestClient(app, headers=ORIGIN)
+        response = client.post("/api/login", data={"email": email, "password": PASSWORD}, follow_redirects=False)
+        assert "rrc_sid" in response.cookies
+        return client
+
+    return make
