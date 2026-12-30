@@ -8,15 +8,15 @@ services:
   web:
     build:
       target: run
-      # Next bakes the rewrites in at build time, the same value as the release image.
+      # Next bakes the rewrites and the user sessions in at build time, the same value as the release image.
       args:
         API_ORIGIN: http://api:8000
     image: risotto-racing-coach:smoke
     env_file: !reset []
     volumes: !reset []
     environment:
-      # A throwaway password for a stack with no data. e2e/smoke.spec.ts defaults to the same one.
-      DASHBOARD_PASSWORD: e2e-password
+      # Empty at run time on purpose: the smoke then proves that the build inlined the value.
+      API_ORIGIN: ""
       OTEL_SDK_DISABLED: "true"
 
   api:
@@ -25,4 +25,7 @@ services:
       OTEL_SDK_DISABLED: "true"
 
   migrate:
+    image: rrc-api:smoke
+
+  seed:
     image: rrc-api:smoke

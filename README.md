@@ -108,10 +108,16 @@ Development and servers (leave them empty on a home install):
 
 | Variable                      | Purpose                                                              |
 | ----------------------------- | -------------------------------------------------------------------- |
-| `API_ORIGIN`                  | Where Next forwards the routes the FastAPI backend serves.           |
+| `API_ORIGIN`                  | The FastAPI backend. A value turns on user accounts (see below).     |
 | `COMPOSE_PROFILES`            | `observability` adds Grafana on `:3002` to the local Docker stack.   |
 | `SENTRY_DSN`                  | GlitchTip address for error reports. Empty means no error reporting. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Where traces and logs go. Empty means none are sent.                 |
+
+With `API_ORIGIN` set, everyone signs in with an email and a password of their own, and `DASHBOARD_PASSWORD` is ignored. The value is built into the app, so set it before `npm run build`. The local Docker stack runs this way and creates only a tester, who is a member. Make your own owner once:
+
+```bash
+docker compose exec api python -m app.identity.cli create-user --email <email> --role owner
+```
 
 ## Backups
 

@@ -66,6 +66,20 @@ describe("monitoring tunnel", () => {
     expect(Buffer.from(init?.body as ArrayBuffer).toString()).toBe(body);
   });
 
+  it("rejects an envelope with another key of the same project", async () => {
+    vi.stubEnv("SENTRY_DSN", DSN);
+    const res = await POST(envelope("http://forged@glitchtip.internal:8000/3"), undefined);
+    expect(res.status).toBe(400);
+    expect(upstream).not.toHaveBeenCalled();
+  });
+
+  it("forwards with the project key, which GlitchTip does not read from the envelope", async () => {
+    vi.stubEnv("SENTRY_DSN", DSN);
+    await POST(envelope(DSN), undefined);
+    const [, init] = upstream.mock.calls[0]!;
+    expect(new Headers(init?.headers).get("x-sentry-auth")).toBe("Sentry sentry_version=7, sentry_key=key");
+  });
+
   it("answers 502 when GlitchTip cannot be reached", async () => {
     vi.stubEnv("SENTRY_DSN", DSN);
     upstream.mockRejectedValue(new TypeError("fetch failed"));
