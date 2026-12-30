@@ -10,6 +10,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useViewer } from "@/components/viewer";
 import { statusQuery } from "@/hooks/use-settings";
 import { syncKeys, useStartSync } from "@/hooks/use-sync";
 import { useVersion } from "@/hooks/use-version";
@@ -53,19 +54,24 @@ function KeyHelp() {
 }
 
 export function SettingsView() {
-  const { data, isLoading } = useQuery(statusQuery());
+  const owner = useViewer().role === "owner";
   const { data: api } = useVersion();
 
   // The AI and backup cards have their own queries, so they do not wait for the Garmin checks above them.
   return (
     <>
-      <PageHeader title="Settings" description="Garmin connection, sync, AI coach, backup and local data" />
-      <div className="grid gap-4 p-4 xl:grid-cols-2">
-        {isLoading || !data ? <Skeleton className="h-96 w-full" /> : <StatusCards data={data} />}
-        <AiCoachCard />
-        <BackupCard />
-      </div>
-      <p className="px-4 pb-4 text-xs text-muted-foreground">
+      <PageHeader
+        title="Settings"
+        description={owner ? "Garmin connection, sync, AI coach, backup and local data" : undefined}
+      />
+      {owner && (
+        <div className="grid gap-4 p-4 xl:grid-cols-2">
+          <Status />
+          <AiCoachCard />
+          <BackupCard />
+        </div>
+      )}
+      <p className={`px-4 pb-4 text-xs text-muted-foreground ${owner ? "" : "pt-4"}`}>
         {APP_NAME} v{APP_VERSION}
         {api && ` · api v${api.version}`}
       </p>
@@ -73,7 +79,14 @@ export function SettingsView() {
   );
 }
 
+// Its own component, so that a member never asks for /api/status.
+function Status() {
+  const { data, isLoading } = useQuery(statusQuery());
+  return isLoading || !data ? <Skeleton className="h-96 w-full" /> : <StatusCards data={data} />;
+}
+
 function StatusCards({ data }: { data: StatusBody }) {
+  const { mode } = useViewer();
   const queryClient = useQueryClient();
   const sync = useStartSync();
   const startSync = (full: boolean) =>
@@ -250,20 +263,23 @@ function StatusCards({ data }: { data: StatusBody }) {
             <Row label="FIT archive">
               {storage.fit.files} files · {mb(storage.fit.bytes)}
             </Row>
-            <Row label="Access">
-              {data.authEnabled ? (
-                <form action="/api/logout" method="post" className="inline">
-                  Password protected (DASHBOARD_PASSWORD) ·{" "}
-                  <button type="submit" className="underline">
-                    Sign out
-                  </button>
-                </form>
-              ) : (
-                <span className="text-muted-foreground">
-                  Open to anyone who can reach this server (set DASHBOARD_PASSWORD to protect it)
-                </span>
-              )}
-            </Row>
+            {/* With user accounts DASHBOARD_PASSWORD protects nothing, and Sign out is in the sidebar. */}
+            {mode === "password" && (
+              <Row label="Access">
+                {data.authEnabled ? (
+                  <form action="/api/logout" method="post" className="inline">
+                    Password protected (DASHBOARD_PASSWORD) ·{" "}
+                    <button type="submit" className="underline">
+                      Sign out
+                    </button>
+                  </form>
+                ) : (
+                  <span className="text-muted-foreground">
+                    Open to anyone who can reach this server (set DASHBOARD_PASSWORD to protect it)
+                  </span>
+                )}
+              </Row>
+            )}
           </dl>
         </CardContent>
       </Card>

@@ -7,6 +7,7 @@ import {
   GitCompareArrows,
   HeartPulse,
   LayoutDashboard,
+  LogOut,
   MessagesSquare,
   Moon,
   Settings,
@@ -30,6 +31,7 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
+import { useViewer } from "@/components/viewer";
 
 const NAV = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -58,6 +60,7 @@ function ThemeToggle() {
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const { role, canSignOut } = useViewer();
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
   return (
@@ -96,11 +99,22 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>
-        <SyncStatusButton />
+        {role === "owner" && <SyncStatusButton />}
         <SidebarMenu>
           <SidebarMenuItem>
             <ThemeToggle />
           </SidebarMenuItem>
+          {canSignOut && (
+            <SidebarMenuItem>
+              {/* A native post loads a new page, so nothing cached for this user stays. */}
+              <form action="/api/logout" method="post">
+                <SidebarMenuButton type="submit" tooltip="Sign out">
+                  <LogOut />
+                  <span>Sign out</span>
+                </SidebarMenuButton>
+              </form>
+            </SidebarMenuItem>
+          )}
         </SidebarMenu>
         <p className="px-2 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">v{APP_VERSION}</p>
       </SidebarFooter>

@@ -9,7 +9,9 @@ describe("isDeniedForMember", () => {
   });
 
   it("lets a ported path through, but nothing that only starts with it", () => {
-    expect(isDeniedForMember("/api/version")).toBe(false);
+    for (const path of ["/api/version", "/api/login", "/api/logout", "/api/me"]) {
+      expect(isDeniedForMember(path), path).toBe(false);
+    }
     expect(isDeniedForMember("/api/version/x")).toBe(true);
     expect(isDeniedForMember("/api/versions")).toBe(true);
   });

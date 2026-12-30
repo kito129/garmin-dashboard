@@ -21,6 +21,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useViewer } from "@/components/viewer";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { settingQuery, useClearSetting, useSaveSetting } from "@/hooks/use-settings";
 import { syncQuery } from "@/hooks/use-sync";
@@ -135,6 +136,7 @@ function KeyProblem() {
 
 export function DashboardView() {
   const isMobile = useIsMobile();
+  const { role } = useViewer();
   const { width, containerRef, mounted } = useContainerWidth();
   const { data: saved, isLoading } = useQuery({ ...settingQuery(LAYOUT_KEY), select: layoutFromSetting });
   const [draft, setDraft] = useState<DashboardItem[] | null>(null);
@@ -201,7 +203,7 @@ export function DashboardView() {
       </PageHeader>
 
       <div className="p-4" ref={containerRef}>
-        <KeyProblem />
+        {role === "owner" && <KeyProblem />}
         {isLoading ? (
           <Skeleton className="h-96 w-full" />
         ) : isMobile ? (

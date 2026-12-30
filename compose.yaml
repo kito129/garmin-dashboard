@@ -1,6 +1,7 @@
 # The default local stack: `docker compose up` (or `make compose-dev-up`) starts the web app with live reload,
-# the api, its Postgres and the one-shot migration. The sources are mounted, so saving a file reloads the page at
-# http://localhost:3001. The Mac production stack is compose.mac-prod.yml and is never touched from here.
+# the api, its Postgres, the one-shot migration and the one-shot seed of the tester. The sources are mounted, so saving
+# a file reloads the page at http://localhost:3001. The Mac production stack is compose.mac-prod.yml and is never
+# touched from here.
 #
 # Grafana, Loki, Tempo and Prometheus (otel-lgtm, about 2 GB) are opt-in: set COMPOSE_PROFILES=observability in
 # the root .env, or pass --profile observability. Grafana is then on http://127.0.0.1:3002.
@@ -39,6 +40,9 @@ services:
       # container instead of mixing with the macOS ones on the host.
       - rrc-dev-node-modules:/app/node_modules
       - rrc-dev-next:/app/.next
+    depends_on:
+      seed:
+        condition: service_completed_successfully
 
   api:
     build: ./backend
@@ -79,6 +83,24 @@ services:
     depends_on:
       db:
         condition: service_healthy
+
+  # Creates the tester that the smoke signs in as, once, and exits. No owner is seeded: its password would be in this
+  # file, and it would open the owner's data in ./data. Make your own owner with create-user.
+  seed:
+    build: ./backend
+    image: rrc-api:dev
+    command:
+      - sh
+      - -c
+      - >-
+        echo e2e-password | python -m app.identity.cli create-user --email tester@example.com --role member --tester
+        --password-stdin --if-missing
+    restart: "no"
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
   db:
     image: postgres:17
