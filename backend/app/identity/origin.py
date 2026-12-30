@@ -22,6 +22,13 @@ def public_origin(request: Request) -> str:
     return (forwarded or request.headers.get("host", "")).split(",")[0].strip()
 
 
+def browser_origin(request: Request) -> str:
+    """The scheme and host the browser is on, for a link back to it. Only for a write, whose Origin has passed
+    the check below."""
+    origin = urlsplit(request.headers["origin"])
+    return f"{origin.scheme}://{origin.netloc}"
+
+
 def _host_and_port(netloc: str, scheme: str) -> tuple[str, int] | None:
     try:
         parts = urlsplit(f"//{netloc}")

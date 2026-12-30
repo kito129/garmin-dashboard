@@ -67,7 +67,11 @@ def create_user(db: Session, email: str, password: str, role: str, is_tester: bo
     """Add a user. The caller commits."""
     if role == "owner" and is_tester:
         raise OwnerAsTester
-    password_hash = hash_password(password)
+    return add_user(db, email, hash_password(password), role, is_tester)
+
+
+def add_user(db: Session, email: str, password_hash: str, role: str, is_tester: bool = False) -> User:
+    """Add a user whose password is already hashed. The caller commits."""
     conflict = existing_conflict(db, email, role, is_tester)
     if conflict is not None:
         raise conflict

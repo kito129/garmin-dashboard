@@ -1,6 +1,6 @@
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, StringConstraints
 from pydantic.alias_generators import to_camel
 from pydantic.json_schema import SkipJsonSchema
 
@@ -44,3 +44,37 @@ class MeBody(CamelModel):
     id: int
     email: str
     role: Literal["owner", "member"]
+
+
+# The limit is far above any real value. Having a constraint at all makes pydantic refuse a lone surrogate, which
+# JSON can carry and which would fail later, when the string is encoded.
+Text = Annotated[str, StringConstraints(max_length=1024)]
+
+
+class LinkBody(CamelModel):
+    """A single-use invite or password reset link."""
+
+    url: str
+    # Epoch milliseconds.
+    expires_at: int
+
+
+class ResetLinkBody(CamelModel):
+    email: Text
+
+
+class SignupBody(CamelModel):
+    token: Text
+    # A shape check only. It also keeps out what Postgres cannot store, such as a NUL.
+    email: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True, max_length=254, pattern=r"^[^@\s\x00-\x1f\x7f]+@[^@\s\x00-\x1f\x7f]+$"
+        ),
+    ]
+    password: Text
+
+
+class PasswordResetBody(CamelModel):
+    token: Text
+    password: Text
