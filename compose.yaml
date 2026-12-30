@@ -82,6 +82,8 @@ services:
 
   db:
     image: postgres:17
+    # Terse errors leave out the DETAIL line, which quotes the row that failed.
+    command: ["postgres", "-c", "log_error_verbosity=terse"]
     environment:
       POSTGRES_USER: rrc
       POSTGRES_PASSWORD: rrc

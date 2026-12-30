@@ -51,6 +51,11 @@ class MeBody(CamelModel):
 Text = Annotated[str, StringConstraints(max_length=1024)]
 
 
+# A shape check, in ASCII only: Python and Postgres disagree on how some other letters are lowercased, and the users
+# table refuses an email that Postgres would lowercase further. It also keeps out what Postgres cannot store.
+Email = Annotated[str, StringConstraints(strip_whitespace=True, max_length=254, pattern=r"^[!-?A-~]+@[!-?A-~]+$")]
+
+
 class LinkBody(CamelModel):
     """A single-use invite or password reset link."""
 
@@ -60,18 +65,12 @@ class LinkBody(CamelModel):
 
 
 class ResetLinkBody(CamelModel):
-    email: Text
+    email: Email
 
 
 class SignupBody(CamelModel):
     token: Text
-    # A shape check only. It also keeps out what Postgres cannot store, such as a NUL.
-    email: Annotated[
-        str,
-        StringConstraints(
-            strip_whitespace=True, max_length=254, pattern=r"^[^@\s\x00-\x1f\x7f]+@[^@\s\x00-\x1f\x7f]+$"
-        ),
-    ]
+    email: Email
     password: Text
 
 

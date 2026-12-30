@@ -114,7 +114,8 @@
       "ResetLinkBody": {
         "properties": {
           "email": {
-            "maxLength": 1024,
+            "maxLength": 254,
+            "pattern": "^[!-?A-~]+@[!-?A-~]+$",
             "title": "Email",
             "type": "string"
           }
@@ -129,7 +130,7 @@
         "properties": {
           "email": {
             "maxLength": 254,
-            "pattern": "^[^@\\s\\x00-\\x1f\\x7f]+@[^@\\s\\x00-\\x1f\\x7f]+$",
+            "pattern": "^[!-?A-~]+@[!-?A-~]+$",
             "title": "Email",
             "type": "string"
           },

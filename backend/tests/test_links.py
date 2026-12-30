@@ -3,19 +3,22 @@ import json
 import logging
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from traceback import format_exception
+from typing import Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
 from httpx2 import Response
 from sqlalchemy import func, select, text, update
 from sqlalchemy.orm import Session
+from sqlalchemy.pool import QueuePool
 from starlette.formparsers import MultiPartParser
 
 from app.db import get_engine
-from app.identity import passwords
+from app.identity import link_routes, passwords, routes
 from app.identity.models import AuthLink, User, UserSession
 from app.identity.passwords import MAX_VERIFICATIONS, verification_slot, verify_password
 from app.identity.throttle import MAX_FAILURES, login_throttle
@@ -141,6 +144,14 @@ def test_two_invites_for_one_email_used_at_once(owner: TestClient, db_session: S
     assert statuses == [201, 409]
     assert _count(db_session, User) == 2
     assert sorted(used is None for used in db_session.scalars(select(AuthLink.used_at))) == [False, True]
+
+
+@pytest.mark.parametrize("compose", ["compose.yaml", "deploy/compose.vps.yaml"])
+def test_the_database_logs_no_row_values(compose: str) -> None:
+    """The loser of the race above makes Postgres log an error, whose DETAIL line would quote the email."""
+    config = (Path(__file__).resolve().parents[2] / compose).read_text()
+
+    assert '"-c", "log_error_verbosity=terse"' in config
 
 
 def test_a_reset_link_works_once_when_used_twice_at_once(owner: TestClient, friend: User, db_session: Session) -> None:
@@ -282,6 +293,134 @@ def test_a_password_reset_ends_sessions_and_other_reset_links(
     assert _signup(browser, invite, email="new@x.test").status_code == 201
 
 
+@pytest.mark.parametrize(("proto", "secure"), [(None, False), ("https", True)])
+def test_the_cookie_of_a_signup(owner: TestClient, browser: TestClient, proto: str | None, secure: bool) -> None:
+    body = {"token": _invite(owner), "email": FRIEND, "password": PASSWORD}
+
+    response = browser.post("/api/signup", json=body, headers={"X-Forwarded-Proto": proto} if proto else None)
+
+    name, *attributes = response.headers["set-cookie"].lower().split("; ")
+    assert name.startswith("rrc_sid=")
+    assert set(attributes) == {"httponly", "samesite=lax", "path=/", "max-age=2592000"} | (
+        {"secure"} if secure else set()
+    )
+
+
+@pytest.mark.parametrize("path", ["/api/signup", "/api/password-reset"])
+def test_no_connection_is_held_while_the_password_is_hashed(
+    owner: TestClient,
+    friend: User,
+    browser: TestClient,
+    db_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    path: str,
+) -> None:
+    token = _invite(owner) if path == "/api/signup" else _reset_link(owner)
+    body = {"token": token, "password": NEW_PASSWORD} | ({"email": "new@x.test"} if path == "/api/signup" else {})
+    db_session.rollback()
+    held: list[int] = []
+    hash_secret = passwords._hasher.hash  # pyright: ignore[reportPrivateUsage]
+
+    def counting(secret: str) -> str:
+        held.append(cast(QueuePool, get_engine().pool).checkedout())
+        return hash_secret(secret)
+
+    monkeypatch.setattr(passwords._hasher, "hash", counting)  # pyright: ignore[reportPrivateUsage]
+
+    assert browser.post(path, json=body).status_code in (201, 204)
+    assert held == [0]
+
+
+def _pause_after(monkeypatch: pytest.MonkeyPatch, module: object, name: str) -> tuple[threading.Event, threading.Event]:
+    """Makes the function wait once it has run: the first event says that it has, the second lets it return."""
+    reached, resume = threading.Event(), threading.Event()
+    run = getattr(module, name)
+
+    def paused(*args: Any) -> Any:
+        result = run(*args)
+        reached.set()
+        assert resume.wait(timeout=10)
+        return result
+
+    monkeypatch.setattr(module, name, paused)
+    return reached, resume
+
+
+def _in_thread(send: Callable[[], Response]) -> tuple[threading.Thread, list[Response]]:
+    responses: list[Response] = []
+    thread = threading.Thread(target=lambda: responses.append(send()))
+    thread.start()
+    return thread, responses
+
+
+def _wait_for_a_lock_or_the_end(thread: threading.Thread) -> None:
+    deadline = time.monotonic() + 10
+    while thread.is_alive() and not _lock_waiters() and time.monotonic() < deadline:
+        time.sleep(0.01)
+
+
+def _login_request() -> Response:
+    client = TestClient(app, headers=ORIGIN)
+    return client.post("/api/login", data={"email": FRIEND, "password": PASSWORD}, follow_redirects=False)
+
+
+@pytest.mark.parametrize("committed", [True, False])
+def test_a_login_that_a_reset_overtakes_gets_no_session(
+    owner: TestClient,
+    friend: User,
+    browser: TestClient,
+    db_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    committed: bool,
+) -> None:
+    """The old password is verified, then a reset runs. It has committed, or still holds the user's row, when
+    the login goes on."""
+    token = _reset_link(owner)
+    verified, login_on = _pause_after(monkeypatch, routes, "verify_password")
+    login, logins = _in_thread(_login_request)
+    assert verified.wait(timeout=10)
+
+    if committed:
+        assert _reset(browser, token).status_code == 204
+        login_on.set()
+    else:
+        written, reset_on = _pause_after(monkeypatch, link_routes, "spend_reset_links")
+        reset, resets = _in_thread(lambda: _reset(browser, token))
+        assert written.wait(timeout=10)
+        login_on.set()
+        _wait_for_a_lock_or_the_end(login)
+        reset_on.set()
+        reset.join(timeout=30)
+        assert resets[0].status_code == 204
+    login.join(timeout=30)
+
+    assert logins[0].headers["location"] == "/login?error=1&next=%2F"
+    assert "set-cookie" not in logins[0].headers
+    db_session.rollback()
+    assert db_session.scalar(select(func.count()).where(UserSession.user_id == friend.id)) == 0
+
+
+def test_a_reset_waits_for_a_login_that_is_adding_its_session(
+    owner: TestClient, friend: User, browser: TestClient, db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The login has checked the password again, so the reset must delete the session it is about to commit."""
+    token = _reset_link(owner)
+    adding, login_on = _pause_after(monkeypatch, routes, "create_session")
+    login, logins = _in_thread(_login_request)
+    assert adding.wait(timeout=10)
+
+    reset, resets = _in_thread(lambda: _reset(browser, token))
+    _wait_for_a_lock_or_the_end(reset)
+    login_on.set()
+    login.join(timeout=30)
+    reset.join(timeout=30)
+
+    assert resets[0].status_code == 204
+    assert "rrc_sid" in logins[0].cookies
+    db_session.rollback()
+    assert db_session.scalar(select(func.count()).where(UserSession.user_id == friend.id)) == 0
+
+
 def _expire(db: Session) -> None:
     db.execute(update(AuthLink).values(expires_at=datetime.now(UTC) - timedelta(seconds=1)))
     db.commit()
@@ -344,7 +483,18 @@ def test_a_password_of_the_wrong_length_leaves_the_link_unused(
 
 @pytest.mark.parametrize(
     "email",
-    ["", "friend", "a b@x.test", "a@b@x.test", "a\x00@x.test", "a\ud800@x.test", "a" * 250 + "@x.test"],
+    [
+        "",
+        "friend",
+        "a b@x.test",
+        "a@b@x.test",
+        "a\x00@x.test",
+        "a\ud800@x.test",
+        "a" * 250 + "@x.test",
+        # Postgres lowercases this letter and Python does not, so the row would fail the lowercase check.
+        "q\u1c89@x.test",
+        "josé@x.test",
+    ],
 )
 def test_signup_refuses_a_malformed_email(
     owner: TestClient, browser: TestClient, db_session: Session, email: str
@@ -355,7 +505,16 @@ def test_signup_refuses_a_malformed_email(
     response = browser.post("/api/signup", content=json.dumps(body), headers={"Content-Type": "application/json"})
 
     assert response.status_code == 400
+    # The pattern itself says nothing to the person reading it.
+    assert "^" not in response.json()["error"]
     assert _count(db_session, User) == 1
+
+
+def test_a_reset_link_takes_only_an_ascii_email(owner: TestClient) -> None:
+    response = owner.post("/api/reset-links", json={"email": "q\u1c89@x.test"})
+
+    assert response.status_code == 400
+    assert response.json() == {"error": "email: Invalid format"}
 
 
 @pytest.mark.parametrize("field", ["token", "password"])
