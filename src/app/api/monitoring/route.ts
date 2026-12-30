@@ -2,13 +2,13 @@ import { HttpError, route } from "../_lib/http";
 
 const MAX_ENVELOPE_BYTES = 1024 * 1024;
 
-type Target = { origin: string; project: string };
+type Target = { origin: string; project: string; key: string };
 
 function parseDsn(dsn: string): Target | null {
   try {
     const url = new URL(dsn);
     const project = url.pathname.split("/").filter(Boolean).pop();
-    return project ? { origin: url.origin, project } : null;
+    return project ? { origin: url.origin, project, key: url.username } : null;
   } catch {
     return null;
   }
@@ -35,14 +35,23 @@ export const POST = route(async (request) => {
   if (envelope.length > MAX_ENVELOPE_BYTES) throw new HttpError(413, "Envelope too large");
 
   const sent = parseDsn(headerDsn(envelope) ?? "");
-  if (!sent || sent.origin !== configured.origin || sent.project !== configured.project) {
+  if (
+    !sent ||
+    sent.origin !== configured.origin ||
+    sent.project !== configured.project ||
+    sent.key !== configured.key
+  ) {
     throw new HttpError(400, "Unexpected DSN");
   }
 
   try {
     const upstream = await fetch(`${configured.origin}/api/${configured.project}/envelope/`, {
       method: "POST",
-      headers: { "Content-Type": "application/x-sentry-envelope" },
+      // GlitchTip does not read the DSN in the envelope header: without the key here it answers 403.
+      headers: {
+        "Content-Type": "application/x-sentry-envelope",
+        "X-Sentry-Auth": `Sentry sentry_version=7, sentry_key=${configured.key}`,
+      },
       body: envelope.buffer as ArrayBuffer,
     });
     return new Response(null, { status: upstream.status });
