@@ -36,6 +36,13 @@ export function parseSetting(
   value: unknown,
 ): { ok: true; value: unknown } | { ok: false; error: string } {
   const result = SETTING_SCHEMAS[key].safeParse(value);
-  if (!result.success) return { ok: false, error: result.error.issues.map((i) => i.message).join("; ") };
+  if (!result.success)
+    return {
+      ok: false,
+      error: result.error.issues
+        .slice(0, 3)
+        .map((i) => i.message)
+        .join("; "),
+    };
   return { ok: true, value: result.data ?? null };
 }

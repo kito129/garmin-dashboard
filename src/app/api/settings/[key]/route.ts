@@ -15,17 +15,19 @@ export const PUT = route(async (request, ctx: RouteContext<"/api/settings/[key]"
   const { key } = await ctx.params;
   if (!isSettingKey(key)) return Response.json({ error: "Unknown setting" }, { status: 404 });
   const text = await request.text();
-  if (text.length > MAX_BYTES) return Response.json({ error: "Too large" }, { status: 413 });
+  if (Buffer.byteLength(text) > MAX_BYTES) return Response.json({ error: "Too large" }, { status: 413 });
   let body: unknown;
   try {
     body = JSON.parse(text);
   } catch {
     return badRequest("Invalid JSON");
   }
-  if (body === null || typeof body !== "object") return badRequest('Expected {"value": …}');
+  if (body === null || typeof body !== "object" || Array.isArray(body)) return badRequest('Expected {"value": …}');
   const parsed = parseSetting(key, (body as { value?: unknown }).value);
   if (!parsed.ok) return badRequest(`Invalid value for ${key}: ${parsed.error}`);
-  setSetting(key, parsed.value);
+  // The column takes no SQL NULL, and a key with no row reads as null.
+  if (parsed.value === null) deleteSetting(key);
+  else setSetting(key, parsed.value);
   return Response.json({ key, value: parsed.value });
 });
 

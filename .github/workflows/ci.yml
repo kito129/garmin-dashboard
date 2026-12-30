@@ -30,6 +30,7 @@ jobs:
           filters: |
             shared: &shared
               - 'openapi/rrc-api.json'
+              - 'openapi/*-parity.json'
               - 'src/lib/contract/rrc-api.d.ts'
               - 'compose.yaml'
               - '.github/**'

@@ -1,4 +1,4 @@
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, StringConstraints
 from pydantic.alias_generators import to_camel
@@ -44,6 +44,13 @@ class MeBody(CamelModel):
     id: int
     email: str
     role: Literal["owner", "member"]
+
+
+class SettingBody(CamelModel):
+    """One of the signed-in user's settings. The value is null when nothing is saved."""
+
+    key: str
+    value: Any
 
 
 # The limit is far above any real value. Having a constraint at all makes pydantic refuse a lone surrogate, which

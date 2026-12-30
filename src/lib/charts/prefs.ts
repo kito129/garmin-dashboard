@@ -21,8 +21,12 @@ export const sportChartPrefs = z.object({
   height: z.enum(CHART_HEIGHTS),
 });
 
-// The value of the `charts.prefs` setting: one entry per sport that has saved choices.
-export const chartPrefsSchema = z.partialRecord(z.enum(SPORTS), sportChartPrefs);
+// The value of the `charts.prefs` setting: one entry per sport that has saved choices. zod skips a "__proto__" key
+// without an issue, so a save that holds only that key would replace the saved choices with nothing.
+export const chartPrefsSchema = z
+  .unknown()
+  .refine((value) => !(value instanceof Object && Object.hasOwn(value, "__proto__")), { error: "Unknown sport" })
+  .pipe(z.partialRecord(z.enum(SPORTS), sportChartPrefs));
 
 export type SportChartPrefs = z.infer<typeof sportChartPrefs>;
 export type ChartPrefs = z.infer<typeof chartPrefsSchema>;

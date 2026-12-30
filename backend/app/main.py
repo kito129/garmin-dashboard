@@ -11,6 +11,7 @@ from app.errors import install_error_handlers
 from app.identity.link_routes import router as link_router
 from app.identity.origin import SameOriginWrites
 from app.identity.routes import router as identity_router
+from app.identity.settings_routes import router as settings_router
 from app.logging import configure_logging
 from app.sentry import init_sentry
 from app.settings import get_settings
@@ -30,6 +31,7 @@ app.add_middleware(SameOriginWrites)
 app.include_router(version_router)
 app.include_router(identity_router)
 app.include_router(link_router)
+app.include_router(settings_router)
 
 
 @app.get("/healthz")
