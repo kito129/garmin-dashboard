@@ -91,6 +91,7 @@ If you lock yourself out, add the port 22 rule again in the Control Panel. If SS
    - `GRAFANA_ADMIN_PASSWORD`: `openssl rand -hex 24`
    - `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`: for the 5xx alert (see Alerts). Create the bot with BotFather, send it a message, and read the chat id from `https://api.telegram.org/bot<token>/getUpdates`.
    - `TAILNET_IP`: the output of `tailscale ip -4` on the server
+   - `ENCRYPTION_KEYS`: one key, made as in Encryption keys below
    - `SECRET_KEY`: `openssl rand -hex 32` (GlitchTip)
    - `GLITCHTIP_DB_PASSWORD`: `openssl rand -hex 24`. The `db` service needs it on a fresh volume, to create the GlitchTip role.
    - `SENTRY_DSN_WEB` and `SENTRY_DSN_API`: leave them unset until the GlitchTip projects exist (see GlitchTip). Errors are not sent while they are empty.
@@ -105,6 +106,24 @@ export COOLIFY_URL=http://<tailnet-ip>:8000
 export COOLIFY_TOKEN=<the token>
 export COOLIFY_RESOURCE_UUID=<the uuid of the application, in its URL>
 ```
+
+## Encryption keys
+
+The api encrypts provider keys, such as a friend's Garmin key, before it writes them to Postgres. It takes the encryption keys from `ENCRYPTION_KEYS`. Without that variable the site still runs, and only saving or reading a provider key fails.
+
+Generate a key on the Mac:
+
+```bash
+openssl rand -base64 32 | tr '+/' '-_'
+```
+
+Keep it in your password manager and in the environment variables of the Coolify application, never in the repository. If you lose every key, each friend has to enter their provider key again.
+
+To rotate the key:
+
+1. Generate a new key. In Coolify set `ENCRYPTION_KEYS` to `<new>,<old>`, with the new key first, and deploy.
+2. On the server, run `docker exec $(docker ps -qf name=api-) python -m app.rotate_keys`. It prints how many rows it re-encrypted.
+3. If the command exited 0, remove the old key in Coolify and deploy again. Keep the old key in the password manager as long as you have database backups from before the rotation.
 
 ## Telemetry
 

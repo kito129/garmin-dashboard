@@ -5,6 +5,7 @@ description = "Risotto Racing Coach api (FastAPI). The release version comes fro
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20.1",
+    "cryptography>=51.0.1",
     "fastapi",
     "greenlet>=3.5.6",
     "opentelemetry-api>=1.46.1",
