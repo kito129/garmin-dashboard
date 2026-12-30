@@ -4,12 +4,14 @@ import traceback
 from pathlib import Path
 from typing import Any, get_args
 
+import anyio
 import pytest
 from conftest import ORIGIN, SignedInClient
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.exc import DataError
 from sqlalchemy.orm import Session
+from starlette.types import Message, Scope
 
 from app.identity.models import PORTED_SETTING_KEYS, UserSetting
 from app.identity.settings_repo import set_setting
@@ -53,12 +55,16 @@ def test_the_lists_match_the_next_app() -> None:
 def test_settings_parity(signed_in_client: SignedInClient, case: dict[str, Any]) -> None:
     client = signed_in_client("a@x.test")
     for number, step in enumerate(case["steps"]):
-        response = client.request(step["method"], f"/api/settings/{step['key']}", content=step.get("send"))
+        send: str | None = step.get("send")
+        if send is not None and "fill" in step:
+            send = send.replace("{fill}", step["fill"]["text"] * step["fill"]["times"])
+        response = client.request(step["method"], f"/api/settings/{step['key']}", content=send)
         where = f"step {number}: {step['method']} {step['key']} {step.get('send', '')}"
 
         assert response.status_code == step["status"], where
         if "errorPrefix" in step:
             assert response.json()["error"].startswith(step["errorPrefix"]), where
+            assert len(response.json()["error"]) <= step.get("maxErrorLength", MAX_BYTES), where
         elif "json" in step:
             assert response.json() == step["json"], where
         else:
@@ -94,6 +100,37 @@ def test_a_write_from_another_origin_is_refused(signed_in_client: SignedInClient
 
     assert response.status_code == 403
     assert client.get(LAYOUT).json()["value"] is None
+
+
+def test_a_client_that_leaves_mid_body_is_not_an_unhandled_error(
+    signed_in_client: SignedInClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    token = signed_in_client("a@x.test").cookies["rrc_sid"]
+    headers = {"host": "testserver", "cookie": f"rrc_sid={token}", **ORIGIN}
+    scope: Scope = {
+        "type": "http",
+        "method": "PUT",
+        "path": LAYOUT,
+        "query_string": b"",
+        "headers": [(name.lower().encode(), value.encode()) for name, value in headers.items()],
+    }
+    incoming: list[Message] = [
+        {"type": "http.request", "body": b'{"value": [', "more_body": True},
+        {"type": "http.disconnect"},
+    ]
+    sent: list[Message] = []
+
+    async def receive() -> Message:
+        return incoming.pop(0)
+
+    async def send(message: Message) -> None:
+        sent.append(message)
+
+    # An exception that escapes the app is what uvicorn logs as "Exception in ASGI application".
+    anyio.run(app, scope, receive, send)
+
+    assert sent[0]["status"] == 400
+    assert [record.getMessage() for record in caplog.records if record.levelno >= logging.ERROR] == []
 
 
 def test_a_body_of_64_kib_is_stored_and_one_byte_more_is_too_large(signed_in_client: SignedInClient) -> None:

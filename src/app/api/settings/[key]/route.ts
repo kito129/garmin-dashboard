@@ -15,7 +15,7 @@ export const PUT = route(async (request, ctx: RouteContext<"/api/settings/[key]"
   const { key } = await ctx.params;
   if (!isSettingKey(key)) return Response.json({ error: "Unknown setting" }, { status: 404 });
   const text = await request.text();
-  if (text.length > MAX_BYTES) return Response.json({ error: "Too large" }, { status: 413 });
+  if (Buffer.byteLength(text) > MAX_BYTES) return Response.json({ error: "Too large" }, { status: 413 });
   let body: unknown;
   try {
     body = JSON.parse(text);

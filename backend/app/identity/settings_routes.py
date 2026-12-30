@@ -2,6 +2,7 @@ import json
 from typing import Annotated, Any, cast
 
 from fastapi import APIRouter, Depends, Request, Response
+from starlette.requests import ClientDisconnect
 
 from app.contract import DomainError, SettingBody
 from app.identity.deps import CurrentUser, Db
@@ -32,10 +33,14 @@ def _not_json(constant: str) -> None:
 async def new_value(request: Request, key: SettingKey) -> Any:
     """The value of the body {"value": …}. Read by hand, so the size and the errors match the Next handler's."""
     received = bytearray()
-    async for chunk in request.stream():
-        received += chunk
-        if len(received) > MAX_BYTES:
-            raise DomainError(413, "Too large")
+    try:
+        async for chunk in request.stream():
+            received += chunk
+            if len(received) > MAX_BYTES:
+                raise DomainError(413, "Too large")
+    except ClientDisconnect:
+        # The caller left mid-body. That is not a fault of the api, so it must not be logged as one.
+        raise DomainError(400, "Incomplete body") from None
     try:
         # Decoded as the Fetch API decodes it for the Next handler.
         body = json.loads(received.decode("utf-8-sig", errors="replace"), parse_constant=_not_json)

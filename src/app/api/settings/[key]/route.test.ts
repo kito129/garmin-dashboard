@@ -41,7 +41,16 @@ describe("PUT /api/settings/[key]", () => {
 });
 
 // The same requests and answers run against the api in backend/tests/test_settings_api.py.
-type Step = { method: string; key: string; send?: string; status: number; json?: unknown; errorPrefix?: string };
+type Step = {
+  method: string;
+  key: string;
+  send?: string;
+  fill?: { text: string; times: number };
+  status: number;
+  json?: unknown;
+  errorPrefix?: string;
+  maxErrorLength?: number;
+};
 
 const parity = JSON.parse(
   fs.readFileSync(new URL("../../../../../openapi/settings-parity.json", import.meta.url), "utf8"),
@@ -73,13 +82,17 @@ describe("settings parity with the api", () => {
 
   it.each(parity.cases)("$name", async ({ steps }) => {
     for (const [number, step] of steps.entries()) {
-      const response = await send(step.method, step.key, step.send);
+      const body = step.fill ? step.send?.replace("{fill}", step.fill.text.repeat(step.fill.times)) : step.send;
+      const response = await send(step.method, step.key, body);
       const where = `step ${number}: ${step.method} ${step.key} ${step.send ?? ""}`;
       const text = await response.text();
 
       expect(response.status, where).toBe(step.status);
-      if (step.errorPrefix !== undefined) expect(JSON.parse(text).error.startsWith(step.errorPrefix), where).toBe(true);
-      else if (step.json !== undefined) expect(JSON.parse(text), where).toEqual(step.json);
+      if (step.errorPrefix !== undefined) {
+        const { error } = JSON.parse(text);
+        expect(error.startsWith(step.errorPrefix), where).toBe(true);
+        expect(error.length, where).toBeLessThanOrEqual(step.maxErrorLength ?? parity.maxBytes);
+      } else if (step.json !== undefined) expect(JSON.parse(text), where).toEqual(step.json);
       else expect(text, where).toBe("");
     }
   });

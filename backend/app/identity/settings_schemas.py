@@ -69,8 +69,8 @@ def parse_setting(key: str, value: Any) -> Any:
         try:
             return _CHART_PREFS.dump_python(_CHART_PREFS.validate_python(value), mode="json")
         except ValidationError as error:
-            # Only msg: an error's input is the value itself.
-            problem = "; ".join(entry["msg"] for entry in error.errors())
+            # Only msg: an error's input is the value itself. Three, because a long list gives one error per item.
+            problem = "; ".join(entry["msg"] for entry in error.errors()[:3])
     else:
         problem = _unstorable(value)
         if problem is None:

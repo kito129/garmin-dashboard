@@ -939,6 +939,247 @@
           }
         }
       ]
+    },
+    {
+      "name": "deleting one key keeps the other",
+      "steps": [
+        {
+          "method": "PUT",
+          "key": "dashboard.layout",
+          "send": "{\"value\":[1]}",
+          "status": 200,
+          "json": {
+            "key": "dashboard.layout",
+            "value": [
+              1
+            ]
+          }
+        },
+        {
+          "method": "PUT",
+          "key": "charts.prefs",
+          "send": "{\"value\":{\"running\":{\"view\":\"stacked\",\"visible\":[\"hr\",\"pace\"],\"overlay\":[],\"height\":\"normal\"}}}",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": {
+              "running": {
+                "view": "stacked",
+                "visible": [
+                  "hr",
+                  "pace"
+                ],
+                "overlay": [],
+                "height": "normal"
+              }
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "key": "dashboard.layout",
+          "status": 200,
+          "json": {
+            "key": "dashboard.layout",
+            "value": [
+              1
+            ]
+          }
+        },
+        {
+          "method": "GET",
+          "key": "charts.prefs",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": {
+              "running": {
+                "view": "stacked",
+                "visible": [
+                  "hr",
+                  "pace"
+                ],
+                "overlay": [],
+                "height": "normal"
+              }
+            }
+          }
+        },
+        {
+          "method": "DELETE",
+          "key": "dashboard.layout",
+          "status": 204
+        },
+        {
+          "method": "GET",
+          "key": "dashboard.layout",
+          "status": 200,
+          "json": {
+            "key": "dashboard.layout",
+            "value": null
+          }
+        },
+        {
+          "method": "GET",
+          "key": "charts.prefs",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": {
+              "running": {
+                "view": "stacked",
+                "visible": [
+                  "hr",
+                  "pace"
+                ],
+                "overlay": [],
+                "height": "normal"
+              }
+            }
+          }
+        },
+        {
+          "method": "PUT",
+          "key": "dashboard.layout",
+          "send": "{\"value\":[2]}",
+          "status": 200,
+          "json": {
+            "key": "dashboard.layout",
+            "value": [
+              2
+            ]
+          }
+        },
+        {
+          "method": "DELETE",
+          "key": "charts.prefs",
+          "status": 204
+        },
+        {
+          "method": "GET",
+          "key": "charts.prefs",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": null
+          }
+        },
+        {
+          "method": "GET",
+          "key": "dashboard.layout",
+          "status": 200,
+          "json": {
+            "key": "dashboard.layout",
+            "value": [
+              2
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "the size limit counts bytes",
+      "steps": [
+        {
+          "method": "PUT",
+          "key": "dashboard.layout",
+          "send": "{\"value\":\"{fill}\"}",
+          "status": 413,
+          "json": {
+            "error": "Too large"
+          },
+          "fill": {
+            "text": "è",
+            "times": 40000
+          }
+        },
+        {
+          "method": "GET",
+          "key": "dashboard.layout",
+          "status": 200,
+          "json": {
+            "key": "dashboard.layout",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "prefs: a __proto__ sport",
+      "steps": [
+        {
+          "method": "PUT",
+          "key": "charts.prefs",
+          "send": "{\"value\":{\"running\":{\"view\":\"stacked\",\"visible\":[\"hr\",\"pace\"],\"overlay\":[],\"height\":\"normal\"}}}",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": {
+              "running": {
+                "view": "stacked",
+                "visible": [
+                  "hr",
+                  "pace"
+                ],
+                "overlay": [],
+                "height": "normal"
+              }
+            }
+          }
+        },
+        {
+          "method": "PUT",
+          "key": "charts.prefs",
+          "send": "{\"value\":{\"__proto__\":{}}}",
+          "status": 400,
+          "errorPrefix": "Invalid value for charts.prefs: "
+        },
+        {
+          "method": "GET",
+          "key": "charts.prefs",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": {
+              "running": {
+                "view": "stacked",
+                "visible": [
+                  "hr",
+                  "pace"
+                ],
+                "overlay": [],
+                "height": "normal"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "prefs: a long list of errors is cut",
+      "steps": [
+        {
+          "method": "PUT",
+          "key": "charts.prefs",
+          "send": "{\"value\":{\"running\":{\"view\":\"stacked\",\"visible\":[{fill}0],\"overlay\":[],\"height\":\"tall\"}}}",
+          "status": 400,
+          "errorPrefix": "Invalid value for charts.prefs: ",
+          "fill": {
+            "text": "0,",
+            "times": 30000
+          },
+          "maxErrorLength": 600
+        },
+        {
+          "method": "GET",
+          "key": "charts.prefs",
+          "status": 200,
+          "json": {
+            "key": "charts.prefs",
+            "value": null
+          }
+        }
+      ]
     }
   ]
 }
